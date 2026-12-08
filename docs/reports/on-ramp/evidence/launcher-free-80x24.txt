@@ -1,0 +1,24 @@
+ SQUAD · FREE: member0, member1, member2, member3, member4, member5, perplexity,
+Free models · no spend · request limits apply
+member0 · FREE   ╭ Start here ─────────────────────────────────────────────────╮
+idle W0 L0       │ Ask everyone: @all <question>                               │
+member1 · FREE   │ Ask one: @member0 …                                         │
+idle W0 L0       │ Run a contest: type $ to see 18 modes                       │
+member2 · FREE   │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
+idle W0 L0       │ TIP: /set ROUNDS 3                                          │
+member3 · FREE   ╰─────────────────────────────────────────────────────────────╯
+idle W0 L0
+member4 · FREE
+idle W0 L0
+member5 · FREE
+idle W0 L0
+perplexity · FRE
+idle W0 L0
+
+Next: Write @all and a question, then press Enter.
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

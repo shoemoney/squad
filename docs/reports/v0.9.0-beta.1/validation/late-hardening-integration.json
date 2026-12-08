@@ -1,0 +1,16 @@
+{
+  "source": "94503b6d",
+  "merge": "62def2fb",
+  "focused_pass_instances": 747,
+  "failed_tests": 0,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "initial_command_exit": 101,
+  "initial_command_issue": "Nonexistent standalone store target leases; all609 prior tests passed. Lease unit tests were covered by workspace libraries. Corrected remaining command passed138 without changing source or assertions.",
+  "remaining_command_exit": 0,
+  "preserved": [
+    "MCP recovery cap/public evidence/private locator removal/tracked cleanup",
+    "paid frozen input bounds",
+    "fixed Tune executor/peer-voter guards"
+  ],
+  "limits": "Further decoder audit789d371f is not part of these results."
+}

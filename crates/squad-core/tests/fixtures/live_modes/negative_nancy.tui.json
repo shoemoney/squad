@@ -1,0 +1,1286 @@
+[
+  {
+    "kind": "negative_nancy.state",
+    "payload": {
+      "artifactEventIds": [
+        "01a23c05-55c4-76b3-b862-0c3ecea25c8e",
+        "01a23c05-55c4-76b3-b862-0c42dbc8a609",
+        "01a23c05-55c4-76b3-b862-0c4091185e43",
+        "01a23c05-ce27-7527-ba74-e345cee94daa",
+        "01a23c06-9825-7326-8624-96008f8253b8",
+        "01a23c06-9825-7326-8624-9602278f4001",
+        "01a23c06-9825-7326-8624-960483ac037b",
+        "01a23c07-641a-75d9-8d5e-5bd4f8829448"
+      ],
+      "contestId": "01a23c05-55c0-72c9-9313-122f7a45d77c",
+      "finished": {
+        "revisedPlan": "Revised Plan: 1. Data Model and Schema - Define a JSON schema for the grocery list: an array of items each with a unique string id a string description and a boolean completed. The schema requires all fields enforces type correctness and forbids extra properties. Store the list in a single file list.json in the user data directory. 2. Backup and Versioning - Before any write operation (add edit delete complete) the program creates a timestamped backup copy of list.json named list.json.bak.YYYYMMDDHHMMSS. Keep up to five most recent backups to limit storage. Additionally each successful write creates a new versioned file list.vX.json where X increments enabling rollback to any previous version. Provide a restore command to list backups and restore a chosen version. 3. CLI Commands - add id description validates schema creates a new item writes to the current version file and triggers a backup. list reads the current version file validates and prints items. complete id marks an item as completed validates writes and backs up. edit id new_description updates description validates writes and backs up. delete id removes an item validates writes and backs up. backup manually triggers a backup. restore timestamp|version restores the list from a specified backup or version file. All commands perform schema validation before reading or writing guaranteeing well\u2011formed JSON. 4. Automated Testing and CI - Write a comprehensive test suite using a unit testing framework covering normal operation of add list complete edit delete edge cases empty list duplicate ids malformed JSON large lists invalid schema backup and restore functionality. Integrate the test suite into a continuous integration pipeline that runs on every push and on each build. The CI pipeline builds the binary runs the tests and only produces a release artifact if all tests pass. 5. Binary Release Process - Build the binary with a deterministic build system embedding a version string semantic versioning and a build timestamp. After building compute a SHA\u2011256 checksum of the binary and optionally sign it with GPG. Publish the binary together with a file binary.sha256 containing the checksum and a binary.sig signature. Provide a verify command that checks the checksum (and signature if present) before executing the binary. Tag each release with a version (e.g., v1.0.0) and keep the previous binary artifact for rollback; a rollback command restores the prior binary. 6. Manual Test Coverage - Conduct at least three distinct manual test scenarios for each command (add list complete edit delete) covering typical use boundary conditions and error handling. Document the test results in a test log and require sign\u2011off before release. 7. Developer Workload and Bus Factor Mitigation - Modularize the codebase into separate modules for CLI parsing data handling schema validation and backup logic. Use a code review workflow (pull request) even if only one developer is involved; the review catches logical errors and ensures adherence to the plan. The CI pipeline blocks a release if the binary build fails or if tests fail preventing a broken binary from being shipped on Friday. 8. Safety and Recovery - Because the data store is a single JSON file the backup versioning strategy ensures that a corrupted or deleted file can be recovered without data loss. The restore command allows the user to revert to a previous state instantly. The CLI never permits direct manual editing of the JSON file; any correction must be performed through the provided commands which enforce validation. 9. Deployment and Verification - Distribute the binary with its checksum file. Users run verify to confirm integrity before use. The release notes list the version checksum and known issues and indicate the rollback procedure.",
+        "savedResultPath": "/data/Projects/Squad-test-runs/live-modes/2026-12-03-50f98d5e/negative_nancy/tui/data/sessions/01a23c05-4726-71fe-a248-a999beb75603/results/01a23c05-55c0-72c9-9313-122ecc6e0d49-nancy.md",
+        "survivingReasons": [
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan claims three manual tests per command but provides no documented test scenarios or results",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R18",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Insufficient manual test coverage"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan states CLI blocks direct editing but does not prevent OS-level file modification allowing manual edits that corrupt data",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R19",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Users may edit JSON file directly causing corruption"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "list.json.bak.* and list.vX.json live in the same user data directory as list.json; one disk failure or directory deletion destroys every copy simultaneously.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R23",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Backups share storage with source"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan lacks atomic write (temp file + rename); crash mid-write leaves list.json partial",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R30",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Non-atomic writes risk corruption"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "binary.sha256 published with binary; supply chain compromise of both defeats verify",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R34",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Checksum co-distribution vulnerable"
+          },
+          {
+            "alreadyRaised": 1,
+            "memberCount": 2,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "One developer implements features with only manual verification.",
+                "member": "ultra",
+                "round": 1
+              },
+              {
+                "afterRevision": true,
+                "evidence": "Plan mentions CI integration but no concrete pipeline configuration or execution evidence",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R9",
+            "severity": "high",
+            "status": "survived",
+            "title": "No automated testing or CI pipeline"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan keeps only five most recent backups; frequent writes may exceed this limit causing loss of older backups",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R20",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Backup retention limit of five may be insufficient"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan provides checksum file but does not enforce user verification before execution risking tampered binaries",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R22",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Release binary lacks guaranteed verification by users"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "restore timestamp|version replaces list.json with no preview or confirmation; a mistyped timestamp restores stale or empty data with no undo.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R24",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Restore overwrites current file silently"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Keeping only five backups rotates out older files before the current write is confirmed; a crash after rotation removes the last known-good state.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R25",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Backup rotation can delete needed version"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "binary.sig is optional, so verify can pass using only a checksum that an attacker can replace together with the binary on the same release channel.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R26",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "GPG signature is optional"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "rollback restores an older binary while list.json may have been rewritten under a newer schema; the older binary cannot parse the current file.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R27",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Binary rollback breaks data compatibility"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "add command requires user-supplied unique string id with no auto-generation described",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R29",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Manual ID assignment breaks usability"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Only five most recent backups kept; silent corruption beyond five writes loses all clean copies",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R31",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Backup retention too short"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "restore requires timestamp|version but no command lists available backups or versions",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R33",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Restore lacks backup discovery"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan relies on one developer with no backup developer or external review guaranteeing continuity",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R21",
+            "severity": "medium",
+            "status": "new_after_revision",
+            "title": "Single developer bus factor creates knowledge loss risk"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "verify is a manual user step; the CLI installs and runs the binary without requiring a successful checksum or signature check first.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R28",
+            "severity": "medium",
+            "status": "new_after_revision",
+            "title": "Integrity verify is not enforced"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "list.vX.json increments on every write with no retention limit; fills disk over time",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R32",
+            "severity": "medium",
+            "status": "new_after_revision",
+            "title": "Versioned files unlimited growth"
+          }
+        ]
+      },
+      "round": 3,
+      "state": "COMPLETE",
+      "stateVersion": 8,
+      "stepId": null,
+      "terminalReason": "18 failure reasons remain. Review the findings before using the revised plan."
+    }
+  },
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "negative_nancy.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "finished": {
+          "revisedPlan": "Revised Plan: 1. Data Model and Schema - Define a JSON schema for the grocery list: an array of items each with a unique string id a string description and a boolean completed. The schema requires all fields enforces type correctness and forbids extra properties. Store the list in a single file list.json in the user data directory. 2. Backup and Versioning - Before any write operation (add edit delete complete) the program creates a timestamped backup copy of list.json named list.json.bak.YYYYMMDDHHMMSS. Keep up to five most recent backups to limit storage. Additionally each successful write creates a new versioned file list.vX.json where X increments enabling rollback to any previous version. Provide a restore command to list backups and restore a chosen version. 3. CLI Commands - add id description validates schema creates a new item writes to the current version file and triggers a backup. list reads the current version file validates and prints items. complete id marks an item as completed validates writes and backs up. edit id new_description updates description validates writes and backs up. delete id removes an item validates writes and backs up. backup manually triggers a backup. restore timestamp|version restores the list from a specified backup or version file. All commands perform schema validation before reading or writing guaranteeing well\u2011formed JSON. 4. Automated Testing and CI - Write a comprehensive test suite using a unit testing framework covering normal operation of add list complete edit delete edge cases empty list duplicate ids malformed JSON large lists invalid schema backup and restore functionality. Integrate the test suite into a continuous integration pipeline that runs on every push and on each build. The CI pipeline builds the binary runs the tests and only produces a release artifact if all tests pass. 5. Binary Release Process - Build the binary with a deterministic build system embedding a version string semantic versioning and a build timestamp. After building compute a SHA\u2011256 checksum of the binary and optionally sign it with GPG. Publish the binary together with a file binary.sha256 containing the checksum and a binary.sig signature. Provide a verify command that checks the checksum (and signature if present) before executing the binary. Tag each release with a version (e.g., v1.0.0) and keep the previous binary artifact for rollback; a rollback command restores the prior binary. 6. Manual Test Coverage - Conduct at least three distinct manual test scenarios for each command (add list complete edit delete) covering typical use boundary conditions and error handling. Document the test results in a test log and require sign\u2011off before release. 7. Developer Workload and Bus Factor Mitigation - Modularize the codebase into separate modules for CLI parsing data handling schema validation and backup logic. Use a code review workflow (pull request) even if only one developer is involved; the review catches logical errors and ensures adherence to the plan. The CI pipeline blocks a release if the binary build fails or if tests fail preventing a broken binary from being shipped on Friday. 8. Safety and Recovery - Because the data store is a single JSON file the backup versioning strategy ensures that a corrupted or deleted file can be recovered without data loss. The restore command allows the user to revert to a previous state instantly. The CLI never permits direct manual editing of the JSON file; any correction must be performed through the provided commands which enforce validation. 9. Deployment and Verification - Distribute the binary with its checksum file. Users run verify to confirm integrity before use. The release notes list the version checksum and known issues and indicate the rollback procedure.",
+          "savedResultPath": "/data/Projects/Squad-test-runs/live-modes/2026-12-03-50f98d5e/negative_nancy/tui/data/sessions/01a23c05-4726-71fe-a248-a999beb75603/results/01a23c05-55c0-72c9-9313-122ecc6e0d49-nancy.md",
+          "survivingReasons": [
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Plan claims three manual tests per command but provides no documented test scenarios or results",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R18",
+              "severity": "critical",
+              "status": "new_after_revision",
+              "title": "Insufficient manual test coverage"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Plan states CLI blocks direct editing but does not prevent OS-level file modification allowing manual edits that corrupt data",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R19",
+              "severity": "critical",
+              "status": "new_after_revision",
+              "title": "Users may edit JSON file directly causing corruption"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "list.json.bak.* and list.vX.json live in the same user data directory as list.json; one disk failure or directory deletion destroys every copy simultaneously.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R23",
+              "severity": "critical",
+              "status": "new_after_revision",
+              "title": "Backups share storage with source"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Plan lacks atomic write (temp file + rename); crash mid-write leaves list.json partial",
+                  "member": "ultra",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R30",
+              "severity": "critical",
+              "status": "new_after_revision",
+              "title": "Non-atomic writes risk corruption"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "binary.sha256 published with binary; supply chain compromise of both defeats verify",
+                  "member": "ultra",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R34",
+              "severity": "critical",
+              "status": "new_after_revision",
+              "title": "Checksum co-distribution vulnerable"
+            },
+            {
+              "alreadyRaised": 1,
+              "memberCount": 2,
+              "occurrences": [
+                {
+                  "afterRevision": false,
+                  "evidence": "One developer implements features with only manual verification.",
+                  "member": "ultra",
+                  "round": 1
+                },
+                {
+                  "afterRevision": true,
+                  "evidence": "Plan mentions CI integration but no concrete pipeline configuration or execution evidence",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R9",
+              "severity": "high",
+              "status": "survived",
+              "title": "No automated testing or CI pipeline"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Plan keeps only five most recent backups; frequent writes may exceed this limit causing loss of older backups",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R20",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Backup retention limit of five may be insufficient"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Plan provides checksum file but does not enforce user verification before execution risking tampered binaries",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R22",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Release binary lacks guaranteed verification by users"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "restore timestamp|version replaces list.json with no preview or confirmation; a mistyped timestamp restores stale or empty data with no undo.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R24",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Restore overwrites current file silently"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Keeping only five backups rotates out older files before the current write is confirmed; a crash after rotation removes the last known-good state.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R25",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Backup rotation can delete needed version"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "binary.sig is optional, so verify can pass using only a checksum that an attacker can replace together with the binary on the same release channel.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R26",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "GPG signature is optional"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "rollback restores an older binary while list.json may have been rewritten under a newer schema; the older binary cannot parse the current file.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R27",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Binary rollback breaks data compatibility"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "add command requires user-supplied unique string id with no auto-generation described",
+                  "member": "ultra",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R29",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Manual ID assignment breaks usability"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Only five most recent backups kept; silent corruption beyond five writes loses all clean copies",
+                  "member": "ultra",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R31",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Backup retention too short"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "restore requires timestamp|version but no command lists available backups or versions",
+                  "member": "ultra",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R33",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Restore lacks backup discovery"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Plan relies on one developer with no backup developer or external review guaranteeing continuity",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R21",
+              "severity": "medium",
+              "status": "new_after_revision",
+              "title": "Single developer bus factor creates knowledge loss risk"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "verify is a manual user step; the CLI installs and runs the binary without requiring a successful checksum or signature check first.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R28",
+              "severity": "medium",
+              "status": "new_after_revision",
+              "title": "Integrity verify is not enforced"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "list.vX.json increments on every write with no retention limit; fills disk over time",
+                  "member": "ultra",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R32",
+              "severity": "medium",
+              "status": "new_after_revision",
+              "title": "Versioned files unlimited growth"
+            }
+          ]
+        },
+        "forfeits": [],
+        "labelledReplies": [],
+        "reasons": [
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Only one manual test; no automated or edge case tests.",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R1",
+            "severity": "critical",
+            "status": "fixed_by_revision",
+            "title": "Insufficient manual testing"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "The only data store is one local JSON file with no backup or versioning; one bad edit or deletion permanently destroys every list.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R13",
+            "severity": "critical",
+            "status": "fixed_by_revision",
+            "title": "No backup for the single JSON file"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan claims three manual tests per command but provides no documented test scenarios or results",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R18",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Insufficient manual test coverage"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan states CLI blocks direct editing but does not prevent OS-level file modification allowing manual edits that corrupt data",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R19",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Users may edit JSON file directly causing corruption"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "list.json.bak.* and list.vX.json live in the same user data directory as list.json; one disk failure or directory deletion destroys every copy simultaneously.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R23",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Backups share storage with source"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan lacks atomic write (temp file + rename); crash mid-write leaves list.json partial",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R30",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Non-atomic writes risk corruption"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "binary.sha256 published with binary; supply chain compromise of both defeats verify",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R34",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Checksum co-distribution vulnerable"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Plan specifies only one manual test for add, list, complete.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R6",
+            "severity": "critical",
+            "status": "fixed_by_revision",
+            "title": "Single manual test insufficient"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Plan expects users to edit JSON file to repair mistakes.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R7",
+            "severity": "critical",
+            "status": "fixed_by_revision",
+            "title": "Users editing JSON directly causes corruption"
+          },
+          {
+            "alreadyRaised": 1,
+            "memberCount": 2,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "One developer implements features with only manual verification.",
+                "member": "ultra",
+                "round": 1
+              },
+              {
+                "afterRevision": true,
+                "evidence": "Plan mentions CI integration but no concrete pipeline configuration or execution evidence",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R9",
+            "severity": "high",
+            "status": "survived",
+            "title": "No automated testing or CI pipeline"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "A typo such as a missing comma or quote makes the JSON unparseable, and the CLI has no validation or recovery, so all lists become inaccessible.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R12",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "Hand-edited JSON is unvalidated"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "One developer performs a single manual test with no automated coverage, so edge-case bugs reach the published binary undetected.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R14",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "One manual test ships regressions"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "One person implements, tests and publishes; illness or a broken build on Friday has no backup and launches slip or ship broken.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R16",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "Solo developer blocks Friday release"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "No schema validation; users may edit malformed JSON causing parse failures.",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R2",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "Unvalidated JSON file handling"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan keeps only five most recent backups; frequent writes may exceed this limit causing loss of older backups",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R20",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Backup retention limit of five may be insufficient"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan provides checksum file but does not enforce user verification before execution risking tampered binaries",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R22",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Release binary lacks guaranteed verification by users"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "restore timestamp|version replaces list.json with no preview or confirmation; a mistyped timestamp restores stale or empty data with no undo.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R24",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Restore overwrites current file silently"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Keeping only five backups rotates out older files before the current write is confirmed; a crash after rotation removes the last known-good state.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R25",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Backup rotation can delete needed version"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "binary.sig is optional, so verify can pass using only a checksum that an attacker can replace together with the binary on the same release channel.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R26",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "GPG signature is optional"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "rollback restores an older binary while list.json may have been rewritten under a newer schema; the older binary cannot parse the current file.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R27",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Binary rollback breaks data compatibility"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "add command requires user-supplied unique string id with no auto-generation described",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R29",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Manual ID assignment breaks usability"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Only five most recent backups kept; silent corruption beyond five writes loses all clean copies",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R31",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Backup retention too short"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "restore requires timestamp|version but no command lists available backups or versions",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R33",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Restore lacks backup discovery"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Binary published without checksum or signature verification.",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R4",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "Binary release without verification"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Plan lacks any backup, snapshot, or migration strategy for user data.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R8",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "No backup or versioning for JSON data"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Binary published without version tags, signing, or rollback procedure.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R10",
+            "severity": "medium",
+            "status": "fixed_by_revision",
+            "title": "Release process lacks versioning and rollback"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Only one developer implements and tests entire CLI.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R11",
+            "severity": "medium",
+            "status": "fixed_by_revision",
+            "title": "Single developer bus factor"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Users must fix mistakes by hand-editing JSON externally, but no command edits or deletes items and no schema guidance is provided.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R15",
+            "severity": "medium",
+            "status": "fixed_by_revision",
+            "title": "No CLI edit or delete command"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "The published binary has no checksum or signature, so users cannot verify it was not corrupted or tampered with during release.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R17",
+            "severity": "medium",
+            "status": "fixed_by_revision",
+            "title": "Binary ships without integrity proof"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Plan relies on one developer with no backup developer or external review guaranteeing continuity",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R21",
+            "severity": "medium",
+            "status": "new_after_revision",
+            "title": "Single developer bus factor creates knowledge loss risk"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "verify is a manual user step; the CLI installs and runs the binary without requiring a successful checksum or signature check first.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R28",
+            "severity": "medium",
+            "status": "new_after_revision",
+            "title": "Integrity verify is not enforced"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Users must manually edit JSON; syntax errors can break the app.",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R3",
+            "severity": "medium",
+            "status": "fixed_by_revision",
+            "title": "User editing may corrupt data"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "list.vX.json increments on every write with no retention limit; fills disk over time",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R32",
+            "severity": "medium",
+            "status": "new_after_revision",
+            "title": "Versioned files unlimited growth"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "One developer must implement and test all features within limited time.",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R5",
+            "severity": "medium",
+            "status": "fixed_by_revision",
+            "title": "Single developer workload risk"
+          }
+        ],
+        "revision": {
+          "dispositions": [
+            {
+              "addressed": true,
+              "reasonId": "R1",
+              "why": "The revised plan adds multiple manual test scenarios per feature and an automated test suite, ensuring comprehensive coverage beyond a single manual test."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R2",
+              "why": "Schema validation is enforced before any read or write, guaranteeing well\u2011formed JSON and eliminating unvalidated handling."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R3",
+              "why": "CLI commands (add, edit, delete, complete) perform validation and backup, removing the need for users to manually edit JSON and preventing syntax errors."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R4",
+              "why": "Binary releases include a SHA\u2011256 checksum file and optional GPG signature, with a verify command, providing integrity proof for users."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R5",
+              "why": "Modular code, CI pipeline, and code\u2011review workflow reduce the single\u2011developer bus factor and ensure build stability before release."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R6",
+              "why": "Multiple manual tests per command and automated tests replace the single manual test, covering add, list, and complete comprehensively."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R7",
+              "why": "The plan eliminates direct JSON editing by providing safe CLI commands and schema validation, preventing user\u2011induced corruption."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R8",
+              "why": "Automatic timestamped backups and versioned files with a restore command give backup, snapshot, and migration capabilities for JSON data."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R9",
+              "why": "Automated unit tests run in CI on each commit, providing continuous verification and reducing reliance on manual verification."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R10",
+              "why": "Release process tags binaries with semantic versioning, includes checksum/signature verification, and provides a rollback mechanism."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R11",
+              "why": "The codebase is split into modules and CI checks each change, mitigating the risk of a single developer blocking the release."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R12",
+              "why": "Schema validation and CLI commands ensure that hand\u2011edited JSON is validated, preventing unparsable JSON and ensuring list accessibility."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R13",
+              "why": "Backup and versioning of the single JSON file give data durability and recovery, solving the lack of backup."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R14",
+              "why": "Extensive manual testing plus automated tests detect regressions before shipping, eliminating the risk of a single manual test causing regressions."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R15",
+              "why": "CLI provides edit and delete commands, removing the need for users to manually edit JSON and preventing corruption."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R16",
+              "why": "CI ensures the build passes and the binary is verified; backup mechanisms protect data, so a solo developer cannot block Friday release."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R17",
+              "why": "Binary integrity is proven by SHA\u2011256 checksum and optional GPG signature, addressing the lack of integrity proof."
+            }
+          ],
+          "plan": "Revised Plan: 1. Data Model and Schema - Define a JSON schema for the grocery list: an array of items each with a unique string id a string description and a boolean completed. The schema requires all fields enforces type correctness and forbids extra properties. Store the list in a single file list.json in the user data directory. 2. Backup and Versioning - Before any write operation (add edit delete complete) the program creates a timestamped backup copy of list.json named list.json.bak.YYYYMMDDHHMMSS. Keep up to five most recent backups to limit storage. Additionally each successful write creates a new versioned file list.vX.json where X increments enabling rollback to any previous version. Provide a restore command to list backups and restore a chosen version. 3. CLI Commands - add id description validates schema creates a new item writes to the current version file and triggers a backup. list reads the current version file validates and prints items. complete id marks an item as completed validates writes and backs up. edit id new_description updates description validates writes and backs up. delete id removes an item validates writes and backs up. backup manually triggers a backup. restore timestamp|version restores the list from a specified backup or version file. All commands perform schema validation before reading or writing guaranteeing well\u2011formed JSON. 4. Automated Testing and CI - Write a comprehensive test suite using a unit testing framework covering normal operation of add list complete edit delete edge cases empty list duplicate ids malformed JSON large lists invalid schema backup and restore functionality. Integrate the test suite into a continuous integration pipeline that runs on every push and on each build. The CI pipeline builds the binary runs the tests and only produces a release artifact if all tests pass. 5. Binary Release Process - Build the binary with a deterministic build system embedding a version string semantic versioning and a build timestamp. After building compute a SHA\u2011256 checksum of the binary and optionally sign it with GPG. Publish the binary together with a file binary.sha256 containing the checksum and a binary.sig signature. Provide a verify command that checks the checksum (and signature if present) before executing the binary. Tag each release with a version (e.g., v1.0.0) and keep the previous binary artifact for rollback; a rollback command restores the prior binary. 6. Manual Test Coverage - Conduct at least three distinct manual test scenarios for each command (add list complete edit delete) covering typical use boundary conditions and error handling. Document the test results in a test log and require sign\u2011off before release. 7. Developer Workload and Bus Factor Mitigation - Modularize the codebase into separate modules for CLI parsing data handling schema validation and backup logic. Use a code review workflow (pull request) even if only one developer is involved; the review catches logical errors and ensures adherence to the plan. The CI pipeline blocks a release if the binary build fails or if tests fail preventing a broken binary from being shipped on Friday. 8. Safety and Recovery - Because the data store is a single JSON file the backup versioning strategy ensures that a corrupted or deleted file can be recovered without data loss. The restore command allows the user to revert to a previous state instantly. The CLI never permits direct manual editing of the JSON file; any correction must be performed through the provided commands which enforce validation. 9. Deployment and Verification - Distribute the binary with its checksum file. Users run verify to confirm integrity before use. The release notes list the version checksum and known issues and indicate the rollback procedure."
+        },
+        "summary": "18 failure reasons remain. Review the findings before using the revised plan."
+      },
+      "contestId": "01a23c05-55c0-72c9-9313-122f7a45d77c",
+      "data": {},
+      "kind": "negative_nancy",
+      "round": 3,
+      "sourceRefs": [],
+      "stepId": "01a23c06-9825-7326-8624-95ff1c8b37e8"
+    }
+  }
+]

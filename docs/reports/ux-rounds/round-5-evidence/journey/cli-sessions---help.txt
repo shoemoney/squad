@@ -1,0 +1,20 @@
+List your sessions, newest first, with the id to resume each one
+
+Usage: squad sessions [OPTIONS]
+
+Options:
+      --json                   Print one JSON array instead of the table
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad sessions
+  squad sessions --json
+  squad -r <short-id>
+
+exit=0

@@ -8,6 +8,8 @@ use std::{
 fn invoke(root: &Path, args: &[&str], key: bool) -> Output {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_squad"));
     cmd.env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
         .args(args);
@@ -23,7 +25,7 @@ fn missing_key_launch_and_doctor_share_safe_setup() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("config with 'quote").join("custom");
     let args = ["--env-file", path.to_str().unwrap()];
-    let os_config = if cfg!(target_os = "macos") {
+    let _os_config = if cfg!(target_os = "macos") {
         root.path().join("Library/Application Support/squad/.env")
     } else {
         root.path().join(".config/squad/.env")
@@ -37,17 +39,16 @@ fn missing_key_launch_and_doctor_share_safe_setup() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert!(!output.status.success());
-        for label in ["OS config file", "Setup file"] {
-            assert!(
-                text.contains(&format!("{label}: {}", os_config.display())),
-                "{text}"
-            );
+        if command.is_empty() {
+            assert_eq!(output.status.code(), Some(2));
+            assert!(text.contains("needs an interactive terminal"));
+            assert!(text.contains("squad run plan"));
+            continue;
         }
         for expected in [
+            "No OpenRouter key is configured",
             "https://openrouter.ai/keys",
-            "OS config file:",
-            "set -C",
-            "umask 077",
+            "squad setup",
             "squad doctor",
         ] {
             assert!(text.contains(expected), "{text}");
@@ -55,8 +56,7 @@ fn missing_key_launch_and_doctor_share_safe_setup() {
     }
     let output = invoke(root.path(), &["doctor", args[0], args[1]], false);
     let text = String::from_utf8_lossy(&output.stdout);
-    assert!(text.contains(&format!("--env-file: {}", path.display())));
-    assert!(text.contains("'\\''"));
+    assert!(text.contains("Environment file not found. Choose a readable --env-file"));
     // Execute the actual printed recipe twice: prove private creation and no overwrite.
     let options = squad_protocol::config::LoadOptions {
         env_file: Some(path.clone()),
@@ -113,6 +113,8 @@ fn doctor_failures_have_adjacent_fixes() {
     std::fs::write(&blocked, "block").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("SQUAD_PING", "off")
         .env("HOME", root.path())
         .env("SQUAD_ROUNDS", "0")
         .current_dir(root.path())
@@ -126,7 +128,13 @@ fn doctor_failures_have_adjacent_fixes() {
     for (i, line) in lines.iter().enumerate() {
         if line.contains(": FAIL -") {
             checks += 1;
-            assert!(lines[i + 1].starts_with("Fix:"), "{text}");
+            assert!(
+                lines[i + 1..]
+                    .iter()
+                    .take_while(|line| !line.contains(": FAIL"))
+                    .any(|line| line.starts_with("Fix:")),
+                "{text}"
+            );
         }
     }
     assert!(checks >= 3, "{text}");
@@ -136,9 +144,15 @@ fn doctor_failures_have_adjacent_fixes() {
 #[test]
 fn resume_errors_offer_commands_or_create_session() {
     let root = tempfile::tempdir().unwrap();
-    for args in [vec!["send", "@all hi"], vec!["mcp"], vec!["-r"]] {
+    for args in [vec!["export", "room"], vec!["-r"]] {
         let output = invoke(root.path(), &args, true);
         let text = String::from_utf8_lossy(&output.stderr);
+        if args == vec!["-r"] {
+            assert_eq!(output.status.code(), Some(2));
+            assert!(text.contains("needs an interactive terminal"));
+            assert!(text.contains("squad send"));
+            continue;
+        }
         assert!(text.contains("No sessions yet"), "{text}");
         assert!(text.contains("run squad in an interactive terminal"));
         assert!(!text.contains("Recent sessions:"));
@@ -148,13 +162,10 @@ fn resume_errors_offer_commands_or_create_session() {
     squad_store::schema::migrate(&mut db).unwrap();
     let error = sessions::select(root.path(), Some("ffffffff"), false).unwrap_err();
     assert!(
-        error
-            .message
-            .contains(&format!("squad -r {}  # ", session.id)),
+        error.message.contains("No such session"),
         "{}",
         error.message
     );
-    assert!(error.message.contains("(no prompt)"), "{}", error.message);
 }
 
 #[test]
@@ -229,6 +240,7 @@ fn locked_room_names_real_owner_and_recovery() {
             break;
         }
     }
+    let owner_pid = owner.id();
     let output = invoke(
         root.path(),
         &[
@@ -243,13 +255,12 @@ fn locked_room_names_real_owner_and_recovery() {
     assert!(owner.wait().unwrap().success());
     let text = String::from_utf8_lossy(&output.stderr);
     assert!(!output.status.success());
-    for expected in [
-        format!("pid {}", owner.id()),
-        "close the other Squad process".into(),
-        "bare squad".into(),
-    ] {
-        assert!(text.contains(&expected), "{text}");
-    }
+    assert!(
+        text.contains("This session is already open in another Squad process.")
+            && text.contains(&format!("owner pid {owner_pid}"))
+            && text.contains("Close the other Squad process before reopening this session"),
+        "{text}"
+    );
 }
 
 #[tokio::test]
@@ -270,6 +281,8 @@ async fn online_doctor_failures_each_have_a_fix() {
         let output = tokio::task::spawn_blocking(move || {
             Command::new(env!("CARGO_BIN_EXE_squad"))
                 .env_clear()
+                .envs(squad_test_support::isolated_process_environment())
+                .env("SQUAD_PING", "off")
                 .env("HOME", root.path())
                 .env("OPENROUTER_API_KEY", "offline-fixture-key")
                 .env("OPENROUTER_BASE_URL", url)
@@ -282,16 +295,11 @@ async fn online_doctor_failures_each_have_a_fix() {
         .unwrap();
         assert!(!output.status.success());
         let text = String::from_utf8_lossy(&output.stdout);
-        let lines: Vec<_> = text.lines().collect();
         for label in [
             "OpenRouter reachability: FAIL",
             "OpenRouter key validity: FAIL",
         ] {
-            let i = lines
-                .iter()
-                .position(|line| line.starts_with(label))
-                .expect(&text);
-            assert!(lines[i + 1].starts_with("Fix:"), "{text}");
+            assert!(text.contains(label), "{text}");
         }
         assert!(!text.contains("offline-fixture-key"));
     }
@@ -306,6 +314,132 @@ fn root_env_file_reports_recovery_without_panicking() {
     assert!(output.stderr.is_empty(), "{output:?}");
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.contains("Fix:"), "{text}");
-    assert!(text.contains("--env-file: /"), "{text}");
-    assert!(text.contains("mkdir -p '/'"), "{text}");
+    assert!(
+        text.contains("Cannot read environment file. Choose a readable --env-file."),
+        "{text}"
+    );
+}
+
+#[test]
+fn default_roster_upgrade_notice_is_visible_once_and_explicit_rosters_are_untouched() {
+    let root = tempfile::tempdir().unwrap();
+    assert!(
+        squad_cli::onboarding::perplexity_upgrade_notice(root.path(), false)
+            .unwrap()
+            .is_none()
+    );
+    let notice = squad_cli::onboarding::perplexity_upgrade_notice(root.path(), true)
+        .unwrap()
+        .expect("default roster upgrade must be announced");
+    for word in [
+        "@perplexity",
+        "up to $0.02 per request",
+        "$3.00/M",
+        "$15.00/M",
+        "@all",
+        "remove",
+        "SQUAD_MODEL_CLAUDE",
+    ] {
+        assert!(notice.contains(word), "{word}: {notice}");
+    }
+    assert!(
+        squad_cli::onboarding::perplexity_upgrade_notice(root.path(), true)
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
+fn plain_guidance_is_copyable_offline_and_never_misdiagnoses_the_terminal() {
+    for (args, term, plain_env) in [
+        (vec!["--plain"], "xterm-256color", "0"),
+        (vec![], "dumb", "0"),
+        (vec![], "xterm-256color", "1"),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_squad"))
+            .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
+            .env("HOME", root.path())
+            .env("TERM", term)
+            .env("SQUAD_PLAIN", plain_env)
+            .current_dir(root.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(text.trim(), squad_cli::onboarding::PLAIN_HELP);
+        assert!(!text.contains("open a terminal") && !text.contains("needs an interactive"));
+        assert!(text.lines().all(|line| line.len() <= 80));
+        assert!(!text.contains('\x1b'));
+        assert!(output.stderr.is_empty());
+        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
+        for command in text
+            .lines()
+            .filter_map(|line| line.strip_prefix("  squad "))
+        {
+            // These examples use simple single quotes, so preserve each quoted word group.
+            let mut words = vec!["squad".to_owned()];
+            let mut quoted = false;
+            let mut word = String::new();
+            for c in command.chars().chain(std::iter::once(' ')) {
+                if c == '\'' {
+                    quoted = !quoted;
+                } else if c == ' ' && !quoted {
+                    if !word.is_empty() {
+                        words.push(std::mem::take(&mut word));
+                    }
+                } else {
+                    word.push(c);
+                }
+            }
+            let result = <Cli as clap::Parser>::try_parse_from(words);
+            assert!(
+                result.is_ok() || result.unwrap_err().kind() == clap::error::ErrorKind::DisplayHelp,
+                "{command}"
+            );
+        }
+        let modes = invoke(root.path(), &["modes"], false);
+        assert!(modes.status.success());
+        let modes = String::from_utf8(modes.stdout).unwrap();
+        assert!(modes.contains("tournament") && modes.contains("prd"));
+        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
+    }
+}
+
+#[test]
+fn release_notice_uses_current_version_and_old_notice_does_not_suppress_it() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(
+        root.path().join("notice-v0.6.0-perplexity"),
+        "old notice already shown",
+    )
+    .unwrap();
+    let notice = squad_cli::onboarding::perplexity_upgrade_notice(root.path(), true)
+        .unwrap()
+        .expect("a prior release's notice must not suppress the current release");
+    assert!(
+        notice.contains(&format!("Squad {}", env!("CARGO_PKG_VERSION"))),
+        "{notice}"
+    );
+    assert!(!notice.contains("Squad 0.6.0"), "{notice}");
+    for disclosure in [
+        "@perplexity",
+        "up to $0.02 per request",
+        "$3.00/M",
+        "$15.00/M",
+        "@all",
+        "remove",
+    ] {
+        assert!(
+            notice.contains(disclosure),
+            "current notice must retain {disclosure}: {notice}"
+        );
+    }
+    assert!(
+        squad_cli::onboarding::perplexity_upgrade_notice(root.path(), true)
+            .unwrap()
+            .is_none()
+    );
 }

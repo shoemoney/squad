@@ -15,6 +15,21 @@ use wiremock::{
     Mock, ResponseTemplate,
     matchers::{method, path},
 };
+fn catalog() -> serde_json::Value {
+    let mut data = support::fake_openrouter::catalog();
+    for id in [
+        "~fixture/latest",
+        "~fixture/judge",
+        "~fixture/slow",
+        "~fixture/fast",
+    ] {
+        let mut alias = data["data"][0].clone();
+        alias["id"] = json!(id);
+        alias["supported_parameters"] = json!([]);
+        data["data"].as_array_mut().unwrap().push(alias);
+    }
+    data
+}
 fn config(selection: &str) -> SquadConfig {
     let root = PathBuf::from("/nonexistent/squad-resolver-fixture");
     SquadConfig::load_with_env(
@@ -34,7 +49,20 @@ fn config(selection: &str) -> SquadConfig {
     .unwrap()
 }
 fn client(fake: &FakeOpenRouter) -> OpenRouterClient {
-    OpenRouterClient::new(&fake.base_url(), "fake-key").unwrap()
+    OpenRouterClient::new(&fake.base_url(), "fake-key")
+        .unwrap()
+        .with_price_limits(
+            normalize_catalog(catalog())
+                .unwrap()
+                .into_iter()
+                .map(|(id, model)| {
+                    (
+                        id,
+                        squad_protocol::provider_price_ceiling(&model.pricing).unwrap(),
+                    )
+                })
+                .collect(),
+        )
 }
 #[tokio::test]
 async fn concrete_identity_and_catalog_are_exact_and_shared() {
@@ -60,7 +88,7 @@ async fn unknown_concrete_names_its_environment_variable() {
     assert!(fake.captured_bodies().await.is_empty());
 }
 #[tokio::test]
-async fn alias_absent_from_catalog_probes_and_retries_only_http_400() {
+async fn priced_alias_probes_and_retries_only_http_400() {
     let fake = FakeOpenRouter::start().await;
     fake.catalog(catalog()).await;
     fake.completions(vec![ResponseTemplate::new(400), alias_probe(MODEL)])
@@ -79,7 +107,7 @@ async fn alias_absent_from_catalog_probes_and_retries_only_http_400() {
 #[tokio::test]
 async fn catalog_supported_probe_uses_lowest_effort() {
     let fake = FakeOpenRouter::start().await;
-    let mut data = catalog();
+    let mut data = support::fake_openrouter::catalog();
     let mut alias = data["data"][0].clone();
     alias["id"] = json!("~fixture/latest");
     alias["supported_reasoning_efforts"] = json!(["high", "minimal", "low"]);
@@ -394,14 +422,18 @@ async fn cancelled_billed_call_and_delayed_cost_remain_reconcilable() {
     let events = c.stream(request, cancel.clone()).collect::<Vec<_>>();
     let cancellation = async {
         // Wait until this specific fake has accepted the request before cancelling.
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
-            loop {
-                if !fake.captured_bodies().await.is_empty() {
-                    break;
+        squad_test_support::timeout(
+            std::time::Duration::from_secs(2),
+            "agents_resolver.rs::cancelled_billed_call_and_delayed_cost_remain_reconcilable",
+            async {
+                loop {
+                    if !fake.captured_bodies().await.is_empty() {
+                        break;
+                    }
+                    tokio::task::yield_now().await;
                 }
-                tokio::task::yield_now().await;
-            }
-        })
+            },
+        )
         .await
         .unwrap();
         cancel.cancel();
@@ -574,11 +606,15 @@ async fn identity_probe_uses_first_token_deadline_including_response_body() {
         .await;
     let c = client(&fake);
     let request = tokio::spawn(async move { c.probe_alias("~fixture/latest", 16).await });
-    tokio::time::timeout(Duration::from_secs(2), async {
-        while fake.captured_bodies().await.is_empty() {
-            tokio::task::yield_now().await;
-        }
-    })
+    squad_test_support::timeout(
+        Duration::from_secs(2),
+        "agents_resolver.rs::identity_probe_uses_first_token_deadline_including_response_body",
+        async {
+            while fake.captured_bodies().await.is_empty() {
+                tokio::task::yield_now().await;
+            }
+        },
+    )
     .await
     .unwrap();
     tokio::time::pause();
@@ -587,4 +623,38 @@ async fn identity_probe_uses_first_token_deadline_including_response_body() {
     ))
     .await;
     assert_eq!(request.await.unwrap(), Err(TransportError::Deadline));
+}
+
+#[test]
+fn provider_context_and_completion_limits_cannot_exceed_the_catalog_context() {
+    for (catalog, provider, completion, expected_context, expected_output) in [
+        (131072, 64000, 8192, 64000, 8192),
+        (64000, 131072, 100000, 64000, 64000),
+        (131072, 0, 2048, 131072, 2048),
+    ] {
+        let models=normalize_catalog(json!({"data":[{"id":"reflection/beam-1.0-501b-a23b","context_length":catalog,"top_provider":{"context_length":provider,"max_completion_tokens":completion}}]})).unwrap();
+        let model = &models["reflection/beam-1.0-501b-a23b"];
+        assert_eq!(
+            (model.context_length, model.output_limit),
+            (expected_context, expected_output)
+        );
+    }
+}
+
+#[tokio::test]
+async fn unpriced_alias_is_refused_without_a_billable_request() {
+    let fake = FakeOpenRouter::start().await;
+    fake.catalog(support::fake_openrouter::catalog()).await;
+    let result = resolve(&client(&fake), &config("~fixture/latest"), None, 0)
+        .await
+        .unwrap();
+    assert!(result.members[0].model.is_none());
+    assert!(
+        result.members[0]
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("no enforceable probe price")
+    );
+    assert!(fake.captured_bodies().await.is_empty());
 }

@@ -19,8 +19,23 @@ impl PrivateRouting {
             tie_break_seed,
         }
     }
-    pub fn lens(&self, index: usize) -> CrosscheckLens {
-        self.lens_order[index % 6]
+    pub fn lens(&self, index: usize) -> Result<CrosscheckLens, ErrorCode> {
+        // Routing is deserialized from the store; draw() is not its only source.
+        if self.lens_order.len() != CrosscheckLens::ALL.len()
+            || self
+                .lens_order
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
+                .len()
+                != CrosscheckLens::ALL.len()
+        {
+            return Err(invalid());
+        }
+        self.lens_order
+            .get(index % CrosscheckLens::ALL.len())
+            .copied()
+            .ok_or_else(invalid)
     }
 }
 fn rank(seed: CellId, value: &impl Serialize) -> String {
@@ -50,7 +65,7 @@ pub fn advance(
         (S::Extracting, T::ExtractionCommitted) => S::Inventorying,
         (S::Inventorying, T::InventoriesCommitted) => S::BuildingGrid,
         (S::BuildingGrid, T::GridCommitted) => {
-            next.grid_version += 1;
+            next.grid_version = next.grid_version.checked_add(1).ok_or_else(invalid)?;
             S::Reviewing
         }
         (S::Reviewing, T::ReviewsCommitted) => S::Auditing,
@@ -264,6 +279,18 @@ pub fn audit_selections(
         })
         .collect()
 }
+pub(crate) const MISSING_REMEDIATION: &str = "No distinct remediation was supplied.";
+
+fn unresolved_risk(case: &Text) -> CrosscheckResidualRisk {
+    // A ruling supplies descriptions only; never invent a fix by copying the risk.
+    CrosscheckResidualRisk {
+        id: Text::new(CellId::new().to_string()).expect("id"),
+        case: case.clone(),
+        proposed_fix: Text::new(MISSING_REMEDIATION).expect("nonempty remediation notice"),
+        acceptance_event_id: None,
+    }
+}
+
 pub fn report(
     setup: &CrosscheckSetup,
     grid: &CrosscheckGrid,
@@ -308,12 +335,7 @@ pub fn report(
     let mut residual_risks = ruling
         .residual_risks
         .iter()
-        .map(|r| CrosscheckResidualRisk {
-            id: Text::new(CellId::new().to_string()).expect("id"),
-            case: r.clone(),
-            proposed_fix: r.clone(),
-            acceptance_event_id: None,
-        })
+        .map(unresolved_risk)
         .collect::<Vec<_>>();
     for addition in &ruling.additions {
         if addition.decision != CrosscheckAdditionDecision::Added {
@@ -453,7 +475,7 @@ pub(crate) fn step_outputs(
     step: StepId,
 ) -> StoreResult<Vec<(Work, Option<ContestArtifact>)>> {
     let mut q =
-        db.prepare("SELECT work_id,completed_event_seq FROM work WHERE step_id=? ORDER BY rowid")?;
+        db.prepare("SELECT work_id,completed_event_seq FROM work WHERE step_id=? AND json_type(scheduling_meta,'$.replacedBy') IS NULL ORDER BY rowid")?;
     let rows = q
         .query_map([step.to_string()], |r| {
             Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?))
@@ -645,7 +667,7 @@ impl Router {
                             Target::Member(n.clone()),
                             CrosscheckCaseMaterial::Inventory {
                                 goal: goal.clone().ok_or_else(store_error)?,
-                                lens: routing.lens(i),
+                                lens: routing.lens(i).map_err(|_| store_error())?,
                             },
                         ))
                     })
@@ -744,7 +766,7 @@ impl Router {
                 HistoryRole::User,
                 Some("squad".into()),
                 serde_json::to_string(&material)?,
-            );
+            )?;
             if case.is_none() {
                 projection.meta = HistoryMetadata::Anonymous { anonymous: True };
             }
@@ -849,7 +871,7 @@ pub(crate) fn expected_material(
                 .ok_or_else(store_error)?;
             CrosscheckCaseMaterial::Inventory {
                 goal: setup.goal.ok_or_else(store_error)?,
-                lens: routing.lens(i),
+                lens: routing.lens(i).map_err(|_| store_error())?,
             }
         }
         CrosscheckStatus::BuildingGrid => {
@@ -902,4 +924,18 @@ pub(crate) fn expected_material(
     let tokens: Vec<String> = adapter::map(db, id, "crosscheck.redaction")?;
     super::crosscheck_redaction::project(&mut material, &tokens);
     Ok(material)
+}
+
+#[cfg(test)]
+mod residual_risk_tests {
+    use super::*;
+
+    #[test]
+    fn description_only_ruling_does_not_manufacture_remediation() {
+        let case = Text::new("Recovery has not been demonstrated.").unwrap();
+        let risk = unresolved_risk(&case);
+        assert_eq!(risk.case, case);
+        assert_eq!(risk.proposed_fix.as_str(), MISSING_REMEDIATION);
+        assert_ne!(risk.case, risk.proposed_fix);
+    }
 }

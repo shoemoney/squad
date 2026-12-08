@@ -1,0 +1,23 @@
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+error[E0425]: cannot find function `post` in this scope
+    --> crates/squad-cli/tests/mcp.rs:1586:9
+     |
+1586 |         post()
+     |         ^^^^ not found in this scope
+
+error[E0277]: the size for values of type `[u8]` cannot be known at compilation time
+    --> crates/squad-cli/tests/mcp.rs:1616:27
+     |
+1616 |                 while let Some(chunk) = response.chunk().await.unwrap() {
+     |                           ^^^^^^^^^^^ doesn't have a size known at compile-time
+     |
+     = help: the trait `Sized` is not implemented for `[u8]`
+note: required by a bound in `Some`
+    --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/option.rs:606:4
+
+Some errors have detailed explanations: E0277, E0425.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `squad-cli` (test "mcp") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...

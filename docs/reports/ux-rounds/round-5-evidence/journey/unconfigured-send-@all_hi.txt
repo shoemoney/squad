@@ -1,0 +1,14 @@
+OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+Fix: set OPENROUTER_API_KEY using the setup instructions.
+Get a key: https://openrouter.ai/keys
+OS config file: /tmp/journey-unconfigured-i_rbe5zv/.config/squad/.env
+Setup file: /tmp/journey-unconfigured-i_rbe5zv/.config/squad/.env
+Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
+KEY='your-key-here'
+K='/tmp/journey-unconfigured-i_rbe5zv/.config/squad/.env'
+mkdir -p '/tmp/journey-unconfigured-i_rbe5zv/.config/squad'
+if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
+Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+Check: squad doctor
+
+exit=3

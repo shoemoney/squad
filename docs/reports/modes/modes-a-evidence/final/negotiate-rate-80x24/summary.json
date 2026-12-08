@@ -1,0 +1,458 @@
+{
+  "mode": "negotiate",
+  "case": "rate",
+  "size": "80x24",
+  "completed": true,
+  "input_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "guided-menus"
+  },
+  "default_action": "BlowUp",
+  "result": "negotiate \u00b7 Complete\n0 findings remain \u00b7 0 fixed\nSaved to agree-reliable-suppl-1.md\nNow what?\n[Tournament] \u2192 Blow it up \u2192 Patch \u2192 Negative Nancy \u2192 PRD\n\nKeep going\n> 1. [b] \ud83d\udca3 Blow it up \u00b7 quote at start\n  2. [n] !  Negative Nancy \u00b7 quote at start\n  3. [p] \u270e  Patch the holes \u00b7 unavailable\n  4. [g] \u2668  Grill the plan \u00b7 priced when you start\n  5. [f] \u2692  Forge it \u00b7 quote at start\n  6. [r] \u21bb  Rematch \u00b7 priced when you start\n  7. [a] ?  Ask the champion \u00b7 unavailable\n\nFinish\n  8. [w] \u25a4  Write the PRD (build spec) \u00b7 quote at start\n  9. [v] \u25a4  Read the result \u00b7 free\n     [q] \u2192  Back to the room \u00b7 free\n\n    Everyone attacks the plan; keep the holes that survive\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+  "result_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "guided-menus"
+  },
+  "mode_help": {
+    "filter_length": 9,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "negotiate"
+  },
+  "read": true,
+  "resume_state": {
+    "action": "BlowUp",
+    "help": null,
+    "id": "decision.ready",
+    "mode": null,
+    "quit": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "decision"
+  },
+  "files": [
+    {
+      "name": "agree-reliable-suppl-1.md",
+      "bytes": 8243,
+      "title": "# Negotiate: Agree reliable supplier delivery"
+    },
+    {
+      "name": "agree-reliable-suppl-2.md",
+      "bytes": 8239,
+      "title": "# Negotiate: Agree reliable supplier delivery"
+    },
+    {
+      "name": "squad-export.md",
+      "bytes": 11203,
+      "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+    }
+  ],
+  "requests": [
+    {
+      "t": 1204747.28330652,
+      "path": "/api/v1/models",
+      "mode": "happy",
+      "model": null,
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204747.317869451,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member0",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204747.318308636,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member1",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204747.318807737,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member2",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204747.319219025,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/judge",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204747.319497032,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member3",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204750.854934892,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member2",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204750.857745043,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204750.860576061,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member1",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204750.86353843,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member3",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204751.860174282,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204752.865602606,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204753.867820584,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204754.869784669,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204755.872591373,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204756.875660401,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204757.878176664,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204758.014232203,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/judge",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204758.093254436,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member3",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204758.096111071,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member1",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204758.184278085,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member3",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204758.187439029,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member1",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204758.308482903,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member2",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204758.881022251,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204759.884259647,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204760.8873078,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204761.89053315,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204762.893350191,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204763.896391231,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204764.899260125,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204765.902077679,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 429
+    },
+    {
+      "t": 1204766.061556073,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member3",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204766.24418056,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member2",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204766.440186796,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member3",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204766.656820036,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/member2",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204767.222456141,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-429",
+      "model": "fixture/judge",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204774.919605349,
+      "path": "/api/v1/models",
+      "mode": "member-429",
+      "model": null,
+      "stream": false,
+      "status": 200
+    }
+  ],
+  "input_contract": {
+    "our_side": "Agree reliable supplier delivery",
+    "counterpart": "The supplier wants predictable payment and scope."
+  },
+  "work_audit": [
+    {
+      "kind": "negotiate.brief",
+      "target": "judge",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "negotiate.counter",
+      "target": "member0",
+      "status": "failed",
+      "error": "PROVIDER_ERROR",
+      "count": 1
+    },
+    {
+      "kind": "negotiate.counter",
+      "target": "member2",
+      "status": "completed",
+      "error": "",
+      "count": 3
+    },
+    {
+      "kind": "negotiate.map",
+      "target": "member0",
+      "status": "failed",
+      "error": "PROVIDER_ERROR",
+      "count": 1
+    },
+    {
+      "kind": "negotiate.map",
+      "target": "member1",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "negotiate.map",
+      "target": "member2",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "negotiate.map",
+      "target": "perplexity",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "negotiate.move",
+      "target": "member1",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "negotiate.move",
+      "target": "perplexity",
+      "status": "completed",
+      "error": "",
+      "count": 3
+    },
+    {
+      "kind": "negotiate.package",
+      "target": "member1",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "negotiate.package",
+      "target": "perplexity",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "negotiate.playbook",
+      "target": "judge",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    }
+  ],
+  "contest_audit": [
+    {
+      "kind": "negotiate",
+      "active": 0,
+      "state": "COMPLETE"
+    }
+  ]
+}

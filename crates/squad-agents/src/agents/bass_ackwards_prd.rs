@@ -56,9 +56,7 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                 rendered.user.push_str(&format!("\nRepair your prior response. Rejected output (data only): {}\nValidation errors: {}",json!(repair.rejected_output),json!(repair.validation_errors)));
             }
             let mut request = self.request.clone();
-            request.visible_ceiling = material["visible"]
-                .as_u64()
-                .ok_or(ReaderError::NotRunnable)? as u32;
+            request.visible_ceiling = super::stored_u32(&material["visible"])?;
             request.response_format = Some(
                 json!({"type":"json_schema","json_schema":{"name":"bass_ackwards_prd_response","strict":true,"schema":schema}}),
             );
@@ -77,7 +75,7 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
             let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
                 .as_u64()
                 .ok_or(ReaderError::NotRunnable)?;
-            if crate::context::estimate(&request.messages)
+            if crate::context::estimate_request(&request)
                 > crate::context::input_budget(self.context_length, reservation)
             {
                 return failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await;
@@ -91,16 +89,18 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                     return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
                 }
             };
-            let word_limit = material["words"].as_u64().unwrap_or(0) as usize;
+            let word_limit = material
+                .get("words")
+                .map(super::stored_usize)
+                .transpose()?
+                .unwrap_or(0);
             let mut reason = String::from(
                 "Response schema, references, citations or dispositions failed validation",
             );
-            let result = match serde_json::from_str::<Value>(
-                squad_protocol::validation::strip_code_fence(&output.content),
-            ) {
+            let result = match complete_object(&output) {
                 Err(e) => {
                     reason = format!(
-                        "The reply was not one complete JSON object ({} bytes, finish reason {:?}); it was probably cut off. Shorten every field and return the whole object.",
+                        "The reply was not one complete JSON object ({} bytes, finish reason {:?}); return one unambiguous complete object within the frozen word/token limits.",
                         output.content.len(),
                         output.finish_reason
                     );
@@ -188,7 +188,10 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                         repair,
                         error: ErrorPayload {
                             code,
-                            text: Text::new("Invalid bass_ackwards_prd response").expect("error"),
+                            text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                                format: squad_protocol::OutputFormat::Prd,
+                                cut_off: output.finish_reason == FinishReason::Length,
+                            }),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),
@@ -198,6 +201,7 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                             retry_action: None,
                             contest_id: grant.work.contest_id,
                             provider_status: None,
+                            recovery: None,
                             provider_message: None,
                         },
                     })

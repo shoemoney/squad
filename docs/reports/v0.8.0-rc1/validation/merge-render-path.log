@@ -1,0 +1,29 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded stats_alloc v0.1.10
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling stats_alloc v0.1.10
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.42s
+     Running tests/render_path.rs (/data/cache/targets/v080-rc1/debug/deps/render_path-4610fc7f50423c23)
+
+running 1 test
+test unchanged_400_message_frame_and_cache_invalidation_contract ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.01s
+
+     Running tests/untrusted_render_paths.rs (/data/cache/targets/v080-rc1/debug/deps/untrusted_render_paths-a917f53b6329789a)
+
+running 1 test
+test every_untrusted_terminal_and_markdown_boundary_removes_controls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.11s
+     Running unittests src/lib.rs (/data/cache/targets/v080-rc1/debug/deps/squad_tui-6061880f68321c1d)
+
+running 1 test
+test markdown::paint_tests::borrowed_paint_matches_owned_lines_in_every_theme_and_clip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.27s
+

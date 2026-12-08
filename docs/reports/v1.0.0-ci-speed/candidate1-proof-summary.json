@@ -1,0 +1,134 @@
+{
+  "run_id": 47101458322,
+  "head_sha": "4f43005f1455b2c626b654c187f5146c2a880863",
+  "jobs": [
+    {
+      "job": "rust (ubuntu-latest, 2/2)",
+      "partition": 2,
+      "os": "ubuntu-latest",
+      "error": "[Errno 2] No such file or directory: '/tmp/squad-ci-speed-hr6kwhx_/test-inventory-ubuntu-latest-2/reference-tests.txt'"
+    },
+    {
+      "job": "rust (macos-latest, 1/2)",
+      "partition": 1,
+      "os": "macos-latest",
+      "expected_count": 1969,
+      "passed_count": 1968,
+      "summaries": [
+        {
+          "seconds": 1050.001,
+          "run": 1969,
+          "passed": 1968,
+          "failed": 1,
+          "skipped": 1765
+        }
+      ],
+      "result_counts": {
+        "PASS": 1968,
+        "FAIL": 2
+      },
+      "missing_count": 1,
+      "extra_count": 0,
+      "duplicates_count": 0
+    },
+    {
+      "job": "rust (macos-latest, 2/2)",
+      "partition": 2,
+      "os": "macos-latest",
+      "expected_count": 1751,
+      "passed_count": 1751,
+      "summaries": [
+        {
+          "seconds": 687.509,
+          "run": 1751,
+          "passed": 1751,
+          "skipped": 1983
+        }
+      ],
+      "result_counts": {
+        "PASS": 1751
+      },
+      "missing_count": 0,
+      "extra_count": 0,
+      "duplicates_count": 0
+    },
+    {
+      "job": "rust (ubuntu-latest, 1/2)",
+      "partition": 1,
+      "os": "ubuntu-latest",
+      "expected_count": 1971,
+      "passed_count": 369,
+      "summaries": [],
+      "result_counts": {
+        "PASS": 369
+      },
+      "missing_count": 1602,
+      "extra_count": 0,
+      "duplicates_count": 0
+    }
+  ],
+  "platforms": {
+    "macos-latest": {
+      "expected_count": 3720,
+      "passed_count": 3719,
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 3720,
+      "summary_passed_total": 3719,
+      "missing_count": 1,
+      "extra_count": 0,
+      "duplicates_count": 0
+    },
+    "ubuntu-latest": {
+      "expected_count": 3722,
+      "passed_count": 369,
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 0,
+      "summary_passed_total": 0,
+      "missing_count": 3353,
+      "extra_count": 0,
+      "duplicates_count": 0
+    }
+  },
+  "errors": [
+    "Workflow is incomplete or unsuccessful",
+    "Not every workflow job completed successfully",
+    "Missing or invalid evidence for rust (ubuntu-latest, 2/2): [Errno 2] No such file or directory: '/tmp/squad-ci-speed-hr6kwhx_/test-inventory-ubuntu-latest-2/reference-tests.txt'",
+    "Executed identities mismatch in rust (macos-latest, 1/2)",
+    "Nonpassing test results in rust (macos-latest, 1/2)",
+    "Nextest summary missing or mismatched in rust (macos-latest, 1/2)",
+    "Executed identities mismatch in rust (ubuntu-latest, 1/2)",
+    "Nextest summary missing or mismatched in rust (ubuntu-latest, 1/2)",
+    "Executed partition union mismatch on macos-latest",
+    "Executed partition union mismatch on ubuntu-latest",
+    "Selected partition union mismatch on ubuntu-latest"
+  ],
+  "workflow_log_files": 101,
+  "workflow_log_summaries": {
+    "1_rust (macos-latest, 2_2).txt": [
+      {
+        "seconds": 687.509,
+        "run": 1751,
+        "passed": 1751,
+        "skipped": 1983
+      }
+    ],
+    "4_rust (ubuntu-latest, 1_2).txt": [],
+    "6_rust (macos-latest, 1_2).txt": [
+      {
+        "seconds": 1050.001,
+        "run": 1969,
+        "passed": 1968,
+        "failed": 1,
+        "skipped": 1765
+      }
+    ],
+    "7_rust (ubuntu-latest, 2_2).txt": []
+  },
+  "valid": false
+}

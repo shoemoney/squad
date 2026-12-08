@@ -1,0 +1,2616 @@
+{
+  "production_revision": "e3aad6341b8ee16aba8f749fb06db00b0132d741",
+  "test_addendum": "Shared quota fixture unused quote helper is expected only in the navigation test import.",
+  "new_regressions_and_controls": 34,
+  "baseline": {
+    "live_review_navigation": {
+      "passed": 4,
+      "failed": 16
+    },
+    "help_live_review": {
+      "passed": 0,
+      "failed": 4
+    },
+    "preflight_warning_words": {
+      "passed": 2,
+      "failed": 6
+    },
+    "help_paid_words": {
+      "passed": 0,
+      "failed": 4
+    }
+  },
+  "environment": {
+    "target": "/data/cache/targets/blind-c-paid-r4",
+    "lock": "/data/cache/targets/squad-dev2-cargo-b.lock",
+    "nice": 15,
+    "jobs": 6,
+    "debug": 0,
+    "compile_guard": "No /home/runner rustc; load <=28",
+    "per_command_timeout_seconds": 300
+  },
+  "whole_crate": {
+    "target_count": 184,
+    "passed": 1530,
+    "failed": 7,
+    "ignored": 14
+  },
+  "targets": [
+    {
+      "target": "lib",
+      "status": "ok",
+      "passed": 75,
+      "failed": 0,
+      "ignored": 0,
+      "command": "unit"
+    },
+    {
+      "target": "accessibility",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-00"
+    },
+    {
+      "target": "actions_retry_stop",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-00"
+    },
+    {
+      "target": "actions_shell",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-00"
+    },
+    {
+      "target": "app_shell",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-00"
+    },
+    {
+      "target": "banners",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-01"
+    },
+    {
+      "target": "bass_ackwards_prd_view",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-01"
+    },
+    {
+      "target": "blind_c",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-01"
+    },
+    {
+      "target": "blind_c_r2",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-01"
+    },
+    {
+      "target": "blow_it_up_view",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-02"
+    },
+    {
+      "target": "budget",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-02"
+    },
+    {
+      "target": "census",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-02"
+    },
+    {
+      "target": "chain_b",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-02"
+    },
+    {
+      "target": "chain_d",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-03"
+    },
+    {
+      "target": "clipboard",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-03"
+    },
+    {
+      "target": "composer_editor",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-03"
+    },
+    {
+      "target": "composer_grow",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-03"
+    },
+    {
+      "target": "contest_actions",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-04"
+    },
+    {
+      "target": "contest_completion_runtime",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-04"
+    },
+    {
+      "target": "context_recovery",
+      "status": "ok",
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-04"
+    },
+    {
+      "target": "crosscheck",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-04"
+    },
+    {
+      "target": "dead_end",
+      "status": "ok",
+      "passed": 28,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-05"
+    },
+    {
+      "target": "debugging_view",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-05"
+    },
+    {
+      "target": "decide_view",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-05"
+    },
+    {
+      "target": "dirty_cards",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-05"
+    },
+    {
+      "target": "e2e_inventory",
+      "status": "FAILED",
+      "passed": 1,
+      "failed": 1,
+      "ignored": 0,
+      "command": "tests-06"
+    },
+    {
+      "target": "event_loop_shell",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 2,
+      "command": "tests-06"
+    },
+    {
+      "target": "failed_work",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-06"
+    },
+    {
+      "target": "forecast_view",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-06"
+    },
+    {
+      "target": "forge_view",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-07"
+    },
+    {
+      "target": "frame_scheduling",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1,
+      "command": "tests-07"
+    },
+    {
+      "target": "free_quota",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-07"
+    },
+    {
+      "target": "free_room_wording",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-07"
+    },
+    {
+      "target": "fx_banner",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-08"
+    },
+    {
+      "target": "fx_bubble",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-08"
+    },
+    {
+      "target": "fx_caps",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-08"
+    },
+    {
+      "target": "fx_census",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-08"
+    },
+    {
+      "target": "fx_chrome",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-09"
+    },
+    {
+      "target": "fx_command",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-09"
+    },
+    {
+      "target": "fx_crosscheck",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-09"
+    },
+    {
+      "target": "fx_debate",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-09"
+    },
+    {
+      "target": "fx_dispatch",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-10"
+    },
+    {
+      "target": "fx_filter",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-10"
+    },
+    {
+      "target": "fx_governor",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-10"
+    },
+    {
+      "target": "fx_grill",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-10"
+    },
+    {
+      "target": "fx_invariants",
+      "status": "ok",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-11"
+    },
+    {
+      "target": "fx_meter",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-11"
+    },
+    {
+      "target": "fx_palette",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-11"
+    },
+    {
+      "target": "fx_particles",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-11"
+    },
+    {
+      "target": "fx_pick",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-12"
+    },
+    {
+      "target": "fx_probe",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-12"
+    },
+    {
+      "target": "fx_status",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-12"
+    },
+    {
+      "target": "fx_survey",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-12"
+    },
+    {
+      "target": "fx_tournament",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-13"
+    },
+    {
+      "target": "fx_verdict",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-13"
+    },
+    {
+      "target": "grill_runtime",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-13"
+    },
+    {
+      "target": "guided_chain_forecast",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-13"
+    },
+    {
+      "target": "guided_confirmation_limit",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-14"
+    },
+    {
+      "target": "guided_footer",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-14"
+    },
+    {
+      "target": "guided_menus",
+      "status": "ok",
+      "passed": 39,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-14"
+    },
+    {
+      "target": "guided_visibility",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-14"
+    },
+    {
+      "target": "help_coverage",
+      "status": "FAILED",
+      "passed": 89,
+      "failed": 3,
+      "ignored": 0,
+      "command": "tests-15"
+    },
+    {
+      "target": "help_live_review",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-15"
+    },
+    {
+      "target": "help_paid_words",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-15"
+    },
+    {
+      "target": "input",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-15"
+    },
+    {
+      "target": "layout",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-16"
+    },
+    {
+      "target": "legacy_theme_snapshot",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-16"
+    },
+    {
+      "target": "live_review_navigation",
+      "status": "ok",
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-16"
+    },
+    {
+      "target": "m4_expansion",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-16"
+    },
+    {
+      "target": "m4_incomplete",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-17"
+    },
+    {
+      "target": "m4_paging",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-17"
+    },
+    {
+      "target": "m4_reply_keys",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-17"
+    },
+    {
+      "target": "m4_search_copy",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-17"
+    },
+    {
+      "target": "m4a_audit",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-18"
+    },
+    {
+      "target": "m4a_conversation_audit",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-18"
+    },
+    {
+      "target": "m4b_conversation_audit",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-18"
+    },
+    {
+      "target": "m4b_debate_audit",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-18"
+    },
+    {
+      "target": "m4b_export_audit",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-19"
+    },
+    {
+      "target": "m4b_fx_input_audit",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-19"
+    },
+    {
+      "target": "m4b_fx_integration_audit",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-19"
+    },
+    {
+      "target": "m4b_pty_e2e_audit",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 1,
+      "command": "tests-19"
+    },
+    {
+      "target": "m4b_recovery_audit",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-20"
+    },
+    {
+      "target": "m4b_session_audit",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-20"
+    },
+    {
+      "target": "m4b_tournament_runtime_audit",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-20"
+    },
+    {
+      "target": "m6_effects",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-20"
+    },
+    {
+      "target": "m6_terminal_safety",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-21"
+    },
+    {
+      "target": "markdown",
+      "status": "ok",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-21"
+    },
+    {
+      "target": "memory_audit",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1,
+      "command": "tests-21"
+    },
+    {
+      "target": "mode_summaries",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-21"
+    },
+    {
+      "target": "negative_nancy_view",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-22"
+    },
+    {
+      "target": "negotiate_view",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-22"
+    },
+    {
+      "target": "no_debug_leaks",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-22"
+    },
+    {
+      "target": "now_what",
+      "status": "ok",
+      "passed": 79,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-22"
+    },
+    {
+      "target": "now_what_workflows",
+      "status": "FAILED",
+      "passed": 15,
+      "failed": 2,
+      "ignored": 0,
+      "command": "tests-23"
+    },
+    {
+      "target": "ordinary_failure_choices",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-23"
+    },
+    {
+      "target": "owned_limit_scope",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-23"
+    },
+    {
+      "target": "paid_dispatch",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-23"
+    },
+    {
+      "target": "paid_visibility",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-24"
+    },
+    {
+      "target": "palette",
+      "status": "FAILED",
+      "passed": 21,
+      "failed": 1,
+      "ignored": 0,
+      "command": "tests-24"
+    },
+    {
+      "target": "palette_safety",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-24"
+    },
+    {
+      "target": "participants",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-24"
+    },
+    {
+      "target": "peer_display",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-25"
+    },
+    {
+      "target": "pick_live_roster",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-25"
+    },
+    {
+      "target": "picker_current_status",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-25"
+    },
+    {
+      "target": "plan_chains",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-25"
+    },
+    {
+      "target": "polish_d",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-26"
+    },
+    {
+      "target": "polish_e",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-26"
+    },
+    {
+      "target": "polish_f",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-26"
+    },
+    {
+      "target": "polish_g",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-26"
+    },
+    {
+      "target": "prd_stage_retirement",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-27"
+    },
+    {
+      "target": "preflight",
+      "status": "ok",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-27"
+    },
+    {
+      "target": "preflight_cancel",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-27"
+    },
+    {
+      "target": "preflight_warning_words",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-27"
+    },
+    {
+      "target": "probe",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-28"
+    },
+    {
+      "target": "property_markdown",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-28"
+    },
+    {
+      "target": "property_theme",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-28"
+    },
+    {
+      "target": "proven_models",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-28"
+    },
+    {
+      "target": "quota_help_contract",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-29"
+    },
+    {
+      "target": "quota_quote_visibility",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-29"
+    },
+    {
+      "target": "quoted_followup_visibility",
+      "status": "ok",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-29"
+    },
+    {
+      "target": "rank_view",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-29"
+    },
+    {
+      "target": "readback_view",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-30"
+    },
+    {
+      "target": "refusal_precision",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-30"
+    },
+    {
+      "target": "render_budget",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-30"
+    },
+    {
+      "target": "render_path",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-30"
+    },
+    {
+      "target": "replacement_identity",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-31"
+    },
+    {
+      "target": "resize_modal_redraw",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-31"
+    },
+    {
+      "target": "review_chain_recovery",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-31"
+    },
+    {
+      "target": "review_help_views",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-31"
+    },
+    {
+      "target": "review_r2",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-32"
+    },
+    {
+      "target": "room_adapter",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-32"
+    },
+    {
+      "target": "room_ux",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-32"
+    },
+    {
+      "target": "round6_status",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-32"
+    },
+    {
+      "target": "save",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-33"
+    },
+    {
+      "target": "screens",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-33"
+    },
+    {
+      "target": "search",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-33"
+    },
+    {
+      "target": "selection",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-33"
+    },
+    {
+      "target": "session_lifecycle",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-34"
+    },
+    {
+      "target": "session_limit_words",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-34"
+    },
+    {
+      "target": "session_shell",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-34"
+    },
+    {
+      "target": "setup_small_terminals",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-34"
+    },
+    {
+      "target": "setup_vocabulary",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-35"
+    },
+    {
+      "target": "setup_words",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-35"
+    },
+    {
+      "target": "shutdown_signal",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1,
+      "command": "tests-35"
+    },
+    {
+      "target": "snapshots",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-35"
+    },
+    {
+      "target": "stale_preflight",
+      "status": "ok",
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-36"
+    },
+    {
+      "target": "startup_cleanup",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-36"
+    },
+    {
+      "target": "survey",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-36"
+    },
+    {
+      "target": "terminal",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-36"
+    },
+    {
+      "target": "terminal_states",
+      "status": "ok",
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-37"
+    },
+    {
+      "target": "text_cell_columns",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-37"
+    },
+    {
+      "target": "text_menu_handoff",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-37"
+    },
+    {
+      "target": "text_safety",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-37"
+    },
+    {
+      "target": "text_surfaces",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-38"
+    },
+    {
+      "target": "theme_contrast",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-38"
+    },
+    {
+      "target": "theme_detection",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-38"
+    },
+    {
+      "target": "theme_render",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-38"
+    },
+    {
+      "target": "tournament",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-39"
+    },
+    {
+      "target": "trace_view",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-39"
+    },
+    {
+      "target": "transcript",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-39"
+    },
+    {
+      "target": "tui_expected_failures",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-39"
+    },
+    {
+      "target": "tune_view",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-40"
+    },
+    {
+      "target": "typeahead",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-40"
+    },
+    {
+      "target": "ui_composed",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-40"
+    },
+    {
+      "target": "untrusted_render_paths",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-40"
+    },
+    {
+      "target": "ux_c_layout",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-41"
+    },
+    {
+      "target": "ux_r10_flow",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-41"
+    },
+    {
+      "target": "ux_r4_help",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-41"
+    },
+    {
+      "target": "ux_r4_interactions",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-41"
+    },
+    {
+      "target": "ux_r4_modes",
+      "status": "ok",
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-42"
+    },
+    {
+      "target": "ux_r4_outcomes",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-42"
+    },
+    {
+      "target": "ux_r4_speed",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 4,
+      "command": "tests-42"
+    },
+    {
+      "target": "ux_r4_terminal",
+      "status": "ok",
+      "passed": 37,
+      "failed": 0,
+      "ignored": 4,
+      "command": "tests-42"
+    },
+    {
+      "target": "ux_r5_findings",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-43"
+    },
+    {
+      "target": "ux_r5_polish",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-43"
+    },
+    {
+      "target": "validation_shell",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-43"
+    },
+    {
+      "target": "widget_banner",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-43"
+    },
+    {
+      "target": "widget_case",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-44"
+    },
+    {
+      "target": "widget_debate",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-44"
+    },
+    {
+      "target": "widget_grill",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-44"
+    },
+    {
+      "target": "widget_pick",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-44"
+    },
+    {
+      "target": "widget_tournament",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-45"
+    },
+    {
+      "target": "widget_verdict",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "command": "tests-45"
+    },
+    {
+      "target": "doc",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "command": "doc"
+    }
+  ],
+  "commands": [
+    {
+      "name": "fmt",
+      "args": [
+        "fmt",
+        "-p",
+        "squad-tui",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 2.42,
+      "log": "/tmp/paid-r4-checks/fmt.log"
+    },
+    {
+      "name": "clippy",
+      "args": [
+        "clippy",
+        "-p",
+        "squad-tui",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 2.22,
+      "log": "/tmp/paid-r4-checks/clippy.log"
+    },
+    {
+      "name": "unit",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--lib",
+        "--no-fail-fast",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 19.4,
+      "log": "/tmp/paid-r4-checks/unit.log"
+    },
+    {
+      "name": "tests-00",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "accessibility",
+        "--test",
+        "actions_retry_stop",
+        "--test",
+        "actions_shell",
+        "--test",
+        "app_shell",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.62,
+      "log": "/tmp/paid-r4-checks/tests-00.log"
+    },
+    {
+      "name": "tests-01",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "banners",
+        "--test",
+        "bass_ackwards_prd_view",
+        "--test",
+        "blind_c",
+        "--test",
+        "blind_c_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 1.87,
+      "log": "/tmp/paid-r4-checks/tests-01.log"
+    },
+    {
+      "name": "tests-02",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "blow_it_up_view",
+        "--test",
+        "budget",
+        "--test",
+        "census",
+        "--test",
+        "chain_b",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 5.03,
+      "log": "/tmp/paid-r4-checks/tests-02.log"
+    },
+    {
+      "name": "tests-03",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "chain_d",
+        "--test",
+        "clipboard",
+        "--test",
+        "composer_editor",
+        "--test",
+        "composer_grow",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.12,
+      "log": "/tmp/paid-r4-checks/tests-03.log"
+    },
+    {
+      "name": "tests-04",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "contest_actions",
+        "--test",
+        "contest_completion_runtime",
+        "--test",
+        "context_recovery",
+        "--test",
+        "crosscheck",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 6.88,
+      "log": "/tmp/paid-r4-checks/tests-04.log"
+    },
+    {
+      "name": "tests-05",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "dead_end",
+        "--test",
+        "debugging_view",
+        "--test",
+        "decide_view",
+        "--test",
+        "dirty_cards",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 7.38,
+      "log": "/tmp/paid-r4-checks/tests-05.log"
+    },
+    {
+      "name": "tests-06",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "e2e_inventory",
+        "--test",
+        "event_loop_shell",
+        "--test",
+        "failed_work",
+        "--test",
+        "forecast_view",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 101,
+      "seconds": 8.23,
+      "log": "/tmp/paid-r4-checks/tests-06.log",
+      "failed_tests": [
+        {
+          "target": "e2e_inventory",
+          "test": "every_interactive_source_change_requires_an_inventory_review"
+        }
+      ]
+    },
+    {
+      "name": "tests-07",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "forge_view",
+        "--test",
+        "frame_scheduling",
+        "--test",
+        "free_quota",
+        "--test",
+        "free_room_wording",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 11.99,
+      "log": "/tmp/paid-r4-checks/tests-07.log"
+    },
+    {
+      "name": "tests-08",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "fx_banner",
+        "--test",
+        "fx_bubble",
+        "--test",
+        "fx_caps",
+        "--test",
+        "fx_census",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 4.17,
+      "log": "/tmp/paid-r4-checks/tests-08.log"
+    },
+    {
+      "name": "tests-09",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "fx_chrome",
+        "--test",
+        "fx_command",
+        "--test",
+        "fx_crosscheck",
+        "--test",
+        "fx_debate",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 1.82,
+      "log": "/tmp/paid-r4-checks/tests-09.log"
+    },
+    {
+      "name": "tests-10",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "fx_dispatch",
+        "--test",
+        "fx_filter",
+        "--test",
+        "fx_governor",
+        "--test",
+        "fx_grill",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 1.72,
+      "log": "/tmp/paid-r4-checks/tests-10.log"
+    },
+    {
+      "name": "tests-11",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "fx_invariants",
+        "--test",
+        "fx_meter",
+        "--test",
+        "fx_palette",
+        "--test",
+        "fx_particles",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.22,
+      "log": "/tmp/paid-r4-checks/tests-11.log"
+    },
+    {
+      "name": "tests-12",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "fx_pick",
+        "--test",
+        "fx_probe",
+        "--test",
+        "fx_status",
+        "--test",
+        "fx_survey",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.57,
+      "log": "/tmp/paid-r4-checks/tests-12.log"
+    },
+    {
+      "name": "tests-13",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "fx_tournament",
+        "--test",
+        "fx_verdict",
+        "--test",
+        "grill_runtime",
+        "--test",
+        "guided_chain_forecast",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 3.42,
+      "log": "/tmp/paid-r4-checks/tests-13.log"
+    },
+    {
+      "name": "tests-14",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "guided_confirmation_limit",
+        "--test",
+        "guided_footer",
+        "--test",
+        "guided_menus",
+        "--test",
+        "guided_visibility",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 3.27,
+      "log": "/tmp/paid-r4-checks/tests-14.log"
+    },
+    {
+      "name": "tests-15",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "help_coverage",
+        "--test",
+        "help_live_review",
+        "--test",
+        "help_paid_words",
+        "--test",
+        "input",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 101,
+      "seconds": 56.04,
+      "log": "/tmp/paid-r4-checks/tests-15.log",
+      "failed_tests": [
+        {
+          "target": "help_coverage",
+          "test": "checked_in_audit_covers_the_runtime_help_inventory"
+        },
+        {
+          "target": "help_coverage",
+          "test": "a_new_app_dialog_without_a_help_topic_fails_source_discovery"
+        },
+        {
+          "target": "help_coverage",
+          "test": "help_coverage_every_context_renders_and_keys_resolve"
+        }
+      ]
+    },
+    {
+      "name": "tests-16",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "layout",
+        "--test",
+        "legacy_theme_snapshot",
+        "--test",
+        "live_review_navigation",
+        "--test",
+        "m4_expansion",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 5.6,
+      "log": "/tmp/paid-r4-checks/tests-16.log"
+    },
+    {
+      "name": "tests-17",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "m4_incomplete",
+        "--test",
+        "m4_paging",
+        "--test",
+        "m4_reply_keys",
+        "--test",
+        "m4_search_copy",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.07,
+      "log": "/tmp/paid-r4-checks/tests-17.log"
+    },
+    {
+      "name": "tests-18",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "m4a_audit",
+        "--test",
+        "m4a_conversation_audit",
+        "--test",
+        "m4b_conversation_audit",
+        "--test",
+        "m4b_debate_audit",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 7.93,
+      "log": "/tmp/paid-r4-checks/tests-18.log"
+    },
+    {
+      "name": "tests-19",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "m4b_export_audit",
+        "--test",
+        "m4b_fx_input_audit",
+        "--test",
+        "m4b_fx_integration_audit",
+        "--test",
+        "m4b_pty_e2e_audit",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 5.63,
+      "log": "/tmp/paid-r4-checks/tests-19.log"
+    },
+    {
+      "name": "tests-20",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "m4b_recovery_audit",
+        "--test",
+        "m4b_session_audit",
+        "--test",
+        "m4b_tournament_runtime_audit",
+        "--test",
+        "m6_effects",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 4.82,
+      "log": "/tmp/paid-r4-checks/tests-20.log"
+    },
+    {
+      "name": "tests-21",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "m6_terminal_safety",
+        "--test",
+        "markdown",
+        "--test",
+        "memory_audit",
+        "--test",
+        "mode_summaries",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 55.57,
+      "log": "/tmp/paid-r4-checks/tests-21.log"
+    },
+    {
+      "name": "tests-22",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "negative_nancy_view",
+        "--test",
+        "negotiate_view",
+        "--test",
+        "no_debug_leaks",
+        "--test",
+        "now_what",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 35.53,
+      "log": "/tmp/paid-r4-checks/tests-22.log"
+    },
+    {
+      "name": "tests-23",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "now_what_workflows",
+        "--test",
+        "ordinary_failure_choices",
+        "--test",
+        "owned_limit_scope",
+        "--test",
+        "paid_dispatch",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 101,
+      "seconds": 175.41,
+      "log": "/tmp/paid-r4-checks/tests-23.log",
+      "failed_tests": [
+        {
+          "target": "now_what_workflows",
+          "test": "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts"
+        },
+        {
+          "target": "now_what_workflows",
+          "test": "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context"
+        }
+      ]
+    },
+    {
+      "name": "tests-24",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "paid_visibility",
+        "--test",
+        "palette",
+        "--test",
+        "palette_safety",
+        "--test",
+        "participants",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 101,
+      "seconds": 38.73,
+      "log": "/tmp/paid-r4-checks/tests-24.log",
+      "failed_tests": [
+        {
+          "target": "palette",
+          "test": "palette_draws_only_its_own_rectangle_and_snapshot"
+        }
+      ]
+    },
+    {
+      "name": "tests-25",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "peer_display",
+        "--test",
+        "pick_live_roster",
+        "--test",
+        "picker_current_status",
+        "--test",
+        "plan_chains",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 6.03,
+      "log": "/tmp/paid-r4-checks/tests-25.log"
+    },
+    {
+      "name": "tests-26",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "polish_d",
+        "--test",
+        "polish_e",
+        "--test",
+        "polish_f",
+        "--test",
+        "polish_g",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 4.88,
+      "log": "/tmp/paid-r4-checks/tests-26.log"
+    },
+    {
+      "name": "tests-27",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "prd_stage_retirement",
+        "--test",
+        "preflight",
+        "--test",
+        "preflight_cancel",
+        "--test",
+        "preflight_warning_words",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.02,
+      "log": "/tmp/paid-r4-checks/tests-27.log"
+    },
+    {
+      "name": "tests-28",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "probe",
+        "--test",
+        "property_markdown",
+        "--test",
+        "property_theme",
+        "--test",
+        "proven_models",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 9.68,
+      "log": "/tmp/paid-r4-checks/tests-28.log"
+    },
+    {
+      "name": "tests-29",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "quota_help_contract",
+        "--test",
+        "quota_quote_visibility",
+        "--test",
+        "quoted_followup_visibility",
+        "--test",
+        "rank_view",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.22,
+      "log": "/tmp/paid-r4-checks/tests-29.log"
+    },
+    {
+      "name": "tests-30",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "readback_view",
+        "--test",
+        "refusal_precision",
+        "--test",
+        "render_budget",
+        "--test",
+        "render_path",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 38.83,
+      "log": "/tmp/paid-r4-checks/tests-30.log"
+    },
+    {
+      "name": "tests-31",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "replacement_identity",
+        "--test",
+        "resize_modal_redraw",
+        "--test",
+        "review_chain_recovery",
+        "--test",
+        "review_help_views",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 5.58,
+      "log": "/tmp/paid-r4-checks/tests-31.log"
+    },
+    {
+      "name": "tests-32",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "review_r2",
+        "--test",
+        "room_adapter",
+        "--test",
+        "room_ux",
+        "--test",
+        "round6_status",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 1.87,
+      "log": "/tmp/paid-r4-checks/tests-32.log"
+    },
+    {
+      "name": "tests-33",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "save",
+        "--test",
+        "screens",
+        "--test",
+        "search",
+        "--test",
+        "selection",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 1.97,
+      "log": "/tmp/paid-r4-checks/tests-33.log"
+    },
+    {
+      "name": "tests-34",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "session_lifecycle",
+        "--test",
+        "session_limit_words",
+        "--test",
+        "session_shell",
+        "--test",
+        "setup_small_terminals",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 3.82,
+      "log": "/tmp/paid-r4-checks/tests-34.log"
+    },
+    {
+      "name": "tests-35",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "setup_vocabulary",
+        "--test",
+        "setup_words",
+        "--test",
+        "shutdown_signal",
+        "--test",
+        "snapshots",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 7.83,
+      "log": "/tmp/paid-r4-checks/tests-35.log"
+    },
+    {
+      "name": "tests-36",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "stale_preflight",
+        "--test",
+        "startup_cleanup",
+        "--test",
+        "survey",
+        "--test",
+        "terminal",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.62,
+      "log": "/tmp/paid-r4-checks/tests-36.log"
+    },
+    {
+      "name": "tests-37",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "terminal_states",
+        "--test",
+        "text_cell_columns",
+        "--test",
+        "text_menu_handoff",
+        "--test",
+        "text_safety",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 13.69,
+      "log": "/tmp/paid-r4-checks/tests-37.log"
+    },
+    {
+      "name": "tests-38",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "text_surfaces",
+        "--test",
+        "theme_contrast",
+        "--test",
+        "theme_detection",
+        "--test",
+        "theme_render",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 50.25,
+      "log": "/tmp/paid-r4-checks/tests-38.log"
+    },
+    {
+      "name": "tests-39",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "tournament",
+        "--test",
+        "trace_view",
+        "--test",
+        "transcript",
+        "--test",
+        "tui_expected_failures",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.27,
+      "log": "/tmp/paid-r4-checks/tests-39.log"
+    },
+    {
+      "name": "tests-40",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "tune_view",
+        "--test",
+        "typeahead",
+        "--test",
+        "ui_composed",
+        "--test",
+        "untrusted_render_paths",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.97,
+      "log": "/tmp/paid-r4-checks/tests-40.log"
+    },
+    {
+      "name": "tests-41",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "ux_c_layout",
+        "--test",
+        "ux_r10_flow",
+        "--test",
+        "ux_r4_help",
+        "--test",
+        "ux_r4_interactions",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 2.42,
+      "log": "/tmp/paid-r4-checks/tests-41.log"
+    },
+    {
+      "name": "tests-42",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "ux_r4_modes",
+        "--test",
+        "ux_r4_outcomes",
+        "--test",
+        "ux_r4_speed",
+        "--test",
+        "ux_r4_terminal",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 14.74,
+      "log": "/tmp/paid-r4-checks/tests-42.log"
+    },
+    {
+      "name": "tests-43",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "ux_r5_findings",
+        "--test",
+        "ux_r5_polish",
+        "--test",
+        "validation_shell",
+        "--test",
+        "widget_banner",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 22.81,
+      "log": "/tmp/paid-r4-checks/tests-43.log"
+    },
+    {
+      "name": "tests-44",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "widget_case",
+        "--test",
+        "widget_debate",
+        "--test",
+        "widget_grill",
+        "--test",
+        "widget_pick",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 1.87,
+      "log": "/tmp/paid-r4-checks/tests-44.log"
+    },
+    {
+      "name": "tests-45",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--no-fail-fast",
+        "--test",
+        "widget_tournament",
+        "--test",
+        "widget_verdict",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 1.42,
+      "log": "/tmp/paid-r4-checks/tests-45.log"
+    },
+    {
+      "name": "doc",
+      "args": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--doc",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 1.07,
+      "log": "/tmp/paid-r4-checks/doc.log"
+    }
+  ],
+  "status": "unverified"
+}

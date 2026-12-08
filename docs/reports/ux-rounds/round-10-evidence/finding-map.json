@@ -1,0 +1,260 @@
+[
+  {
+    "finding": "F1",
+    "committed": "findings/F1/result.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/crosscheck/022-result.png",
+    "text": "findings/F1/result.txt"
+  },
+  {
+    "finding": "F1",
+    "committed": "findings/F1/reader.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/crosscheck/025-reader-start.png",
+    "text": "findings/F1/reader.txt"
+  },
+  {
+    "finding": "F2",
+    "committed": "findings/F2/tune-fences.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/tune/025-reader-start.png",
+    "text": "findings/F2/tune-fences.txt"
+  },
+  {
+    "finding": "F2",
+    "committed": "findings/F2/tune-provenance.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/tune/031-reader-end.png",
+    "text": "findings/F2/tune-provenance.txt"
+  },
+  {
+    "finding": "F2",
+    "committed": "findings/F2/forecast-references.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/forecast/024-reader-start.png",
+    "text": "findings/F2/forecast-references.txt"
+  },
+  {
+    "finding": "F2",
+    "committed": "findings/F2/debate-judge.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/debate/034-reader-start.png",
+    "text": "findings/F2/debate-judge.txt"
+  },
+  {
+    "finding": "F3",
+    "committed": "findings/F3/quit-help.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/quit-help/006-quit-help-safety.png",
+    "text": "findings/F3/quit-help.txt"
+  },
+  {
+    "finding": "F3",
+    "committed": "findings/F3/help-safe-y.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/quit-help/007-y-with-help-open.png",
+    "text": "findings/F3/help-safe-y.txt"
+  },
+  {
+    "finding": "F3",
+    "committed": "findings/F3/quit-help-120-light.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/quit-help/006-quit-help-safety.png",
+    "text": "findings/F3/quit-help-120-light.txt"
+  },
+  {
+    "finding": "F4",
+    "committed": "findings/F4/debate-prompt.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/debate/021-debate-pick.png",
+    "text": "findings/F4/debate-prompt.txt"
+  },
+  {
+    "finding": "F4",
+    "committed": "findings/F4/debate-empty-enter.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/debate/025-empty-pick-enter.png",
+    "text": "findings/F4/debate-empty-enter.txt"
+  },
+  {
+    "finding": "F4",
+    "committed": "findings/F4/grill-empty-enter.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/grill/026-grill-empty-enter.png",
+    "text": "findings/F4/grill-empty-enter.txt"
+  },
+  {
+    "finding": "F4",
+    "committed": "findings/F4/census-empty-enter.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/census/025-census-empty-enter.png",
+    "text": "findings/F4/census-empty-enter.txt"
+  },
+  {
+    "finding": "F5",
+    "committed": "findings/F5/fenced-help.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/fenced-guided-help/004-guided-plan-input-help.png",
+    "text": "findings/F5/fenced-help.txt"
+  },
+  {
+    "finding": "F5",
+    "committed": "findings/F5/fenced-refusal.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/fenced-guided-help/009-fenced-outcome.png",
+    "text": "findings/F5/fenced-refusal.txt"
+  },
+  {
+    "finding": "F5",
+    "committed": "findings/F5/plain-plan-works.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/fenced-guided-help/021-result.png",
+    "text": "findings/F5/plain-plan-works.txt"
+  },
+  {
+    "finding": "F4",
+    "committed": "findings/F4/census-status.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/census/021-census-pause.png",
+    "text": "findings/F4/census-status.txt"
+  },
+  {
+    "finding": "F4",
+    "committed": "findings/F4/census-help.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/census/022-census-pause-help.png",
+    "text": "findings/F4/census-help.txt"
+  },
+  {
+    "finding": "F7",
+    "committed": "findings/F7/truncated-summary.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/tournament/024-reader-start.png",
+    "text": "findings/F7/truncated-summary.txt"
+  },
+  {
+    "finding": "F6",
+    "committed": "findings/F6/debate-normal-running.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/debate/018-running.png",
+    "text": "findings/F6/debate-normal-running.txt"
+  },
+  {
+    "finding": "F6",
+    "committed": "findings/F6/debate-running-error-help.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/debate/019-running-help.png",
+    "text": "findings/F6/debate-running-error-help.txt"
+  },
+  {
+    "finding": "F6",
+    "committed": "findings/F6/grill-running-error-help.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/grill/020-running-help.png",
+    "text": "findings/F6/grill-running-error-help.txt"
+  },
+  {
+    "finding": "F8",
+    "committed": "findings/F8/rate-champion-menu.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/rate-partial-details/004-result.png",
+    "text": "findings/F8/rate-champion-menu.txt"
+  },
+  {
+    "finding": "F8",
+    "committed": "findings/F8/rate-reader-caveat.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/rate-partial-details/019-reader-start.png",
+    "text": "findings/F8/rate-reader-caveat.txt"
+  },
+  {
+    "finding": "F8",
+    "committed": "findings/F8/format-champion-menu.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/format-partial-details/004-result.png",
+    "text": "findings/F8/format-champion-menu.txt"
+  },
+  {
+    "finding": "F8",
+    "committed": "findings/F8/format-reader-caveat.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/format-partial-details/019-reader-start.png",
+    "text": "findings/F8/format-reader-caveat.txt"
+  },
+  {
+    "finding": "F9",
+    "committed": "findings/F9/plain-guidance.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/plain/001-plain-entry.png",
+    "text": "findings/F9/plain-guidance.txt"
+  },
+  {
+    "finding": "F9",
+    "committed": "findings/F9/plain-send-json.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/plain/003-plain-synthetic-send.png",
+    "text": "findings/F9/plain-send-json.txt"
+  },
+  {
+    "finding": "F9",
+    "committed": "findings/F9/dumb-send-json.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/dumb/003-plain-synthetic-send.png",
+    "text": "findings/F9/dumb-send-json.txt"
+  },
+  {
+    "finding": "F2",
+    "committed": "findings/F2/hostile-summary-markup.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/hostile/009-reader-start.png",
+    "text": "findings/F2/hostile-summary-markup.txt"
+  },
+  {
+    "finding": "F10",
+    "committed": "findings/F10/small-guard.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/30x10-dark-on-dark/tiny/001-size-guard.png",
+    "text": "findings/F10/small-guard.txt"
+  },
+  {
+    "finding": "F10",
+    "committed": "findings/F10/small-enter-inert.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/30x10-dark-on-dark/tiny/003-small-enter.png",
+    "text": "findings/F10/small-enter-inert.txt"
+  },
+  {
+    "finding": "F1",
+    "committed": "findings/F1/census-zero-menu.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/census/031-result.png",
+    "text": "findings/F1/census-zero-menu.txt"
+  },
+  {
+    "finding": "F1",
+    "committed": "findings/F1/census-confirmed-gap.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/census/034-reader-start.png",
+    "text": "findings/F1/census-confirmed-gap.txt"
+  },
+  {
+    "finding": "F11",
+    "committed": "findings/F11/draft-promise.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/paid-approval-help/004-paid-approval-help.png",
+    "text": "findings/F11/draft-promise.txt"
+  },
+  {
+    "finding": "F11",
+    "committed": "findings/F11/empty-cancelled-result.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group6/80x24-dark-on-dark/cancel-preview-escape/005-cancel-outcome.png",
+    "text": "findings/F11/empty-cancelled-result.txt"
+  },
+  {
+    "finding": "F11",
+    "committed": "findings/F11/blank-returned-composer.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group6/80x24-dark-on-dark/cancel-preview-escape/008-draft-after-cancel.png",
+    "text": "findings/F11/blank-returned-composer.txt"
+  },
+  {
+    "finding": "F11",
+    "committed": "findings/F11/history-recovers-request.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group6/80x24-dark-on-dark/cancel-preview-escape/012-recovery-after-cancel.png",
+    "text": "findings/F11/history-recovers-request.txt"
+  },
+  {
+    "finding": "F12",
+    "committed": "findings/F12/expert-hint.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group6/80x24-dark-on-dark/expert-setup/003-picker-before-expert.png",
+    "text": "findings/F12/expert-hint.txt"
+  },
+  {
+    "finding": "F12",
+    "committed": "findings/F12/expert-key-unchanged.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group6/80x24-dark-on-dark/expert-setup/005-expert-roster-stable.png",
+    "text": "findings/F12/expert-key-unchanged.txt"
+  },
+  {
+    "finding": "F12",
+    "committed": "findings/F12/still-guided-after-save.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group6/80x24-dark-on-dark/expert-setup/009-expert-ready-room.png",
+    "text": "findings/F12/still-guided-after-save.txt"
+  },
+  {
+    "finding": "F12",
+    "committed": "findings/F12/ctrl-g-works.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group7/80x24-dark-on-dark/expert-workflow/002-expert-ready.png",
+    "text": "findings/F12/ctrl-g-works.txt"
+  },
+  {
+    "finding": "F5",
+    "committed": "findings/F5/closed-fenced-input.png",
+    "original": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/fenced-guided-help/006-fenced-as-help-instructs.png",
+    "text": "findings/F5/closed-fenced-input.txt"
+  }
+]

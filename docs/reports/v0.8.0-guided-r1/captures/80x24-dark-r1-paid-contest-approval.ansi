@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a234e5-6524-702e-a1d3-268cc369d718
+$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mclaude · PAID   [0;2m [38;2;224;130;90m│[1m[38;2;255;210;63m▸ TOURNAMENT · PREFLIGHT[0;2m
+ready            [38;2;224;130;90m [39m
+[1m[38;2;167;139;250mfable · PAID    [0;2m [0;1m[38;2;255;210;63m┏ Preflight ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+[0;2mready            [0;1m[38;2;255;210;63m┃[0m [2mMembers    [0;1m[38;2;255;210;63mclaude vs fable vs openai[0m                        [1m[38;2;255;210;63m┃
+[2m[38;2;25;195;154mopenai · PAID   [0;2m [0;1m[38;2;255;210;63m┃[0m [2mMode       [0mtournament                                       [1m[38;2;255;210;63m┃
+[0;2mready            [0;1m[38;2;255;210;63m┃[0m [2mCost       [0m7 calls · estimate $0.1138 · reserve $0.1707 ·   [1m[38;2;255;210;63m┃
+[0;2m                 [0;1m[38;2;255;210;63m┃[0m [2m           [0mremaining $199.9995                              [1m[38;2;255;210;63m┃
+[0;2m                 [0;1m[38;2;255;210;63m┃[0m [2mSearch     [0mSearch fees: Sonar Pro Search per request;       [1m[38;2;255;210;63m┃
+[0;2m                 [0;1m[38;2;255;210;63m┃[0m [2m           [0munbounded fees refused.                          [1m[38;2;255;210;63m┃
+[0;2m                 [0;1m[38;2;255;210;63m┃[0m [2mBreakdown  [0m3 entrants · 5 answer calls · 2 judge calls      [1m[38;2;255;210;63m┃
+[0;2m                 [0;1m[38;2;255;210;63m┃[0m [2mContext    [0mExpected cost is a forecast. Reservations grow   [1m[38;2;255;210;63m┃
+[0;2m                 [0;1m[38;2;255;210;63m┃[0m [2m           [0mbefore bounded calls; the tournament can stop    [1m[38;2;255;210;63m┃
+[0;2m                 [0;1m[38;2;255;210;63m┃[0m [2m           [0mat the daily cap. Room history is frozen when    [1m[38;2;255;210;63m┃
+[0;2m                 [0;1m[38;2;255;210;63m┃[0m [2m           [0myou submit the brief.                            [1m[38;2;255;210;63m┃
+[0;2m                 [0;1m[38;2;255;210;63m┃[0m [38;2;255;210;63mY Confirm · N Cancel                                       [39m [1m[38;2;255;210;63m┃
+[0;2m                 [0;1m[38;2;255;210;63m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0;2m
+
+
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

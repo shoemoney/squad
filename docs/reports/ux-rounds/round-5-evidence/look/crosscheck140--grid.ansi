@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22b84-339d-76a4-a47b-fbc14beebcde
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $2.42 · remaining $197.57
+[1m[38;2;224;130;90mmember0 · 0         [0m [38;2;224;130;90m│[39m5d315b9b-6e8d-4cc6-8b42-540312dee7ee · open · "operating_conditions" case 1 × "dependencies" case 2
+[1m[38;2;255;95;95merror [0;2mW0 L0[0m          [38;2;224;130;90m│[39m25b8eb14-bad7-4832-b42b-5cea04005081 · open · "decision_rights" case 0 × "operating_conditions" case 1
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m4a7ec5f4-2e3d-4352-bf26-fcfc2c23782a · open · "decision_rights" case 1 × "operating_conditions" case 1
+[1m[38;2;167;139;250mmember1 · 1         [0m [38;2;224;130;90m│[39mStop rule: every retained cell has evidence, justified exclusion or explicit human acceptance; audit has no unresolved
+[1m[38;2;255;95;95merror [0;2mW0 L0[0m          [38;2;224;130;90m│[39mmaterial finding. Bounded coverage is not proof of completeness.
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mReport in progress
+[1m[38;2;25;195;154mmember10 · 10       [0m [38;2;224;130;90m│[39mStep 4 · fan out · 12 assignments
+[1m[38;2;255;95;95merror [0;2mW0 L0[0m          [38;2;224;130;90m│[39mmember0 · done
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mmember1 · done
+[1m[38;2;91;155;255mmember11 · 11       [0m [38;2;224;130;90m│[39mmember10 · done
+[1m[38;2;255;95;95merror [0;2mW0 L0[0m          [38;2;224;130;90m│[39mmember11 · done
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mmember2 · done
+[1m[38;2;230;233;239mmember2 · 2         [0m [38;2;224;130;90m│[39mmember3 · done
+[1m[38;2;255;95;95merror [0;2mW0 L0[0m          [38;2;224;130;90m│[39mmember4 · done
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mmember5 · done
+[1m[38;2;255;79;163mmember3 · 3         [0m [38;2;224;130;90m│[39mmember6 · done
+[1m[38;2;255;95;95merror [0;2mW0 L0[0m          [38;2;224;130;90m│[39mmember7 · done
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mmember8 · done
+[1m[38;2;172;214;76mmember4 · 4         [0m [38;2;224;130;90m│[39mmember9 · done
+[2moff W0 L0[0m            [38;2;224;130;90m│[39mjudge · done
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mmember0 · queued
+[1m[38;2;0;191;222mmember5 · 5         [0m [38;2;224;130;90m│[39mmember1 · queued
+[1m[38;2;255;95;95merror [0;2mW0 L0[0m          [38;2;224;130;90m│[39mmember10 · queued
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mmember11 · queued
+[1m[38;2;215;161;12mmember6 · 6         [0m [38;2;224;130;90m│[39mmember2 · queued
+[2moff W0 L0[0m            [38;2;224;130;90m│[39mmember3 · queued
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mmember4 · queued
+[1m[38;2;217;136;224mmember7 · 7         [0m [38;2;224;130;90m│[39mmember5 · queued
+[2moff W0 L0[0m            [38;2;224;130;90m│[39mmember6 · queued
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mmember7 · queued
+                     [38;2;224;130;90m│[39mmember8 · queued
+                     [38;2;224;130;90m│[39mmember9 · queued
+[38;2;255;210;63m+2 more · scroll[39m     [38;2;224;130;90m [39m
+Next: Check model configuration with squad doctor or choose another @member.
+
+
+[38;2;255;210;63m
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

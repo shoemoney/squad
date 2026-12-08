@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD   /   01a22b83-ba6c-73b8-98db-2932413fa3e2
+[39m$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;157;70;28mmember0 · 0     [0m [38;2;0;120;41m│[39m  narrow 80-column layout
+[38;2;89;89;89midle W0 L0[39m       [38;2;0;120;41m│[39m  [38;2;116;116;116m│ [39mQuoted evidence line 0.2.
+[1m[38;2;105;77;175mmember1 · 1     [0m [38;2;0;120;41m│[39m  [1mPoint 3.[0m Soak marker SOAK-0-3: the fixture answers at
+[38;2;89;89;89midle W0 L0[39m       [38;2;0;120;41m│[39m  length so the transcript has real wrapping, paging and
+[1m[38;2;0;117;91mmember10 · 10   [0m [38;2;0;120;41m│[39m  search work to do. Latency budgets are only honest when
+[38;2;89;89;89midle W0 L0[39m       [38;2;0;120;41m│[39m  each message carries enough words to fill several screen
+[1m[38;2;39;96;183mmember11 · 11   [0m [38;2;0;120;41m│[39m  rows, with [38;2;122;122;0minline code[39m, a list and a quote.
+[38;2;89;89;89midle W0 L0[39m       [38;2;0;120;41m│[39m  • first item 0.3
+[1m[38;2;97;99;104mmember2 · 2     [0m [38;2;0;120;41m│[39m  • second item with a longer clause that wraps across the
+[38;2;89;89;89midle W0 L0[39m       [38;2;0;120;41m│[39m  narrow 80-column layout
+[1m[38;2;161;53;103mmember3 · 3     [0m [38;2;0;120;41m│[39m  [38;2;116;116;116m│ [39mQuoted evidence line 0.3.
+[38;2;89;89;89midle W0 L0[39m       [38;2;0;120;41m│[39m  [38;2;116;116;116m```text[39m
+[1m[38;2;84;110;0mmember4 · 4     [0m [38;2;0;120;41m│[39m  [38;2;116;116;116msoak block[39m
+[38;2;89;89;89midle W0 L0[39m       [38;2;0;120;41m│[39m  [38;2;116;116;116m  indented line[39m
+[38;2;138;86;0m+5 more · scroll[39m [38;2;0;120;41m [39m
+F5 opens the Crosscheck grid · run $crosscheck first
+
+
+[38;2;138;86;0mEsc close
+[1m─ Input · To squad · quotes 0 [0m[38;2;118;118;118m──────────────────────────────────────────────────
+[39m> [38;2;89;89;89m@all your question…  ·  F1 help[39m
+[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

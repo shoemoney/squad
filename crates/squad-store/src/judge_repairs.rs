@@ -40,7 +40,7 @@ pub fn get(
 
 /// New-mode repairs are work-bound, including fresh member contexts.
 pub fn save_mode(db: &Connection, work: &Work, repair: &JudgeRepairData) -> Result<()> {
-    if work.kind.new_mode_kind().is_none() || repair.attempt != work.attempt + 1 {
+    if work.kind.new_mode_kind().is_none() || Some(repair.attempt) != work.attempt.checked_add(1) {
         return Err(invalid("Invalid mode repair"));
     }
     db.execute(

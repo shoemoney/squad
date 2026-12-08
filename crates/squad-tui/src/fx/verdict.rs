@@ -561,7 +561,7 @@ pub(crate) fn gold_for(hue: Color) -> Color {
     if matches!(hue, Color::Rgb(..)) {
         super::palette::GOLD
     } else {
-        Color::Yellow
+        crate::theme::legacy::CODE
     }
 }
 

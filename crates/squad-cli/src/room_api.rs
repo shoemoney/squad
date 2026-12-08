@@ -30,13 +30,44 @@ pub enum Progress {
     Failed,
 }
 
+pub enum Admission {
+    Submitted(Box<RequestResult>),
+    Stopped(u8),
+}
+
+impl Admission {
+    pub fn submitted(result: RequestResult) -> Self {
+        Self::Submitted(Box::new(result))
+    }
+}
+
 /// Mirror of RoomHandle; the final three projection hooks bridge the temporary
 /// absence of RoomState and its authoritative request progress projection.
 pub trait RoomApi {
     type State: Serialize;
+    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
+        None
+    }
     fn submit(&self, request: Request) -> impl Future<Output = RequestResult>;
     fn submit_commit_only(&self, request: Request) -> impl Future<Output = RequestResult> {
         self.submit(request)
+    }
+    fn submit_admitted(
+        &self,
+        request: Request,
+        args: &crate::args::Send,
+        _output: &mut crate::output::Output<'_>,
+    ) -> impl Future<Output = Result<Admission, RoomError>> {
+        async move {
+            if args.max_usd.is_some() {
+                return Err(RoomError {code:ErrorCode::COST_UNKNOWN,message:"This room has no deferred cost admission. Use the squad CLI (recommended), or cancel without dispatch.".into(),retryable:false});
+            }
+            Ok(Admission::submitted(if args.no_wait {
+                self.submit_commit_only(request).await
+            } else {
+                self.submit(request).await
+            }))
+        }
     }
     fn subscribe(&self) -> broadcast::Receiver<FeedItem>;
     fn page_events(
@@ -50,6 +81,9 @@ pub trait RoomApi {
         scope: ExportScope,
         id: Option<ContestId>,
     ) -> impl Future<Output = Result<String, RoomError>>;
+    fn saved_room_document(&self) -> impl Future<Output = Result<String, RoomError>> {
+        self.export(ExportScope::Room, None)
+    }
     fn shutdown(&self) -> impl Future<Output = Result<(), RoomError>>;
     fn parse_context(state: &Self::State) -> ParseContext;
     fn progress(state: &Self::State, request: EventId) -> Progress;

@@ -123,7 +123,10 @@ impl PickView {
                 .map(|c| format!("@{}", c.nick))
                 .collect::<Vec<_>>();
             if names.len() == count {
-                format!("Select: {} · names only · Esc to cancel", names.join(" "))
+                format!(
+                    "> [Enter] Use {} · or type names · Esc to cancel",
+                    names.join(" ")
+                )
             } else {
                 self.kind.hint().into()
             }
@@ -182,7 +185,9 @@ pub fn render(view: &PickView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             Style::default(),
         );
     }
-    p.text(&view.question, Style::default());
+    if !view.question.is_empty() {
+        p.text(&view.question, Style::default());
+    }
     rects.status = p.text(
         if pending {
             if view.restored {

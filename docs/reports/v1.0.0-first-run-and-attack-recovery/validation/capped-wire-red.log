@@ -1,0 +1,25 @@
+   Compiling squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-protocol)
+   Compiling squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-agents)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.45s
+     Running tests/agents_integration.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/agents_integration-922d6796d35ccd4b)
+
+running 1 test
+test actual_wire_keeps_funded_visible_cap_after_native_and_nancy_profile_normalization ... FAILED
+
+failures:
+
+---- actual_wire_keeps_funded_visible_cap_after_native_and_nancy_profile_normalization stdout ----
+
+thread 'actual_wire_keeps_funded_visible_cap_after_native_and_nancy_profile_normalization' (3583196) panicked at crates/squad-agents/tests/agents_integration.rs:1547:9:
+assertion `left == right` failed: the final wire body must honor the funded visible allowance after all native profile overrides
+  left: Number(8192)
+ right: 4233
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    actual_wire_keeps_funded_visible_cap_after_native_and_nancy_profile_normalization
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-agents --test agents_integration`

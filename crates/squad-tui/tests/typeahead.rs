@@ -93,7 +93,14 @@ fn automatic_open_and_each_bare_trigger_tab_and_reopen_list_everything() {
     for (trigger, expected) in [
         ("@", vec!["@grok", "@deepseek", "@deborah", "@all"]),
         ("$", typeahead::MODES.iter().map(|(n, _)| *n).collect()),
-        ("/", SLASH_COMMANDS.iter().map(|(n, _)| *n).collect()),
+        (
+            "/",
+            SLASH_COMMANDS
+                .iter()
+                .chain(typeahead::LOCAL_COMMANDS.iter())
+                .map(|(n, _)| *n)
+                .collect(),
+        ),
     ] {
         let mut app = app();
         type_text(&mut app, trigger);
@@ -143,7 +150,7 @@ fn empty_partial_and_next_token_tab_menus() {
         if text.is_empty() {
             assert_eq!(
                 app.completion.items.len(),
-                4 + typeahead::MODES.len() + SLASH_COMMANDS.len()
+                4 + typeahead::MODES.len() + SLASH_COMMANDS.len() + typeahead::LOCAL_COMMANDS.len()
             );
             // Keep the released layout snapshot independent of optional modes;
             // the registry and parser checks use the full menu above.
@@ -160,6 +167,12 @@ fn empty_partial_and_next_token_tab_menus() {
                     ]
                     .contains(&item.as_str())
             });
+            app.completion.descriptions = app
+                .completion
+                .items
+                .iter()
+                .map(|item| typeahead::describe(item, &app.session.snapshot.models))
+                .collect();
             insta::assert_snapshot!("starter_menu", screen(&mut app, 80));
         }
     }
@@ -270,7 +283,7 @@ fn tips_parse_rotate_hide_and_respect_narrow_and_no_colour() {
     let examples = typeahead::examples(&context());
     assert_eq!(
         examples.len(),
-        6 + typeahead::MODES.len()
+        7 + typeahead::MODES.len()
             - 7
             - usize::from(squad_protocol::negotiate::ENABLED && context().roster.len() < 4),
         "every authored example must parse with this roster"
@@ -279,6 +292,11 @@ fn tips_parse_rotate_hide_and_respect_narrow_and_no_colour() {
         examples
             .iter()
             .any(|s| s.contains("@grok @deepseek $debate"))
+    );
+    assert!(examples.iter().any(|s| s.starts_with("$tournament ")));
+    assert_eq!(
+        typeahead::describe("@peers", &[]),
+        "Tournament default: participants judging"
     );
     assert_ne!(typeahead::tip(&context(), 0), typeahead::tip(&context(), 8));
     for width in [80, 50] {
@@ -323,7 +341,7 @@ fn descriptions_use_resolved_models_and_parser_command_hints() {
             }
         } else {
             let expected = if *name == "/help" {
-                "Open context help [topic]"
+                "[topic] · Open context help"
             } else {
                 hint
             };
@@ -559,9 +577,9 @@ fn working_indicator_lasts_until_first_reply_and_rejection_restores_text() {
 #[test]
 fn parse_error_keeps_text() {
     let mut app = app();
-    type_text(&mut app, "no recipient at all");
+    type_text(&mut app, "@nobody at all");
     plain(&mut app, KeyCode::Enter);
-    assert_eq!(app.input.text(), "no recipient at all");
+    assert_eq!(app.input.text(), "@nobody at all");
     assert!(app.working.is_none());
     assert!(app.pending.is_none());
 }
@@ -588,6 +606,7 @@ fn cap_rejection_restores_text_and_shows_the_exact_reason() {
             retry_action: None,
             contest_id: None,
             provider_status: None,
+            recovery: None,
             provider_message: None,
         },
     });
@@ -595,5 +614,25 @@ fn cap_rejection_restores_text_and_shows_the_exact_reason() {
     assert!(app.working.is_none());
     assert_eq!(app.session.last_error.as_deref(), Some(reason));
     let screen = screen(&mut app, 200);
-    assert!(screen.contains("Daily max of $150.00 reached."), "{screen}");
+    assert!(
+        screen.contains("This request exceeds the remaining spending allowance"),
+        "{screen}"
+    );
+    assert!(!screen.contains("Spent $0.001592 today"), "{screen}");
+}
+
+#[test]
+fn nancy_spellings_explain_the_mode_in_the_listing() {
+    for spelling in ["$negative_nancy", "$why_it_fails"] {
+        assert!(
+            typeahead::MODES
+                .iter()
+                .any(|(name, description)| *name == spelling
+                    && *description == squad_protocol::negative_nancy::DESCRIPTION)
+        );
+        assert_eq!(
+            typeahead::describe(spelling, &[]),
+            squad_protocol::negative_nancy::DESCRIPTION
+        );
+    }
 }

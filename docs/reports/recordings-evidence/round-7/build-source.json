@@ -1,0 +1,21 @@
+{
+  "source_commit": "c5a1b0ce496e57228b515a957d4801d6aac508cd",
+  "application_source": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+  "fetched_integration": "e7988fe09ffc3eacdb0bfbcc94991aae2716806b",
+  "crates_unchanged": true,
+  "binary_identical_to_round_6": true,
+  "fixture_identical_to_round_6": true,
+  "command": "CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 flock /data/cache/targets/recordings/build.lock cargo build --locked --release -p squad-cli --bin squad --example mock_openrouter",
+  "retakes": [
+    "guided-start",
+    "themes",
+    "expert",
+    "first-run"
+  ],
+  "retained_round_6_raw": [
+    "hero",
+    "chain",
+    "failure",
+    "mcp"
+  ]
+}

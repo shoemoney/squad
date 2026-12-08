@@ -1,0 +1,42 @@
+{
+  "disk-before.json": {
+    "phase": "before",
+    "timestamp": "2026-12-04T05:03:19.007663+00:00",
+    "minimum_free_gib": 60,
+    "workspace": {
+      "path": "/Users/shoemoney/actions-runner-squad/_work/squad/squad",
+      "probe_path": "/Users/shoemoney/actions-runner-squad/_work/squad/squad",
+      "free_bytes": 274414825472,
+      "total_bytes": 994631127040
+    },
+    "target": {
+      "path": "/Users/shoemoney/target/squad-ci",
+      "probe_path": "/Users/shoemoney",
+      "free_bytes": 274414825472,
+      "total_bytes": 994631127040
+    },
+    "target_allocated_kib": 0,
+    "errors": [],
+    "valid": true
+  },
+  "disk-after.json": {
+    "phase": "after",
+    "timestamp": "2026-12-04T05:21:23.574057+00:00",
+    "minimum_free_gib": 60,
+    "workspace": {
+      "path": "/Users/shoemoney/actions-runner-squad/_work/squad/squad",
+      "probe_path": "/Users/shoemoney/actions-runner-squad/_work/squad/squad",
+      "free_bytes": 240681828352,
+      "total_bytes": 994631127040
+    },
+    "target": {
+      "path": "/Users/shoemoney/target/squad-ci",
+      "probe_path": "/Users/shoemoney/target/squad-ci",
+      "free_bytes": 240681828352,
+      "total_bytes": 994631127040
+    },
+    "target_allocated_kib": 33347624,
+    "errors": [],
+    "valid": true
+  }
+}

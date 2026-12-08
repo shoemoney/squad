@@ -1,0 +1,33 @@
+{
+  "sourceHead": "15e70aa769241ccf4e64f5f861f4a913f2724f02",
+  "format": "passed",
+  "clippy": "passed",
+  "checks": [
+    {
+      "log": "chain-f-gate-repair.log",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "log": "chain-f-judges-repair.log",
+      "passed": 46,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "log": "chain-f-final-repair-gates.log",
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "log": "chain-f-exhaustion-final.log",
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "unionGate": "parent-owned",
+  "dedicatedTargetRemoved": true
+}

@@ -37,7 +37,7 @@ pub fn request(
         ),
     )?;
     squad_store::contest_steps::human_requested(tx, pending, seq)?;
-    tx.execute("UPDATE contests SET state_version=?,state_json=json_set(state_json,'$.state','AWAITING_HUMAN','$.stateVersion',?),expires_at=NULL,updated_seq=? WHERE contest_id=?",params![pending.state_version as i64,pending.state_version as i64,seq.get(),pending.contest_id.to_string()])?;
+    tx.execute("UPDATE contests SET state_version=?,state_json=json_set(state_json,'$.state','AWAITING_HUMAN','$.stateVersion',?),expires_at=NULL,updated_seq=? WHERE contest_id=?",params![i64::try_from(pending.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,i64::try_from(pending.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,seq.get(),pending.contest_id.to_string()])?;
     squad_store::history::release(tx, pending.contest_id)
 }
 pub fn answer(
@@ -62,7 +62,8 @@ pub fn answer(
         let raw = format!("/answer {text}");
         parse(&raw, &parser::SubmissionMeta::default(), &ctx)
             .map_err(|_| StoreError::Domain(ErrorCode::INVALID_COMMAND, "Invalid human answer"))?;
-        crate::orchestrator::human::apply(&mut pending, text);
+        crate::orchestrator::human::apply(&mut pending, text)
+            .map_err(|error| StoreError::DomainOwned(ErrorCode::INVALID_COMMAND, error.message))?;
     }
     let complete = text.is_none() || crate::orchestrator::human::complete(&pending);
     let seq = group.push(
@@ -80,9 +81,9 @@ pub fn answer(
             }),
         ),
     )?;
-    pending.state_version += 1;
+    pending.state_version = pending.state_version.saturating_add(1);
     squad_store::contest_steps::human_answered(tx, &pending, complete, seq)?;
-    tx.execute("UPDATE contests SET state_version=?,state_json=json_set(state_json,'$.stateVersion',?),updated_seq=? WHERE contest_id=? AND state_version=?",params![pending.state_version as i64,pending.state_version as i64,seq.get(),contest.to_string(),expected as i64])?;
+    tx.execute("UPDATE contests SET state_version=?,state_json=json_set(state_json,'$.stateVersion',?),updated_seq=? WHERE contest_id=? AND state_version=?",params![i64::try_from(pending.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,i64::try_from(pending.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,seq.get(),contest.to_string(),expected as i64])?;
     if complete {
         tx.execute("UPDATE contests SET state_json=json_set(state_json,'$.state','WAITING_FOR_PARTICIPANTS') WHERE contest_id=?",[contest.to_string()])?;
         // Hold new ordinary inputs while already queued work drains; the mode resumes at the barrier.
@@ -98,7 +99,7 @@ pub fn answer(
 /// A pending human step owns the claim but deliberately holds no participant.
 pub fn held_contest(tx: &rusqlite::Connection, nick: &MemberNick) -> Result<Option<ContestId>> {
     use rusqlite::OptionalExtension;
-    let id:Option<String>=tx.query_row("SELECT c.contest_id FROM contests c WHERE c.active=1 AND c.kind IN ('tune','bass_ackwards_prd','forge','forecast','decide','negotiate','blow_it_up','readback','debug','trace','rank') AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN') AND EXISTS(SELECT 1 FROM events e,json_each(e.payload,'$.participants') p WHERE json_extract(e.payload,'$.contestId')=c.contest_id AND e.kind=c.kind||'.setup' AND p.value=?)",[nick.as_str()],|r|r.get(0)).optional()?;
+    let id:Option<String>=tx.query_row("SELECT c.contest_id FROM contests c WHERE c.active=1 AND c.kind IN ('tune','bass_ackwards_prd','forge','forecast','decide','negotiate','blow_it_up','negative_nancy','readback','debug','trace','rank') AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN') AND EXISTS(SELECT 1 FROM events e,json_each(e.payload,'$.participants') p WHERE json_extract(e.payload,'$.contestId')=c.contest_id AND e.kind=c.kind||'.setup' AND p.value=?)",[nick.as_str()],|r|r.get(0)).optional()?;
     id.map(|id| id.parse().map_err(|_| StoreError::Unavailable))
         .transpose()
 }

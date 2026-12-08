@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b81-f162-72e8-9601-66e63a3bad63
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Human review                                                                                      │
+idle W0 L0          │RUN THE TEST                                                                                      │
+n/a tok · n/a       │/answer O1 the test returned no output                                                            │
+member1 · 1         │Example above: replace the text with your own observation or decision.                            │
+idle W0 L0          │/continue records an unknown test result and advances the investigation.                          │
+n/a tok · n/a       │/stop stops this contest · Ctrl+C exits the room                                                  │
+member2 · 2         │Read the resolver response                                                                        │
+idle W0 L0          │Effort: minutes · Safety: read only                                                               │
+n/a tok · n/a       │/answer O1 <what you saw>                                                                         │
+member3 · 3         │1. O1: DNS fails                                                                                  │
+idle W0 L0          │2. O2: DNS works                                                                                  │
+n/a tok · n/a       │Outcomes: O1, O2                                                                                  │
+member4 · 4         │/help: Open contextual help                                                                       │
+idle W0 L0          │The contest is waiting for your observation or decision. Read your pending question, answer       │
+n/a tok · n/a       │example and the effect of /continue below.                                                        │
+member5 · 5         │Local keys                                                                                        │
+idle W0 L0          │F1: Help                                                                                          │
+n/a tok · n/a       │debug · step 01a22b81-fe9e-705f-be45-0465c73ba597 · version 12                                    │
+perplexity · sonar-p│g: Global keys                                                                                    │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+debug · waiting for │                                                                                                  │ou saw>
+/answer O1 <what you│Topics: Human review · / search · Tab index                                                       │
+─ Input · To squad ·│1-19 of 19 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,42 @@
+╭─[1]─Status──────────────────────────────────╮╭─[0]─Unstaged changes──────────────────────────────────────────────────────────────────────╮
+│repo-lazygit-140x42 → main                   ││diff --git a/src/main.rs b/src/main.rs                                                     ▐
+╰─────────────────────────────────────────────╯│index 7527576..6e52888 100644                                                              ▐
+╭─[2]─Files - Worktrees - Submodules──────────╮│--- a/src/main.rs                                                                          ▐
+│▼ /                                          ││+++ b/src/main.rs                                                                          ▐
+│  ?? notes.txt                               ││@@ -1,3 +1,4 @@                                                                            ▐
+│  ▼ src                                      ││ fn main() {                                                                               ▐
+│    M  lib.rs                                ││-    println!("hello");                                                                    ▐
+│     M main.rs                               ││+    let name = "squad";                                                                   ▐
+│                                             ││+    println!("hello, {name}");                                                            ▐
+│                                             ││ }                                                                                         │
+│                                             ││                                                                                           │
+│                                             ││                                                                                           │
+│                                             ││                                                                                           │
+╰──────────────────────────────────────1 of 5─╯│                                                                                           │
+╭─[3]─Local branches - Remotes - Tags─────────╮╰───────────────────────────────────────────────────────────────────────────────────────────╯
+│  * main                                     │╭─Staged changes────────────────────────────────────────────────────────────────────────────╮
+│0s  feature/greeting                         ││diff --git a/src/lib.rs b/src/lib.rs                                                       ▐
+│                                             ││index b4a2a9e..75cbe2e 100644                                                              ▐
+│                                             ││--- a/src/lib.rs                                                                           ▐
+│                                             ││+++ b/src/lib.rs                                                                           ▐
+│                                             ││@@ -1,3 +1,3 @@                                                                            ▐
+│                                             ││ pub fn add(a: i32, b: i32) -> i32 {                                                       ▐
+│                                             ││-    a + b                                                                                 ▐
+│                                             ││+    a.wrapping_add(b)                                                                     ▐
+│                                             ││ }                                                                                         │
+╰──────────────────────────────────────1 of 2─╯│                                                                                           │
+╭─[4]─Commits - Reflog────────────────────────╮│                                                                                           │
+│e238b1d2 AD ○ docs: add usage section        ││                                                                                           │
+│85ad0c0d AD ○ feat: add the add function     ││                                                                                           │
+│7667360d AD ○ feat: initial commit           │╰───────────────────────────────────────────────────────────────────────────────────────────╯
+│                                             │╭─Command log───────────────────────────────────────────────────────────────────────────────╮
+│                                             ││You can hide/focus this panel by pressing '@'                                              │
+│                                             ││                                                                                           │
+│                                             ││Random tip: To force push, press 'P' and then if the push is rejected you will be asked if │
+│                                             ││you want to force push                                                                     │
+│                                             ││                                                                                           │
+╰──────────────────────────────────────1 of 3─╯│                                                                                           │
+╭─[5]─Stash───────────────────────────────────╮│                                                                                           │
+│                                             ││                                                                                           │
+╰──────────────────────────────────────0 of 0─╯╰───────────────────────────────────────────────────────────────────────────────────────────╯
+Stage: <space> | Commit: c | Stash: s | Discard: d | Reset: D | Keybindings: ?                                    Donate Ask Question 0.66.3

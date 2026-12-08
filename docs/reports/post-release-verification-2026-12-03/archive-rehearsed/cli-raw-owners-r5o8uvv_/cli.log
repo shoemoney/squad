@@ -1,0 +1,859 @@
+discovery                        FAIL
+completions                      FAIL
+manual                           FAIL
+version_identity                 FAIL
+sessions                         FAIL
+invalid_arguments                FAIL
+doctor                           FAIL
+configuration                    PASS
+models_catalog                   FAIL
+themes                           FAIL
+send_resume_export               PASS
+mode_debate                      PASS
+mode_tournament                  FAIL
+mode_grill                       PASS
+mode_census                      PASS
+mode_crosscheck                  PASS
+mode_survey                      PASS
+mode_probe                       PASS
+mode_forge                       PASS
+mode_forecast                    PASS
+mode_decide                      PASS
+mode_negotiate                   PASS
+mode_blow_it_up                  PASS
+mode_negative_nancy              PASS
+mode_readback                    PASS
+mode_debug                       PASS
+mode_bass_ackwards_prd           PASS
+mode_trace                       PASS
+mode_rank                        PASS
+mode_tune                        PASS
+runtime_environment              FAIL
+paths                            PASS
+nancy_options                    PASS
+catalog_free                     FAIL
+catalog_proof                    FAIL
+failover                         PASS
+verbs                            PASS
+settings                         FAIL
+environment                      FAIL
+colours                          PASS
+interrupt                        PASS
+budgets                          PASS
+provider_failure                 PASS
+plan                             FAIL
+
+FEATURE ID | OWNER | RESULT
+cli.alias.squad.force-ping | cli | FAIL
+cli.alias.squad.mcp.mcp-http | mcp-data | DELEGATED
+cli.alias.squad.skip-ping | cli | FAIL
+cli.arg.squad.bus_log | cli | PASS
+cli.arg.squad.bus_log_bodies | cli | PASS
+cli.arg.squad.catalog.help | cli | FAIL
+cli.arg.squad.catalog.prove.cheap | cli | FAIL
+cli.arg.squad.catalog.prove.free | cli | FAIL
+cli.arg.squad.catalog.prove.help | cli | FAIL
+cli.arg.squad.catalog.prove.max_usd | cli | FAIL
+cli.arg.squad.catalog.prove.model_ids | cli | FAIL
+cli.arg.squad.catalog.prove.version | cli | FAIL
+cli.arg.squad.catalog.refresh | cli | FAIL
+cli.arg.squad.catalog.version | cli | FAIL
+cli.arg.squad.completions.help | cli | FAIL
+cli.arg.squad.completions.shell | cli | FAIL
+cli.arg.squad.completions.version | cli | FAIL
+cli.arg.squad.data_dir | cli | PASS
+cli.arg.squad.doctor.env | cli | FAIL
+cli.arg.squad.doctor.help | cli | FAIL
+cli.arg.squad.doctor.online | cli | FAIL
+cli.arg.squad.doctor.setup_status | cli | FAIL
+cli.arg.squad.doctor.version | cli | FAIL
+cli.arg.squad.env_file | cli | PASS
+cli.arg.squad.expert | tui | DELEGATED
+cli.arg.squad.export.bass_ackwards_prd.help | cli | FAIL
+cli.arg.squad.export.bass_ackwards_prd.id | cli | PASS
+cli.arg.squad.export.bass_ackwards_prd.version | cli | FAIL
+cli.arg.squad.export.blow_it_up.help | cli | FAIL
+cli.arg.squad.export.blow_it_up.id | cli | PASS
+cli.arg.squad.export.blow_it_up.version | cli | FAIL
+cli.arg.squad.export.census.help | cli | FAIL
+cli.arg.squad.export.census.id | cli | PASS
+cli.arg.squad.export.census.version | cli | FAIL
+cli.arg.squad.export.crosscheck.help | cli | FAIL
+cli.arg.squad.export.crosscheck.id | cli | PASS
+cli.arg.squad.export.crosscheck.version | cli | FAIL
+cli.arg.squad.export.debate.help | cli | FAIL
+cli.arg.squad.export.debate.id | cli | PASS
+cli.arg.squad.export.debate.version | cli | FAIL
+cli.arg.squad.export.debug.help | cli | FAIL
+cli.arg.squad.export.debug.id | cli | PASS
+cli.arg.squad.export.debug.version | cli | FAIL
+cli.arg.squad.export.decide.help | cli | FAIL
+cli.arg.squad.export.decide.id | cli | PASS
+cli.arg.squad.export.decide.version | cli | FAIL
+cli.arg.squad.export.forecast.help | cli | FAIL
+cli.arg.squad.export.forecast.id | cli | PASS
+cli.arg.squad.export.forecast.version | cli | FAIL
+cli.arg.squad.export.forge.help | cli | FAIL
+cli.arg.squad.export.forge.id | cli | PASS
+cli.arg.squad.export.forge.version | cli | FAIL
+cli.arg.squad.export.grill.help | cli | FAIL
+cli.arg.squad.export.grill.id | cli | PASS
+cli.arg.squad.export.grill.version | cli | FAIL
+cli.arg.squad.export.help | cli | FAIL
+cli.arg.squad.export.negative_nancy.help | cli | FAIL
+cli.arg.squad.export.negative_nancy.id | cli | PASS
+cli.arg.squad.export.negative_nancy.version | cli | FAIL
+cli.arg.squad.export.negotiate.help | cli | FAIL
+cli.arg.squad.export.negotiate.id | cli | PASS
+cli.arg.squad.export.negotiate.version | cli | FAIL
+cli.arg.squad.export.output | cli | PASS
+cli.arg.squad.export.probe.help | cli | FAIL
+cli.arg.squad.export.probe.id | cli | PASS
+cli.arg.squad.export.probe.version | cli | FAIL
+cli.arg.squad.export.rank.help | cli | FAIL
+cli.arg.squad.export.rank.id | cli | PASS
+cli.arg.squad.export.rank.version | cli | FAIL
+cli.arg.squad.export.readback.help | cli | FAIL
+cli.arg.squad.export.readback.id | cli | PASS
+cli.arg.squad.export.readback.version | cli | FAIL
+cli.arg.squad.export.room.help | cli | FAIL
+cli.arg.squad.export.room.version | cli | FAIL
+cli.arg.squad.export.survey.help | cli | FAIL
+cli.arg.squad.export.survey.id | cli | PASS
+cli.arg.squad.export.survey.version | cli | FAIL
+cli.arg.squad.export.tournament.help | cli | FAIL
+cli.arg.squad.export.tournament.id | cli | FAIL
+cli.arg.squad.export.tournament.version | cli | FAIL
+cli.arg.squad.export.trace.help | cli | FAIL
+cli.arg.squad.export.trace.id | cli | PASS
+cli.arg.squad.export.trace.version | cli | FAIL
+cli.arg.squad.export.tune.help | cli | FAIL
+cli.arg.squad.export.tune.id | cli | PASS
+cli.arg.squad.export.tune.version | cli | FAIL
+cli.arg.squad.export.version | cli | FAIL
+cli.arg.squad.force_ping | cli | FAIL
+cli.arg.squad.guided | tui | DELEGATED
+cli.arg.squad.help | cli | FAIL
+cli.arg.squad.json | cli | FAIL
+cli.arg.squad.man.help | cli | FAIL
+cli.arg.squad.man.version | cli | FAIL
+cli.arg.squad.mcp.allow_path | mcp-data | DELEGATED
+cli.arg.squad.mcp.allow_remote | mcp-data | DELEGATED
+cli.arg.squad.mcp.allow_self_confirm | mcp-data | DELEGATED
+cli.arg.squad.mcp.help | mcp-data | DELEGATED
+cli.arg.squad.mcp.http | mcp-data | DELEGATED
+cli.arg.squad.mcp.oauth_audience | mcp-data | DELEGATED
+cli.arg.squad.mcp.oauth_issuer | mcp-data | DELEGATED
+cli.arg.squad.mcp.oauth_subject | mcp-data | DELEGATED
+cli.arg.squad.mcp.public_url | mcp-data | DELEGATED
+cli.arg.squad.mcp.token_file | mcp-data | DELEGATED
+cli.arg.squad.mcp.version | mcp-data | DELEGATED
+cli.arg.squad.mcp_http | mcp-data | DELEGATED
+cli.arg.squad.models.help | cli | FAIL
+cli.arg.squad.models.version | cli | FAIL
+cli.arg.squad.modes.help | cli | FAIL
+cli.arg.squad.modes.version | cli | FAIL
+cli.arg.squad.no_catalog_update | cli | FAIL
+cli.arg.squad.plain | cli | FAIL
+cli.arg.squad.quiet | cli | FAIL
+cli.arg.squad.resume | cli | PASS
+cli.arg.squad.run.help | cli | FAIL
+cli.arg.squad.run.plan.file | cli | FAIL
+cli.arg.squad.run.plan.goal | cli | FAIL
+cli.arg.squad.run.plan.help | cli | FAIL
+cli.arg.squad.run.plan.output | cli | FAIL
+cli.arg.squad.run.plan.version | cli | FAIL
+cli.arg.squad.run.version | cli | FAIL
+cli.arg.squad.send.file | cli | PASS
+cli.arg.squad.send.help | cli | FAIL
+cli.arg.squad.send.message | cli | PASS
+cli.arg.squad.send.no_wait | cli | PASS
+cli.arg.squad.send.quote | cli | PASS
+cli.arg.squad.send.tournament_entry_tokens | cli | FAIL
+cli.arg.squad.send.verbose | cli | PASS
+cli.arg.squad.send.version | cli | FAIL
+cli.arg.squad.send.yes | cli | PASS
+cli.arg.squad.sessions.help | cli | FAIL
+cli.arg.squad.sessions.version | cli | FAIL
+cli.arg.squad.setup.help | cli | FAIL
+cli.arg.squad.setup.version | cli | FAIL
+cli.arg.squad.skip_ping | cli | FAIL
+cli.arg.squad.theme | tui | DELEGATED
+cli.arg.squad.theme.help | cli | FAIL
+cli.arg.squad.theme.list.help | cli | FAIL
+cli.arg.squad.theme.list.version | cli | FAIL
+cli.arg.squad.theme.new.from | cli | FAIL
+cli.arg.squad.theme.new.help | cli | FAIL
+cli.arg.squad.theme.new.name | cli | FAIL
+cli.arg.squad.theme.new.version | cli | FAIL
+cli.arg.squad.theme.version | cli | FAIL
+cli.arg.squad.version | cli | FAIL
+cli.command.squad | tui | DELEGATED
+cli.command.squad.catalog | cli | FAIL
+cli.command.squad.catalog.help | cli | FAIL
+cli.command.squad.catalog.help.help | cli | FAIL
+cli.command.squad.catalog.help.prove | cli | FAIL
+cli.command.squad.catalog.prove | cli | FAIL
+cli.command.squad.completions | cli | FAIL
+cli.command.squad.doctor | cli | FAIL
+cli.command.squad.export | cli | PASS
+cli.command.squad.export.bass_ackwards_prd | cli | PASS
+cli.command.squad.export.blow_it_up | cli | PASS
+cli.command.squad.export.census | cli | PASS
+cli.command.squad.export.crosscheck | cli | PASS
+cli.command.squad.export.debate | cli | PASS
+cli.command.squad.export.debug | cli | PASS
+cli.command.squad.export.decide | cli | PASS
+cli.command.squad.export.forecast | cli | PASS
+cli.command.squad.export.forge | cli | PASS
+cli.command.squad.export.grill | cli | PASS
+cli.command.squad.export.help | cli | FAIL
+cli.command.squad.export.help.bass_ackwards_prd | cli | FAIL
+cli.command.squad.export.help.blow_it_up | cli | FAIL
+cli.command.squad.export.help.census | cli | FAIL
+cli.command.squad.export.help.crosscheck | cli | FAIL
+cli.command.squad.export.help.debate | cli | FAIL
+cli.command.squad.export.help.debug | cli | FAIL
+cli.command.squad.export.help.decide | cli | FAIL
+cli.command.squad.export.help.forecast | cli | FAIL
+cli.command.squad.export.help.forge | cli | FAIL
+cli.command.squad.export.help.grill | cli | FAIL
+cli.command.squad.export.help.help | cli | FAIL
+cli.command.squad.export.help.negative_nancy | cli | FAIL
+cli.command.squad.export.help.negotiate | cli | FAIL
+cli.command.squad.export.help.probe | cli | FAIL
+cli.command.squad.export.help.rank | cli | FAIL
+cli.command.squad.export.help.readback | cli | FAIL
+cli.command.squad.export.help.room | cli | FAIL
+cli.command.squad.export.help.survey | cli | FAIL
+cli.command.squad.export.help.tournament | cli | FAIL
+cli.command.squad.export.help.trace | cli | FAIL
+cli.command.squad.export.help.tune | cli | FAIL
+cli.command.squad.export.negative_nancy | cli | PASS
+cli.command.squad.export.negotiate | cli | PASS
+cli.command.squad.export.probe | cli | PASS
+cli.command.squad.export.rank | cli | PASS
+cli.command.squad.export.readback | cli | PASS
+cli.command.squad.export.room | cli | PASS
+cli.command.squad.export.survey | cli | PASS
+cli.command.squad.export.tournament | cli | FAIL
+cli.command.squad.export.trace | cli | PASS
+cli.command.squad.export.tune | cli | PASS
+cli.command.squad.help | cli | FAIL
+cli.command.squad.help.catalog | cli | FAIL
+cli.command.squad.help.catalog.prove | cli | FAIL
+cli.command.squad.help.completions | cli | FAIL
+cli.command.squad.help.doctor | cli | FAIL
+cli.command.squad.help.export | cli | FAIL
+cli.command.squad.help.export.bass_ackwards_prd | cli | FAIL
+cli.command.squad.help.export.blow_it_up | cli | FAIL
+cli.command.squad.help.export.census | cli | FAIL
+cli.command.squad.help.export.crosscheck | cli | FAIL
+cli.command.squad.help.export.debate | cli | FAIL
+cli.command.squad.help.export.debug | cli | FAIL
+cli.command.squad.help.export.decide | cli | FAIL
+cli.command.squad.help.export.forecast | cli | FAIL
+cli.command.squad.help.export.forge | cli | FAIL
+cli.command.squad.help.export.grill | cli | FAIL
+cli.command.squad.help.export.negative_nancy | cli | FAIL
+cli.command.squad.help.export.negotiate | cli | FAIL
+cli.command.squad.help.export.probe | cli | FAIL
+cli.command.squad.help.export.rank | cli | FAIL
+cli.command.squad.help.export.readback | cli | FAIL
+cli.command.squad.help.export.room | cli | FAIL
+cli.command.squad.help.export.survey | cli | FAIL
+cli.command.squad.help.export.tournament | cli | FAIL
+cli.command.squad.help.export.trace | cli | FAIL
+cli.command.squad.help.export.tune | cli | FAIL
+cli.command.squad.help.help | cli | FAIL
+cli.command.squad.help.man | cli | FAIL
+cli.command.squad.help.mcp | mcp-data | DELEGATED
+cli.command.squad.help.models | cli | FAIL
+cli.command.squad.help.modes | cli | FAIL
+cli.command.squad.help.run | cli | FAIL
+cli.command.squad.help.run.plan | cli | FAIL
+cli.command.squad.help.send | cli | FAIL
+cli.command.squad.help.sessions | cli | FAIL
+cli.command.squad.help.setup | cli | FAIL
+cli.command.squad.help.theme | cli | FAIL
+cli.command.squad.help.theme.list | cli | FAIL
+cli.command.squad.help.theme.new | cli | FAIL
+cli.command.squad.man | cli | FAIL
+cli.command.squad.mcp | mcp-data | DELEGATED
+cli.command.squad.models | cli | FAIL
+cli.command.squad.modes | cli | FAIL
+cli.command.squad.run | cli | FAIL
+cli.command.squad.run.help | cli | FAIL
+cli.command.squad.run.help.help | cli | FAIL
+cli.command.squad.run.help.plan | cli | FAIL
+cli.command.squad.run.plan | cli | FAIL
+cli.command.squad.send | cli | PASS
+cli.command.squad.sessions | cli | FAIL
+cli.command.squad.setup | tui | DELEGATED
+cli.command.squad.theme | cli | FAIL
+cli.command.squad.theme.help | cli | FAIL
+cli.command.squad.theme.help.help | cli | FAIL
+cli.command.squad.theme.help.list | cli | FAIL
+cli.command.squad.theme.help.new | cli | FAIL
+cli.command.squad.theme.list | cli | FAIL
+cli.command.squad.theme.new | cli | FAIL
+cli.completions | cli | FAIL
+cli.doctor.census-passes | cli | FAIL
+cli.doctor.configuration | cli | FAIL
+cli.doctor.credential-presence | cli | FAIL
+cli.doctor.daily-accounting | cli | FAIL
+cli.doctor.data-directory | cli | FAIL
+cli.doctor.data-directory-mode | cli | FAIL
+cli.doctor.diagnostics | cli | FAIL
+cli.doctor.logging | cli | FAIL
+cli.doctor.model-identity | cli | FAIL
+cli.doctor.model-resolution | cli | FAIL
+cli.doctor.online-checks | cli | FAIL
+cli.doctor.openrouter-key-validity | cli | FAIL
+cli.doctor.openrouter-reachability | cli | FAIL
+cli.doctor.overall | cli | FAIL
+cli.doctor.prompt-pack | cli | FAIL
+cli.doctor.storage | cli | FAIL
+cli.doctor.store-integrity | cli | FAIL
+cli.doctor.terminal-capabilities | cli | FAIL
+cli.doctor.working-directory-environment-file | cli | PASS
+cli.exit.0 | cli | FAIL
+cli.exit.1 | cli | PASS
+cli.exit.130 | cli | PASS
+cli.exit.2 | cli | FAIL
+cli.exit.3 | cli | PASS
+cli.exit.4 | cli | PASS
+cli.exit.5 | cli | PASS
+cli.exit.6 | cli | PASS
+cli.failover | cli | PASS
+cli.file.buslog | cli | PASS
+cli.file.logs | cli | FAIL
+cli.file.theme | cli | FAIL
+cli.input.flag.author | cli | PASS
+cli.input.flag.rounds | cli | PASS
+cli.non-tty | cli | FAIL
+cli.output.jsonl | cli | PASS
+cli.output.markdown | cli | PASS
+cli.output.text | cli | FAIL
+cli.precedence | cli | PASS
+cli.resume | cli | PASS
+cli.value.squad.completions.shell.bash | cli | FAIL
+cli.value.squad.completions.shell.elvish | cli | FAIL
+cli.value.squad.completions.shell.fish | cli | FAIL
+cli.value.squad.completions.shell.powershell | cli | FAIL
+cli.value.squad.completions.shell.zsh | cli | FAIL
+env.APPDATA | cli | NOT_APPLICABLE
+env.CLICOLOR | cli | PASS
+env.CLICOLOR_FORCE | cli | PASS
+env.COLORFGBG | tui | DELEGATED
+env.COLORTERM | cli | PASS
+env.DISPLAY | tui | DELEGATED
+env.FORCE_COLOR | cli | PASS
+env.HOME | cli | PASS
+env.LANG | tui | DELEGATED
+env.LC_ALL | tui | DELEGATED
+env.LC_CTYPE | tui | DELEGATED
+env.LOCALAPPDATA | cli | NOT_APPLICABLE
+env.NO_COLOR | cli | PASS
+env.OPENROUTER_API_KEY | cli | PASS
+env.OPENROUTER_BASE_URL | cli | PASS
+env.PATH | tui | DELEGATED
+env.SQUAD_ALIAS_CACHE_TTL_SECONDS | cli | FAIL
+env.SQUAD_BANNERS | tui | DELEGATED
+env.SQUAD_BUILD_COMMIT | cli | FAIL
+env.SQUAD_BUILD_DATE | cli | FAIL
+env.SQUAD_BUILD_TARGET | cli | FAIL
+env.SQUAD_CATALOG | cli | FAIL
+env.SQUAD_CENSUS_PASSES | cli | FAIL
+env.SQUAD_DAILY_MAX_USD | cli | PASS
+env.SQUAD_DATA_DIR | cli | PASS
+env.SQUAD_DEBATE_CONFIRM_USD | cli | PASS
+env.SQUAD_DEBUG_ROUNDS | cli | FAIL
+env.SQUAD_FINAL_TURN_WORDS | cli | FAIL
+env.SQUAD_FX | tui | DELEGATED
+env.SQUAD_FX_DEBUG | tui | DELEGATED
+env.SQUAD_GRILL_ROUNDS | cli | FAIL
+env.SQUAD_JUDGE_FALLBACKS | cli | FAIL
+env.SQUAD_JUDGE_MODEL | cli | FAIL
+env.SQUAD_JUDGE_REASONING_EFFORT | cli | FAIL
+env.SQUAD_LOG_LEVEL | cli | FAIL
+env.SQUAD_MODEL_<NICK> | cli | PASS
+env.SQUAD_MODEL_PERPLEXITY | cli | PASS
+env.SQUAD_NEGOTIATE_ROUNDS | cli | FAIL
+env.SQUAD_PERSONA_<NICK> | cli | FAIL
+env.SQUAD_PING | cli | FAIL
+env.SQUAD_PING_CACHE_TTL_SECONDS | cli | FAIL
+env.SQUAD_PING_TIMEOUT_SECONDS | cli | FAIL
+env.SQUAD_PLAIN | cli | FAIL
+env.SQUAD_PLAN_WORDS | cli | FAIL
+env.SQUAD_PRD_HUMAN_REVIEW | cli | FAIL
+env.SQUAD_PROMPTS_DIR | cli | FAIL
+env.SQUAD_READBACK_ROUNDS | cli | FAIL
+env.SQUAD_REASONING_EFFORT | cli | FAIL
+env.SQUAD_REASONING_EFFORT_<NICK> | cli | FAIL
+env.SQUAD_REDUCED_MOTION | tui | DELEGATED
+env.SQUAD_REVIEW_FAULT | tui | DELEGATED
+env.SQUAD_REVIEW_FRAMES | tui | DELEGATED
+env.SQUAD_REVIEW_STATE | tui | DELEGATED
+env.SQUAD_ROOM_WORDS | cli | FAIL
+env.SQUAD_ROUNDS | cli | FAIL
+env.SQUAD_TEST_CATALOG_HINTS_URL | cli | FAIL
+env.SQUAD_TEST_CATALOG_MODELS_URL | cli | FAIL
+env.SQUAD_THEME | tui | DELEGATED
+env.SQUAD_TIPS | tui | DELEGATED
+env.SQUAD_TUNE_GENERATIONS | cli | FAIL
+env.SQUAD_TURN_WORDS | cli | FAIL
+env.SQUAD_USER_NAME | cli | FAIL
+env.SSH_CONNECTION | tui | DELEGATED
+env.SSH_TTY | tui | DELEGATED
+env.TERM | cli | FAIL
+env.TMUX | tui | DELEGATED
+env.TOKIO_WORKER_THREADS | cli | FAIL
+env.WAYLAND_DISPLAY | tui | DELEGATED
+env.XDG_CONFIG_HOME | cli | PASS
+env.XDG_DATA_HOME | cli | PASS
+mcp-data.alias.squad_blow_it_up.entrants | mcp-data | DELEGATED
+mcp-data.alias.squad_forge.entrants | mcp-data | DELEGATED
+mcp-data.alias.squad_grill.entrants | mcp-data | DELEGATED
+mcp-data.alias.squad_negative_nancy.entrants | mcp-data | DELEGATED
+mcp-data.alias.squad_tournament.entrants | mcp-data | DELEGATED
+mcp-data.argument.squad_ask.confirm | mcp-data | DELEGATED
+mcp-data.argument.squad_ask.participants | mcp-data | DELEGATED
+mcp-data.argument.squad_ask.prompt | mcp-data | DELEGATED
+mcp-data.argument.squad_ask.request_id | mcp-data | DELEGATED
+mcp-data.argument.squad_blow_it_up.focus | mcp-data | DELEGATED
+mcp-data.argument.squad_blow_it_up.max_usd | mcp-data | DELEGATED
+mcp-data.argument.squad_blow_it_up.members | mcp-data | DELEGATED
+mcp-data.argument.squad_blow_it_up.path | mcp-data | DELEGATED
+mcp-data.argument.squad_blow_it_up.rounds | mcp-data | DELEGATED
+mcp-data.argument.squad_blow_it_up.subject | mcp-data | DELEGATED
+mcp-data.argument.squad_contest_cancel.run_id | mcp-data | DELEGATED
+mcp-data.argument.squad_contest_confirm.confirm | mcp-data | DELEGATED
+mcp-data.argument.squad_contest_confirm.run_id | mcp-data | DELEGATED
+mcp-data.argument.squad_contest_result.run_id | mcp-data | DELEGATED
+mcp-data.argument.squad_contest_status.run_id | mcp-data | DELEGATED
+mcp-data.argument.squad_forge.focus | mcp-data | DELEGATED
+mcp-data.argument.squad_forge.max_usd | mcp-data | DELEGATED
+mcp-data.argument.squad_forge.members | mcp-data | DELEGATED
+mcp-data.argument.squad_forge.path | mcp-data | DELEGATED
+mcp-data.argument.squad_forge.rounds | mcp-data | DELEGATED
+mcp-data.argument.squad_forge.subject | mcp-data | DELEGATED
+mcp-data.argument.squad_grill.focus | mcp-data | DELEGATED
+mcp-data.argument.squad_grill.max_usd | mcp-data | DELEGATED
+mcp-data.argument.squad_grill.members | mcp-data | DELEGATED
+mcp-data.argument.squad_grill.path | mcp-data | DELEGATED
+mcp-data.argument.squad_grill.rounds | mcp-data | DELEGATED
+mcp-data.argument.squad_grill.subject | mcp-data | DELEGATED
+mcp-data.argument.squad_negative_nancy.focus | mcp-data | DELEGATED
+mcp-data.argument.squad_negative_nancy.max_usd | mcp-data | DELEGATED
+mcp-data.argument.squad_negative_nancy.members | mcp-data | DELEGATED
+mcp-data.argument.squad_negative_nancy.path | mcp-data | DELEGATED
+mcp-data.argument.squad_negative_nancy.rounds | mcp-data | DELEGATED
+mcp-data.argument.squad_negative_nancy.subject | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament.focus | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament.max_usd | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament.members | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament.path | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament.rounds | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament.subject | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament_start.confirm | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament_start.entry_tokens | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament_start.jury | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament_start.participants | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament_start.prompt | mcp-data | DELEGATED
+mcp-data.argument.squad_tournament_start.request_id | mcp-data | DELEGATED
+mcp-data.file.catalog | mcp-data | DELEGATED
+mcp-data.file.locks | mcp-data | DELEGATED
+mcp-data.file.migration | mcp-data | DELEGATED
+mcp-data.file.probes | mcp-data | DELEGATED
+mcp-data.file.results | mcp-data | DELEGATED
+mcp-data.file.roster | mcp-data | DELEGATED
+mcp-data.file.sessions | mcp-data | DELEGATED
+mcp-data.rpc.initialize | mcp-data | DELEGATED
+mcp-data.rpc.tasks.cancel | mcp-data | DELEGATED
+mcp-data.rpc.tasks.get | mcp-data | DELEGATED
+mcp-data.rpc.tasks.update | mcp-data | DELEGATED
+mcp-data.rpc.tools.call | mcp-data | DELEGATED
+mcp-data.rpc.tools.list | mcp-data | DELEGATED
+mcp-data.tool.squad_ask | mcp-data | DELEGATED
+mcp-data.tool.squad_blow_it_up | mcp-data | DELEGATED
+mcp-data.tool.squad_contest_cancel | mcp-data | DELEGATED
+mcp-data.tool.squad_contest_confirm | mcp-data | DELEGATED
+mcp-data.tool.squad_contest_result | mcp-data | DELEGATED
+mcp-data.tool.squad_contest_status | mcp-data | DELEGATED
+mcp-data.tool.squad_contests_list | mcp-data | DELEGATED
+mcp-data.tool.squad_forge | mcp-data | DELEGATED
+mcp-data.tool.squad_grill | mcp-data | DELEGATED
+mcp-data.tool.squad_negative_nancy | mcp-data | DELEGATED
+mcp-data.tool.squad_roster | mcp-data | DELEGATED
+mcp-data.tool.squad_tournament | mcp-data | DELEGATED
+mcp-data.tool.squad_tournament_start | mcp-data | DELEGATED
+mode.bass_ackwards_prd | cli | PASS
+mode.blow_it_up | cli | PASS
+mode.census | cli | PASS
+mode.crosscheck | cli | PASS
+mode.debate | cli | PASS
+mode.debug | cli | PASS
+mode.decide | cli | PASS
+mode.forecast | cli | PASS
+mode.forge | cli | PASS
+mode.grill | cli | PASS
+mode.negative_nancy | cli | PASS
+mode.negotiate | cli | PASS
+mode.probe | cli | PASS
+mode.rank | cli | PASS
+mode.readback | cli | PASS
+mode.survey | cli | PASS
+mode.tournament | cli | FAIL
+mode.trace | cli | PASS
+mode.tune | cli | PASS
+setting.CENSUS_PASSES | cli | FAIL
+setting.DEBUG_ROUNDS | cli | FAIL
+setting.GRILL_ROUNDS | cli | FAIL
+setting.NEGOTIATE_ROUNDS | cli | FAIL
+setting.PRD_HUMAN_REVIEW | cli | FAIL
+setting.READBACK_ROUNDS | cli | FAIL
+setting.ROUNDS | cli | FAIL
+setting.TUNE_GENERATIONS | cli | FAIL
+tui.file.chains | tui | DELEGATED
+tui.file.preferences | tui | DELEGATED
+tui.file.save | tui | DELEGATED
+tui.file.setup | tui | DELEGATED
+tui.key.None.Cancel.n | tui | DELEGATED
+tui.key.None.ClearLine.Ctrl+U | tui | DELEGATED
+tui.key.None.Complete.Tab | tui | DELEGATED
+tui.key.None.Confirm.y | tui | DELEGATED
+tui.key.None.Copy.Ctrl+Y | tui | DELEGATED
+tui.key.None.Debug.F12 | tui | DELEGATED
+tui.key.None.DeleteWord.Ctrl+W | tui | DELEGATED
+tui.key.None.Detail.F7 | tui | DELEGATED
+tui.key.None.Down.Down | tui | DELEGATED
+tui.key.None.End.End | tui | DELEGATED
+tui.key.None.Enter.Enter | tui | DELEGATED
+tui.key.None.Escape.Esc | tui | DELEGATED
+tui.key.None.Filter./ | tui | DELEGATED
+tui.key.None.Focus.F6 | tui | DELEGATED
+tui.key.None.Grid.F5 | tui | DELEGATED
+tui.key.None.Guidance.Ctrl+G | tui | DELEGATED
+tui.key.None.Help.? | tui | DELEGATED
+tui.key.None.Help.F1 | tui | DELEGATED
+tui.key.None.HistoryNext.Alt+Down | tui | DELEGATED
+tui.key.None.HistoryPrevious.Alt+Up | tui | DELEGATED
+tui.key.None.KillLine.Ctrl+K | tui | DELEGATED
+tui.key.None.LineEnd.Ctrl+E | tui | DELEGATED
+tui.key.None.PageDown.PgDn | tui | DELEGATED
+tui.key.None.PageUp.PgUp | tui | DELEGATED
+tui.key.None.Palette.Ctrl+P | tui | DELEGATED
+tui.key.None.Participants.F8 | tui | DELEGATED
+tui.key.None.Quit.Ctrl+C | tui | DELEGATED
+tui.key.None.Redraw.Ctrl+L | tui | DELEGATED
+tui.key.None.Regenerate.r | tui | DELEGATED
+tui.key.None.Retry.t | tui | DELEGATED
+tui.key.None.Search.Ctrl+F | tui | DELEGATED
+tui.key.None.SearchPrevious.Shift+Enter | tui | DELEGATED
+tui.key.None.Select.Space | tui | DELEGATED
+tui.key.None.Stop.x | tui | DELEGATED
+tui.key.None.Suspend.Ctrl+Z | tui | DELEGATED
+tui.key.None.Trace.F9 | tui | DELEGATED
+tui.key.None.Up.Up | tui | DELEGATED
+tui.key.Some(Actions).Escape.q | tui | DELEGATED
+tui.key.Some(Commands).Editor.Tab | tui | DELEGATED
+tui.key.Some(Commands).Globals.g | tui | DELEGATED
+tui.key.Some(Composer).Editor.Alt+Enter | tui | DELEGATED
+tui.key.Some(Composer).Editor.Backspace | tui | DELEGATED
+tui.key.Some(Composer).Editor.Ctrl+A | tui | DELEGATED
+tui.key.Some(Composer).Editor.Ctrl+J | tui | DELEGATED
+tui.key.Some(Composer).Editor.Ctrl+R | tui | DELEGATED
+tui.key.Some(Composer).Editor.Delete | tui | DELEGATED
+tui.key.Some(Composer).Editor.Esc | tui | DELEGATED
+tui.key.Some(Composer).Editor.Home | tui | DELEGATED
+tui.key.Some(Composer).Editor.Left | tui | DELEGATED
+tui.key.Some(Composer).Editor.Left click | tui | DELEGATED
+tui.key.Some(Composer).Editor.Mouse wheel | tui | DELEGATED
+tui.key.Some(Composer).Editor.Right | tui | DELEGATED
+tui.key.Some(Composer).Editor.Shift+Down | tui | DELEGATED
+tui.key.Some(Composer).Editor.Shift+End | tui | DELEGATED
+tui.key.Some(Composer).Editor.Shift+Home | tui | DELEGATED
+tui.key.Some(Composer).Editor.Shift+Left | tui | DELEGATED
+tui.key.Some(Composer).Editor.Shift+Right | tui | DELEGATED
+tui.key.Some(Composer).Editor.Shift+Tab | tui | DELEGATED
+tui.key.Some(Composer).Editor.Shift+Up | tui | DELEGATED
+tui.key.Some(Composer).Editor.Up / Down | tui | DELEGATED
+tui.key.Some(Confirm).Cancel.q | tui | DELEGATED
+tui.key.Some(Debug).Escape.q | tui | DELEGATED
+tui.key.Some(GuidedMenus).MenuChoice.w | tui | DELEGATED
+tui.key.Some(GuidedMenus).Setup.$ | tui | DELEGATED
+tui.key.Some(GuidedMenus).Setup.0 | tui | DELEGATED
+tui.key.Some(GuidedMenus).Setup.@ | tui | DELEGATED
+tui.key.Some(ModelPicker).Setup.e | tui | DELEGATED
+tui.key.Some(ModelPicker).Setup.f | tui | DELEGATED
+tui.key.Some(ModelPicker).Setup.j | tui | DELEGATED
+tui.key.Some(ModelPicker).Setup.k | tui | DELEGATED
+tui.key.Some(ModelPicker).Setup.s | tui | DELEGATED
+tui.key.Some(ModelPicker).Setup.u | tui | DELEGATED
+tui.key.Some(Participants).Escape.q | tui | DELEGATED
+tui.key.Some(ResultReader).End.End | tui | DELEGATED
+tui.key.Some(ResultReader).End.G | tui | DELEGATED
+tui.key.Some(ResultReader).ResultDetails.d | tui | DELEGATED
+tui.key.Some(ResultReader).Up.Home | tui | DELEGATED
+tui.key.Some(ResultReader).Up.g | tui | DELEGATED
+tui.key.Some(ScanConsent).Confirm.a | tui | DELEGATED
+tui.key.Some(ScanConsent).Select.f | tui | DELEGATED
+tui.key.Some(Settings).Escape.q | tui | DELEGATED
+tui.key.Some(Transcript).Quit.q | tui | DELEGATED
+tui.key.Some(WizardKey).Setup.Alt+o | tui | DELEGATED
+tui.palette.help.Actions | tui | DELEGATED
+tui.palette.help.AdmissionWaiting | tui | DELEGATED
+tui.palette.help.BassAckwardsPrd | tui | DELEGATED
+tui.palette.help.BlowItUp | tui | DELEGATED
+tui.palette.help.Case | tui | DELEGATED
+tui.palette.help.CatalogWait | tui | DELEGATED
+tui.palette.help.Census | tui | DELEGATED
+tui.palette.help.CensusReport | tui | DELEGATED
+tui.palette.help.Commands | tui | DELEGATED
+tui.palette.help.Composer | tui | DELEGATED
+tui.palette.help.Confirm | tui | DELEGATED
+tui.palette.help.CreditsLink | tui | DELEGATED
+tui.palette.help.Crosscheck | tui | DELEGATED
+tui.palette.help.CrosscheckReport | tui | DELEGATED
+tui.palette.help.Debate | tui | DELEGATED
+tui.palette.help.Debug | tui | DELEGATED
+tui.palette.help.Debugging | tui | DELEGATED
+tui.palette.help.Decide | tui | DELEGATED
+tui.palette.help.Detail | tui | DELEGATED
+tui.palette.help.Error | tui | DELEGATED
+tui.palette.help.ExportPath | tui | DELEGATED
+tui.palette.help.FollowupConfirm | tui | DELEGATED
+tui.palette.help.Forecast | tui | DELEGATED
+tui.palette.help.Forge | tui | DELEGATED
+tui.palette.help.Grid | tui | DELEGATED
+tui.palette.help.Grill | tui | DELEGATED
+tui.palette.help.GuidedBreak | tui | DELEGATED
+tui.palette.help.GuidedBuild | tui | DELEGATED
+tui.palette.help.GuidedMaterial | tui | DELEGATED
+tui.palette.help.GuidedMenus | tui | DELEGATED
+tui.palette.help.GuidedOffer | tui | DELEGATED
+tui.palette.help.GuidedParticipants | tui | DELEGATED
+tui.palette.help.GuidedStart | tui | DELEGATED
+tui.palette.help.HumanStep | tui | DELEGATED
+tui.palette.help.KeyCheck | tui | DELEGATED
+tui.palette.help.MissingKey | tui | DELEGATED
+tui.palette.help.ModelCheck | tui | DELEGATED
+tui.palette.help.ModelPicker | tui | DELEGATED
+tui.palette.help.ModelScan | tui | DELEGATED
+tui.palette.help.NegativeNancy | tui | DELEGATED
+tui.palette.help.Negotiate | tui | DELEGATED
+tui.palette.help.Palette | tui | DELEGATED
+tui.palette.help.Participants | tui | DELEGATED
+tui.palette.help.PatchRunning | tui | DELEGATED
+tui.palette.help.Pick | tui | DELEGATED
+tui.palette.help.Probe | tui | DELEGATED
+tui.palette.help.ProbeReport | tui | DELEGATED
+tui.palette.help.QuitConfirm | tui | DELEGATED
+tui.palette.help.Rank | tui | DELEGATED
+tui.palette.help.Readback | tui | DELEGATED
+tui.palette.help.ReadinessGate | tui | DELEGATED
+tui.palette.help.Reports | tui | DELEGATED
+tui.palette.help.ResultMenu | tui | DELEGATED
+tui.palette.help.ResultReader | tui | DELEGATED
+tui.palette.help.Retry | tui | DELEGATED
+tui.palette.help.RoomLocked | tui | DELEGATED
+tui.palette.help.ScanConsent | tui | DELEGATED
+tui.palette.help.Search | tui | DELEGATED
+tui.palette.help.Sessions | tui | DELEGATED
+tui.palette.help.Settings | tui | DELEGATED
+tui.palette.help.Startup | tui | DELEGATED
+tui.palette.help.StatusDetails | tui | DELEGATED
+tui.palette.help.Survey | tui | DELEGATED
+tui.palette.help.SurveyReport | tui | DELEGATED
+tui.palette.help.ThemePicker | tui | DELEGATED
+tui.palette.help.TooSmall | tui | DELEGATED
+tui.palette.help.Tournament | tui | DELEGATED
+tui.palette.help.Trace | tui | DELEGATED
+tui.palette.help.TraceClaim | tui | DELEGATED
+tui.palette.help.Transcript | tui | DELEGATED
+tui.palette.help.Tune | tui | DELEGATED
+tui.palette.help.Typeahead | tui | DELEGATED
+tui.palette.help.Verdict | tui | DELEGATED
+tui.palette.help.WizardKey | tui | DELEGATED
+tui.palette.mode.bass_ackwards_prd | tui | DELEGATED
+tui.palette.mode.blow_it_up | tui | DELEGATED
+tui.palette.mode.census | tui | DELEGATED
+tui.palette.mode.crosscheck | tui | DELEGATED
+tui.palette.mode.debate | tui | DELEGATED
+tui.palette.mode.debug | tui | DELEGATED
+tui.palette.mode.decide | tui | DELEGATED
+tui.palette.mode.forecast | tui | DELEGATED
+tui.palette.mode.forge | tui | DELEGATED
+tui.palette.mode.grill | tui | DELEGATED
+tui.palette.mode.negative_nancy | tui | DELEGATED
+tui.palette.mode.negotiate | tui | DELEGATED
+tui.palette.mode.probe | tui | DELEGATED
+tui.palette.mode.rank | tui | DELEGATED
+tui.palette.mode.readback | tui | DELEGATED
+tui.palette.mode.survey | tui | DELEGATED
+tui.palette.mode.tournament | tui | DELEGATED
+tui.palette.mode.trace | tui | DELEGATED
+tui.palette.mode.tune | tui | DELEGATED
+tui.palette.sessions | tui | DELEGATED
+tui.palette.setting.CENSUS_PASSES | tui | DELEGATED
+tui.palette.setting.DEBUG_ROUNDS | tui | DELEGATED
+tui.palette.setting.GRILL_ROUNDS | tui | DELEGATED
+tui.palette.setting.NEGOTIATE_ROUNDS | tui | DELEGATED
+tui.palette.setting.PRD_HUMAN_REVIEW | tui | DELEGATED
+tui.palette.setting.READBACK_ROUNDS | tui | DELEGATED
+tui.palette.setting.ROUNDS | tui | DELEGATED
+tui.palette.setting.TUNE_GENERATIONS | tui | DELEGATED
+tui.palette.start-tournament-with-peers | tui | DELEGATED
+tui.palette.themes | tui | DELEGATED
+tui.palette.tui.key.None.Cancel.n | tui | DELEGATED
+tui.palette.tui.key.None.ClearLine.Ctrl+U | tui | DELEGATED
+tui.palette.tui.key.None.Complete.Tab | tui | DELEGATED
+tui.palette.tui.key.None.Confirm.y | tui | DELEGATED
+tui.palette.tui.key.None.Copy.Ctrl+Y | tui | DELEGATED
+tui.palette.tui.key.None.Debug.F12 | tui | DELEGATED
+tui.palette.tui.key.None.DeleteWord.Ctrl+W | tui | DELEGATED
+tui.palette.tui.key.None.Detail.F7 | tui | DELEGATED
+tui.palette.tui.key.None.Down.Down | tui | DELEGATED
+tui.palette.tui.key.None.End.End | tui | DELEGATED
+tui.palette.tui.key.None.Enter.Enter | tui | DELEGATED
+tui.palette.tui.key.None.Escape.Esc | tui | DELEGATED
+tui.palette.tui.key.None.Filter./ | tui | DELEGATED
+tui.palette.tui.key.None.Focus.F6 | tui | DELEGATED
+tui.palette.tui.key.None.Grid.F5 | tui | DELEGATED
+tui.palette.tui.key.None.Guidance.Ctrl+G | tui | DELEGATED
+tui.palette.tui.key.None.Help.F1 | tui | DELEGATED
+tui.palette.tui.key.None.HistoryNext.Alt+Down | tui | DELEGATED
+tui.palette.tui.key.None.HistoryPrevious.Alt+Up | tui | DELEGATED
+tui.palette.tui.key.None.KillLine.Ctrl+K | tui | DELEGATED
+tui.palette.tui.key.None.LineEnd.Ctrl+E | tui | DELEGATED
+tui.palette.tui.key.None.PageDown.PgDn | tui | DELEGATED
+tui.palette.tui.key.None.PageUp.PgUp | tui | DELEGATED
+tui.palette.tui.key.None.Participants.F8 | tui | DELEGATED
+tui.palette.tui.key.None.Quit.Ctrl+C | tui | DELEGATED
+tui.palette.tui.key.None.Redraw.Ctrl+L | tui | DELEGATED
+tui.palette.tui.key.None.Regenerate.r | tui | DELEGATED
+tui.palette.tui.key.None.Retry.t | tui | DELEGATED
+tui.palette.tui.key.None.Search.Ctrl+F | tui | DELEGATED
+tui.palette.tui.key.None.SearchPrevious.Shift+Enter | tui | DELEGATED
+tui.palette.tui.key.None.Select.Space | tui | DELEGATED
+tui.palette.tui.key.None.Stop.x | tui | DELEGATED
+tui.palette.tui.key.None.Suspend.Ctrl+Z | tui | DELEGATED
+tui.palette.tui.key.None.Trace.F9 | tui | DELEGATED
+tui.palette.tui.key.None.Up.Up | tui | DELEGATED
+tui.palette.tui.key.Some(Actions).Escape.q | tui | DELEGATED
+tui.palette.tui.key.Some(Commands).Editor.Tab | tui | DELEGATED
+tui.palette.tui.key.Some(Commands).Globals.g | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Alt+Enter | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Backspace | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Ctrl+A | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Ctrl+J | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Ctrl+R | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Delete | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Esc | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Home | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Left | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Right | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Shift+Down | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Shift+End | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Shift+Home | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Shift+Left | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Shift+Right | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Shift+Tab | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Shift+Up | tui | DELEGATED
+tui.palette.tui.key.Some(Composer).Editor.Up / Down | tui | DELEGATED
+tui.palette.tui.key.Some(Confirm).Cancel.q | tui | DELEGATED
+tui.palette.tui.key.Some(Debug).Escape.q | tui | DELEGATED
+tui.palette.tui.key.Some(GuidedMenus).MenuChoice.w | tui | DELEGATED
+tui.palette.tui.key.Some(Participants).Escape.q | tui | DELEGATED
+tui.palette.tui.key.Some(ResultReader).End.End | tui | DELEGATED
+tui.palette.tui.key.Some(ResultReader).End.G | tui | DELEGATED
+tui.palette.tui.key.Some(ResultReader).ResultDetails.d | tui | DELEGATED
+tui.palette.tui.key.Some(ResultReader).Up.Home | tui | DELEGATED
+tui.palette.tui.key.Some(ResultReader).Up.g | tui | DELEGATED
+tui.palette.tui.key.Some(ScanConsent).Confirm.a | tui | DELEGATED
+tui.palette.tui.key.Some(ScanConsent).Select.f | tui | DELEGATED
+tui.palette.tui.key.Some(Settings).Escape.q | tui | DELEGATED
+tui.palette.tui.key.Some(Transcript).Quit.q | tui | DELEGATED
+tui.palette.tui.slash.accept | tui | DELEGATED
+tui.palette.tui.slash.answer | tui | DELEGATED
+tui.palette.tui.slash.clear | tui | DELEGATED
+tui.palette.tui.slash.continue | tui | DELEGATED
+tui.palette.tui.slash.export | tui | DELEGATED
+tui.palette.tui.slash.help | tui | DELEGATED
+tui.palette.tui.slash.judge | tui | DELEGATED
+tui.palette.tui.slash.models | tui | DELEGATED
+tui.palette.tui.slash.ping | tui | DELEGATED
+tui.palette.tui.slash.regen | tui | DELEGATED
+tui.palette.tui.slash.save | tui | DELEGATED
+tui.palette.tui.slash.set | tui | DELEGATED
+tui.palette.tui.slash.stop | tui | DELEGATED
+tui.palette.tui.slash.who | tui | DELEGATED
+tui.palette.verb.alias.why_it_fails | tui | DELEGATED
+tui.palette.verb.reserved.reveal | tui | DELEGATED
+tui.palette.verb.reserved.review | tui | DELEGATED
+tui.palette.verb.reserved.summarize | tui | DELEGATED
+tui.palette.verb.reserved.vote | tui | DELEGATED
+tui.setting.com.apple.universalaccess.reduceMotion | tui | DELEGATED
+tui.slash.accept | tui | DELEGATED
+tui.slash.answer | tui | DELEGATED
+tui.slash.clear | tui | DELEGATED
+tui.slash.continue | tui | DELEGATED
+tui.slash.export | tui | DELEGATED
+tui.slash.help | tui | DELEGATED
+tui.slash.judge | tui | DELEGATED
+tui.slash.models | tui | DELEGATED
+tui.slash.ping | tui | DELEGATED
+tui.slash.regen | tui | DELEGATED
+tui.slash.save | tui | DELEGATED
+tui.slash.set | tui | DELEGATED
+tui.slash.stop | tui | DELEGATED
+tui.slash.who | tui | DELEGATED
+verb.alias.why_it_fails | cli | PASS
+verb.reserved.reveal | cli | PASS
+verb.reserved.review | cli | PASS
+verb.reserved.summarize | cli | PASS
+verb.reserved.vote | cli | PASS
+JSON results: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-evidence/archive-rehearsed/cli-raw-owners-r5o8uvv_/cli.json
+Feature counts: {"DELEGATED": 409, "FAIL": 255, "GAP": 0, "NEEDS_DEV_BUILD": 0, "NOT_APPLICABLE": 2, "NOT_RUN": 0, "PASS": 104}
+{'args': ['completions', '--help'], 'environment': [], 'exit': 2, 'stdout': '', 'stderr': "error: unrecognized subcommand 'completions'\n\nUsage: squad [OPTIONS] [COMMAND]\n\nFor more information, try '--help'.\nFix: run squad --help, or squad <command> --help for one command.\n"}
+{'args': ['completions', 'bash'], 'environment': ['OPENROUTER_API_KEY'], 'exit': 2, 'stdout': '', 'stderr': "error: unrecognized subcommand 'completions'\n\nUsage: squad [OPTIONS] [COMMAND]\n\nFor more information, try '--help'.\nFix: run squad --help, or squad <command> --help for one command.\n"}
+{'args': ['man'], 'environment': ['OPENROUTER_API_KEY'], 'exit': 2, 'stdout': '', 'stderr': "error: unrecognized subcommand 'man'\n\nUsage: squad [OPTIONS] [COMMAND]\n\nFor more information, try '--help'.\nFix: run squad --help, or squad <command> --help for one command.\n"}
+squad 0.9.0-beta.1
+
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-u2klm8h6/source-cli/scripts/e2e/suite.py", line 774, in main
+    CASES[name](room)
+    ~~~~~~~~~~~^^^^^^
+  File "/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-u2klm8h6/source-cli/scripts/e2e/suite.py", line 249, in sessions
+    assert 'squad sessions --json for selection identifiers' in out.stdout
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-u2klm8h6/source-cli/scripts/e2e/suite.py", line 774, in main
+    CASES[name](room)
+    ~~~~~~~~~~~^^^^^^
+  File "/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-u2klm8h6/source-cli/scripts/e2e/suite.py", line 293, in invalid_arguments
+    assert 'unknown-shell' in out.stderr
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-u2klm8h6/source-cli/scripts/e2e/suite.py", line 774, in main
+    CASES[name](room)
+    ~~~~~~~~~~~^^^^^^
+  File "/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-u2klm8h6/source-cli/scripts/e2e/suite.py", line 300, in doctor
+    assert 'Credential presence: PASS - present' in out.stdout
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+{'args': ['--json', 'catalog'], 'environment': [], 'exit': 0, 'stdout': '{"command":"catalog","schemaVersion":1,"text":"Model list updates are off. Using the list on this computer.\\n4 proven models listed\\nnvidia/nemotron-3.5-super-vl:free  FREE [proven]\\n  reads images and video\\nnvidia/nemotron-3-ultra-550b-a55b:free  FREE [proven]\\n  large open model\\nnvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free  FREE [proven]\\n  small open model\\nrecursive/flint-v1.0:free  FREE [proven]\\n  built for coding\\nbaidu/ernie-5.5-flash-preview:free  FREE [judge]\\n  general chat and reasoning\\nnvidia/nemotron-3.5-lightning:free  FREE\\n  open model for chat\\ngoogle/gemma-4-31b-it:free  FREE\\n  Google open model for chat\\nparticle-ai/particle-1:free  FREE\\n  general chat; lightly tested\\ngoogle/gemma-4-26b-a4b-it:free  FREE\\n  open model for chat\\n","type":"command.result"}\n', 'stderr': 'Loading model catalog\n'}
+{'args': ['theme', 'new', 'e2e-theme'], 'environment': [], 'exit': 1, 'stdout': '', 'stderr': 'e2e-theme.toml: File exists\nFix: rerun the command; if it repeats, run squad doctor and keep its output.\n'}
+[{'error': {'code': 'INVALID_COMMAND', 'message': 'Invalid command arguments. Fix: run squad <command> --help.', 'recovery': {'details': None, 'options': [{'action': 'edit', 'key': '1', 'label': 'Edit the draft and retry', 'selected': True}, {'action': 'cancel', 'key': 'Esc', 'label': 'Cancel; keep the draft', 'selected': False}]}, 'retryable': False}, 'schemaVersion': 1, 'type': 'error'}]
+{'args': ['--json', 'catalog', '--refresh'], 'environment': ['TOKIO_WORKER_THREADS'], 'exit': 101, 'stdout': '', 'stderr': 'Loading model catalog\n\nthread \'main\' (1492094) panicked at /Users/squad-ci/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/loom/std/mod.rs:95:17:\n"TOKIO_WORKER_THREADS" cannot be set to 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n'}
+{'args': ['catalog', 'prove', '--free', '--json'], 'environment': [], 'exit': 0, 'stdout': '{"command":"catalog.prove","schemaVersion":1,"text":"Proof budget: at most $0.000000; no automatic repair calls.\\nMODEL  BALLOT  ATTACK  RULING  REVISE\\nfixture/judge  true  true  true  true\\nfixture/member0  true  true  true  true\\nfixture/member1  true  true  true  true\\nfixture/member2  true  true  true  true\\nfixture/member3  true  true  true  true\\nfixture/member4  true  true  true  true\\nfixture/member5  true  true  true  true\\nperplexity/sonar-pro-search  true  true  true  true\\n\\nRFC 7396 JSON merge patch for catalog.json:\\n{\\n  \\"models\\": {\\n    \\"fixture/judge\\": {\\n      \\"proven\\": {\\n        \\"attack\\": true,\\n        \\"ballot\\": true,\\n        \\"checked\\": \\"2026-12-03\\",\\n        \\"revise\\": true,\\n        \\"ruling\\": true,\\n        \\"squad_version\\": \\"0.9.0-beta.1\\"\\n      }\\n    },\\n    \\"fixture/member0\\": {\\n      \\"proven\\": {\\n        \\"attack\\": true,\\n        \\"ballot\\": true,\\n        \\"checked\\": \\"2026-12-03\\",\\n        \\"revise\\": true,\\n        \\"ruling\\": true,\\n        \\"squad_version\\": \\"0.9.0-beta.1\\"\\n      }\\n    },\\n    \\"fixture/member1\\": {\\n      \\"proven\\": {\\n        \\"attack\\": true,\\n        \\"ballot\\": true,\\n        \\"checked\\": \\"2026-12-03\\",\\n        \\"revise\\": true,\\n        \\"ruling\\": true,\\n        \\"squad_version\\": \\"0.9.0-beta.1\\"\\n      }\\n    },\\n    \\"fixture/member2\\": {\\n      \\"proven\\": {\\n        \\"attack\\": true,\\n        \\"ballot\\": true,\\n        \\"checked\\": \\"2026-12-03\\",\\n        \\"revise\\": true,\\n        \\"ruling\\": true,\\n        \\"squad_version\\": \\"0.9.0-beta.1\\"\\n      }\\n    },\\n    \\"fixture/member3\\": {\\n      \\"proven\\": {\\n        \\"attack\\": true,\\n        \\"ballot\\": true,\\n        \\"checked\\": \\"2026-12-03\\",\\n        \\"revise\\": true,\\n        \\"ruling\\": true,\\n        \\"squad_version\\": \\"0.9.0-beta.1\\"\\n      }\\n    },\\n    \\"fixture/member4\\": {\\n      \\"proven\\": {\\n        \\"attack\\": true,\\n        \\"ballot\\": true,\\n        \\"checked\\": \\"2026-12-03\\",\\n        \\"revise\\": true,\\n        \\"ruling\\": true,\\n        \\"squad_version\\": \\"0.9.0-beta.1\\"\\n      }\\n    },\\n    \\"fixture/member5\\": {\\n      \\"proven\\": {\\n        \\"attack\\": true,\\n        \\"ballot\\": true,\\n        \\"checked\\": \\"2026-12-03\\",\\n        \\"revise\\": true,\\n        \\"ruling\\": true,\\n        \\"squad_version\\": \\"0.9.0-beta.1\\"\\n      }\\n    },\\n    \\"perplexity/sonar-pro-search\\": {\\n      \\"proven\\": {\\n        \\"attack\\": true,\\n        \\"ballot\\": true,\\n        \\"checked\\": \\"2026-12-03\\",\\n        \\"revise\\": true,\\n        \\"ruling\\": true,\\n        \\"squad_version\\": \\"0.9.0-beta.1\\"\\n      }\\n    }\\n  },\\n  \\"proof_version\\":
+{'args': ['catalog', 'prove'], 'environment': [], 'exit': 1, 'stdout': '', 'stderr': 'Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the table and JSON patch (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted.\nChoose --free (recommended), --cheap --max-usd 0.25, or explicit model IDs with --max-usd. Ctrl+C leaves.\nFix: rerun the command; if it repeats, run squad doctor and keep its output.\n'}
+{'args': ['send', '/set ROUNDS 1', '--json'], 'environment': [], 'exit': 1, 'stdout': '{"error":{"code":"INVALID_ENVELOPE","message":"Unexpected local command response.","retryable":false},"schemaVersion":1,"type":"error"}\n', 'stderr': ''}
+{'args': ['doctor'], 'environment': ['SQUAD_PROMPTS_DIR'], 'exit': 0, 'stdout': 'Configuration: PASS - /dev/null; process environment overrides file values; parsing and references validated\n  member0: fixture/member0\n  member1: fixture/member1\n  member2: fixture/member2\n  member3: fixture/member3\n  member4: fixture/member4\n  member5: fixture/member5\n  perplexity: perplexity/sonar-pro-search\n  rounds: 1; grill rounds: 2; daily max USD: 200; judge model: fixture/judge\nSQUAD_PING: effective off; source process environment; default on; accepted on, off, force\nSQUAD_PING_CACHE_TTL_SECONDS: effective 900; default 900\nSQUAD_PING_TIMEOUT_SECONDS: effective 15; default 15; accepted 1..=60\nSQUAD_CATALOG: effective off; source process environment; default on; accepted on, off (0/false also disable)\nSQUAD_BANNERS: effective on; source built-in default; default on; accepted on, compact, off\nSQUAD_FX: effective off; source process environment; default full; accepted full, lite, off\nSQUAD_TIPS: effective on; source built-in default; default on; accepted on, off\nSQUAD_DAILY_MAX_USD: effective 200; source process environment; default 150; accepted nonnegative finite number\nSQUAD_PLAN_WORDS: effective 1200; source built-in default; default 1200; accepted positive integer\nSQUAD_FX_DEBUG: effective unset; source built-in default; default unset; accepted 1 shows the effects-grade tag\nSQUAD_ROUNDS seed: 1 (default 10, range 1..=20; stored ROUNDS takes precedence) — Debate argument rounds\nSQUAD_ROUNDS: effective 1; source process environment; default 10; accepted 1..=20\nSQUAD_GRILL_ROUNDS seed: 2 (default 2, range 1..=10; stored GRILL_ROUNDS takes precedence) — Grill questioning rounds\nSQUAD_GRILL_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=10\nSQUAD_CENSUS_PASSES seed: 2 (default 2, range 1..=5; stored CENSUS_PASSES takes precedence) — Census refinement passes\nSQUAD_CENSUS_PASSES: effective 2; source built-in default; default 2; accepted 1..=5\nSQUAD_NEGOTIATE_ROUNDS seed: 3 (default 3, range 1..=6; stored NEGOTIATE_ROUNDS takes precedence) — Negotiation rehearsal rounds\nSQUAD_NEGOTIATE_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6\nSQUAD_READBACK_ROUNDS seed: 2 (default 2, range 1..=4; stored READBACK_ROUNDS takes precedence) — Spec clarification rounds\nSQUAD_READBACK_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=4\nSQUAD_DEBUG_ROUNDS seed: 3 (default 3, range 1..=6; stored DEBUG_ROUNDS takes precedence) — Debugging experiment rounds\nSQUAD_DEBUG_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6\nSQUAD_TUNE_GENERATIONS seed: 3 (default 3, range 1..=6; stored TUNE_GENERATIONS takes precedence) — Prompt evolution generations\nSQUAD_TUNE_GENERATIONS: effective 3; source built-in default; default 3; accepted 1..=6\nSQUAD_PRD_HUMAN_REVIEW seed: 0 (default 0, range 0..=1; stored PRD_HUMAN_REVIEW takes precedence) — Pause PRD for human review (1 enables
+{'args': ['run', 'plan', 'Build a task service', '-o', '/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-u2klm8h6/tmp/squad-cli-e2e-k8s_qmg6/service-prd.md', '--json'], 'environment': [], 'exit': 0, 'stdout': '{"markdown":"# Status page\\n\\nA PRD with 2 milestones and 3 acceptance checks.\\nChecks have findings; review the PRD structure checks below.\\n\\n## Overview\\nA hosted public page with alerts.\\n\\n## Requirements\\n- Public page is reachable\\n- Outage alerts reach operators\\n- History persists after restart\\n\\n## Definition of done\\n- Done item 1 — Public page is reachable (verified by: HTTP request; support: 7 members)\\n- Done item 2 — Outage alerts reach operators (verified by: Simulated outage; support: 7 members)\\n- Done item 3 — History persists after restart (verified by: Restart test; support: 7 members)\\n\\n## Dependency order\\n**Critical path:** Task 1 → Task 2\\n\\n**Can run in parallel:**\\n- Level 1: Task 1\\n- Level 2: Task 2\\n\\n## Milestones\\n\\n### Milestone 1 — Foundation\\n**Goal:** Serve status\\n**Serves:** Done item 1\\n\\n#### Phase 1 of milestone 1 — Build\\n- [ ] Task 1 — Deploy the public status page (owner: Developer; needs: Host available; after: No prerequisites; done: Done item 1; risk: Host outage)\\n\\n### Milestone 2 — Alerts\\n**Goal:** Notify operators\\n**Serves:** Done item 2\\n\\n#### Phase 1 of milestone 2 — Notify\\n- [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page available; after: Task 1; done: Done item 2; risk: Delivery failure)\\n\\n## Open questions\\n\\n## Risks addressed\\n- **Unauthenticated arbitrary requests:** Any outsider submits requests. Raised by member0, member1, member2, member3, member4, member5, perplexity. fixed: requests now require authorization.\\n- **Unauthenticated requests expose records:** The supplied plan does not bound demand or prove its release checks under load. Raised by member0, member1, member2, member3, member4, member5, perplexity. The full revision now requires an explicit release check.\\n\\n## Risks still open\\n- **Capacity can still fail under bursts:** The supplied plan does not bound demand or prove its release checks under load. Raised by member0, member1, member2, member3, member4, member5, perplexity. Raised after revision; not yet handled.\\n\\n## Appendix\\n\\n### Single-source done items\\n\\n### Checks\\n- Every line maps to DoD: true\\n- Every DoD item served: false\\n- No missing dependency: true\\n- No dependency cycle: true\\n- Uncovered DoD: Done item 3\\n\\n### Provenance\\n\\n- Foundation: member3 — From member tree\\n- Alerts: member3 — From member tree\\n\\n### Changes after review\\n\\n\\n### Last must-haves\\n\\n","path":"/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-u2klm8h6/tmp/squad-cli-e2e-k8s_qmg6/service-prd.md","schemaVersion":1,"type":"plan.saved"}\n', 'stderr': 'Planning: t

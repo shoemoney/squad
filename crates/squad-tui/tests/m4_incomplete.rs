@@ -110,6 +110,14 @@ fn incomplete_and_superseded_replies_are_labelled_in_the_transcript() {
     );
     t.supersede(mid(1), mid(4));
     let screen = draw(&mut app);
+    app.handle(
+        crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::PageUp,
+            crossterm::event::KeyModifiers::NONE,
+        )),
+        Duration::ZERO,
+    );
+    let earlier = draw(&mut app);
     for needle in [
         "superseded",
         "Replaced by @claude",
@@ -120,9 +128,13 @@ fn incomplete_and_superseded_replies_are_labelled_in_the_transcript() {
         "Second attempt answer",
         "First attempt answer",
     ] {
-        assert!(screen.contains(needle), "missing {needle}\n{screen}");
+        assert!(
+            screen.contains(needle) || earlier.contains(needle),
+            "missing {needle}\n{earlier}\n{screen}"
+        );
     }
     insta::assert_snapshot!("incomplete_and_superseded_80x24", screen);
+    insta::assert_snapshot!("incomplete_and_superseded_earlier_80x24", earlier);
 }
 
 #[test]

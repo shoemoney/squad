@@ -19,20 +19,20 @@ expression: "snapshot.join(\"\\n\\n\")"
     participants: Rect {
         x: 0,
         y: 2,
-        width: 16,
-        height: 17,
+        width: 80,
+        height: 1,
     },
     divider: Rect {
-        x: 16,
-        y: 2,
-        width: 1,
-        height: 17,
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
     },
     transcript: Rect {
-        x: 17,
-        y: 2,
-        width: 63,
-        height: 17,
+        x: 0,
+        y: 3,
+        width: 80,
+        height: 16,
     },
     input: Rect {
         x: 0,
@@ -141,7 +141,7 @@ expression: "snapshot.join(\"\\n\\n\")"
 }
 
 119x24: ViewportLayout {
-    viewport: Narrow,
+    viewport: Wide,
     status: Rect {
         x: 0,
         y: 0,
@@ -157,19 +157,19 @@ expression: "snapshot.join(\"\\n\\n\")"
     participants: Rect {
         x: 0,
         y: 2,
-        width: 16,
+        width: 20,
         height: 17,
     },
     divider: Rect {
-        x: 16,
+        x: 20,
         y: 2,
         width: 1,
         height: 17,
     },
     transcript: Rect {
-        x: 17,
+        x: 21,
         y: 2,
-        width: 102,
+        width: 98,
         height: 17,
     },
     input: Rect {

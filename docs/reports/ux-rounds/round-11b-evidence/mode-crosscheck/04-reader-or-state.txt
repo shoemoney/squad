@@ -1,0 +1,36 @@
+maintain-service-1.md
+               Crosscheck: Maintain service.
+               66 gaps found on the coverage grid; the closure audit passed.
+               Read the result and its supporting evidence below.
+               Full result
+               Final coverage findings
+               Finding                                             │ Count
+               gap: Missing handling → fix: Add a concrete control │    66
+               Audit
+               Missing inventories: —
+               Failed reviewers: —
+               Failed auditors: —
+               Cap omissions: 0
+               Clean audit: true
+               Bounded stop: false. COMPLETE means script execution finished. This is not proof of
+               completeness.
+               Supporting evidence
+               Coverage ledger
+               • Reference 3 · operating conditions case 1, phases case 1 · acceptance none
+               • Reference 3 · gap: Missing handling
+               Proposed fix: Add a concrete control
+               • Reference 4 · operating conditions case 1, phases case 2 · acceptance none
+               • Reference 4 · gap: Missing handling
+               Proposed fix: Add a concrete control
+               • Reference 5 · operating conditions case 1, phases case 3 · acceptance none
+               • Reference 5 · gap: Missing handling
+               Proposed fix: Add a concrete control
+               • Reference 6 · operating conditions case 1, dependencies case 1 · acceptance none
+               • Reference 6 · gap: Missing handling
+               Proposed fix: Add a concrete control
+               • Reference 7 · operating conditions case 1, dependencies case 2 · acceptance none
+               • Reference 7 · gap: Missing handling
+               Proposed fix: Add a concrete control
+               • Reference 8 · operating conditions case 1, dependencies case 3 · acceptance none
+Result · 14%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

@@ -1,0 +1,45 @@
+{
+  "source": "c293a7ff829e0fa7d260dd7aea297dcc207a7be1",
+  "results": [
+    {
+      "package": "squad-core",
+      "target": "tune_workflows",
+      "test": "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+      "exitCode": 0,
+      "log": "prd-quality-base-invalid_notes_repair_once_and_skipped_member_keeps_quorum.log.gz",
+      "command": "cargo test -j 6 -p squad-core --test tune_workflows invalid_notes_repair_once_and_skipped_member_keeps_quorum -- --exact"
+    },
+    {
+      "package": "squad-core",
+      "target": "tune_workflows",
+      "test": "one_shot_default_launcher_drives_tune_to_report",
+      "exitCode": 0,
+      "log": "prd-quality-base-one_shot_default_launcher_drives_tune_to_report.log.gz",
+      "command": "cargo test -j 6 -p squad-core --test tune_workflows one_shot_default_launcher_drives_tune_to_report -- --exact"
+    },
+    {
+      "package": "squad-core",
+      "target": "tune_workflows",
+      "test": "restart_keeps_seed_suite_and_accepted_execution_pairs",
+      "exitCode": 0,
+      "log": "prd-quality-base-restart_keeps_seed_suite_and_accepted_execution_pairs.log.gz",
+      "command": "cargo test -j 6 -p squad-core --test tune_workflows restart_keeps_seed_suite_and_accepted_execution_pairs -- --exact"
+    },
+    {
+      "package": "squad-tui",
+      "target": "now_what_workflows",
+      "test": "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+      "exitCode": 101,
+      "log": "prd-quality-base-realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts.log.gz",
+      "command": "cargo test -j 6 -p squad-tui --test now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts -- --exact"
+    },
+    {
+      "package": "squad-tui",
+      "target": "now_what_workflows",
+      "test": "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+      "exitCode": 101,
+      "log": "prd-quality-base-offline_each_menu_option_chains_saves_and_uses_fresh_provider_context.log.gz",
+      "command": "cargo test -j 6 -p squad-tui --test now_what_workflows offline_each_menu_option_chains_saves_and_uses_fresh_provider_context -- --exact"
+    }
+  ]
+}

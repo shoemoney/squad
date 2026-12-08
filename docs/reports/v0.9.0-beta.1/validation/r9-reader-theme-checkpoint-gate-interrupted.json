@@ -1,0 +1,26 @@
+{
+  "source": "6e26f70d7af8bf85b4e9ae01bf98d9e54b1ab29d",
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "started_utc": "2026-12-03T02:31:06.430281+00:00",
+  "driver_pid": 3036293,
+  "build_jobs": "8",
+  "test_runner_threads": "8",
+  "timeout_multiplier": null,
+  "child_pid": 3036295,
+  "exit_code": -15,
+  "finished_utc": "2026-12-03T02:52:50.371118+00:00",
+  "interruption_reason": "Owner requested immediate final merge order; interrupted after fmt/Clippy passed and before test execution. Not a gate pass."
+}

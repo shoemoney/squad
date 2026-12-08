@@ -1,0 +1,36 @@
+ SQUAD / Propose a service
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   Propose a service
+56 tok · $0.000
+member1 · 1           TOURNAMENT
+ready                   Complete
+84 tok · $0.000         The contest has finished.
+member2 · 2             Save the result: /save
+ready                   Champion: @member2
+84 tok · $0.000         Champion's final answer: SOURCE_fixture/member2
+perplexity · sonar-…    Final placements
+ready                   1. @member2
+28 tok · $0.000         2. @member1
+                        3. @member0
+                        4. @perplexity
+                        /save · /export tournament · F7 details
+
+                      me · complete
+                        Blow it up: using the saved plan and original question
+                        Saved plan · Enter or F7 to view
+
+                      BLOW_IT_UP
+                        Stopped
+                        The contest ended before all work finished.
+                        Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+                        /export blow_it_up · F7 details
+
+blow_it_up · Stopped · No final result produced
+/export blow_it_up · F7 details · Esc dismiss
+Cost preview cancelled. Your request is kept · Enter reviews it again · Esc keeps editing · Ct… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> Saved follow-up: {"mode":"blow_it_up","question":"01a23d97-4540-7619-bf0a-236f81e386b8","plan":"01a23d97-45a3-7735-bf↩
+  38-4004333d2684","finalEntries":[],"findings":[],"participants":["member0","member1","member2","perplexity"],"leader"↩
+  :"member2","summary":false}
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

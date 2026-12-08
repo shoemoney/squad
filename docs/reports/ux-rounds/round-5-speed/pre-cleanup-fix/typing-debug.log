@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 22, in <module>
+    pane = int(tmux('display-message', '-p', '-t', 'room', '#{pane_pid}', capture_output=True, text=True).stdout)
+               ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 9, in tmux
+    return subprocess.run(['tmux', '-L', server, *args], check=True, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['tmux', '-L', 'r5debug', 'display-message', '-p', '-t', 'room', '#{pane_pid}']' returned non-zero exit status 1.

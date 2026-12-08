@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22b9a-38bc-76c4-a7e8-2a65ac71b710
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $200.00
+[1m[38;5;173mmember0 · 0     [0m [2m╭[1m[38;5;221m Model details [0;2m──────────────────────────────────────────────╮
+idle W0 L0[0m       [2m│[0m [2mParticipant · ↑/↓ Choose · F8 Close[0m                         [2m│
+[0;1m[38;5;141mmember1 · 1     [0m [2m│[0m [1m[38;5;173mmember0 · 0[0m                                                 [2m│
+idle W0 L0[0m       [2m│[0m idle                                                        [2m│
+[0;1m[38;5;36mmember2 · 2     [0m [2m│[0m 0-0 · trophies 0                                            [2m│
+idle W0 L0[0m       [2m│[0m [2mrate n/a[0m                                                    [2m│
+[0;1m[38;5;69mmember3 · 3     [0m [2m│[0m [2mmodel fixture/member0[0m                                       [2m│
+idle W0 L0[0m       [2m│[0m [2mn/a tok · n/a[0m                                               [2m│
+[0;1m[38;5;189mmember4 · 4     [0m [2m│[0m                                                             [2m│
+idle W0 L0[0m       [2m│[0m                                                             [2m│
+[0;1m[38;5;205mmember5 · 5     [0m [2m│[0m                                                             [2m│
+idle W0 L0[0m       [2m╰─────────────────────────────────────────────────────────────╯
+[0;1m[38;5;149mperplexity · son[0m
+[2midle W0 L0[0m
+
+Your terminal did not report its background colour, so the dark theme is in use.
+If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).
+
+[38;5;221mEsc close
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mTRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

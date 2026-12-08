@@ -1,0 +1,2430 @@
+[
+  {
+    "mode": "bass_ackwards_prd",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 21,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "bass_ackwards_prd"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 348,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204383.187746658,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204383.224188305,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204383.22501969,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204383.225328607,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204383.225862651,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204383.226051817,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204386.760461918,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1204386.765547416,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1204386.769612237,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1204386.773100016,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1204391.379072198,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "bass_ackwards_prd.done",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "bass_ackwards_prd.done",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "bass_ackwards_prd.done",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "bass_ackwards_prd.done",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "bass_ackwards_prd",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "bass_ackwards_prd",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed\n command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 21,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "bass_ackwards_prd"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 348,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204382.704624243,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204382.731812215,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204382.733096961,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204382.733306352,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204382.733554798,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204382.733682595,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204386.237337906,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1204386.242516485,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1204386.255506609,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1204386.262155108,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1204390.804952249,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "bass_ackwards_prd.done",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "bass_ackwards_prd.done",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "bass_ackwards_prd.done",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "bass_ackwards_prd.done",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "bass_ackwards_prd",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "debate",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 6,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "debate"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 1266,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204362.849972308,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.868746527,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.868915982,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.869106529,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.869282658,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.869455698,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204365.616988356,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1204365.620500287,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1204365.623651984,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1204365.625953902,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1204370.304519273,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "reply",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "debate",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "debate",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed\n command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 6,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "debate"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 1266,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204362.677734446,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.700176838,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.700347365,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.700497645,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.700617369,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.700742001,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204365.44457144,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1204365.446770627,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1204365.448778073,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1204365.451110213,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1204370.134568979,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "reply",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "debate",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "forecast",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 8,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "forecast"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 178,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204382.587976002,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204382.625654938,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204382.626756868,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204382.6270957,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204382.627299677,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204382.627556932,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204385.748343427,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/judge",
+        "stream": true
+      },
+      {
+        "t": 1204390.38430139,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "forecast.frame",
+        "target": "judge",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "forecast",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "forecast",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed\n command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 8,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "forecast"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 178,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204372.698097295,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204372.720165324,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204372.720355343,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204372.720535329,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204372.720714286,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204372.72091489,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204375.888682168,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/judge",
+        "stream": true
+      },
+      {
+        "t": 1204380.732499945,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "forecast.frame",
+        "target": "judge",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "forecast",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "forge",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 5,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "forge"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 212,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204362.693668727,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.716867049,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.717069501,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.717217058,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.717410051,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204362.717611367,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204365.361387979,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1204365.364452745,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1204365.367641936,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1204365.371346432,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1204369.992147705,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "forge.draft",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "forge.draft",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "forge.draft",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "forge.draft",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "forge",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "forge",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed\n command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 5,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "forge"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 212,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204353.335681733,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.350169419,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.350383485,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.350543748,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.350696672,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.350873513,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204355.981850437,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1204355.986581983,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1204355.991799294,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1204355.997209262,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1204360.554215312,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "forge.draft",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "forge.draft",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "forge.draft",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "forge.draft",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "forge",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "tournament",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 10,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "tournament"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 3087,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204353.339819181,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.35631289,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.356544367,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.356745913,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.356926799,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.357100048,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204355.828238993,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1204355.832395762,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1204355.837045307,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1204355.841578427,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1204360.396832176,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "reply",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "tournament",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "tournament",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed\n command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 10,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "tournament"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 3087,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204353.329859251,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.346751867,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.346975949,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.34716978,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.34735119,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204353.347501442,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204355.827604887,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1204355.831723575,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1204355.835940394,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1204355.840451567,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1204360.395710186,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "reply",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "reply",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "tournament",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "negotiate",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Leave",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 9,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "negotiate"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "agree-reliable-suppl-partial-1.md",
+        "bytes": 1334,
+        "title": "# Negotiate: Agree reliable supplier delivery"
+      },
+      {
+        "name": "squad-export.md",
+        "bytes": 754,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204728.309162695,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204728.328505894,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204728.328735337,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204728.328910026,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204728.329079186,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204728.32923959,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204731.858023461,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1204731.863464615,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1204731.868601817,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1204731.874131597,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1204736.403437507,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "input_contract": {
+      "our_side": "Agree reliable supplier delivery",
+      "counterpart": "The supplier wants predictable payment and scope."
+    },
+    "work_audit": [
+      {
+        "kind": "negotiate.map",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "negotiate.map",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "negotiate.map",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "negotiate.map",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "negotiate",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "negotiate",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Leave",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed\n command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 9,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "negotiate"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "agree-reliable-suppl-partial-1.md",
+        "bytes": 1334,
+        "title": "# Negotiate: Agree reliable supplier delivery"
+      },
+      {
+        "name": "squad-export.md",
+        "bytes": 754,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1204728.217624211,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204728.234152168,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204728.234340524,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204728.234488956,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204728.2346402,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204728.234882461,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1204731.764088909,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1204731.769725902,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1204731.77508966,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1204731.780988975,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1204736.291640093,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "input_contract": {
+      "our_side": "Agree reliable supplier delivery",
+      "counterpart": "The supplier wants predictable payment and scope."
+    },
+    "work_audit": [
+      {
+        "kind": "negotiate.map",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "negotiate.map",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "negotiate.map",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "negotiate.map",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "negotiate",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "decide",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 6,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "decide"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 213,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1206532.203235687,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206532.223235788,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206532.223494903,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206532.223729195,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206532.223888789,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206532.224038616,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206535.598345256,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1206535.607222731,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1206535.61354494,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1206535.625883858,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1206540.47241333,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "input_contract": {
+      "decision": "Build or buy a status-page service",
+      "options": [
+        {
+          "optionId": "o1",
+          "name": "Build",
+          "description": ""
+        },
+        {
+          "optionId": "o2",
+          "name": "Buy",
+          "description": ""
+        }
+      ]
+    },
+    "work_audit": [
+      {
+        "kind": "decide.criteria",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "decide.criteria",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "decide.criteria",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "decide.criteria",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "decide",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "decide",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "default_action": "Rematch",
+    "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed\n command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "guided-menus"
+    },
+    "mode_help": {
+      "filter_length": 6,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "decide"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "help": null,
+      "id": "decision.ready",
+      "mode": null,
+      "quit": false,
+      "schema": 1,
+      "selected": 0,
+      "surface": "decision"
+    },
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 213,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1206532.033493065,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206532.047451484,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206532.047708892,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206532.047903771,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206532.048070266,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206532.048198618,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1206535.243523955,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1206535.244098797,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1206535.249465083,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1206535.255577183,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1206540.025574613,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "input_contract": {
+      "decision": "Build or buy a status-page service",
+      "options": [
+        {
+          "optionId": "o1",
+          "name": "Build",
+          "description": ""
+        },
+        {
+          "optionId": "o2",
+          "name": "Buy",
+          "description": ""
+        }
+      ]
+    },
+    "work_audit": [
+      {
+        "kind": "decide.criteria",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "decide.criteria",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "decide.criteria",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "decide.criteria",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "decide",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  }
+]

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Human review                                                                                      │
+idle W0 L0          │READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open     │
+n/a tok · n/a       │/answer 1: your own reading                                                                       │
+member1 · 1         │Example above: replace the text with your own observation or decision.                            │
+idle W0 L0          │/continue leaves unanswered entries OPEN and proceeds with the review.                            │
+n/a tok · n/a       │/stop stops this contest · Ctrl+C exits the room                                                  │
+member2 · 2         │1. The service retains records.                                                                   │
+idle W0 L0          │For how long?                                                                                     │
+n/a tok · n/a       │a. Retain for thirty days (1 members)                                                             │
+member3 · 3         │b. Retain forever (1 members)                                                                     │
+idle W0 L0          │  a: Retain for thirty days (1 members)                                                           │
+n/a tok · n/a       │  b: Retain forever (1 members)                                                                   │
+member4 · 4         │2. The operator deletes backups.                                                                  │
+idle W0 L0          │When?                                                                                             │
+n/a tok · n/a       │a. Delete daily (1 members)                                                                       │
+member5 · 5         │b. Delete on request (1 members)                                                                  │
+idle W0 L0          │  a: Delete daily (1 members)                                                                     │
+n/a tok · n/a       │  b: Delete on request (1 members)                                                                │
+                    │3. The client retries requests.                                                                   │
+                    │Who initiates retries?                                                                            │
+                    │a. Retry automatically (1 members)                                                                │
+                    │b. Retry only on request (1 members)                                                              │
+                    │  a: Retry automatically (1 members)                                                              │
+                    │  b: Retry only on request (1 members)                                                            │
+                    │/answer <your observation or decision>: Respond to the pending step using its example above       │
+                    │/continue: Advance the pending step; read its consequence above                                   │
+                    │/help: Open contextual help                                                                       │
+                    │The contest is waiting for your observation or decision. Read your pending question, answer       │
+                    │example and the effect of /continue below.                                                        │
+                    │Local keys                                                                                        │
+                    │F1: Help                                                                                          │
+readback · waiting f│readback · step 01a22a26-fd3f-7304-855c-75c6355a1170 · version 8                                  │en
+/answer 1: <your rea│g: Global keys                                                                                    │
+F7 expands scores an│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Human review · / search · Tab index                                                       │
+─ Input · To squad ·│1-33 of 33 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

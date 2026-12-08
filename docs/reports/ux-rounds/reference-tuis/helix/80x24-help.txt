@@ -1,0 +1,24 @@
+    1  //! A tiny inven┌Space──────────────────────────────────────────────────┐
+    2  use std::collect│ f    Open file picker                                 │
+    3                  │ F    Open file picker at current working directory    │
+    4  #[derive(Debug, │ e    Open file explorer in workspace root             │
+    5  pub struct Item │ E    Open file explorer at current buffer's directory │
+    6      pub name: St│ b    Open buffer picker                               │
+    7      pub qty: u32│ j    Open jumplist picker                             │
+    8  }               │ s    Open symbol picker                               │
+    9                  │ S    Open workspace symbol picker                     │
+   10  pub struct Inven│ d    Open diagnostic picker                           │
+   11      items: HashM│ D    Open workspace diagnostic picker                 │
+   12  }               │ g    Open changed file picker                         │
+   13                  │ a    Perform code action                              │
+   14  impl Inventory {│ '    Open last picker                                 │
+   15      pub fn new()│ G    Debug (experimental)                             │
+   16          Self { i│ w    Window                                           │
+   17      }           │ y    Yank selections to clipboard                     │
+   18                  │ Y    Yank main selection to clipboard                 │
+   19      /// Add `qty│ p    Paste clipboard after selections                 │
+   20      pub fn add(&│ P    Paste clipboard before selections                │
+   21          let entr│ R    Replace selections by clipboard content          │
+   22              name│ /    Global search in workspace folder                │
+ NOR   src/main.rs     │ k    Show docs for item under cursor                  │
+                       └─────────────────────────────────────────<space>───────┘

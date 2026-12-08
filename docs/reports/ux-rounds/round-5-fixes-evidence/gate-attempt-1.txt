@@ -1,0 +1,62 @@
+Initial complete gate attempt
+Head: df58ff11a8b4dd78dd6b1163e9f834f560944087
+Exit: 101
+Cargo target totals (excluding the nested WAL child summary): 2294 passed, 35 failed, 11 ignored
+Raw log: /var/tmp/squad-r5-final-gate-df58ff1.log
+Formatting and Clippy passed. No test was skipped or filtered by the gate.
+
+Failed targets and cases:
+tests/ux_r4_cli.rs (target/debug/deps/ux_r4_cli-fc72a7074417514b)
+  failed_start_before_room_schema_creation_removes_allocation
+tests/bass_ackwards_prd_workflows.rs (target/debug/deps/bass_ackwards_prd_workflows-617f6ec699cd6d1d)
+  accepted_sparse_revision_and_final_addition_are_saved
+  default_six_members_save_one_file_blind_and_restart_without_calls
+tests/crosscheck_room.rs (target/debug/deps/crosscheck_room-9e2143146be733fc)
+  crosscheck_full_room_16_calls_and_replay
+  crosscheck_failed_reviewer_retains_open_cells
+  crosscheck_judge_repairs_once_and_exhaustion_fails
+  crosscheck_confirmation_and_no_wait_use_shared_lifecycle
+tests/forecast_workflows.rs (target/debug/deps/forecast_workflows-0fc5aa126c4f662e)
+  default_launcher_completes_forecast_and_repairs_invalid_member_output
+tests/mode_recovery.rs (target/debug/deps/mode_recovery-48759dfbec8ab194)
+  prd_recovers_at_every_boundary_and_human_review
+  prd_recovers_at_every_boundary
+tests/negotiate_workflows.rs (target/debug/deps/negotiate_workflows-a1f06a4c7f68e830)
+  public_one_shot_dispatch_completes_and_exports_negotiate
+tests/probe_workflows.rs (target/debug/deps/probe_workflows-4918b22d47081124)
+  preflight_confirmation_cancel_and_expiry_never_dispatch_early
+tests/survey_workflows.rs (target/debug/deps/survey_workflows-7142b9b8e76ce167)
+  real_step_readers_reject_guessed_foreign_and_prior_context_access
+  question_first_survey_runs_real_engine_and_private_fanouts
+  recovery_mid_ballot_keeps_accepted_ballots_and_selected_sources
+  survey_preflight_survives_restart_and_confirmation_dispatches_once
+  judge_repair_succeeds_and_exhaustion_fails_without_ballot_calls
+  restart_after_assignment_reuses_sources_and_completes_each_call_once
+  parser_authorized_single_member_survey_uses_adjusted_counts
+  failed_member_remains_missing_and_never_becomes_unsure_or_a_switch
+  revote_wire_shapes_preserve_valid_whitespace_and_flag_invalid_cycles
+  empty_claims_skip_ballots_and_release_unused_reservations
+tests/tournament_workflows.rs (target/debug/deps/tournament_workflows-6620cb7a8f907ba4)
+  tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence
+  six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result
+  tournament_drains_earlier_work_holds_later_input_and_excludes_nonentrants
+tests/tune_workflows.rs (target/debug/deps/tune_workflows-e568a5cb640555ec)
+  named_executor_completes_without_proposing_or_mutating
+  missing_case_is_dropped_consistently_without_discarding_the_pass
+  report_commit_is_atomic_and_terminal_restart_makes_no_provider_call
+  one_shot_default_launcher_drives_tune_to_report
+  invalid_notes_repair_once_and_skipped_member_keeps_quorum
+  complete_blind_tune_reuses_outputs_and_balances_ledger
+  restart_keeps_seed_suite_and_accepted_execution_pairs
+  waiting_for_prior_member_work_survives_restart_and_can_stop
+  preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls
+  early_ends_and_failures_are_explicit
+
+Host observations: dev3, nproc=32, load average approximately 49–61; 25 GiB memory available.
+Many long-running orphan squad processes from the separate startup checkout consumed roughly one CPU each. They were not terminated by this task.
+A sequential run using the same binaries passed the failed-allocation cleanup assertion.
+Both PRD cases still timed out sequentially, after approximately 102 and 104 seconds, with later work queued.
+The recheck batch was stopped after those three cases, before launching additional cases.
+These observations do not prove the cause of every failure. They do not change a test deadline or excuse a failed gate.
+Full sequential log: /var/tmp/r5-sequential-failed-cases.log
+The final handoff must state the actual final gate outcome.

@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0m
+ [38;2;255;210;63mRequest cannot start as configured                                            [38;2;255;255;255m
+
+ The command is not supported here. Open /help commands, choose a listed
+ command and edit the draft.
+
+ Enter a message or command.
+
+
+
+
+
+
+
+
+
+ [1mWays forward[0m[38;2;255;255;255m[48;2;0;0;0m
+ [1m[38;2;0;0;0m[48;2;255;255;255m> 1. [1] Edit the draft and retry                                             [0m[38;2;255;255;255m[48;2;0;0;0m
+   2. [E] Cancel; keep the draft
+
+     [38;2;145;149;157mCurrently selected: Edit the draft and retry                              [38;2;255;255;255m
+
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+

@@ -1,0 +1,57 @@
+warning: variants `Preflight` and `Guided` are never constructed
+ --> crates/squad-tui/src/paid_disclosure.rs:7:5
+  |
+6 | pub(crate) enum ReviewId {
+  |                 -------- variants in this enum
+7 |     Preflight(PlanId),
+  |     ^^^^^^^^^
+8 |     Guided(PlanId),
+  |     ^^^^^^
+  |
+  = note: `ReviewId` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `squad-tui` (lib) generated 1 warning
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.12s
+     Running tests/paid_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_visibility-96502ef4411ceb9b)
+
+running 4 tests
+test latest_price_needs_a_draw_after_resize_or_new_plan ... FAILED
+test invisible_preflight_never_approves_at_report_sizes ... FAILED
+test oversized_money_is_refused_without_a_partial_number ... FAILED
+test supported_preflight_keeps_all_price_fields_before_long_roster_and_draft ... FAILED
+
+failures:
+
+---- latest_price_needs_a_draw_after_resize_or_new_plan stdout ----
+
+thread 'latest_price_needs_a_draw_after_resize_or_new_plan' (2102017) panicked at crates/squad-tui/tests/paid_visibility.rs:56:35:
+unseen initial price approved
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- invisible_preflight_never_approves_at_report_sizes stdout ----
+
+thread 'invisible_preflight_never_approves_at_report_sizes' (2102016) panicked at crates/squad-tui/tests/paid_visibility.rs:48:3:
+(60, 20): Some(DebateConfirm { request_id: EventId(01a2402e-d1aa-7200-93f5-3fcd3f6888be), debate_id: ContestId(01a2402e-d1a9-75b7-9eab-056af3fb1b87), plan_id: PlanId(01a2402e-d1a9-75b7-9eab-056bb86447f0) }),                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 Terminal too small: needs 80×24, has 60×20. Resize to               continue, or Ctrl+C: Cancel preview.                              > Ctrl+C: Cancel preview                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+
+---- oversized_money_is_refused_without_a_partial_number stdout ----
+
+thread 'oversized_money_is_refused_without_a_partial_number' (2102018) panicked at crates/squad-tui/tests/paid_visibility.rs:91:3:
+ SQUAD / New room                                                               Free · paid requests disabled · request limits apply                            No members · /models to choose                                                  ┌ Preflight ───────────────────────────────────────────────────────────────────┐│ Members    grok vs gemini                                                    ││ Mode       3 rounds · judge judge/model · opening false                      ││ Cost       10 calls ·                                                        ││            estimate                                                          ││            $9999999999999999800034683473942011816688051928970085181886483118 ││            30772414627428725464789434929992439754776075181077037056.0000 ·   ││            reserve                                                           ││            $1000000000000000037340933747145988971939327575449182038102773041 ││            0378005080671497101378613371421126415052399029342192009216.0000 · ││            remaining                                                         ││            $1000000000000000014405947587245273855831118622428312630137123149 ││            35498927069126131626863257625726456080505437183296233537536.0000  ││ Search     Search fees: Sonar Pro Search per request; unbounded fees         ││ Y approval needed: above your $1 limit.                                      ││ ▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back                         │└──────────────────────────────────────────────────────────────────────────────┘Next: Write @all and a question, then press Enter. · F7 details · Esc close     ─ Input · To squad ─────────────────────────────────────────────────────────────> @all your question…                                                           PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands       
+
+---- supported_preflight_keeps_all_price_fields_before_long_roster_and_draft stdout ----
+
+thread 'supported_preflight_keeps_all_price_fields_before_long_roster_and_draft' (2102019) panicked at crates/squad-tui/tests/paid_visibility.rs:81:77:
+(80, 24) missing estimate $0.1234:  SQUAD / New room                                                               Free · paid requests disabled · request limits apply                            No members · /models to choose                                                  ┌ Preflight ───────────────────────────────────────────────────────────────────┐│ Members    m0000000000000000000000000000000 vs                               ││            m0000000000000000000000000000001 vs                               ││            m0000000000000000000000000000002 vs                               ││            m0000000000000000000000000000003 vs                               ││            m0000000000000000000000000000004 vs                               ││            m0000000000000000000000000000005 vs                               ││            m0000000000000000000000000000006 vs                               ││            m0000000000000000000000000000007 vs                               ││ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                         │└──────────────────────────────────────────────────────────────────────────────┘Next: Write @all and a question, then press Enter. · F7 details · Esc close     ─ Input · To squad ──────────────────────────────────────────────── line 21/21 ─  retained draft line                                                          ▲  retained draft line                                                             retained draft line                                                             retained draft line                                                             retained draft line                                                             retained draft line                                                                                                                                           PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands       
+
+
+failures:
+    invisible_preflight_never_approves_at_report_sizes
+    latest_price_needs_a_draw_after_resize_or_new_plan
+    oversized_money_is_refused_without_a_partial_number
+    supported_preflight_keeps_all_price_fields_before_long_roster_and_draft
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test paid_visibility`

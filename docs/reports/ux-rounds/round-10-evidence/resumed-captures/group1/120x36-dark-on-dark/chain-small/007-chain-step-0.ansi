@@ -1,0 +1,36 @@
+[38;2;255;255;255m[48;2;0;0;0m
+ [38;2;255;210;63mRequest cannot start as configured                                                                                    [38;2;255;255;255m
+
+ The material exceeds a selected model’s context. Choose a computed smaller plan when offered, shorten the material, or
+ inspect limits with /models and use the offered model-change repair.
+
+ Contest requests exceed these model contexts (conservative UTF-8 byte bound, not a tokenizer count):
+ member0 / reply (fixture/member0): context 8192; needs up to 178584 including output and safety; over by 170392.
+ member1 / reply (fixture/member1): context 8192; needs up to 178584 including output and safety; over by 170392.
+ member2 / reply (fixture/member2): context 8192; needs up to 178584 including output and safety; over by 170392.
+ perplexity / reply (fixture/member3): context 8192; needs up to 178584 including output and safety; over by 170392.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ [1mWays forward[0m[38;2;255;255;255m[48;2;0;0;0m
+ [1m[38;2;0;0;0m[48;2;255;255;255m> 1. [1] Choose different models                                                                                      [0m[38;2;255;255;255m[48;2;0;0;0m
+   2. [E] Cancel; keep the draft
+
+     [38;2;145;149;157mCurrently selected: Choose different models                                                                       [38;2;255;255;255m
+
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+

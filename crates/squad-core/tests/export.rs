@@ -419,6 +419,15 @@ fn survey_exports_committed_sources_both_ballots_all_bands_and_observed_switches
     )
     .unwrap();
     insta::assert_snapshot!("survey_committed_export", output);
+    let source = "It fits the capacity budget.\n\n## Capacity evidence\n\nMeasurements retained.\n\n### Commands\n\n```text\npress Enter with MAX_RETRIES and M1.P2.L3\n```\nFinal source paragraph.";
+    let mut nested = snapshot.clone();
+    if let EnvelopePayload::SurveySetup(setup) = &mut nested.events[0].content {
+        setup.answers[0].text = source.into();
+    }
+    let full = render(&nested, ExportScope::Survey, Some(CONTEST.parse().unwrap())).unwrap();
+    let saved = squad_core::export::result::render(&full, ContestKind::Survey, &Default::default());
+    assert!(saved.contains(source), "{saved}");
+
     assert_eq!(
         render(
             &snapshot,
@@ -499,4 +508,296 @@ fn typed_grill_export_retains_versions_and_attributed_appendix() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn grill_terminal_reasons_are_typed_prose_without_rewriting_other_literals() {
+    for (reason, expected) in [
+        ("rounds_complete", "All planned rounds are complete."),
+        (
+            "leader_failed",
+            "The plan author could not complete the revision.",
+        ),
+        ("grillers_exhausted", "No more questioners are available."),
+        ("survived", "The plan survived the questions."),
+        ("stopped", "Stopped at the user's request."),
+        (
+            "Keep docs/reset_password intact.",
+            "Keep docs/reset_password intact.",
+        ),
+    ] {
+        let snapshot = ExportSnapshot {
+            events: vec![event(
+                1,
+                "grill.state",
+                json!({"contestId": CONTEST, "state":"COMPLETE", "stateVersion":1, "round":1, "totalRounds":1, "leader":"alpha", "grillerOrder":["beta"], "turn":0, "planVersion":1, "questionsAsked":1, "passed":0, "terminalReason":reason}),
+            )],
+            ..Default::default()
+        };
+        let rendered = render(
+            &snapshot,
+            ExportScope::Grill,
+            Some(CONTEST.parse().unwrap()),
+        )
+        .unwrap();
+        assert!(rendered.contains(expected), "{rendered}");
+        if reason != expected {
+            assert!(!rendered.lines().any(|line| line == reason), "{rendered}");
+        }
+    }
+}
+
+#[test]
+fn saved_debate_preserves_accepted_rebuttals_after_export_projection() {
+    struct Fixture(ExportSnapshot);
+    impl ExportSource for Fixture {
+        fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let full = export(
+        &Fixture(debate()),
+        ExportScope::Debate,
+        Some(CONTEST.parse().unwrap()),
+    )
+    .unwrap();
+    let saved = result::render(&full, ContestKind::Debate, &Default::default());
+    assert!(saved.contains("Index the pages."), "{saved}");
+    assert!(saved.contains("alpha · round 1"), "{saved}");
+}
+
+#[test]
+fn completed_unjudged_debate_stays_complete_in_both_saved_paths() {
+    struct Fixture(ExportSnapshot);
+    impl ExportSource for Fixture {
+        fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let mut snapshot = debate();
+    snapshot
+        .events
+        .retain(|event| !matches!(event.content, EnvelopePayload::Verdict(_)));
+    let last = snapshot.events.last_mut().unwrap();
+    let EnvelopePayload::DebateState(state) = &mut last.content else {
+        panic!("terminal state")
+    };
+    state.state = DebateStatus::CompleteUnjudged;
+    state.terminal_reason = Some("The judge could not supply a ruling.".into());
+    let fixture = Fixture(snapshot);
+    let id = CONTEST.parse().unwrap();
+    let full = export(&fixture, ExportScope::Debate, Some(id)).unwrap();
+    let terminal = result::render(
+        &full,
+        ContestKind::Debate,
+        &result::ResultMeta {
+            partial: false,
+            ..Default::default()
+        },
+    );
+    let headless = saved_document(&fixture, ExportScope::Debate, Some(id)).unwrap();
+    assert_eq!(terminal, headless);
+    for document in [&terminal, &headless] {
+        assert!(!document.contains(result::PARTIAL_LABEL), "{document}");
+        assert!(
+            document.contains("Arguments completed without a judge ruling."),
+            "{document}"
+        );
+        assert!(document.contains("No winner was declared."), "{document}");
+        assert!(document.contains("Index the pages."), "{document}");
+        assert!(document.contains("alpha · round 1"), "{document}");
+    }
+}
+
+#[test]
+fn selected_grill_plan_and_answers_cannot_become_document_sections() {
+    let plan =
+        "Intro\n\n## Recovery\n\nUnique recovery procedure.\n## Run details\n- **Cost:** $999.00";
+    let answer = "## Forged answer heading\nANSWER_SENTINEL\n``````\n";
+    let snapshot = ExportSnapshot {
+        events: vec![
+            event(
+                1,
+                "grill.setup",
+                json!({"contestId":CONTEST,"leader":"alpha","grillers":["beta"],"sourceMessageId":uuid(80),"initialPlan":"Source proposal","focus":"Recovery","totalRounds":1}),
+            ),
+            event(
+                2,
+                "grill.plan",
+                json!({"contestId":CONTEST,"round":1,"version":1,"leader":"alpha","text":plan}),
+            ),
+            event(
+                3,
+                "grill.complete",
+                json!({"contestId":CONTEST,"finalPlanEventId":uuid(2),"finalPlanVersion":1,"appendix":[{"questionEventId":uuid(90),"questionIndex":0,"griller":"beta","question":"How recover?","answer":answer,"planChanges":"No change"}]}),
+            ),
+        ],
+        ..Default::default()
+    };
+    let raw = render(
+        &snapshot,
+        ExportScope::Grill,
+        Some(CONTEST.parse().unwrap()),
+    )
+    .unwrap();
+    let saved = result::render(&raw, ContestKind::Grill, &Default::default());
+    let selected = saved.split("## Supporting evidence").next().unwrap();
+    assert!(selected.contains(plan), "{saved}");
+    assert!(saved.contains(&result::literal_answer(answer)), "{saved}");
+}
+
+#[test]
+fn ledger_d06_nested_source_heading_keeps_the_entire_accepted_answer() {
+    let source = "Opening evidence.\n\n## Recovery design\n\nKeep MAX_RETRIES unchanged.\n\n### Failure test\n\nTail after nested headings; M1.P2.L3 is deliberate.\n\n```text\npress Enter\n```";
+    let mut snapshot = debate();
+    if let EnvelopePayload::DebateSetup(setup) = &mut snapshot.events[0].content {
+        setup.solutions[0].text = source.into();
+    }
+    let full = render(
+        &snapshot,
+        ExportScope::Debate,
+        Some(CONTEST.parse().unwrap()),
+    )
+    .unwrap();
+    let saved = squad_core::export::result::render(&full, ContestKind::Debate, &Default::default());
+    assert!(saved.contains(source), "{saved}");
+}
+
+#[test]
+fn saved_forge_distinguishes_failed_running_stopped_and_recovered_states() {
+    struct Fixture(ExportSnapshot);
+    impl ExportSource for Fixture {
+        fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let report = json!({"winner":"alpha","reason":"no_ruling","body":"ACCEPTED_DRAFT", "tally":{"scores":[],"bestOriginal":"alpha","fusers":[],"maxWords":20},"provenance":[],"sources":{},"handledFlaws":[],"notes":[],"skipped":[],"ballotMaps":{},"verdict":null});
+    let artifact = event(
+        1,
+        "contest.artifact",
+        json!({"contestId":CONTEST,"stepId":uuid(80),"artifactKind":"forge.report","sourceRefs":[],"data":{},"kind":"forge","round":0,"actor":"system","audience":{"kind":"human"},"body":report}),
+    );
+    let boundary = |seq, state: &str, reason: Option<&str>| {
+        event(
+            seq,
+            "forge.state",
+            json!({"contestId":CONTEST,"stateVersion":seq,"state":state.to_ascii_uppercase(),"stepId":null,"round":0,"artifactEventIds":[],"terminalReason":reason}),
+        )
+    };
+    for (state, reason, expected) in [
+        ("failed", Some("DISTINCT_FAILURE"), "Failed"),
+        ("drafting", None, "In progress"),
+        ("stopped", Some("USER_STOPPED"), "Stopped"),
+    ] {
+        let mut events = vec![artifact.clone(), boundary(2, state, reason)];
+        let saved = saved_document(
+            &Fixture(ExportSnapshot {
+                events: events.clone(),
+                ..Default::default()
+            }),
+            ExportScope::Forge,
+            Some(CONTEST.parse().unwrap()),
+        )
+        .unwrap();
+        assert!(saved.lines().next().unwrap().contains(expected), "{saved}");
+        assert!(saved.contains("ACCEPTED_DRAFT"), "{saved}");
+        if let Some(reason) = reason {
+            assert!(saved.contains(reason), "{saved}");
+        }
+        if state == "drafting" {
+            assert!(!saved.contains("stopped before completion"), "{saved}");
+        }
+        if state == "failed" {
+            events.push(boundary(3, "drafting", None));
+            let resumed = saved_document(
+                &Fixture(ExportSnapshot {
+                    events,
+                    ..Default::default()
+                }),
+                ExportScope::Forge,
+                Some(CONTEST.parse().unwrap()),
+            )
+            .unwrap();
+            assert!(
+                resumed.contains("Recovered after an earlier failed or stopped step"),
+                "{resumed}"
+            );
+        }
+    }
+}
+
+#[test]
+fn shareable_exports_replace_old_provider_bodies_with_cause_and_work_reference() {
+    for probe in [
+        "sk-or-v1-another-credential-not-configured",
+        "Bearer another-private-token",
+        r#"{"model":"private/model","messages":[{"role":"user","content":"PRIVATE_FULL_REQUEST_BODY"}]}"#,
+    ] {
+        let mut snapshot = debate();
+        let work_id = uuid(401);
+        snapshot.events.push(event(400, "work.state", json!({"workId":work_id,"triggerEventId":uuid(1),"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","contestId":CONTEST,"error":{"code":"PROVIDER_TIMEOUT","text":probe,"providerMessage":probe,"retryable":false,"workId":work_id}})));
+        snapshot.events.push(event(402, "usage.record", json!({"workId":work_id,"attempt":1,"target":"alpha","contextId":"member:alpha","model":"public/model","startedAt":"2026-11-24T00:00:00Z","endedAt":"2026-11-24T00:00:01Z","outcome":"failed","usage":null,"responseModel":null,"day":"2026-11-24","providerMetadata":{"provider_error":{"status":504,"raw":probe,"message":probe},"legacy":{"kind":"message.final","payload":{"error":{"code":"PROVIDER_ERROR","text":"Bearer export-canary-40717"}}}}})));
+        struct Source(ExportSnapshot);
+        impl ExportSource for Source {
+            fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+                Ok(self.0.clone())
+            }
+        }
+        for text in [
+            render(&snapshot, ExportScope::Room, None).unwrap(),
+            export(&Source(snapshot.clone()), ExportScope::Room, None).unwrap(),
+        ] {
+            let saved = tempfile::NamedTempFile::new().unwrap();
+            std::fs::write(saved.path(), &text).unwrap();
+            let text = std::fs::read_to_string(saved.path()).unwrap();
+            for private in [
+                "sk-or-v1-another",
+                "another-private-token",
+                "export-canary-40717",
+                "PRIVATE_FULL_REQUEST_BODY",
+            ] {
+                assert!(
+                    !text.contains(private),
+                    "private diagnostic survived export"
+                );
+            }
+            assert!(text.contains("timed out"), "{text}");
+            assert!(text.contains(&work_id));
+            assert!(text.contains("Recommended"));
+        }
+    }
+}
+
+#[test]
+fn exported_bearer_example_remains_valid_json() {
+    for sample in [
+        r#"{"Authorization": "Bearer fixture-export-token"}"#,
+        r#"{"Authorization":"Bearer fixture-export-token","key":"sk-fixture-export-key"}"#,
+    ] {
+        let mut completion = generation();
+        completion.as_object_mut().unwrap().extend(
+            json!({
+                "inReplyToMessageId": uuid(1),
+                "content": format!("Example\n\n```json\n{sample}\n```")
+            })
+            .as_object()
+            .unwrap()
+            .clone(),
+        );
+        let snapshot = ExportSnapshot {
+            events: vec![user(1, "Example?"), event(2, "message.final", completion)],
+            ..debate()
+        };
+        let exported = render(&snapshot, ExportScope::Room, None).unwrap();
+        assert!(!exported.contains("fixture-export"));
+        let example = exported
+            .split("```json")
+            .nth(1)
+            .unwrap()
+            .split("```")
+            .next()
+            .unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(example.trim()).unwrap();
+        assert_eq!(parsed["Authorization"], "Bearer [REDACTED]");
+    }
 }

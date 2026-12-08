@@ -1,0 +1,5955 @@
+[
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-theme-start.txt",
+      "80x24-dark-theme-start.png",
+      "80x24-dark-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-theme-expert-start.txt",
+      "80x24-dark-theme-expert-start.png",
+      "80x24-dark-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-theme-markdown.txt",
+      "80x24-dark-theme-markdown.png",
+      "80x24-dark-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-theme-now-what.txt",
+      "80x24-dark-theme-now-what.png",
+      "80x24-dark-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-theme-expert.txt",
+      "80x24-dark-theme-expert.png",
+      "80x24-dark-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-theme-picker.txt",
+      "80x24-dark-theme-picker.png",
+      "80x24-dark-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-theme-start.txt",
+      "80x24-light-theme-start.png",
+      "80x24-light-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-theme-expert-start.txt",
+      "80x24-light-theme-expert-start.png",
+      "80x24-light-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-theme-markdown.txt",
+      "80x24-light-theme-markdown.png",
+      "80x24-light-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-theme-now-what.txt",
+      "80x24-light-theme-now-what.png",
+      "80x24-light-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-theme-expert.txt",
+      "80x24-light-theme-expert.png",
+      "80x24-light-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-theme-picker.txt",
+      "80x24-light-theme-picker.png",
+      "80x24-light-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-theme-start.txt",
+      "80x24-mono-theme-start.png",
+      "80x24-mono-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-theme-expert-start.txt",
+      "80x24-mono-theme-expert-start.png",
+      "80x24-mono-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-theme-markdown.txt",
+      "80x24-mono-theme-markdown.png",
+      "80x24-mono-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-theme-now-what.txt",
+      "80x24-mono-theme-now-what.png",
+      "80x24-mono-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-theme-expert.txt",
+      "80x24-mono-theme-expert.png",
+      "80x24-mono-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-theme-picker.txt",
+      "80x24-mono-theme-picker.png",
+      "80x24-mono-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "dracula",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dracula-theme-start.txt",
+      "80x24-dracula-theme-start.png",
+      "80x24-dracula-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dracula",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "dracula",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dracula-theme-expert-start.txt",
+      "80x24-dracula-theme-expert-start.png",
+      "80x24-dracula-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dracula",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "dracula",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dracula-theme-markdown.txt",
+      "80x24-dracula-theme-markdown.png",
+      "80x24-dracula-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dracula",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "dracula",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dracula-theme-now-what.txt",
+      "80x24-dracula-theme-now-what.png",
+      "80x24-dracula-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dracula",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "dracula",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dracula-theme-expert.txt",
+      "80x24-dracula-theme-expert.png",
+      "80x24-dracula-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dracula",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "dracula",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dracula-theme-picker.txt",
+      "80x24-dracula-theme-picker.png",
+      "80x24-dracula-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dracula",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "gruvbox-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-dark-theme-start.txt",
+      "80x24-gruvbox-dark-theme-start.png",
+      "80x24-gruvbox-dark-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "gruvbox-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-dark-theme-expert-start.txt",
+      "80x24-gruvbox-dark-theme-expert-start.png",
+      "80x24-gruvbox-dark-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "gruvbox-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-dark-theme-markdown.txt",
+      "80x24-gruvbox-dark-theme-markdown.png",
+      "80x24-gruvbox-dark-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "gruvbox-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-dark-theme-now-what.txt",
+      "80x24-gruvbox-dark-theme-now-what.png",
+      "80x24-gruvbox-dark-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "gruvbox-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-dark-theme-expert.txt",
+      "80x24-gruvbox-dark-theme-expert.png",
+      "80x24-gruvbox-dark-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "gruvbox-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-dark-theme-picker.txt",
+      "80x24-gruvbox-dark-theme-picker.png",
+      "80x24-gruvbox-dark-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "gruvbox-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-light-theme-start.txt",
+      "80x24-gruvbox-light-theme-start.png",
+      "80x24-gruvbox-light-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "gruvbox-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-light-theme-expert-start.txt",
+      "80x24-gruvbox-light-theme-expert-start.png",
+      "80x24-gruvbox-light-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "gruvbox-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-light-theme-markdown.txt",
+      "80x24-gruvbox-light-theme-markdown.png",
+      "80x24-gruvbox-light-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "gruvbox-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-light-theme-now-what.txt",
+      "80x24-gruvbox-light-theme-now-what.png",
+      "80x24-gruvbox-light-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "gruvbox-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-light-theme-expert.txt",
+      "80x24-gruvbox-light-theme-expert.png",
+      "80x24-gruvbox-light-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "gruvbox-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-gruvbox-light-theme-picker.txt",
+      "80x24-gruvbox-light-theme-picker.png",
+      "80x24-gruvbox-light-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=gruvbox-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "nord",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-nord-theme-start.txt",
+      "80x24-nord-theme-start.png",
+      "80x24-nord-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-7/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=nord",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-7/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-7/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-7/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "nord",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-nord-theme-expert-start.txt",
+      "80x24-nord-theme-expert-start.png",
+      "80x24-nord-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-7/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=nord",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-7/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-7/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-7/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "nord",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-nord-theme-markdown.txt",
+      "80x24-nord-theme-markdown.png",
+      "80x24-nord-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-7/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=nord",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-7/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-7/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-7/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "nord",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-nord-theme-now-what.txt",
+      "80x24-nord-theme-now-what.png",
+      "80x24-nord-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-7/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=nord",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-7/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-7/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-7/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "nord",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-nord-theme-expert.txt",
+      "80x24-nord-theme-expert.png",
+      "80x24-nord-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-7/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=nord",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-7/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-7/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-7/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "nord",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-nord-theme-picker.txt",
+      "80x24-nord-theme-picker.png",
+      "80x24-nord-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-7/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-7/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=nord",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-7/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-7/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-7/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "solarized-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-dark-theme-start.txt",
+      "80x24-solarized-dark-theme-start.png",
+      "80x24-solarized-dark-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-8/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-8/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-8/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-8/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "solarized-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-dark-theme-expert-start.txt",
+      "80x24-solarized-dark-theme-expert-start.png",
+      "80x24-solarized-dark-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-8/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-8/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-8/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-8/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "solarized-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-dark-theme-markdown.txt",
+      "80x24-solarized-dark-theme-markdown.png",
+      "80x24-solarized-dark-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-8/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-8/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-8/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-8/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "solarized-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-dark-theme-now-what.txt",
+      "80x24-solarized-dark-theme-now-what.png",
+      "80x24-solarized-dark-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-8/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-8/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-8/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-8/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "solarized-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-dark-theme-expert.txt",
+      "80x24-solarized-dark-theme-expert.png",
+      "80x24-solarized-dark-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-8/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-8/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-8/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-8/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "solarized-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-dark-theme-picker.txt",
+      "80x24-solarized-dark-theme-picker.png",
+      "80x24-solarized-dark-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-8/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-8/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-8/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-8/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-8/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "solarized-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-light-theme-start.txt",
+      "80x24-solarized-light-theme-start.png",
+      "80x24-solarized-light-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-9/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-9/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-9/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-9/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "solarized-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-light-theme-expert-start.txt",
+      "80x24-solarized-light-theme-expert-start.png",
+      "80x24-solarized-light-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-9/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-9/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-9/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-9/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "solarized-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-light-theme-markdown.txt",
+      "80x24-solarized-light-theme-markdown.png",
+      "80x24-solarized-light-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-9/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-9/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-9/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-9/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "solarized-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-light-theme-now-what.txt",
+      "80x24-solarized-light-theme-now-what.png",
+      "80x24-solarized-light-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-9/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-9/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-9/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-9/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "solarized-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-light-theme-expert.txt",
+      "80x24-solarized-light-theme-expert.png",
+      "80x24-solarized-light-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-9/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-9/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-9/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-9/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "solarized-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-solarized-light-theme-picker.txt",
+      "80x24-solarized-light-theme-picker.png",
+      "80x24-solarized-light-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-9/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-9/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=solarized-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-9/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-9/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-9/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "tokyo-night",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-tokyo-night-theme-start.txt",
+      "80x24-tokyo-night-theme-start.png",
+      "80x24-tokyo-night-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-10/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=tokyo-night",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-10/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-10/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-10/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "tokyo-night",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-tokyo-night-theme-expert-start.txt",
+      "80x24-tokyo-night-theme-expert-start.png",
+      "80x24-tokyo-night-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-10/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=tokyo-night",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-10/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-10/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-10/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "tokyo-night",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-tokyo-night-theme-markdown.txt",
+      "80x24-tokyo-night-theme-markdown.png",
+      "80x24-tokyo-night-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-10/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=tokyo-night",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-10/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-10/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-10/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "tokyo-night",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-tokyo-night-theme-now-what.txt",
+      "80x24-tokyo-night-theme-now-what.png",
+      "80x24-tokyo-night-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-10/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=tokyo-night",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-10/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-10/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-10/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "tokyo-night",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-tokyo-night-theme-expert.txt",
+      "80x24-tokyo-night-theme-expert.png",
+      "80x24-tokyo-night-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-10/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=tokyo-night",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-10/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-10/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-10/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "tokyo-night",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-tokyo-night-theme-picker.txt",
+      "80x24-tokyo-night-theme-picker.png",
+      "80x24-tokyo-night-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-10/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-10/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=tokyo-night",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-10/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-10/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-10/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "rose-pine",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-rose-pine-theme-start.txt",
+      "80x24-rose-pine-theme-start.png",
+      "80x24-rose-pine-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-11/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=rose-pine",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-11/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-11/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-11/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "rose-pine",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-rose-pine-theme-expert-start.txt",
+      "80x24-rose-pine-theme-expert-start.png",
+      "80x24-rose-pine-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-11/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=rose-pine",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-11/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-11/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-11/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "rose-pine",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-rose-pine-theme-markdown.txt",
+      "80x24-rose-pine-theme-markdown.png",
+      "80x24-rose-pine-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-11/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=rose-pine",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-11/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-11/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-11/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "rose-pine",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-rose-pine-theme-now-what.txt",
+      "80x24-rose-pine-theme-now-what.png",
+      "80x24-rose-pine-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-11/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=rose-pine",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-11/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-11/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-11/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "rose-pine",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-rose-pine-theme-expert.txt",
+      "80x24-rose-pine-theme-expert.png",
+      "80x24-rose-pine-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-11/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=rose-pine",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-11/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-11/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-11/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "rose-pine",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-rose-pine-theme-picker.txt",
+      "80x24-rose-pine-theme-picker.png",
+      "80x24-rose-pine-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-11/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-11/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=rose-pine",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-11/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-11/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-11/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "everforest-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-everforest-dark-theme-start.txt",
+      "80x24-everforest-dark-theme-start.png",
+      "80x24-everforest-dark-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-12/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=everforest-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-12/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-12/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-12/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "everforest-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-everforest-dark-theme-expert-start.txt",
+      "80x24-everforest-dark-theme-expert-start.png",
+      "80x24-everforest-dark-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-12/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=everforest-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-12/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-12/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-12/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "everforest-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-everforest-dark-theme-markdown.txt",
+      "80x24-everforest-dark-theme-markdown.png",
+      "80x24-everforest-dark-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-12/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=everforest-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-12/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-12/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-12/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "everforest-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-everforest-dark-theme-now-what.txt",
+      "80x24-everforest-dark-theme-now-what.png",
+      "80x24-everforest-dark-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-12/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=everforest-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-12/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-12/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-12/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "everforest-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-everforest-dark-theme-expert.txt",
+      "80x24-everforest-dark-theme-expert.png",
+      "80x24-everforest-dark-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-12/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=everforest-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-12/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-12/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-12/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "everforest-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-everforest-dark-theme-picker.txt",
+      "80x24-everforest-dark-theme-picker.png",
+      "80x24-everforest-dark-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-12/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-12/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=everforest-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-12/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-12/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-12/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "kanagawa",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-kanagawa-theme-start.txt",
+      "80x24-kanagawa-theme-start.png",
+      "80x24-kanagawa-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-13/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=kanagawa",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-13/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-13/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-13/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "kanagawa",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-kanagawa-theme-expert-start.txt",
+      "80x24-kanagawa-theme-expert-start.png",
+      "80x24-kanagawa-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-13/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=kanagawa",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-13/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-13/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-13/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "kanagawa",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-kanagawa-theme-markdown.txt",
+      "80x24-kanagawa-theme-markdown.png",
+      "80x24-kanagawa-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-13/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=kanagawa",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-13/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-13/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-13/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "kanagawa",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-kanagawa-theme-now-what.txt",
+      "80x24-kanagawa-theme-now-what.png",
+      "80x24-kanagawa-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-13/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=kanagawa",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-13/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-13/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-13/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "kanagawa",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-kanagawa-theme-expert.txt",
+      "80x24-kanagawa-theme-expert.png",
+      "80x24-kanagawa-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-13/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=kanagawa",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-13/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-13/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-13/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "kanagawa",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-kanagawa-theme-picker.txt",
+      "80x24-kanagawa-theme-picker.png",
+      "80x24-kanagawa-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-13/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-13/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=kanagawa",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-13/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-13/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-13/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "github-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-dark-theme-start.txt",
+      "80x24-github-dark-theme-start.png",
+      "80x24-github-dark-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-14/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-14/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-14/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-14/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "github-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-dark-theme-expert-start.txt",
+      "80x24-github-dark-theme-expert-start.png",
+      "80x24-github-dark-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-14/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-14/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-14/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-14/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "github-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-dark-theme-markdown.txt",
+      "80x24-github-dark-theme-markdown.png",
+      "80x24-github-dark-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-14/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-14/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-14/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-14/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "github-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-dark-theme-now-what.txt",
+      "80x24-github-dark-theme-now-what.png",
+      "80x24-github-dark-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-14/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-14/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-14/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-14/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "github-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-dark-theme-expert.txt",
+      "80x24-github-dark-theme-expert.png",
+      "80x24-github-dark-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-14/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-14/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-14/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-14/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "github-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-dark-theme-picker.txt",
+      "80x24-github-dark-theme-picker.png",
+      "80x24-github-dark-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-14/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-14/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-14/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-14/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-14/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "github-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-light-theme-start.txt",
+      "80x24-github-light-theme-start.png",
+      "80x24-github-light-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-15/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-15/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-15/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-15/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "github-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-light-theme-expert-start.txt",
+      "80x24-github-light-theme-expert-start.png",
+      "80x24-github-light-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-15/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-15/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-15/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-15/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "github-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-light-theme-markdown.txt",
+      "80x24-github-light-theme-markdown.png",
+      "80x24-github-light-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-15/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-15/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-15/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-15/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "github-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-light-theme-now-what.txt",
+      "80x24-github-light-theme-now-what.png",
+      "80x24-github-light-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-15/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-15/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-15/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-15/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "github-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-light-theme-expert.txt",
+      "80x24-github-light-theme-expert.png",
+      "80x24-github-light-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-15/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-15/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-15/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-15/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "github-light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-github-light-theme-picker.txt",
+      "80x24-github-light-theme-picker.png",
+      "80x24-github-light-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-15/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-15/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=github-light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-15/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-15/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-15/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "catppuccin-mocha",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-mocha-theme-start.txt",
+      "80x24-catppuccin-mocha-theme-start.png",
+      "80x24-catppuccin-mocha-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-16/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-mocha",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-16/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-16/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-16/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "catppuccin-mocha",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-mocha-theme-expert-start.txt",
+      "80x24-catppuccin-mocha-theme-expert-start.png",
+      "80x24-catppuccin-mocha-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-16/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-mocha",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-16/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-16/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-16/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "catppuccin-mocha",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-mocha-theme-markdown.txt",
+      "80x24-catppuccin-mocha-theme-markdown.png",
+      "80x24-catppuccin-mocha-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-16/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-mocha",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-16/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-16/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-16/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "catppuccin-mocha",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-mocha-theme-now-what.txt",
+      "80x24-catppuccin-mocha-theme-now-what.png",
+      "80x24-catppuccin-mocha-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-16/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-mocha",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-16/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-16/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-16/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "catppuccin-mocha",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-mocha-theme-expert.txt",
+      "80x24-catppuccin-mocha-theme-expert.png",
+      "80x24-catppuccin-mocha-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-16/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-mocha",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-16/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-16/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-16/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "catppuccin-mocha",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-mocha-theme-picker.txt",
+      "80x24-catppuccin-mocha-theme-picker.png",
+      "80x24-catppuccin-mocha-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-16/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-16/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-mocha",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-16/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-16/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-16/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "catppuccin-latte",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-latte-theme-start.txt",
+      "80x24-catppuccin-latte-theme-start.png",
+      "80x24-catppuccin-latte-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-17/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-latte",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-17/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-17/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-17/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "catppuccin-latte",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-latte-theme-expert-start.txt",
+      "80x24-catppuccin-latte-theme-expert-start.png",
+      "80x24-catppuccin-latte-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-17/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-latte",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-17/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-17/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-17/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "catppuccin-latte",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-latte-theme-markdown.txt",
+      "80x24-catppuccin-latte-theme-markdown.png",
+      "80x24-catppuccin-latte-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-17/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-latte",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-17/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-17/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-17/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "catppuccin-latte",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-latte-theme-now-what.txt",
+      "80x24-catppuccin-latte-theme-now-what.png",
+      "80x24-catppuccin-latte-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-17/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-latte",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-17/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-17/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-17/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "catppuccin-latte",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-latte-theme-expert.txt",
+      "80x24-catppuccin-latte-theme-expert.png",
+      "80x24-catppuccin-latte-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-17/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-latte",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-17/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-17/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-17/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "catppuccin-latte",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-catppuccin-latte-theme-picker.txt",
+      "80x24-catppuccin-latte-theme-picker.png",
+      "80x24-catppuccin-latte-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-17/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-17/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=catppuccin-latte",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-17/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-17/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-17/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "one-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-one-dark-theme-start.txt",
+      "80x24-one-dark-theme-start.png",
+      "80x24-one-dark-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-18/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=one-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-18/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-18/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-18/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "one-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-one-dark-theme-expert-start.txt",
+      "80x24-one-dark-theme-expert-start.png",
+      "80x24-one-dark-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-18/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=one-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-18/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-18/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-18/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "one-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-one-dark-theme-markdown.txt",
+      "80x24-one-dark-theme-markdown.png",
+      "80x24-one-dark-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-18/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=one-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-18/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-18/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-18/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "one-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-one-dark-theme-now-what.txt",
+      "80x24-one-dark-theme-now-what.png",
+      "80x24-one-dark-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-18/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=one-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-18/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-18/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-18/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "one-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-one-dark-theme-expert.txt",
+      "80x24-one-dark-theme-expert.png",
+      "80x24-one-dark-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-18/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=one-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-18/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-18/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-18/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "one-dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-one-dark-theme-picker.txt",
+      "80x24-one-dark-theme-picker.png",
+      "80x24-one-dark-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-18/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-18/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=one-dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-18/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-18/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-18/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-start",
+    "size": "80x24",
+    "theme": "monokai",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-monokai-theme-start.txt",
+      "80x24-monokai-theme-start.png",
+      "80x24-monokai-theme-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-19/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=monokai",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-19/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-19/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-19/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert-start",
+    "size": "80x24",
+    "theme": "monokai",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-monokai-theme-expert-start.txt",
+      "80x24-monokai-theme-expert-start.png",
+      "80x24-monokai-theme-expert-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-19/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=monokai",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-19/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-19/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-19/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-markdown",
+    "size": "80x24",
+    "theme": "monokai",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-monokai-theme-markdown.txt",
+      "80x24-monokai-theme-markdown.png",
+      "80x24-monokai-theme-markdown.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-19/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=monokai",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-19/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-19/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-19/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-now-what",
+    "size": "80x24",
+    "theme": "monokai",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-monokai-theme-now-what.txt",
+      "80x24-monokai-theme-now-what.png",
+      "80x24-monokai-theme-now-what.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-19/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=monokai",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-19/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-19/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-19/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-expert",
+    "size": "80x24",
+    "theme": "monokai",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-monokai-theme-expert.txt",
+      "80x24-monokai-theme-expert.png",
+      "80x24-monokai-theme-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-19/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=monokai",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-19/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-19/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-19/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "theme-picker",
+    "size": "80x24",
+    "theme": "monokai",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-monokai-theme-picker.txt",
+      "80x24-monokai-theme-picker.png",
+      "80x24-monokai-theme-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "Escape",
+      {
+        "paste": "@all Show a markdown and code example"
+      },
+      "Enter",
+      {
+        "paste": "@all $survey Why test software?"
+      },
+      "Enter",
+      "C-g",
+      "C-g",
+      "C-p",
+      {
+        "paste": "Themes"
+      },
+      "Enter"
+    ],
+    "commit": "5dbf713e26a63bfa344913f9aa902b113076a416",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-yluow_bi/case-19/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-yluow_bi/case-19/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=monokai",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:36041/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:36041/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:36041/test-catalog/catalog.json",
+        "/data/cache/targets/v080-merged/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-yluow_bi/case-19/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-yluow_bi/case-19/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-yluow_bi/case-19/home",
+      "fixture": "free"
+    }
+  }
+]

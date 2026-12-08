@@ -1,0 +1,18 @@
+Host: dev3
+Exit code: 0
+Uninterrupted run: yes
+Reported passes: 2223
+Passes excluding the repeated WAL child summary: 2222
+Failures: 0
+Ignored: 7 (existing; none added)
+
+CARGO_BUILD_JOBS=12 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+
+Ignored entries:
+test deterministic_first_delta_and_replay_measurements_six_and_twelve_workers ... ignored, manual release performance gate: run with --release --ignored --nocapture
+test six_and_twelve_agent_streaming_for_thirty_minutes ... ignored, manual 30-minute streaming RSS soak: run alone with --ignored --nocapture
+test pty_child ... ignored, PTY subprocess entry point, exercised by fake_room_terminal_input_and_restoration
+test five_hundred_displayed_messages_process_rss ... ignored, manual memory measurement: run this test alone with --ignored --nocapture
+test long_session_navigation_samples ... ignored, manual release measurement; run alone with --ignored --nocapture
+test long_session_search_samples ... ignored, manual release measurement; run alone with --ignored --nocapture
+test wrapping_paired_samples ... ignored, paired release comparison of the original and optimized wrapper

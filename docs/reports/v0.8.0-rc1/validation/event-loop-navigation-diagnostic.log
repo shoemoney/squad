@@ -1,0 +1,77 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.87s
+     Running tests/pty.rs (/data/cache/targets/v080-rc1/debug/deps/pty-208c4ead6811f7b5)
+
+running 1 test
+
+thread 'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery' (2189257) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery' (2189262) panicked at crates/squad-cli/tests/pty.rs:249:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; quoted member reply focused; screen was:
+ SQUAD / AUDIT_CANONICAL_QUESTION                                                                   
+$0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.00 · remaining $149.99             
+a · 1           ┃│╭────────────────────────────────────────────────────────────────────────────────╮
+ready           ┃││VERDICT                                                                         │
+1 win, 0 losses ┃││Winner: @a                                                                      │
+b · 1           ┃││Weighted score                                                                  │
+ready           ┃││a 8.00 : 7.00 b                                                                 │
+0 wins, 1 loss  ┃││Round tally 8 : 7 · Judge: judge                                                │
+                ┃││Decision                                                                        │
+                ┃││AUDIT_VERDICT supported by the supplied turns.                                  │
+                ┃││Takeaway · What to steal from the loser                                         │
+                ┃││• Keep the alternative                                                          │
+                ┃││F7 Expand scores & reasons · Follow up with @judge                              │
+                ┃│╰────────────────────────────────────────────────────────────────────────────────╯
+                ┃                                                                                   
+                ┃│me · complete                                                                     
+                ┃│  AUDIT_RECALLED                                                                  
+                ┃                                                                                   
+                ┃│a · complete                                                                      
+                ┃│  AUDIT_ANSWER_7 independent proposal                                             
+                ┃                                                                                   
+                ┃│b · complete                                                                      
+                ┃│  AUDIT_ANSWER_6 independent proposal                                             
+                ┃                                                                                   
+                ┃│me · complete                                                                     
+                ┃│  AUDIT_ORDINARY                                                                  
+                ┃                                                                                   
+                ┃│a · complete                                                                      
+                ┃│  AUDIT_ANSWER_8 independent proposal                                             
+                ┃                                                                                   
+                ┃│me · complete                                                                     
+                ┃│  AUDIT_QUOTED                                                                    
+                ┃                                                                                   
+                ┃│b · complete                                                                      
+                ┃│  AUDIT_ANSWER_9 independent proposal                                             
+                ┃                                      
+[ ] me · AUDIT_QUOTED · ↑/↓ Move · Space Select · Enter Actions · F7 details · Esc close            
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands                      
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... FAILED
+
+failures:
+
+failures:
+    canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 31.89s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... FAILED
+
+failures:
+
+failures:
+    canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 31.91s
+
+error: test failed, to rerun pass `-p squad-cli --test pty`

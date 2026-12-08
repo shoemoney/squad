@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b85-9a9a-70c2-9d2c-e7faa193c56f
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Tab: Complete                                                                                     │
+idle W0 L0          │Enter: Open / submit                                                                              │
+n/a tok · n/a       │F1: Help                                                                                          │
+member1 · 1         │Ctrl+J newline · Enter send                                                                       │
+idle W0 L0          │Ctrl+J: newline                                                                                   │
+n/a tok · n/a       │Alt+Enter: newline                                                                                │
+member2 · 2         │Up / Down: Recall previous / next submitted input on the first / last line                        │
+idle W0 L0          │Esc: Put your draft back after recalling history                                                  │
+n/a tok · n/a       │Ctrl+A: Select all input                                                                          │
+member3 · 3         │Shift+Left: Extend selection left                                                                 │
+idle W0 L0          │Shift+Right: Extend selection right                                                               │
+n/a tok · n/a       │Shift+Up: Extend selection up                                                                     │
+member4 · 4         │Shift+Down: Extend selection down                                                                 │
+idle W0 L0          │Shift+Home: Select to line start                                                                  │
+n/a tok · n/a       │Shift+End: Select to line end                                                                     │
+member5 · 5         │Shift+Tab: Previous suggestion                                                                    │
+idle W0 L0          │Mouse wheel: Scroll transcript or roster under pointer                                            │
+n/a tok · n/a       │Ctrl+R: Insert last recipients and focus composer                                                 │
+perplexity · sonar-p│Left: Move cursor left                                                                            │
+idle W0 L0          │Right: Move cursor right                                                                          │
+n/a tok · n/a       │Home: Go to line start                                                                            │
+                    │Backspace: Delete previous character; edit the filter inside help                                 │
+                    │Delete: Delete next character                                                                     │
+                    │Alt+Up: Recall previous submitted input                                                           │
+                    │Alt+Down: Recall next submitted input                                                             │
+                    │Shift+Enter: Previous search match; newline in the composer (Kitty)                               │
+                    │Ctrl+W: Delete previous word                                                                      │
+                    │Ctrl+K: Delete to end of line                                                                     │
+                    │Ctrl+E: Go to end of line                                                                         │
+                    │Left click: Focus composer or transcript; select clicked reply (SQUAD_MOUSE=off disables capture  │
+                    │for native selection)                                                                             │
+                    │Ctrl+L: Clear and repaint the screen                                                              │
+                    │Ctrl+Z: Suspend unavailable: notice explains Ctrl+C to quit                                       │
+Next: Write @all and│g: Global keys in help                                                                            │
+                    │/: Filter topics                                                                                  │
+                    │g: Global keys                                                                                    │
+Esc close           │Topics: Room composer · / search · Tab index                                                      │
+─ Input · To squad ·│9-44 of 44 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

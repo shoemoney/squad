@@ -1,0 +1,30 @@
+{
+  "source": "6734f8fc053ed4247daa8bb49e4e3e5ab306fc47",
+  "words": "b7a87a690",
+  "scope": "ONE nativeCtrlEnteracceptanceOnly-notqualifier",
+  "tests": [
+    "guided_pty::native_paid_preflight_control_enter_never_starts_work"
+  ],
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "squad-cli",
+    "--test",
+    "pty",
+    "--no-fail-fast",
+    "--",
+    "--exact",
+    "guided_pty::native_paid_preflight_control_enter_never_starts_work"
+  ],
+  "started_utc": "2026-12-04T19:07:57.131561+00:00",
+  "exit_code": 0,
+  "finished_utc": "2026-12-04T19:08:09.063621+00:00",
+  "counts": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+  },
+  "log_sha256": "37e976b8d15368747d6f5abb7a1711164f54ccefa8e0b99f1f81d7abc8e378ee"
+}

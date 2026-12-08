@@ -2,7 +2,7 @@
 
 use squad_protocol::*;
 pub fn lines(s: &DebuggingState) -> Vec<String> {
-    vec![
+    let mut out = vec![
         "DEBUG".into(),
         format!(
             "ROUND {} · {}",
@@ -11,18 +11,24 @@ pub fn lines(s: &DebuggingState) -> Vec<String> {
         ),
         match s.state {
             DebuggingStatus::Hypothesizing | DebuggingStatus::Merging => "DIFFERENTIAL",
-            DebuggingStatus::AwaitingHuman => {
-                "RUN THE TEST · answer pending · /answer O1 <what you saw>"
-            }
+            DebuggingStatus::AwaitingHuman => "Model-proposed procedure · awaiting your decision",
             DebuggingStatus::Eliminating => "RESULT",
             _ => "",
         }
         .into(),
         s.terminal_reason
             .as_ref()
-            .map(ToString::to_string)
+            .map(|reason| squad_protocol::human::humanize(reason.as_str()))
             .unwrap_or_default(),
-    ]
+    ];
+    if s.state == DebuggingStatus::AwaitingHuman {
+        out.extend([
+            "Original limits: unavailable in the phase record; review the original request and recorded procedure.".into(),
+            squad_core::export::advice::DEBUG.into(),
+            "RUN THE TEST · answer pending · /answer O1 <what you saw>".into(),
+        ]);
+    }
+    out
 }
 
 #[derive(Debug, Clone, Default)]
@@ -59,10 +65,7 @@ pub fn render(view: &View) -> Vec<String> {
 }
 
 pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
-    use ratatui::{
-        style::{Color, Style},
-        text::Line,
-    };
+    use ratatui::{style::Style, text::Line};
     use squad_protocol::debugging::DebuggingHypothesisStatus;
     let Some(state) = &view.state else {
         return vec![];
@@ -81,7 +84,15 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
                             .differential
                             .iter()
                             .filter(|h| h.status == DebuggingHypothesisStatus::Eliminated)
-                            .map(|h| format!("| {} |", h.hypothesis.hypothesis_id))
+                            .map(|h| {
+                                format!(
+                                    "| {} |",
+                                    squad_core::export::debugging::hypothesis_label(
+                                        &r,
+                                        &h.hypothesis.hypothesis_id
+                                    )
+                                )
+                            })
                             .collect::<Vec<_>>();
                         out.extend(
                             squad_core::export::debugging::report_text(&r, false)
@@ -90,7 +101,7 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
                                     let dim =
                                         eliminated.iter().any(|prefix| text.starts_with(prefix));
                                     Line::from(text.to_owned()).style(if dim {
-                                        Style::default().fg(Color::DarkGray)
+                                        Style::default().fg(crate::theme::legacy::QUIET)
                                     } else {
                                         Style::default()
                                     })
@@ -114,7 +125,7 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
                         out.push(Line::from("RESULT · DIFFERENTIAL"));
                         for h in d.hypotheses {
                             let style = if h.status == DebuggingHypothesisStatus::Eliminated {
-                                Style::default().fg(Color::DarkGray)
+                                Style::default().fg(crate::theme::legacy::QUIET)
                             } else {
                                 Style::default()
                             };
@@ -140,10 +151,55 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
 
 /// Committed differential/report rows without the engine's phase and prompts.
 pub fn terminal_report(view: &View) -> Vec<ratatui::text::Line<'static>> {
+    let mut view = view.clone();
+    let owner = view.state.as_ref().map(|s| s.contest_id);
+    let report = view.artifacts.iter().rev().find_map(|(id, a)| {
+        (Some(a.contest_id) == owner
+            && a.artifact_kind.as_str() == "debug.report"
+            && a.body
+                .as_ref()
+                .is_some_and(|b| validation::decode::<debugging::DebuggingReport>(b).is_ok()))
+        .then_some(*id)
+    });
+    let latest = report
+        .or_else(|| {
+            view.artifacts
+                .iter()
+                .filter_map(|(id, a)| {
+                    if Some(a.contest_id) != owner
+                        || a.artifact_kind.as_str() != "debug.elimination"
+                    {
+                        return None;
+                    }
+                    let result =
+                        validation::decode::<debugging::DebuggingElimination>(a.body.as_ref()?)
+                            .ok()?;
+                    Some((result.round, *id))
+                })
+                .max_by_key(|(round, _)| *round)
+                .map(|(_, id)| id)
+        })
+        .or_else(|| {
+            view.artifacts.iter().rev().find_map(|(id, a)| {
+                (Some(a.contest_id) == owner
+                    && a.artifact_kind.as_str() == "debug.merge"
+                    && a.body.as_ref().is_some_and(|b| {
+                        validation::decode::<debugging::DebuggingDifferential>(b).is_ok()
+                    }))
+                .then_some(*id)
+            })
+        });
+    if let Some(latest) = latest {
+        view.artifacts.retain(|id, _| *id == latest);
+    }
     let prefix = view
         .state
         .as_ref()
         .map(lines)
         .map_or(0, |lines| lines.len());
-    styled_lines(view).into_iter().skip(prefix).collect()
+    styled_lines(&view)
+        .into_iter()
+        .skip(prefix)
+        .filter(|line| line.to_string() != "# DEBUG")
+        .collect()
 }

@@ -1,0 +1,64 @@
+---
+source: crates/squad-tui/tests/setup_small_terminals.rs
+expression: visible
+---
+┌ Choose models · 0 proven · ↑/↓ Move · e Expert · f All free · F1 Help ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ > [x] m3             PAID ✓ ready            about $0.0010 per reply                                                                                                                                 │
+│ 3 ticked. You can tick up to 12. Enter saves (recommended). 2 more models below ↓                                                                                                                    │
+│ Ticked replies: about $0.0030; 500 input + 500 output tokens each.                                                                                                                                   │
+│ F1 Read full model details and prices                                                                                                                                                                │
+│ m3  OpenRouter ID: vendor/model-3                                                                                                                                                                    │
+│ Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long             │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│ every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail     │
+│ retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long   │
+│ selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model   │
+│ explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with every detail retained. Long selected-model explanation with │
+│                                                                                                                                                                                                      │
+│ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help                                                                                                                         │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

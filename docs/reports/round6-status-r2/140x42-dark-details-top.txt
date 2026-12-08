@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
+ernie · FREE         ┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ready                ┃   Status details                                                                                                    ┃
+super · FREE         ┃   Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held         ┃
+ready                ┃   reserve, unknown counts calls without a final cost. Use /help participants for the budget terms before another    ┃
+ultra · FREE         ┃   run.                                                                                                              ┃
+ready                ┃   ernie · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any      ┃
+lightning · FREE     ┃   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model          ┃
+ready                ┃   cooldown can add up to 180 s per attempt.                                                                         ┃
+gemma · FREE         ┃   super · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any      ┃
+ready                ┃   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model          ┃
+particle · FREE      ┃   cooldown can add up to 180 s per attempt.                                                                         ┃
+ready                ┃   ultra · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any      ┃
+flint · FREE         ┃   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model          ┃
+ready                ┃   cooldown can add up to 180 s per attempt.                                                                         ┃
+nano · FREE          ┃   judge · recorded call limits: Each attempt: up to 120 s total; first visible output within 120 s. Before any      ┃
+ready                ┃   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.                ┃
+gemma_26b · FREE     ┃   Esc: close · Ctrl+C: exit                                                                                         ┃
+ready                ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┃                                                                                                                     ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+Voting: 0/3 in · this vote 0:00 / 2 min · /stop cancels
+Cost unknown · Esc dismiss · F7: reserves and pending calls · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

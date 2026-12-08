@@ -1,0 +1,14 @@
+[
+  {
+    "name": "final-tests",
+    "exit": 0
+  },
+  {
+    "name": "release-build",
+    "exit": 0
+  },
+  {
+    "name": "full-cli",
+    "exit": 1
+  }
+]

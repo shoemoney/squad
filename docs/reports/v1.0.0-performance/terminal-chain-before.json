@@ -1,0 +1,201 @@
+[
+  {
+    "metric": "startup",
+    "case": "chain",
+    "first_visible_ms": 80.499,
+    "room_ready_ms": 928.325,
+    "rss_kib": 31392
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.start",
+    "cpu_percent": 0.0,
+    "draws": 0,
+    "rss_kib": 31392
+  },
+  {
+    "metric": "enter",
+    "label": "build",
+    "origin": "wizard.start",
+    "next": "wizard.modes",
+    "ms": 9.852
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.modes",
+    "cpu_percent": 0.497,
+    "draws": 0,
+    "rss_kib": 31424
+  },
+  {
+    "metric": "enter",
+    "label": "tournament",
+    "origin": "wizard.modes",
+    "next": "wizard.input",
+    "ms": 10.678
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.input",
+    "cpu_percent": 0.496,
+    "draws": 0,
+    "rss_kib": 32480
+  },
+  {
+    "metric": "enter",
+    "label": "brief",
+    "origin": "wizard.input",
+    "next": "wizard.participants",
+    "ms": 26.289
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.participants",
+    "cpu_percent": 0.497,
+    "draws": 0,
+    "rss_kib": 32592
+  },
+  {
+    "metric": "enter",
+    "label": "start",
+    "origin": "wizard.participants",
+    "next": "room.ready",
+    "ms": 25.576
+  },
+  {
+    "metric": "idle",
+    "screen": "decision.ready",
+    "cpu_percent": 0.495,
+    "draws": 0,
+    "rss_kib": 98208
+  },
+  {
+    "metric": "enter",
+    "label": "chain-0",
+    "origin": "decision.ready",
+    "next": "decision.admission",
+    "ms": 19.249
+  },
+  {
+    "metric": "enter",
+    "label": "admission-0",
+    "origin": "decision.admission",
+    "next": "room.ready",
+    "ms": 34.705
+  },
+  {
+    "metric": "enter",
+    "label": "chain-1",
+    "origin": "decision.ready",
+    "next": "decision.admission",
+    "ms": 9.187
+  },
+  {
+    "metric": "enter",
+    "label": "admission-1",
+    "origin": "decision.admission",
+    "next": "room.ready",
+    "ms": 23.66
+  },
+  {
+    "metric": "enter",
+    "label": "chain-2",
+    "origin": "decision.ready",
+    "next": "decision.admission",
+    "ms": 16.363
+  },
+  {
+    "metric": "enter",
+    "label": "admission-2",
+    "origin": "decision.admission",
+    "next": "room.ready",
+    "ms": 16.982
+  },
+  {
+    "metric": "enter",
+    "label": "chain-3",
+    "origin": "decision.ready",
+    "next": "decision.ready",
+    "ms": 9.548
+  },
+  {
+    "metric": "enter",
+    "label": "admission-3",
+    "origin": "decision.admission",
+    "next": "room.ready",
+    "ms": 21.82
+  },
+  {
+    "metric": "enter",
+    "label": "chain-4",
+    "origin": "decision.ready",
+    "next": "reader.ready",
+    "ms": 8.409
+  },
+  {
+    "metric": "idle",
+    "screen": "reader.ready",
+    "cpu_percent": 0.495,
+    "draws": 0,
+    "rss_kib": 106960
+  },
+  {
+    "metric": "chain_memory",
+    "rss_kib": 106960
+  },
+  {
+    "metric": "enter",
+    "label": "leave-reader",
+    "origin": "reader.ready",
+    "next": "wizard.expert_offer",
+    "ms": 10.965
+  },
+  {
+    "metric": "idle",
+    "screen": "room.ready",
+    "cpu_percent": 1.492,
+    "draws": 0,
+    "rss_kib": 107040
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 9.927
+  },
+  {
+    "metric": "eight_streams_window",
+    "seconds": 2.177,
+    "cpu_percent": 0.456,
+    "frames": 1
+  },
+  {
+    "metric": "startup",
+    "case": "resume-65536",
+    "first_visible_ms": 71.117,
+    "room_ready_ms": 892.222,
+    "rss_kib": 33168
+  },
+  {
+    "metric": "idle",
+    "screen": "resume-65536",
+    "cpu_percent": 0.495,
+    "draws": 0,
+    "rss_kib": 33184
+  },
+  {
+    "metric": "startup",
+    "case": "resume-5000000",
+    "first_visible_ms": 77.782,
+    "room_ready_ms": 1416.416,
+    "rss_kib": 182512
+  },
+  {
+    "metric": "idle",
+    "screen": "resume-5000000",
+    "cpu_percent": 0.495,
+    "draws": 0,
+    "rss_kib": 182528
+  }
+]

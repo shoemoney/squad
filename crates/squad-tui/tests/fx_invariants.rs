@@ -701,3 +701,18 @@ fn catalogue_scratch_is_bounded_by_viewport_and_candidate_keys_follow_pending_st
     assert!(!manager.contains(&key));
     assert_eq!(manager.next_wake(), None);
 }
+
+#[test]
+fn off_has_no_periodic_wake_even_with_spinners_streams_and_ambience() {
+    let (_, mut manager) = manager(FxLevel::Off);
+    let mut context = FxContext {
+        spinners: true,
+        streams: true,
+        ambience: true,
+        daily_spend_pulse: true,
+        ..Default::default()
+    };
+    manager.pre(&mut context);
+    assert_eq!(manager.next_wake(), None);
+    assert_eq!(manager.active_count(), 0);
+}

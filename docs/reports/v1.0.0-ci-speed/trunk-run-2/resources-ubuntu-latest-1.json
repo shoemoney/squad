@@ -1,0 +1,17 @@
+{
+  "fixture-storage.json": {
+    "commits": 100,
+    "disk_seconds": 0.4046035490173381,
+    "tmpfs_seconds": 0.00083343600272201,
+    "tmpfs_capacity_bytes": 4294967296,
+    "test_threads": "3"
+  },
+  "fixture-resources.json": {
+    "sample_interval_seconds": 0.5,
+    "samples": 1452,
+    "tmpfs_peak_bytes": 314945536,
+    "cgroup_sampled_peak_bytes": 17179840512,
+    "cgroup_memory_limit": "17179869184",
+    "oom_kill_delta": 0
+  }
+}

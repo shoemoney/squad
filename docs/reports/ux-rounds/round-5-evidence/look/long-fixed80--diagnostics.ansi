@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22b82-ac3d-7742-a21e-b8cc46048007
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0     [0m [2m╭[1m[38;2;255;210;63m Diagnostics [0;2m────────────────────────────────────────────────╮
+idle W0 L0[0m       [2m│[0m Debug · Esc Close · draws 22 · feed 435                     [2m│
+[0;1m[38;2;167;139;250mmember1 · 1     [0m [2m│[0m [2mdraws = frames · feed = events · max_feed_batch = peak     [0m [2m│
+idle W0 L0[0m       [2m│[0m [2mevents per tick                                            [0m [2m│
+[0;1m[38;2;25;195;154mmember10 · 10   [0m [2m│[0m draws 22                                                    [2m│
+idle W0 L0[0m       [2m│[0m feed_items 435                                              [2m│
+[0;1m[38;2;91;155;255mmember11 · 11   [0m [2m│[0m max_feed_batch 28                                           [2m│
+idle W0 L0[0m       [2m│[0m                                                             [2m│
+[0;1m[38;2;230;233;239mmember2 · 2     [0m [2m│[0m                                                             [2m│
+idle W0 L0[0m       [2m│[0m                                                             [2m│
+[0;1m[38;2;255;79;163mmember3 · 3     [0m [2m│[0m                                                             [2m│
+idle W0 L0[0m       [2m│[0m                                                             [2m│
+[0;1m[38;2;172;214;76mmember4 · 4     [0m [2m│[0m                                                             [2m│
+idle W0 L0[0m       [2m│[0m                                                             [2m│
+[0;1m[38;2;0;191;222mmember5 · 5     [0m [2m│[0m                                                             [2m│
+idle W0 L0[0m       [2m│[0m                                                             [2m│
+[0;1m[38;2;215;161;12mmember6 · 6     [0m [2m│[0m                                                             [2m│
+idle W0 L0[0m       [2m│[0m                                                             [2m│
+[0m[38;2;255;210;63m+3 more · scroll[39m [2m╰─────────────────────────────────────────────────────────────╯
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mEnd: back to live · TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit

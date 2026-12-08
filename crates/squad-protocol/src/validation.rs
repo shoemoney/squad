@@ -12,6 +12,37 @@ impl std::fmt::Display for ValidationError {
     }
 }
 impl std::error::Error for ValidationError {}
+/// Read an application-owned JSON count. Only an absent key can use a default;
+/// a present wrong type or narrowing overflow is a damaged contract.
+pub fn u32_field(data: &Value, field: &str, default: Option<u32>) -> Result<u32, ValidationError> {
+    let object = data.as_object().ok_or_else(|| ValidationError {
+        message: format!("{field} requires a JSON object"),
+    })?;
+    match object.get(field) {
+        None => default,
+        Some(value) => value.as_u64().and_then(|v| u32::try_from(v).ok()),
+    }
+    .ok_or_else(|| ValidationError {
+        message: format!("{field} must be a nonnegative integer within u32 range"),
+    })
+}
+pub fn usize_field(
+    data: &Value,
+    field: &str,
+    default: Option<usize>,
+) -> Result<usize, ValidationError> {
+    let object = data.as_object().ok_or_else(|| ValidationError {
+        message: format!("{field} requires a JSON object"),
+    })?;
+    match object.get(field) {
+        None => default,
+        Some(value) => value.as_u64().and_then(|v| usize::try_from(v).ok()),
+    }
+    .ok_or_else(|| ValidationError {
+        message: format!("{field} must be a nonnegative integer within platform size range"),
+    })
+}
+
 /// Remove one Markdown code fence that wraps the whole reply (` ```json ... ``` `), the only
 /// reshaping the PRD allows before local validation. Anything else, including text around the
 /// fence or more than one fence, comes back unchanged and fails validation as before.
@@ -31,6 +62,132 @@ pub fn strip_code_fence(raw: &str) -> &str {
     }
     body.trim()
 }
+/// Extract the answer object, preferring an explicit JSON fence or a whole
+/// message. Callers must then validate the step schema and server-issued IDs.
+/// Quoted and blockquoted evidence is never eligible as an answer.
+pub fn json_object(raw: &str) -> Result<Value, ValidationError> {
+    let error = || ValidationError {
+        message: "Return one complete JSON object following the required schema and example".into(),
+    };
+    if let Ok(value) = serde_json::from_str::<Value>(raw.trim()) {
+        return value.is_object().then_some(value).ok_or_else(error);
+    }
+    let lines = raw.lines().collect::<Vec<_>>();
+    let mut fenced = None;
+    let mut opening = None;
+    let mut passage_quote = None;
+    for (index, line) in lines.iter().enumerate() {
+        if line.trim_start().starts_with('>') {
+            continue;
+        }
+        if line.trim() == "```json" && passage_quote.is_none() {
+            if opening.is_some() {
+                return Err(error());
+            }
+            opening = Some(index + 1);
+        } else if line.trim() == "```"
+            && let Some(start) = opening.take()
+        {
+            if fenced.is_some() {
+                return Err(error());
+            }
+            let value: Value =
+                serde_json::from_str(&lines[start..index].join("\n")).map_err(|_| error())?;
+            if !value.is_object() {
+                return Err(error());
+            }
+            fenced = Some(value);
+        } else if opening.is_none() {
+            let mut previous = None;
+            for ch in line.chars() {
+                if let Some(end) = passage_quote {
+                    if ch == end {
+                        passage_quote = None;
+                    }
+                } else if matches!(ch, '"' | '“' | '`')
+                    || (ch == '\'' && !previous.is_some_and(char::is_alphanumeric))
+                {
+                    passage_quote = Some(if ch == '“' { '”' } else { ch });
+                }
+                previous = Some(ch);
+            }
+        }
+    }
+    if opening.is_some() {
+        return Err(error());
+    }
+    if let Some(value) = fenced {
+        return Ok(value);
+    }
+
+    let mut depth = 0usize;
+    let mut start = 0;
+    let mut quoted = false;
+    let mut escaped = false;
+    let mut prose_quote = None;
+    let mut ignored_depth = 0usize;
+    let mut count = 0;
+    let mut result = None;
+    for (at, ch) in raw.char_indices() {
+        if depth == 0 {
+            let line_start = raw[..at].rfind('\n').map_or(0, |n| n + 1);
+            if raw[line_start..at].trim_start().starts_with('>') {
+                continue;
+            }
+            if let Some(end) = prose_quote {
+                if ch == '{' {
+                    ignored_depth += 1;
+                }
+                if ch == '}' {
+                    ignored_depth = ignored_depth.saturating_sub(1);
+                }
+                if ch == end && ignored_depth == 0 {
+                    prose_quote = None;
+                }
+                continue;
+            }
+            let previous = raw[..at].chars().next_back();
+            if matches!(ch, '"' | '“' | '`')
+                || (ch == '\'' && !previous.is_some_and(char::is_alphanumeric))
+            {
+                prose_quote = Some(if ch == '“' { '”' } else { ch });
+                continue;
+            }
+        }
+        if depth > 0 && quoted {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                quoted = false;
+            }
+            continue;
+        }
+        match ch {
+            '{' => {
+                if depth == 0 {
+                    start = at;
+                    count += 1;
+                }
+                depth += 1;
+            }
+            '"' if depth > 0 => quoted = true,
+            '}' if depth > 0 => {
+                depth -= 1;
+                if depth == 0 {
+                    result = serde_json::from_str::<Value>(&raw[start..=at]).ok();
+                }
+            }
+            _ => {}
+        }
+    }
+    if count != 1 || depth != 0 {
+        return Err(error());
+    }
+    result.ok_or_else(error)
+}
+
 pub fn ensure(condition: bool, message: impl Into<String>) -> Result<(), ValidationError> {
     if condition {
         Ok(())
@@ -53,28 +210,28 @@ pub fn decode<T: JsonSchema + DeserializeOwned + 'static>(
     let id = std::any::TypeId::of::<T>();
     let cached = VALIDATORS
         .read()
-        .expect("validator cache")
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .get(&id)
         .cloned();
     let validator = match cached {
         Some(validator) => validator,
         None => {
-            let mut cache = VALIDATORS.write().expect("validator cache");
-            cache
-                .entry(id)
-                .or_insert_with(|| {
-                    std::sync::Arc::new({
-                        let schema = schema::<T>();
-                        let mut fields = std::collections::HashSet::new();
-                        collect_fields(&schema, &mut fields);
-                        CachedValidator {
-                            compiled: jsonschema::validator_for(&schema)
-                                .expect("valid declared protocol schema"),
-                            fields,
-                        }
-                    })
-                })
-                .clone()
+            let mut cache = VALIDATORS
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(validator) = cache.get(&id) {
+                validator.clone()
+            } else {
+                let schema = schema::<T>();
+                let mut fields = std::collections::HashSet::new();
+                collect_fields(&schema, &mut fields);
+                let compiled = jsonschema::validator_for(&schema).map_err(|_| ValidationError {
+                    message: "Cannot compile the declared response schema".into(),
+                })?;
+                let validator = std::sync::Arc::new(CachedValidator { compiled, fields });
+                cache.insert(id, validator.clone());
+                validator
+            }
         }
     };
     if let Err(error) = validator.compiled.validate(value) {
@@ -118,6 +275,9 @@ pub fn schema<T: JsonSchema>() -> Value {
     strict(&mut schema);
     schema
 }
+// Only schemars-generated schemas enter this private traversal: object
+// properties and tagged-union required lists have the generator's fixed shapes.
+// Properties additionally has an is_object guard before its conversion below.
 fn strict(value: &mut Value) {
     if let Value::Object(object) = value {
         // Schemars flattens tagged enums into a oneOf beside common properties.
@@ -247,4 +407,106 @@ fn safe_path(path: &str, fields: &std::collections::HashSet<String>) -> String {
         safe.push('/');
     }
     safe
+}
+
+/// Insert a field through object containers, rejecting corrupted saved shapes.
+/// Missing/null containers are initialized; existing scalars and arrays are errors.
+pub fn set_field(value: &mut Value, path: &[&str], field: Value) -> Result<(), ValidationError> {
+    let Some((key, tail)) = path.split_first() else {
+        *value = field;
+        return Ok(());
+    };
+    if value.is_null() {
+        *value = Value::Object(Default::default());
+    }
+    let object = value.as_object_mut().ok_or_else(|| ValidationError {
+        message: "Saved JSON object has an invalid shape; reopen or start a new run".into(),
+    })?;
+    set_field(
+        object.entry((*key).to_owned()).or_insert(Value::Null),
+        tail,
+        field,
+    )
+}
+
+#[cfg(test)]
+mod extraction_tests {
+    use super::*;
+    #[test]
+    fn extracts_prose_fences_and_quoted_braces_without_changing_fields() {
+        for raw in [
+            r#"{"title":"a } { \" quote","unknown":true}"#,
+            "Here is the answer:\n```json\n{\"vectors\":[]}\n```\nDone.",
+        ] {
+            assert!(json_object(raw).unwrap().is_object());
+        }
+        assert!(json_object("{\"a\":1} and {\"b\":2}").is_err());
+        assert!(json_object("truncated {\"a\":{").is_err());
+    }
+    #[test]
+    fn never_extracts_quoted_or_blockquoted_member_evidence() {
+        for raw in [
+            "> {\"vectors\":[]}\nI disagree.",
+            "Another member said: \"{\\\"vectors\\\":[]}\"",
+            "> ```json\n> {\"vectors\":[]}\n> ```",
+            "{bad} then {\"vectors\":[]}",
+            "Another member said: '{\"vectors\":[]}'",
+            "Another member said: “{\"vectors\":{\"nested\":true}}”",
+            "Another member wrote: \"\n```json\n{\"vectors\":[]}\n```\n\"",
+        ] {
+            assert!(json_object(raw).is_err(), "{raw}");
+        }
+        let preferred =
+            json_object("{\"example\":true}\nAnswer:\n```json\n{\"vectors\":[]}\n```").unwrap();
+        assert_eq!(preferred, serde_json::json!({"vectors":[]}));
+    }
+}
+
+#[cfg(test)]
+mod count_field_tests {
+    #[test]
+    fn counts_distinguish_absence_invalid_types_and_range_boundaries() {
+        let empty = serde_json::json!({});
+        assert_eq!(super::u32_field(&empty, "budget", Some(0)).unwrap(), 0);
+        assert_eq!(super::usize_field(&empty, "budget", Some(1)).unwrap(), 1);
+        assert!(super::u32_field(&empty, "budget", None).is_err());
+        for value in [
+            serde_json::Value::Null,
+            serde_json::json!(-1),
+            serde_json::json!(1.5),
+            serde_json::json!(true),
+            serde_json::json!("1"),
+            serde_json::json!([]),
+            serde_json::json!({}),
+        ] {
+            let data = serde_json::json!({"budget":value});
+            assert!(
+                super::u32_field(&data, "budget", Some(10))
+                    .unwrap_err()
+                    .message
+                    .contains("budget")
+            );
+            assert!(super::usize_field(&data, "budget", Some(10)).is_err());
+        }
+        for root in [
+            serde_json::json!(null),
+            serde_json::json!([]),
+            serde_json::json!("bad"),
+            serde_json::json!(1),
+        ] {
+            assert!(super::u32_field(&root, "budget", Some(0)).is_err());
+            assert!(super::usize_field(&root, "budget", Some(0)).is_err());
+        }
+        for value in [0, 1, u64::from(u32::MAX)] {
+            assert_eq!(
+                super::u32_field(&serde_json::json!({"budget":value}), "budget", None).unwrap(),
+                u32::try_from(value).unwrap()
+            );
+        }
+        for value in [u64::from(u32::MAX) + 1, u64::MAX] {
+            assert!(
+                super::u32_field(&serde_json::json!({"budget":value}), "budget", None).is_err()
+            );
+        }
+    }
 }

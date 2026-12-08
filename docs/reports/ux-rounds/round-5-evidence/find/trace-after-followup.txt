@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b82-adb7-71d1-9905-4a60af35f1ed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │TRACE
+idle W0 L0           │  Complete
+n/a tok · n/a        │  The contest has finished.
+member1 · 1          │  Save the result: /save
+idle W0 L0           │  When is support available?
+n/a tok · n/a        │  Result: complete
+member2 · 2          │  Claim-to-source ledger
+idle W0 L0           │  [C1] Records retained thirty days
+n/a tok · n/a        │  Status: unsupported; independent sources: 0; contributing members: 2
+member3 · 3          │  • @member1: supported, ok: Exact scope retained
+idle W0 L0           │  • @member4: supported, ok: Exact scope retained
+n/a tok · n/a        │  Flagged claims (separate from the brief)
+member4 · 4          │  • [C1] unsupported: Records retained thirty days
+idle W0 L0           │  Quotes not found
+n/a tok · n/a        │  • Reader 1 / L1 / S1: quote_not_found: Records are retained for thirty days.
+member5 · 5          │  • Reader 2 / L1 / S1: quote_not_found: Records are retained for thirty days.
+idle W0 L0           │  • Reader 3 / L1 / S1: quote_not_found: Records are retained for thirty days.
+n/a tok · n/a        │  • Reader 4 / L1 / S1: quote_not_found: Records are retained for thirty days.
+perplexity · sonar-p │  • Reader 5 / L1 / S1: quote_not_found: Records are retained for thirty days.
+idle W0 L0           │  • Reader 6 / L1 / S1: quote_not_found: Records are retained for thirty days.
+n/a tok · n/a        │  /save · /export trace · F7 details
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+trace · Complete · Supported claims: 0 of 1
+/save · /export trace · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

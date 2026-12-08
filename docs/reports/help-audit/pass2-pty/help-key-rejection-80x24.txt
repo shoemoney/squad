@@ -1,0 +1,32 @@
+┏ Squad setup · 1 of 3 · Your OpenRouter key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking your key                                                                                ┃
+┃ What can I do here?                                                                              ┃
+┃ Key rejected; create or paste another key.                                                       ┃
+┃ Paste a valid key without spaces, then press Enter. Nothing is saved yet. Esc exits setup        ┃
+┃ without saving.                                                                                  ┃
+┃ Close help to return to key entry.                                                               ┃
+┃ Squad is checking the key with the configured provider. Keep waiting is the default. A           ┃
+┃ successful check leads to scan choices; a failed check returns to key entry with its cause. Esc  ┃
+┃ or Ctrl+C cancels setup without saving the key.                                                  ┃
+┃ Local keys                                                                                       ┃
+┃ F1: Help                                                                                         ┃
+┃ Ctrl+C: Exit                                                                                     ┃
+┃ If this went wrong                                                                               ┃
+┃ Close help with Esc to return to the check. If the provider is unreachable, check connectivity   ┃
+┃ with squad doctor --online after quitting, then retry setup.                                     ┃
+┃ Related topics                                                                                   ┃
+┃ /help setup-key: OpenRouter key                                                                  ┃
+┃ /help model-scan: Checking the models                                                            ┃
+┃ g: Global keys                                                                                   ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃ Topics: Checking your key · / search · Tab index                                                 ┃
+┃ 1-19 of 19 · end                                                                                 ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

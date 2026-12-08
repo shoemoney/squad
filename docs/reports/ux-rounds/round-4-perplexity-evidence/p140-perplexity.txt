@@ -1,0 +1,42 @@
+ SQUAD   /   01a22ad4-9a0d-770a-aca3-33b20c3a7a9c
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │me · complete
+idle W0 L0           │  Give one release tip.
+28 tok · $0.000
+member1 · 1          │member0 · complete
+idle W0 L0           │  SOURCE_fixture/member0
+28 tok · $0.000
+member2 · 2          │member1 · complete
+idle W0 L0           │  SOURCE_fixture/member1
+28 tok · $0.000
+member3 · 3          │member2 · complete
+idle W0 L0           │  SOURCE_fixture/member2
+28 tok · $0.000
+member4 · 4          │member3 · complete
+idle W0 L0           │  SOURCE_fixture/member3
+28 tok · $0.000
+member5 · 5          │member4 · complete
+idle W0 L0           │  SOURCE_fixture/member4
+28 tok · $0.000
+perplexity · sonar-p │member5 · complete
+idle W0 L0           │  SOURCE_fixture/member5
+28 tok · $0.000
+                     │perplexity · complete
+                     │  SOURCE_perplexity/sonar-pro-search
+                     │  Sources
+                     │  • https://example.com/fixture-source
+
+                     │me · complete
+                     │  Give one source.
+
+                     │perplexity · complete
+                     │  SOURCE_perplexity/sonar-pro-search
+                     │  Sources
+                     │  • https://example.com/fixture-source
+
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22e99-997a-7066-9576-b29167b25807
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+claude · 0           │  Voter 2: Reasonable idea, thin on mechanism.
+idle W0 L0           │  Voter 3: Early warnings are useful, but nothing proves the tests pass.
+n/a tok · n/a        │  Voter 4: Modest scope; a blocked push is annoying without a fix.
+fable · 1            │  @grok · score 4.000/10 · 4 ballots · mean; score 4.000/10; 4 ballots.
+idle W0 L0           │  Voter 1: Dismisses the problem instead of answering it.
+n/a tok · n/a        │  Voter 2: No mechanism and no user; this is a slogan.
+gemini · 2           │  Voter 3: 'By definition' is not an argument.
+idle W0 L0           │  Voter 4: A container is a tool, not a pitch.
+n/a tok · n/a        │  @muse · score 2.000/10 · 4 ballots · mean; score 2.000/10; 4 ballots.
+grok · 3             │  Voter 1: Nagging people is not a tool.
+idle W0 L0           │  Voter 2: Off topic: nothing here fixes a failing build.
+n/a tok · n/a        │  Voter 3: A happiness dashboard does not touch reproducibility.
+muse · 4             │  Voter 4: Vague; no mechanism, no output, no user.
+idle W0 L0           │  @claude: Parity writes a 2 KB lockfile of OS, toolchain and env hashes and replays it in CI. If laptop and CI
+n/a tok · n/a        │  differ, it prints the first differing line and the fix.
+                     │  @fable: Doppel clones the failing machine into a sandbox with an allowlist that strips secrets, so any teammate
+                     │  reproduces the bug in one command.
+                     │  @gemini: EnvGuard blocks a drifting push, patches the divergence for you, then reruns your tests to prove the fix
+                     │  before the push goes through.
+                     │  @grok: ContainerCop wraps everything in a container, which sort of solves it.
+                     │  @claude · score 9.000/10 · 4 ballots · peers · 5 actual voters · mean
+                     │  mean; score 9.000/10; 4 ballots.
+                     │  Voter 1: Tight and testable; the 2 KB figure makes it credible.
+                     │  Voter 2: Good; show a sample of the diff output.
+                     │  Voter 3: The one-line fix is a real step beyond reporting.
+                     │  Voter 4: Best pitch so far: mechanism, size and output in two lines.
+                     │  @fable · score 8.000/10 · 4 ballots · mean; score 8.000/10; 4 ballots.
+                     │  Voter 1: Much stronger: reproduction plus safety in one sentence.
+                     │  Voter 2: Good revision that used the feedback directly.
+                     │  Voter 3: The secrets allowlist answers my worry; show the diff output.
+                     │  Voter 4: Clear and safer; the diff would seal it.
+                     │  @gemini · score 7.000/10 · 4 ballots · mean; score 7.000/10; 4 ballots.
+                     │  Voter 1: Auto-patching is a real step up from warning.
+                     │  Voter 2: Better, but auto-patching can cause side effects.
+                     │  Voter 3: Rerunning tests to prove the fix is smart.
+tournament · Complete · Champion: @fable · peers · mean
+/save · /export tournament · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

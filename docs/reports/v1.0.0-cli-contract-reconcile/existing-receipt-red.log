@@ -1,0 +1,39 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `squad-cli` (bin "squad") generated 1 warning
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.88s
+     Running tests/session_lifecycle.rs (/Users/shoemoney/squad-build/cli-contract/debug/build/squad-cli/a3a54dd70cccc788/out/session_lifecycle-a3a54dd70cccc788)
+
+running 1 test
+test preexisting_precommit_receipt_stays_live_and_is_never_reclaimed ... FAILED
+
+failures:
+
+---- preexisting_precommit_receipt_stays_live_and_is_never_reclaimed stdout ----
+
+thread 'preexisting_precommit_receipt_stays_live_and_is_never_reclaimed' (17976148) panicked at crates/squad-cli/tests/session_lifecycle.rs:193:10:
+called `Result::unwrap_err()` on an `Ok` value: "Deleted session 01a2400d-50b4-7277-84e7-e89121c859a5. Session files: /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/.tmp7bRGLB/data/sessions/01a2400d-50b4-7277-84e7-e89121c859a5. Exports saved elsewhere remain at their chosen paths and are never removed. Ledger retained at /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/.tmp7bRGLB/data/deleted-sessions/01a2400d-50b4-7277-84e7-e89121c859a5/ledger.db."
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    preexisting_precommit_receipt_stays_live_and_is_never_reclaimed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.35s
+
+error: test failed, to rerun pass `-p squad-cli --test session_lifecycle`

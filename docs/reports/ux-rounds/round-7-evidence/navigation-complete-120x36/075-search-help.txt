@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Transcript search                                                                                ┃
+          ┃ Guided menus on · Ctrl+G switches to expert                                                      ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ Ctrl+F searches loaded transcript text. Enter and Down advance; Up and Shift+Enter move to the   ┃
+          ┃ previous match.                                                                                  ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Ctrl+F: Search                                                                                   ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ Esc: Close / stop / dismiss outcome                                                              ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Transcript search · / search · Tab index                                                 ┃
+          ┃ 1-12 of 12 · end                                                                                 ┃
+          ┗ PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

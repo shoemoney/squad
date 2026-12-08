@@ -1,0 +1,240 @@
+<malloc version="1">
+<heap nr="0">
+<sizes>
+  <size from="33" to="33" total="330" count="10"/>
+  <size from="49" to="49" total="4410" count="90"/>
+  <size from="81" to="81" total="11421" count="141"/>
+  <size from="97" to="97" total="17654" count="182"/>
+  <size from="113" to="113" total="75258" count="666"/>
+  <size from="129" to="129" total="25800" count="200"/>
+  <size from="145" to="145" total="580" count="4"/>
+  <size from="161" to="161" total="6440" count="40"/>
+  <size from="193" to="193" total="1351" count="7"/>
+  <size from="209" to="209" total="209" count="1"/>
+  <size from="225" to="225" total="225" count="1"/>
+  <size from="241" to="241" total="241" count="1"/>
+  <size from="257" to="257" total="257" count="1"/>
+  <size from="273" to="273" total="273" count="1"/>
+  <size from="289" to="289" total="289" count="1"/>
+  <size from="305" to="305" total="610" count="2"/>
+  <size from="369" to="369" total="369" count="1"/>
+  <size from="401" to="401" total="401" count="1"/>
+  <size from="529" to="529" total="529" count="1"/>
+  <size from="673" to="673" total="4711" count="7"/>
+  <size from="689" to="689" total="1378" count="2"/>
+  <size from="705" to="705" total="19035" count="27"/>
+  <size from="721" to="721" total="10094" count="14"/>
+  <size from="737" to="737" total="53064" count="72"/>
+  <size from="753" to="753" total="10542" count="14"/>
+  <size from="769" to="769" total="30760" count="40"/>
+  <size from="785" to="785" total="11775" count="15"/>
+  <size from="801" to="801" total="24831" count="31"/>
+  <size from="817" to="817" total="8987" count="11"/>
+  <size from="833" to="833" total="19159" count="23"/>
+  <size from="849" to="849" total="2547" count="3"/>
+  <size from="865" to="865" total="15570" count="18"/>
+  <size from="881" to="881" total="1762" count="2"/>
+  <size from="897" to="897" total="17940" count="20"/>
+  <size from="913" to="913" total="5478" count="6"/>
+  <size from="929" to="929" total="12077" count="13"/>
+  <size from="945" to="945" total="2835" count="3"/>
+  <size from="961" to="961" total="11532" count="12"/>
+  <size from="977" to="977" total="1954" count="2"/>
+  <size from="993" to="993" total="12909" count="13"/>
+  <size from="1009" to="1009" total="1009" count="1"/>
+  <size from="1025" to="1073" total="17873" count="17"/>
+  <size from="1089" to="1137" total="25511" count="23"/>
+  <size from="1153" to="1201" total="17615" count="15"/>
+  <size from="1249" to="1249" total="3747" count="3"/>
+  <size from="1281" to="1329" total="10472" count="8"/>
+  <size from="1345" to="1393" total="31575" count="23"/>
+  <size from="1409" to="1457" total="20062" count="14"/>
+  <size from="1473" to="1505" total="14858" count="10"/>
+  <size from="1553" to="1569" total="23359" count="15"/>
+  <size from="1601" to="1649" total="8085" count="5"/>
+  <size from="1665" to="1697" total="96697" count="57"/>
+  <size from="1729" to="1729" total="1729" count="1"/>
+  <size from="2065" to="2065" total="2065" count="1"/>
+  <size from="2481" to="2481" total="32253" count="13"/>
+  <size from="2497" to="2545" total="35358" count="14"/>
+  <size from="2577" to="2609" total="7795" count="3"/>
+  <size from="2657" to="2673" total="10676" count="4"/>
+  <size from="2689" to="2737" total="19015" count="7"/>
+  <size from="2753" to="2801" total="8323" count="3"/>
+  <size from="2833" to="2849" total="8515" count="3"/>
+  <size from="2993" to="2993" total="2993" count="1"/>
+  <size from="3025" to="3057" total="27401" count="9"/>
+  <size from="3073" to="3121" total="58739" count="19"/>
+  <size from="3137" to="3569" total="447795" count="131"/>
+  <size from="3601" to="4081" total="46908" count="12"/>
+  <size from="4097" to="4305" total="62943" count="15"/>
+  <size from="4753" to="5025" total="14579" count="3"/>
+  <size from="5137" to="5553" total="83936" count="16"/>
+  <size from="5633" to="5953" total="23172" count="4"/>
+  <size from="6161" to="6625" total="31765" count="5"/>
+  <size from="6753" to="7137" total="34389" count="5"/>
+  <size from="7297" to="7553" total="14850" count="2"/>
+  <size from="7681" to="7713" total="23107" count="3"/>
+  <size from="8209" to="8625" total="67208" count="8"/>
+  <size from="8721" to="9201" total="62327" count="7"/>
+  <size from="9233" to="9665" total="47685" count="5"/>
+  <size from="9825" to="9825" total="9825" count="1"/>
+  <size from="10257" to="10353" total="30867" count="3"/>
+  <size from="10801" to="12257" total="80679" count="7"/>
+  <size from="12689" to="13249" total="51460" count="4"/>
+  <size from="16865" to="18449" total="52899" count="3"/>
+  <size from="21585" to="24113" total="162151" count="7"/>
+  <size from="29633" to="29633" total="29633" count="1"/>
+  <size from="33985" to="33985" total="33985" count="1"/>
+  <size from="37745" to="37745" total="37745" count="1"/>
+  <size from="41345" to="65473" total="389976" count="8"/>
+  <size from="82241" to="82241" total="82241" count="1"/>
+  <size from="103729" to="126929" total="230658" count="2"/>
+  <size from="232273" to="254465" total="486738" count="2"/>
+  <size from="262801" to="505761" total="1587813" count="5"/>
+  <unsorted from="2129" to="2129" total="2129" count="1"/>
+</sizes>
+<total type="rest" count="2232" size="6121111"/>
+<system type="current" size="37507072"/>
+<system type="max" size="37507072"/>
+<aspace type="total" size="37507072"/>
+<aspace type="mprotect" size="37507072"/>
+</heap>
+<heap nr="1">
+<sizes>
+  <size from="33" to="33" total="5148" count="156"/>
+  <size from="49" to="49" total="21805" count="445"/>
+  <size from="65" to="65" total="28795" count="443"/>
+  <size from="81" to="81" total="25839" count="319"/>
+  <size from="97" to="97" total="26869" count="277"/>
+  <size from="113" to="113" total="39437" count="349"/>
+  <size from="129" to="129" total="34314" count="266"/>
+  <size from="145" to="145" total="21315" count="147"/>
+  <size from="161" to="161" total="18998" count="118"/>
+  <size from="177" to="177" total="12921" count="73"/>
+  <size from="193" to="193" total="14089" count="73"/>
+  <size from="209" to="209" total="7524" count="36"/>
+  <size from="225" to="225" total="7425" count="33"/>
+  <size from="241" to="241" total="6507" count="27"/>
+  <size from="257" to="257" total="4626" count="18"/>
+  <size from="273" to="273" total="18564" count="68"/>
+  <size from="289" to="289" total="5491" count="19"/>
+  <size from="305" to="305" total="7015" count="23"/>
+  <size from="321" to="321" total="4173" count="13"/>
+  <size from="337" to="337" total="3033" count="9"/>
+  <size from="353" to="353" total="1059" count="3"/>
+  <size from="369" to="369" total="2583" count="7"/>
+  <size from="385" to="385" total="770" count="2"/>
+  <size from="401" to="401" total="2406" count="6"/>
+  <size from="417" to="417" total="3336" count="8"/>
+  <size from="433" to="433" total="6062" count="14"/>
+  <size from="449" to="449" total="898" count="2"/>
+  <size from="465" to="465" total="465" count="1"/>
+  <size from="497" to="497" total="1988" count="4"/>
+  <size from="513" to="513" total="4617" count="9"/>
+  <size from="529" to="529" total="6348" count="12"/>
+  <size from="545" to="545" total="4360" count="8"/>
+  <size from="561" to="561" total="3366" count="6"/>
+  <size from="577" to="577" total="2885" count="5"/>
+  <size from="593" to="593" total="3558" count="6"/>
+  <size from="609" to="609" total="3654" count="6"/>
+  <size from="625" to="625" total="1250" count="2"/>
+  <size from="641" to="641" total="33332" count="52"/>
+  <size from="657" to="657" total="3942" count="6"/>
+  <size from="673" to="673" total="16825" count="25"/>
+  <size from="689" to="689" total="6890" count="10"/>
+  <size from="705" to="705" total="21855" count="31"/>
+  <size from="721" to="721" total="5768" count="8"/>
+  <size from="737" to="737" total="39061" count="53"/>
+  <size from="753" to="753" total="9789" count="13"/>
+  <size from="769" to="769" total="11535" count="15"/>
+  <size from="785" to="785" total="13345" count="17"/>
+  <size from="801" to="801" total="12816" count="16"/>
+  <size from="817" to="817" total="8987" count="11"/>
+  <size from="833" to="833" total="9996" count="12"/>
+  <size from="849" to="849" total="9339" count="11"/>
+  <size from="865" to="865" total="10380" count="12"/>
+  <size from="881" to="881" total="7929" count="9"/>
+  <size from="897" to="897" total="4485" count="5"/>
+  <size from="913" to="913" total="6391" count="7"/>
+  <size from="929" to="929" total="4645" count="5"/>
+  <size from="945" to="945" total="3780" count="4"/>
+  <size from="961" to="961" total="2883" count="3"/>
+  <size from="977" to="977" total="1954" count="2"/>
+  <size from="993" to="993" total="4965" count="5"/>
+  <size from="1009" to="1009" total="2018" count="2"/>
+  <size from="1041" to="1073" total="10570" count="10"/>
+  <size from="1105" to="1137" total="6742" count="6"/>
+  <size from="1153" to="1185" total="4676" count="4"/>
+  <size from="1217" to="1217" total="1217" count="1"/>
+  <size from="1281" to="1329" total="12954" count="10"/>
+  <size from="1345" to="1393" total="17901" count="13"/>
+  <size from="1409" to="1457" total="17100" count="12"/>
+  <size from="1473" to="1521" total="20974" count="14"/>
+  <size from="1553" to="1585" total="10967" count="7"/>
+  <size from="1633" to="1649" total="3282" count="2"/>
+  <size from="1665" to="1713" total="239004" count="140"/>
+  <size from="1729" to="1777" total="205685" count="117"/>
+  <size from="1793" to="1841" total="109164" count="60"/>
+  <size from="1857" to="1905" total="52652" count="28"/>
+  <size from="1921" to="1969" total="30992" count="16"/>
+  <size from="1985" to="2017" total="41893" count="21"/>
+  <size from="2049" to="2097" total="10405" count="5"/>
+  <size from="2113" to="2161" total="21450" count="10"/>
+  <size from="2193" to="2225" total="15447" count="7"/>
+  <size from="2241" to="2289" total="40914" count="18"/>
+  <size from="2305" to="2353" total="96073" count="41"/>
+  <size from="2369" to="2417" total="107821" count="45"/>
+  <size from="2433" to="2481" total="139753" count="57"/>
+  <size from="2497" to="2545" total="90756" count="36"/>
+  <size from="2561" to="2609" total="59159" count="23"/>
+  <size from="2625" to="2673" total="29067" count="11"/>
+  <size from="2689" to="2737" total="32588" count="12"/>
+  <size from="2753" to="2801" total="16726" count="6"/>
+  <size from="2817" to="2833" total="5650" count="2"/>
+  <size from="2945" to="2993" total="23752" count="8"/>
+  <size from="3009" to="3057" total="18182" count="6"/>
+  <size from="3073" to="3121" total="64933" count="21"/>
+  <size from="3137" to="3569" total="354568" count="104"/>
+  <size from="3585" to="4081" total="179454" count="46"/>
+  <size from="4097" to="4353" total="190301" count="45"/>
+  <size from="4609" to="5105" total="161137" count="33"/>
+  <size from="5137" to="5617" total="113285" count="21"/>
+  <size from="5649" to="6113" total="158139" count="27"/>
+  <size from="6241" to="6641" total="90926" count="14"/>
+  <size from="6657" to="7137" total="95950" count="14"/>
+  <size from="7201" to="7585" total="81835" count="11"/>
+  <size from="7697" to="7905" total="38869" count="5"/>
+  <size from="8193" to="8497" total="74825" count="9"/>
+  <size from="8785" to="9201" total="116509" count="13"/>
+  <size from="9249" to="9713" total="66455" count="7"/>
+  <size from="9777" to="10113" total="59702" count="6"/>
+  <size from="10321" to="10737" total="53077" count="5"/>
+  <size from="10769" to="12097" total="150013" count="13"/>
+  <size from="12321" to="15585" total="217904" count="16"/>
+  <size from="16529" to="20337" total="163465" count="9"/>
+  <size from="21185" to="24273" total="203257" count="9"/>
+  <size from="27121" to="28337" total="55458" count="2"/>
+  <size from="28993" to="30385" total="59378" count="2"/>
+  <size from="32945" to="35377" total="68322" count="2"/>
+  <size from="48209" to="51857" total="150067" count="3"/>
+  <size from="105281" to="105281" total="105281" count="1"/>
+  <size from="138961" to="138961" total="138961" count="1"/>
+  <size from="263201" to="404129" total="1802790" count="6"/>
+  <size from="542673" to="671233" total="1213906" count="2"/>
+  <unsorted from="2065" to="4593" total="38538" count="10"/>
+</sizes>
+<total type="rest" count="4553" size="21521032"/>
+<system type="current" size="25272320"/>
+<system type="max" size="25272320"/>
+<aspace type="total" size="25272320"/>
+<aspace type="mprotect" size="25272320"/>
+<aspace type="subheaps" size="1"/>
+</heap>
+<total type="rest" count="6785" size="27642143"/>
+<total type="mmap" count="4" size="11649088"/>
+<system type="current" size="62779392"/>
+<system type="max" size="62779392"/>
+<aspace type="total" size="62779392"/>
+<aspace type="mprotect" size="62779392"/>
+</malloc>

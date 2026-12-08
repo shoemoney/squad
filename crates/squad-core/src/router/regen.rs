@@ -48,6 +48,7 @@ pub fn apply(
             "Message is already superseded",
         ));
     }
+    let predecessor = work.work_id;
     work.work_id = WorkId::new();
     work.message_id = MessageId::new();
     work.attempt = 1;
@@ -68,6 +69,10 @@ pub fn apply(
             EnvelopePayload::MessageSuperseded(marker),
         ),
     )?;
+    // Supersession preserves completed work. The failed-work replacement key
+    // belongs to retry/failover; this distinct link carries the original quote.
+    tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.regeneratedBy',?) WHERE work_id=?",
+        params![work.work_id.to_string(),predecessor.to_string()])?;
     squad_store::work::insert(tx, &work, &binding, None)?;
     tx.execute(
         "INSERT INTO superseded VALUES (?1,?2,?3,?4,?5,?6,?7)",

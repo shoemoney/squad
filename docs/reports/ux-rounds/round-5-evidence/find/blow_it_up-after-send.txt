@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b81-a79c-715d-aca1-c748fa6b3ee8
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │me · complete
+idle W0 L0           │  All requests are accepted without authentication.
+n/a tok · n/a
+member1 · 1          │Complete
+idle W0 L0           │reported
+n/a tok · n/a        │Save the result: /save
+member2 · 2          │WHAT SURVIVED
+idle W0 L0           │
+n/a tok · n/a        │### high / likely · Unauthenticated arbitrary requests · score 9
+member3 · 3          │
+idle W0 L0           │Any outsider submits requests.
+n/a tok · n/a        │
+member4 · 4          │Blast radius: All stored data
+idle W0 L0           │
+n/a tok · n/a        │Mitigation: Authenticate and authorize each request.
+member5 · 5          │
+idle W0 L0           │Rebuttal: survived. Residual: Credentials may still be abused.
+n/a tok · n/a        │
+perplexity · sonar-p │Blind finders: 7
+idle W0 L0           │
+n/a tok · n/a        │Killed appendix · 0 vectors (collapsed)
+                     │/save · /export blow_it_up · F7 details
+
+
+
+
+
+
+
+
+
+
+
+
+
+blow_it_up · Complete · Surviving findings: 1
+/save · /export blow_it_up · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

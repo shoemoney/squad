@@ -1,0 +1,158 @@
+Fresh HOME: /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-source-home-wz3qtee6
+Existing Rustup/Cargo download caches explicitly reused; install root is fresh HOME.
+CARGO_BUILD_JOBS=8; dedicated target: /Users/shoemoney/squad-targets/readme
++ cd /Users/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-readme-8dfae3b7b9a8cb44
++ cargo install --locked --path crates/squad-cli --root /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-source-home-wz3qtee6/.local
+  Installing squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-readme-8dfae3b7b9a8cb44/crates/squad-cli)
+    Updating crates.io index
+warning: package `sha2 v0.11.2` in Cargo.lock is yanked in registry `crates-io`
+warning: package `pin-project-lite v0.2.18` in Cargo.lock is yanked in registry `crates-io`
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling libc v0.2.191
+   Compiling slab v0.4.12
+   Compiling futures-util v0.3.34
+   Compiling getrandom v0.2.17
+   Compiling errno v0.3.15
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling getrandom v0.4.3
+   Compiling parking_lot_core v0.9.12
+   Compiling cpufeatures v0.2.17
+   Compiling signal-hook-registry v1.4.8
+   Compiling rand_core v0.6.4
+   Compiling ring v0.17.14
+   Compiling sha2 v0.10.9
+   Compiling parking_lot v0.12.5
+   Compiling ff v0.13.1
+   Compiling tokio v1.54.1
+   Compiling signature v2.2.0
+   Compiling ahash v0.8.13
+   Compiling uuid v1.29.3
+   Compiling rustix v1.1.6
+   Compiling num_threads v0.1.8
+   Compiling time v0.3.55
+   Compiling schemars v1.2.3
+   Compiling referencing v0.46.10
+   Compiling group v0.13.0
+   Compiling crypto-bigint v0.5.5
+   Compiling rustls-webpki v0.103.17
+   Compiling rustls v0.23.46
+   Compiling getrandom v0.3.4
+   Compiling elliptic-curve v0.13.8
+   Compiling rand_core v0.9.5
+   Compiling jsonschema v0.46.10
+   Compiling futures-executor v0.3.34
+   Compiling signal-hook v0.3.18
+   Compiling futures v0.3.34
+   Compiling rand_chacha v0.9.0
+   Compiling signal-hook-mio v0.2.5
+   Compiling rand_chacha v0.3.1
+   Compiling crossterm v0.29.0
+   Compiling hyper v1.13.0
+   Compiling tokio-util v0.7.20
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-util v0.1.21
+   Compiling tower-http v0.6.11
+   Compiling squad-protocol v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-readme-8dfae3b7b9a8cb44/crates/squad-protocol)
+   Compiling rand v0.8.8
+   Compiling hyper-rustls v0.27.10
+   Compiling rand v0.9.5
+   Compiling reqwest v0.12.28
+   Compiling primeorder v0.13.6
+   Compiling ecdsa v0.16.9
+   Compiling ratatui-widgets v0.3.2
+   Compiling tempfile v3.27.0
+   Compiling fs2 v0.4.3
+   Compiling num-bigint-dig v0.8.6
+   Compiling ratatui-crossterm v0.1.2
+   Compiling ratatui-macros v0.7.2
+   Compiling plist v1.10.4
+   Compiling ed25519 v2.2.3
+   Compiling cpufeatures v0.3.1
+   Compiling sha2 v0.11.2
+   Compiling syntect v5.3.0
+   Compiling ed25519-dalek v2.2.0
+   Compiling rsa v0.9.10
+   Compiling ratatui v0.30.2
+   Compiling p384 v0.13.1
+   Compiling p256 v0.13.2
+   Compiling tokio-stream v0.1.19
+   Compiling sse-stream v0.2.6
+   Compiling rand v0.10.4
+   Compiling jsonwebtoken v10.4.0
+   Compiling rmcp v3.11.0
+   Compiling axum v0.8.9
+   Compiling squad-store v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-readme-8dfae3b7b9a8cb44/crates/squad-store)
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-readme-8dfae3b7b9a8cb44/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-readme-8dfae3b7b9a8cb44/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-readme-8dfae3b7b9a8cb44/crates/squad-tui)
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-readme-8dfae3b7b9a8cb44/crates/squad-cli)
+    Finished `release` profile [optimized] target(s) in 2m 17s
+  Installing /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-source-home-wz3qtee6/.local/bin/squad
+   Installed package `squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-readme-8dfae3b7b9a8cb44/crates/squad-cli)` (executable `squad`)
+warning: be sure to add `/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-source-home-wz3qtee6/.local/bin` to your PATH to be able to run the installed binaries
++ export PATH=/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-source-home-wz3qtee6/.local/bin:/Users/shoemoney/.local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/opt/homebrew/bin:/Users/shoemoney/.opencode/bin:/Users/shoemoney/.cache/.bun/bin:/Users/shoemoney/.nvm/versions/node/v22.15.0/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/X11/bin:/Library/Apple/usr/bin:/Users/shoemoney/.codex/tmp/arg0-macos/codex-arg0MsERAu:/Users/shoemoney/.local/share/pnpm/bin:/Users/shoemoney/bin:/Users/shoemoney/.local/bin:/Users/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261201.5564:/Users/shoemoney/.bun/bin:/Users/shoemoney/.composer/vendor/bin:/Users/shoemoney/.config/composer/vendor/bin:/Users/shoemoney/.lmstudio/bin:/Users/shoemoney/.cargo/bin
++ PATH=/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-source-home-wz3qtee6/.local/bin:/Users/shoemoney/.local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/opt/homebrew/bin:/Users/shoemoney/.opencode/bin:/Users/shoemoney/.cache/.bun/bin:/Users/shoemoney/.nvm/versions/node/v22.15.0/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/X11/bin:/Library/Apple/usr/bin:/Users/shoemoney/.codex/tmp/arg0-macos/codex-arg0MsERAu:/Users/shoemoney/.local/share/pnpm/bin:/Users/shoemoney/bin:/Users/shoemoney/.local/bin:/Users/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261201.5564:/Users/shoemoney/.bun/bin:/Users/shoemoney/.composer/vendor/bin:/Users/shoemoney/.config/composer/vendor/bin:/Users/shoemoney/.lmstudio/bin:/Users/shoemoney/.cargo/bin
++ squad --version
+squad 0.9.0-beta.1
++ squad --help
+Start a new session and run the TUI
+
+Usage: squad [OPTIONS] [COMMAND]
+
+Commands:
+  modes     List available modes without configuration or provider calls
+  run       Run a planning chain without opening the terminal UI
+  theme     List themes or create a custom TOML theme
+  setup     Set up an OpenRouter key and choose a roster interactively
+  mcp       Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+  send      Open the room headless and submit one message through RoomHandle
+  export    Export saved conversation or contest results without starting model calls
+  catalog   List free tool-capable models; public OpenRouter/repo GETs send no user data
+  models    Print the resolved roster in roster order
+  sessions  List your sessions, newest first, with the id to resume each one
+  doctor    Run independent checks and print one labeled result per check
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (squad theme list shows available names)
+      --expert                 Use compact decision menus (preference persists when toggled in the room)
+      --guided                 Show guided decision menus
+      --no-ping                Skip startup reachability requests
+      --ping                   Check every model even if it passed recently
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+      --mcp-http <ADDR>        Serve MCP over authenticated Streamable HTTP (shortcut for mcp --http ADDR)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad                     Start a new interactive session
+  squad -r                  Resume the newest session
+  squad -r <session-id>     Resume a selected session
+  squad sessions            List sessions and their ids
+  squad send '@all hello'   Send to the newest session
+  squad doctor              Check setup without opening a room
+
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted
+
+Exit: 0

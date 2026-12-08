@@ -1,10 +1,11 @@
 //! Copyable recovery instructions shared by launch and doctor.
 use squad_protocol::config::{ConfigError, LoadOptions};
+use squad_protocol::human_money::{Rounding, usd};
 use std::path::Path;
 
-pub const TERMINAL_HELP: &str = "Squad needs an interactive terminal to open the room.\nFix: open a terminal and run squad. For non-interactive use: squad send '@all <question>', squad export room, or squad doctor.";
+pub const TERMINAL_HELP: &str = "Squad needs an interactive terminal to open the room.\nFix: open a terminal and run squad. For non-interactive use: squad send '@all <question>', squad export room, or squad doctor. Run squad run plan for a saved PRD.";
 pub const NO_SESSIONS: &str =
-    "SESSION_NOT_FOUND: No sessions yet.\nFix: run squad in an interactive terminal to create one.";
+    "No sessions yet.\nFix: run squad in an interactive terminal to create one.";
 
 pub fn quote(path: &Path) -> String {
     format!("'{}'", path.to_string_lossy().replace('\'', "'\\''"))
@@ -24,7 +25,9 @@ pub fn setup(options: &LoadOptions) -> String {
         .or_else(|| options.selected_env_file().ok().flatten())
         .or_else(|| default.clone())
         .unwrap_or_else(|| options.working_dir.join(".env"));
-    let mut text = String::from("Get a key: https://openrouter.ai/keys\n");
+    let mut text = String::from(
+        "Run `squad setup` in an interactive terminal for guided setup.\nGet a key: https://openrouter.ai/keys\n",
+    );
     if let Some(default) = default {
         text.push_str(&format!("OS config file: {}\n", default.display()));
     }
@@ -45,9 +48,28 @@ pub fn setup(options: &LoadOptions) -> String {
 pub fn config_errors(errors: &[ConfigError], options: &LoadOptions) -> String {
     let mut text = errors
         .iter()
-        .map(|error| format!("{error}\nFix: {}", config_fix(error, options)))
+        .map(|error| match error {
+            ConfigError::MissingApiKey | ConfigError::InvalidApiKey => crate::failure::render(
+                if *error == ConfigError::MissingApiKey {
+                    squad_protocol::ErrorCode::CREDENTIALS_MISSING
+                } else {
+                    squad_protocol::ErrorCode::CONFIG_INVALID
+                },
+                &error.to_string(),
+            ),
+            _ => format!("{error}\nFix: {}", config_fix(error, options)),
+        })
         .collect::<Vec<_>>()
         .join("\n");
+    if options.env_file.is_none()
+        && let Ok(Some(path)) = options.selected_env_file()
+        && path == options.working_dir.join(".env")
+    {
+        text.push_str(&format!(
+            "\nWorking-directory environment file: {}. --env-file overrides this selection.\n",
+            path.display()
+        ));
+    }
     if errors.contains(&ConfigError::MissingApiKey) {
         text.push('\n');
         text.push_str(&setup(options));
@@ -70,7 +92,8 @@ pub fn room_error(code: squad_protocol::ErrorCode, message: String) -> String {
 /// Remove invalid overrides from both sources so built-in defaults can apply.
 pub fn config_fix(error: &ConfigError, options: &LoadOptions) -> String {
     match error {
-        ConfigError::MissingApiKey => "set OPENROUTER_API_KEY using the setup steps below.".into(),
+        ConfigError::InvalidApiKey => "run squad setup in a terminal, or replace OPENROUTER_API_KEY with a key from https://openrouter.ai/keys, then run squad doctor --online.".into(),
+        ConfigError::MissingApiKey => "set OPENROUTER_API_KEY using the setup instructions.".into(),
         ConfigError::EnvironmentFileNotFound(_)
         | ConfigError::EnvironmentFileUnreadable(_)
         | ConfigError::EnvironmentFileSyntax { .. } => {
@@ -84,7 +107,7 @@ pub fn config_fix(error: &ConfigError, options: &LoadOptions) -> String {
         ConfigError::MissingHome
         | ConfigError::EmptyPath(_)
         | ConfigError::DataDirectoryNotWritable(_) => {
-            "set HOME to your home directory, or run squad doctor --data-dir <writable-directory>."
+            "set HOME to your home directory, or use squad --data-dir <writable-directory>."
                 .into()
         }
         _ => {
@@ -119,3 +142,54 @@ pub fn config_fix(error: &ConfigError, options: &LoadOptions) -> String {
         }
     }
 }
+
+/// One root-scoped notice, using the session notice channel on every frontend.
+pub fn perplexity_upgrade_notice(
+    root: &Path,
+    default_roster: bool,
+) -> std::io::Result<Option<String>> {
+    if !default_roster {
+        return Ok(None);
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    match options.open(root.join(format!(
+        "notice-v{}-default-roster",
+        env!("CARGO_PKG_VERSION")
+    ))) {
+        Ok(file) => file.sync_all()?,
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => return Ok(None),
+        Err(error) => return Err(error),
+    }
+    let mut notice = format!(
+        "Squad {} default roster includes @perplexity in every @all reply.\nSonar Pro Search: up to {} per request (internal searches included), plus {}/M input and {}/M output tokens. Retries cost another request.\nTo remove it, explicitly list your members in your environment file, leaving out SQUAD_MODEL_PERPLEXITY. For the same roster without Perplexity:\n",
+        env!("CARGO_PKG_VERSION"),
+        usd(0.018, Rounding::Up),
+        usd(3., Rounding::Up),
+        usd(15., Rounding::Up),
+    );
+    for (nick, model) in squad_protocol::config::DEFAULT_MODELS {
+        if nick != "PERPLEXITY" {
+            notice.push_str(&format!("SQUAD_MODEL_{nick}={model}\n"));
+        }
+    }
+    Ok(Some(notice))
+}
+
+/// Each command stays on one copyable line at the minimum supported width.
+pub const PLAIN_HELP: &str = "Plain mode has no interactive menus yet.
+Use these headless commands in this terminal:
+
+Ask a question:
+  squad send '@all What should I build?'
+Run the chain to a saved PRD:
+  squad run plan 'Build a task service' -o service-prd.md
+List modes:
+  squad modes
+Help:
+  squad --help";

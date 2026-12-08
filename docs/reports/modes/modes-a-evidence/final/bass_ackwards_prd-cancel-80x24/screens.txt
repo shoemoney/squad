@@ -1,0 +1,1300 @@
+
+===== 0001-start.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0002-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.0s                             ┃
+┃                                                                              ┃
+┃ Loading model catalog                                                        ┃
+┃                                                                              ┃
+┃   [ ] member0             · waiting for an answer                            ┃
+┃   [ ] member1             · waiting for an answer                            ┃
+┃   [ ] member2             · waiting for an answer                            ┃
+┃   [ ] perplexity          · waiting for an answer                            ┃
+┃   [ ] judge               · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0003-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.4s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID · waiting for an answer                            ┃
+┃   [ ] member1        PAID · waiting for an answer                            ┃
+┃   [ ] member2        PAID · waiting for an answer                            ┃
+┃   [ ] perplexity     PAID · waiting for an answer                            ┃
+┃   [ ] judge          PAID · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0004-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.4s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID ✓ answered (31 ms)                                 ┃
+┃   [ ] member1        PAID ✓ answered (32 ms)                                 ┃
+┃   [ ] member2        PAID ✓ answered (28 ms)                                 ┃
+┃   [ ] perplexity     PAID ✓ answered (29 ms)                                 ┃
+┃   [ ] judge          PAID ✓ answered (28 ms)                                 ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0005-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0006-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0007-build-menu.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0008-modes.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                 │
+│                                                                              │
+│ > 1. [a] tournament · priced when you start                                  │
+│   2. [b] forge · priced when you start                                       │
+│   3. [c] debate · priced when you start                                      │
+│   4. [d] decide · priced when you start                                      │
+│   5. [e] forecast · priced when you start                                    │
+│   6. [f] Write the PRD (build spec) · priced when you start                  │
+│   7. [g] negotiate · priced when you start                                   │
+│   8. [h] rank · priced when you start                                        │
+│   9. [i] survey · priced when you start                                      │
+│      [l] census · priced when you start                                      │
+│      [q] Back                                                                │
+│                                                                              │
+│     Compete to choose the best plan                                          │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0009-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                 │
+│                                                                              │
+│   1. [a] tournament · priced when you start                                  │
+│ > 2. [b] forge · priced when you start                                       │
+│   3. [c] debate · priced when you start                                      │
+│   4. [d] decide · priced when you start                                      │
+│   5. [e] forecast · priced when you start                                    │
+│   6. [f] Write the PRD (build spec) · priced when you start                  │
+│   7. [g] negotiate · priced when you start                                   │
+│   8. [h] rank · priced when you start                                        │
+│   9. [i] survey · priced when you start                                      │
+│      [l] census · priced when you start                                      │
+│      [q] Back                                                                │
+│                                                                              │
+│     Merge drafts into one strong result                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0010-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                 │
+│                                                                              │
+│   1. [a] tournament · priced when you start                                  │
+│   2. [b] forge · priced when you start                                       │
+│ > 3. [c] debate · priced when you start                                      │
+│   4. [d] decide · priced when you start                                      │
+│   5. [e] forecast · priced when you start                                    │
+│   6. [f] Write the PRD (build spec) · priced when you start                  │
+│   7. [g] negotiate · priced when you start                                   │
+│   8. [h] rank · priced when you start                                        │
+│   9. [i] survey · priced when you start                                      │
+│      [l] census · priced when you start                                      │
+│      [q] Back                                                                │
+│                                                                              │
+│     Compare opposing arguments                                               │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0011-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                 │
+│                                                                              │
+│   1. [a] tournament · priced when you start                                  │
+│   2. [b] forge · priced when you start                                       │
+│   3. [c] debate · priced when you start                                      │
+│ > 4. [d] decide · priced when you start                                      │
+│   5. [e] forecast · priced when you start                                    │
+│   6. [f] Write the PRD (build spec) · priced when you start                  │
+│   7. [g] negotiate · priced when you start                                   │
+│   8. [h] rank · priced when you start                                        │
+│   9. [i] survey · priced when you start                                      │
+│      [l] census · priced when you start                                      │
+│      [q] Back                                                                │
+│                                                                              │
+│     Score options against a rubric                                           │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0012-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                 │
+│                                                                              │
+│   1. [a] tournament · priced when you start                                  │
+│   2. [b] forge · priced when you start                                       │
+│   3. [c] debate · priced when you start                                      │
+│   4. [d] decide · priced when you start                                      │
+│ > 5. [e] forecast · priced when you start                                    │
+│   6. [f] Write the PRD (build spec) · priced when you start                  │
+│   7. [g] negotiate · priced when you start                                   │
+│   8. [h] rank · priced when you start                                        │
+│   9. [i] survey · priced when you start                                      │
+│      [l] census · priced when you start                                      │
+│      [q] Back                                                                │
+│                                                                              │
+│     Estimate probability and key risks                                       │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0013-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                 │
+│                                                                              │
+│   1. [a] tournament · priced when you start                                  │
+│   2. [b] forge · priced when you start                                       │
+│   3. [c] debate · priced when you start                                      │
+│   4. [d] decide · priced when you start                                      │
+│   5. [e] forecast · priced when you start                                    │
+│ > 6. [f] Write the PRD (build spec) · priced when you start                  │
+│   7. [g] negotiate · priced when you start                                   │
+│   8. [h] rank · priced when you start                                        │
+│   9. [i] survey · priced when you start                                      │
+│      [l] census · priced when you start                                      │
+│      [q] Back                                                                │
+│                                                                              │
+│     Work backwards into a build spec                                         │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0014-mode-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Write the PRD (build spec) · priced when you start                           │
+│ Enter the question or goal, paste a plan, or file:<path>.                    │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0015-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Write the PRD (build spec) · priced when you start                           │
+│ Enter the question or goal, paste a plan, or file:<path>.                    │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0016-input-help.txt =====
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Write requirements backward                                                  ┃
+┃ What can I do here?                                                          ┃
+┃ Enter material for Write requirements backward.                              ┃
+┃ Enter the question or goal, paste a plan, or file:<path>.                    ┃
+┃ Ctrl+J: insert a newline, or paste multiple lines.                           ┃
+┃ Choose the participants after entering the material. The next preview checks ┃
+┃ the format and cost.                                                         ┃
+┃ Enter: review participants next. Esc: return to mode selection with your     ┃
+┃ material kept. Close help first to edit; opening help never submits.         ┃
+┃ If the format is refused, keep the draft and correct the named missing       ┃
+┃ section.                                                                     ┃
+┃ Plan backward from a desired result into a PRD. Choose it to work backward   ┃
+┃ from an outcome into requirements; choose Tournament to explore competing    ┃
+┃ plans. Review the requirements and saved document; answer review prompts if  ┃
+┃ enabled.                                                                     ┃
+┃ Local keys                                                                   ┃
+┃ Enter: Continue to participants                                              ┃
+┃ Ctrl+J: Insert a newline                                                     ┃
+┃ Topics: Write requirements backward · / search · Tab index                   ┃
+┃ 1-18 of 48 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+
+
+===== 0017-close-help.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Write the PRD (build spec) · priced when you start                           │
+│ Enter the question or goal, paste a plan, or file:<path>.                    │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0018-material.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Write the PRD (build spec) · priced when you start                           │
+│ Enter the question or goal, paste a plan, or file:<path>.                    │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> The public status page is deployed with outage alerts and persistent history.↩
+
+
+
+===== 0019-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in Write the PRD (build spec)? · priced when you start        │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0020-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in Write the PRD (build spec)? · priced when you start        │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0021-start-work.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @member0 …                                                      │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+│ TIP: @all what's the most underrated Unix command?                       │
+╰──────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+Sending…
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0022-running.txt =====
+ SQUAD / The public status page is deployed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $3.31 · remaining $196.68
+Members · member0 · member1 · member2 · perplexity
+ CONTEST
+   BASS ACKWARDS
+   defining done
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0023-running.txt =====
+ SQUAD / The public status page is deployed
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $3.31 · remaining $196.68 · 4 unknown
+Members · member0 · member1 · member2 · perplexity
+ CONTEST
+   BASS ACKWARDS
+   defining done
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0024-cancel-work.txt =====
+Build spec · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+The contest ended before all work finished.
+Now what?
+No partial build spec result is available for ‘The public status page is
+deployed with outage alerts and persist…
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · priced when you …
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0025-result.txt =====
+Build spec · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+The contest ended before all work finished.
+Now what?
+No partial build spec result is available for ‘The public status page is
+deployed with outage alerts and persist…
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · priced when you …
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0026-result-menu.txt =====
+Build spec · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+The contest ended before all work finished.
+Now what?
+No partial build spec result is available for ‘The public status page is
+deployed with outage alerts and persist…
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · priced when you …
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0027-result-help.txt =====
+Build spec · Stopped
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ No partial bass_ackwards_prd result is available for ‘The public status page ┃
+┃ is deployed with outage alerts and persistent history.’. Try /export         ┃
+┃ bass_ackwards_prd to inspect this contest.                                   ┃
+┃ Build spec · Stopped                                                         ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ No result produced · retry, change models or leave                           ┃
+┃ The contest ended before all work finished.                                  ┃
+┃ Now what?                                                                    ┃
+┃ No partial build spec result is available for ‘The public status page is     ┃
+┃ deployed with outage alerts and persist…                                     ┃
+┃ > Enter / r: Retry with Member0, Member1, Member2, Perplexity · priced when  ┃
+┃ you start                                                                    ┃
+┃   m: Change models                                                           ┃
+┃   q: Back to the room · free                                                 ┃
+┃ Topics: Choose the next step · / search · Tab index                          ┃
+┃ 1-18 of 57 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0028-help-search.txt =====
+Build spec · Stopped
+┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ No partial bass_ackwards_prd result is available for ‘The public status page ┃
+┃ is deployed with outage alerts and persistent history.’. Try /export         ┃
+┃ bass_ackwards_prd to inspect this contest.                                   ┃
+┃ Build spec · Stopped                                                         ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ No result produced · retry, change models or leave                           ┃
+┃ The contest ended before all work finished.                                  ┃
+┃ Now what?                                                                    ┃
+┃ No partial build spec result is available for ‘The public status page is     ┃
+┃ What can I do here? · Tab reader · 1/73 · / filter:                          ┃
+┃ > What can I do here?                                                        ┃
+┃   Guided menus and expert mode                                               ┃
+┃   Choose a task                                                              ┃
+┃   Choose how to build                                                        ┃
+┃   Choose how to review                                                       ┃
+┃ 1-13 of 57 · PgDn more                                                       ┃
+┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0029-help-mode-query.txt =====
+Build spec · Stopped
+┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ No partial bass_ackwards_prd result is available for ‘The public status page ┃
+┃ is deployed with outage alerts and persistent history.’. Try /export         ┃
+┃ bass_ackwards_prd to inspect this contest.                                   ┃
+┃ Build spec · Stopped                                                         ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ No result produced · retry, change models or leave                           ┃
+┃ The contest ended before all work finished.                                  ┃
+┃ Now what?                                                                    ┃
+┃ No partial build spec result is available for ‘The public status page is     ┃
+┃ What can I do here? · Tab reader · 1/1 · / filter: requirements backward     ┃
+┃ > Write requirements backward                                                ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ 1-13 of 57 · PgDn more                                                       ┃
+┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0030-mode-help.txt =====
+Build spec · Stopped
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Write requirements backward                                                  ┃
+┃ What can I do here?                                                          ┃
+┃ Latest result: Write requirements backward · Stopped                         ┃
+┃ Work was stopped; available partial evidence remains in the room.            ┃
+┃ Work was stopped. Keep useful partial evidence and start again when ready.   ┃
+┃ /export bass_ackwards_prd · F7 details                                       ┃
+┃ /help bass_ackwards_prd: mode reference                                      ┃
+┃ See also: /help participants · budget and pending reserves                   ┃
+┃ Plan backward from a desired result into a PRD. Choose it to work backward   ┃
+┃ from an outcome into requirements; choose Tournament to explore competing    ┃
+┃ plans. Review the requirements and saved document; answer review prompts if  ┃
+┃ enabled.                                                                     ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ PgUp: Page up                                                                ┃
+┃ PgDn: Page down                                                              ┃
+┃ @all $bass_ackwards_prd Our CLI is installed by 1000 teams: Start (use your  ┃
+┃ Topics: Write requirements backward · / search · Tab index                   ┃
+┃ 1-18 of 43 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0031-mode-help-page.txt =====
+Build spec · Stopped
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ plans. Review the requirements and saved document; answer review prompts if  ┃
+┃ enabled.                                                                     ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ PgUp: Page up                                                                ┃
+┃ PgDn: Page down                                                              ┃
+┃ @all $bass_ackwards_prd Our CLI is installed by 1000 teams: Start (use your  ┃
+┃ configured roster)                                                           ┃
+┃ /stop: Stop active work                                                      ┃
+┃ /save: Save selected result                                                  ┃
+┃ /export bass_ackwards_prd: Export latest contest transcript and evidence for ┃
+┃ this mode                                                                    ┃
+┃ If this went wrong                                                           ┃
+┃ Results appear in the transcript. Esc twice within two seconds also stops    ┃
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Topics: Write requirements backward · / search · Tab index                   ┃
+┃ 11-28 of 43 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0032-mode-help-page.txt =====
+Build spec · Stopped
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ /save: Save selected result                                                  ┃
+┃ /export bass_ackwards_prd: Export latest contest transcript and evidence for ┃
+┃ this mode                                                                    ┃
+┃ If this went wrong                                                           ┃
+┃ Results appear in the transcript. Esc twice within two seconds also stops    ┃
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $2.146136 per run (cost study).     ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Keep your draft. Read the refusal before changing participants or models.    ┃
+┃ Wait while other work runs; after a failed contest, start again from its     ┃
+┃ Topics: Write requirements backward · / search · Tab index                   ┃
+┃ 21-38 of 43 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0033-mode-help-page.txt =====
+Build spec · Stopped
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $2.146136 per run (cost study).     ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Keep your draft. Read the refusal before changing participants or models.    ┃
+┃ Wait while other work runs; after a failed contest, start again from its     ┃
+┃ example. Reply retry does not restart a contest.                             ┃
+┃ Related: /help error · /help participants · /help commands                   ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃ Topics: Write requirements backward · / search · Tab index                   ┃
+┃ 26-43 of 43 · end                                                            ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0034-mode-help-page.txt =====
+Build spec · Stopped
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $2.146136 per run (cost study).     ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Keep your draft. Read the refusal before changing participants or models.    ┃
+┃ Wait while other work runs; after a failed contest, start again from its     ┃
+┃ example. Reply retry does not restart a contest.                             ┃
+┃ Related: /help error · /help participants · /help commands                   ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃ Topics: Write requirements backward · / search · Tab index                   ┃
+┃ 26-43 of 43 · end                                                            ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0035-close-result-help.txt =====
+Build spec · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+The contest ended before all work finished.
+Now what?
+No partial build spec result is available for ‘The public status page is
+deployed with outage alerts and persist…
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · priced when you …
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0036-command.txt =====
+ SQUAD / The public status page is deployed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ BASS_ACKWARDS_PRD
+   Stopped
+   The contest ended before all work finished.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   /export bass_ackwards_prd · F7 details
+
+
+
+
+
+
+
+
+
+  /save  [path]
+bass_ackwards_prd · Stopped · No final result produced
+/export bass_ackwards_prd · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /save
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0037-command-submit.txt =====
+ SQUAD / The public status page is deployed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ BASS_ACKWARDS_PRD
+   Stopped
+   The contest ended before all work finished.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   /export bass_ackwards_prd · F7 details
+
+
+
+
+
+
+
+
+
+bass_ackwards_prd · Stopped · No final result produced
+/export bass_ackwards_prd · F7 details · Esc dismiss
+No partial bass_ackwards_prd result is available for ‘… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0038-saved.txt =====
+ SQUAD / The public status page is deployed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ BASS_ACKWARDS_PRD
+   Stopped
+   The contest ended before all work finished.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   /export bass_ackwards_prd · F7 details
+
+
+
+
+
+
+
+
+
+bass_ackwards_prd · Stopped · No final result produced
+/export bass_ackwards_prd · F7 details · Esc dismiss
+No partial bass_ackwards_prd result is available for ‘… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0039-command.txt =====
+ SQUAD / The public status page is deployed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ BASS_ACKWARDS_PRD
+   Stopped
+   The contest ended before all work finished.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   /export bass_ackwards_prd · F7 details
+
+
+
+
+
+
+
+
+
+bass_ackwards_prd · Stopped · No final result produced
+/export bass_ackwards_prd · F7 details · Esc dismiss
+No partial bass_ackwards_prd result is available for ‘… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /export bass_ackwards_prd
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0040-command-submit.txt =====
+ SQUAD / The public status page is deployed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Save Markdown export                                                         ┃
+┃                                                                              ┃
+┃ Enter a destination path below. Existing files are preserved.                ┃
+┃ Enter Save · Esc Cancel                                                      ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+bass_ackwards_prd · Stopped · No final result produced
+/export bass_ackwards_prd · F7 details · Esc dismiss
+No partial bass_ackwards_prd result is available for ‘… · F7 details · Esc close
+> squad-export.md
+
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0041-export-save.txt =====
+ SQUAD / The public status page is deployed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ BASS_ACKWARDS_PRD
+   Stopped
+   The contest ended before all work finished.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   /export bass_ackwards_prd · F7 details
+
+
+
+
+
+
+
+
+
+bass_ackwards_prd · Stopped · No final result produced
+/export bass_ackwards_prd · F7 details · Esc dismiss
+Exported to squad-export.md · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0042-exported.txt =====
+ SQUAD / The public status page is deployed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ BASS_ACKWARDS_PRD
+   Stopped
+   The contest ended before all work finished.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   /export bass_ackwards_prd · F7 details
+
+
+
+
+
+
+
+
+
+bass_ackwards_prd · Stopped · No final result produced
+/export bass_ackwards_prd · F7 details · Esc dismiss
+Exported to squad-export.md · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0043-dismiss.txt =====
+ SQUAD / The public status page is deployed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ BASS_ACKWARDS_PRD
+   Stopped
+   The contest ended before all work finished.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   /export bass_ackwards_prd · F7 details
+
+
+
+
+
+
+
+
+
+
+bass_ackwards_prd · Stopped · No final result produced
+/export bass_ackwards_prd · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0044-quit-idle.txt =====
+ SQUAD / The public status page is deployed
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ BASS_ACKWARDS_PRD
+   Stopped
+   The contest ended before all work finished.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   /export bass_ackwards_prd · F7 details
+
+
+
+
+
+
+
+
+
+
+bass_ackwards_prd · Stopped · No final result produced
+/export bass_ackwards_prd · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0045-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 12:34:47 2026)
+
+===== 0046-resumed.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0047-resumed.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.1s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] member1        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] member2        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] perplexity     PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] judge          PAID ✓ answered (checked 0 min ago)                     ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0048-resumed.txt =====
+Build spec · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+The contest ended before all work finished.
+Now what?
+No partial build spec result is available for ‘The public status page is
+deployed with outage alerts and persist…
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · priced when you …
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0049-resumed.txt =====
+Build spec · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+The contest ended before all work finished.
+Now what?
+No partial build spec result is available for ‘The public status page is
+deployed with outage alerts and persist…
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · priced when you …
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0050-resume-session.txt =====
+Build spec · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+The contest ended before all work finished.
+Now what?
+No partial build spec result is available for ‘The public status page is
+deployed with outage alerts and persist…
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · priced when you …
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept

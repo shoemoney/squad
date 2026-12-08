@@ -1,0 +1,24 @@
+ SQUAD / New room
+Free · paid requests disabled · request limits apply
+                 ╭ Diagnostics ────────────────────────────────────────────────╮
+                 │ Diagnostics · Esc / q / F12 close · draws 0 · feed 0        │
+                 │ draws = frames · feed = events · max_feed_batch = peak      │
+                 │ events per tick                                             │
+                 │ draws 0                                                     │
+                 │ feed_items 0                                                │
+                 │ max_feed_batch 0                                            │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 ╰─────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> A retained plan
+MENU · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

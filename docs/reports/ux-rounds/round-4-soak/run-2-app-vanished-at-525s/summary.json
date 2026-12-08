@@ -1,0 +1,245 @@
+{
+  "minutes": 30.0,
+  "members": 12,
+  "interval_s": 20.0,
+  "size": "140x42",
+  "asks": 27,
+  "squad_startup_s": 0.27,
+  "resume_startup_s": null,
+  "latency": {
+    "baseline": {
+      "n": 100,
+      "p50_ms": 5.07,
+      "p95_ms": 5.87,
+      "p99_ms": 5.94,
+      "max_ms": 6.03
+    },
+    "tui-busy": {
+      "n": 26,
+      "p50_ms": 5.15,
+      "p95_ms": 22.11,
+      "p99_ms": 22.53,
+      "max_ms": 22.53
+    },
+    "tui-idle": {
+      "n": 26,
+      "p50_ms": 4.47,
+      "p95_ms": 6.68,
+      "p99_ms": 3000.0,
+      "max_ms": 3000.0
+    }
+  },
+  "stalls_over_250ms": [
+    {
+      "t_s": 528.5,
+      "kind": "tui-idle",
+      "ms": 3000.0
+    }
+  ],
+  "checks": {
+    "paging": [
+      {
+        "ask": 3,
+        "page_changed": true
+      },
+      {
+        "ask": 6,
+        "page_changed": true
+      },
+      {
+        "ask": 9,
+        "page_changed": true
+      },
+      {
+        "ask": 12,
+        "page_changed": true
+      },
+      {
+        "ask": 15,
+        "page_changed": true
+      },
+      {
+        "ask": 18,
+        "page_changed": true
+      },
+      {
+        "ask": 21,
+        "page_changed": true
+      },
+      {
+        "ask": 24,
+        "page_changed": true
+      }
+    ],
+    "search": [
+      {
+        "ask": 8,
+        "marker": "SOAK-4-2",
+        "found": true
+      },
+      {
+        "ask": 12,
+        "marker": "SOAK-6-2",
+        "found": true
+      },
+      {
+        "ask": 16,
+        "marker": "SOAK-8-2",
+        "found": true
+      },
+      {
+        "ask": 20,
+        "marker": "SOAK-10-2",
+        "found": true
+      },
+      {
+        "ask": 24,
+        "marker": "SOAK-12-2",
+        "found": true
+      }
+    ],
+    "resize": [
+      {
+        "ask": 6,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 6,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 6,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 6,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 6,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 12,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 12,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 12,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 12,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 12,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 18,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 18,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 18,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 18,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 18,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 24,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 24,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 24,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 24,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 24,
+        "size": "140x42",
+        "drawn": true
+      }
+    ]
+  },
+  "db": {
+    "work_by_status": {
+      "completed": 312
+    },
+    "events_by_kind": {
+      "budget.state": 1560,
+      "message.final": 312,
+      "usage.record": 1560,
+      "user.message": 26,
+      "work.state": 312
+    },
+    "asks_sent": 27
+  },
+  "processes": {
+    "squad-seg1": {
+      "samples": 103,
+      "minutes": 8.5,
+      "cpu_mean_pct": 1.0,
+      "cpu_p95_pct": 3.4,
+      "cpu_max_pct": 6.8,
+      "rss_first_kib": 52564.0,
+      "rss_max_kib": 123968.0,
+      "rss_last_kib": 120580.0,
+      "rss_first_third_mean_kib": 63669,
+      "rss_last_third_mean_kib": 112142,
+      "rss_slope_kib_per_min": 8379.5
+    },
+    "mock": {
+      "samples": 106,
+      "minutes": 8.8,
+      "cpu_mean_pct": 0.02,
+      "cpu_p95_pct": 0.2,
+      "cpu_max_pct": 0.2,
+      "rss_first_kib": 4440.0,
+      "rss_max_kib": 8120.0,
+      "rss_last_kib": 8120.0,
+      "rss_first_third_mean_kib": 5461,
+      "rss_last_third_mean_kib": 7609,
+      "rss_slope_kib_per_min": 368.4
+    }
+  }
+}

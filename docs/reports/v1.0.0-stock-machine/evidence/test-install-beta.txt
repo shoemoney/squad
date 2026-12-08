@@ -1,0 +1,32 @@
+test_demo_missing_python_is_actionable (__main__.StockMachine.test_demo_missing_python_is_actionable) ... ok
+test_documented_recording_and_maintainer_help (__main__.StockMachine.test_documented_recording_and_maintainer_help) ... ok
+test_native_tar_checksum_install_upgrade_pipe_uninstall (__main__.StockMachine.test_native_tar_checksum_install_upgrade_pipe_uninstall) ... ok
+test_offline_room_bash32_full_launcher (__main__.StockMachine.test_offline_room_bash32_full_launcher) ... ok
+test_user_entry_points_help_and_prerequisite_diagnostics (__main__.StockMachine.test_user_entry_points_help_and_prerequisite_diagnostics) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.215s
+
+OK
+PASS  shellcheck  clean
+release under test: v0.9.0-beta.1
+SKIP Linux container matrix: SQUAD_TEST_HOST_ONLY=1; native mirror cases still run.
+PASS  host/install  squad 0.9.0-beta.1
+PASS  host/upgrade-over-existing  reinstalled, squad
+PASS  host/no-stray-files  only squad in dir
+PASS  host/dry-run  nothing created
+PASS  host/checksum-mismatch  refused, nothing installed
+PASS  host/non-writable-dir  refused cleanly
+PASS  host/home-unset  refused cleanly
+PASS  host/home-unset-with-dir  installed with --dir
+PASS  host/uninstall  binary removed, other file kept
+PASS  host/uninstall-twice  No squad found at /tmp//squad-install-test.F61bap/inst/squad. Nothing to remove.
+PASS  detect/Linux aarch64  unsupported, exit 1
+PASS  detect/Linux armv7l  unsupported, exit 1
+PASS  detect/Darwin x86_64  unsupported, exit 1
+PASS  detect/FreeBSD amd64  unsupported, exit 1
+PASS  detect/Linux riscv64  unsupported, exit 1
+PASS  detect/rosetta  x86_64 shell on Apple silicon picks aarch64-apple-darwin
+PASS  detect/macos-arm64  aarch64-apple-darwin
+
+passed: 18  failed: 0  skipped: 7

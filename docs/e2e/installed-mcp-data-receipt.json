@@ -1,0 +1,10 @@
+{
+  "tag": "v0.9.0-beta.1",
+  "sourceCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
+  "installerURL": "https://raw.githubusercontent.com/shoemoney/squad/main/install.sh",
+  "installerSha256": "82f140af8e70ac1711ddd85040646f77dfbabe607aa5425fc10387bfa92da027",
+  "binarySha256": "3ff4f786b334b28a1ea592e50a21d137bd4819846a41277d9a12d9b59126a3b2",
+  "installerOutput": "Installing squad v0.9.0-beta.1 for aarch64-apple-darwin\nChecksum verified.\nInstalled squad 0.9.0-beta.1 to /tmp/squad-round3-installed/bin/squad\nRun squad --version and squad --help for this version; read documentation at its release tag.\n\n/tmp/squad-round3-installed/bin is not on your PATH. Add this line to /Users/shoemoney/.zshrc, then open a new terminal:\n\n  export PATH=/tmp/squad-round3-installed/bin:\"$PATH\"\n\nOr run the installer again with SQUAD_MODIFY_PATH=1 and it will add it for you.\n\nNext:\n  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in\n     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.\n  2. Run: squad doctor     (it checks your setup and says what to fix)\n  3. Run: squad            (opens the room)\n\nTo remove this copy (your config and sessions are kept):\n  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --uninstall --dir /tmp/squad-round3-installed/bin --version v0.9.0-beta.1\n",
+  "command": "SQUAD_VERSION=v0.9.0-beta.1 SQUAD_INSTALL_DIR=/tmp/squad-round3-installed/bin bash /tmp/squad-round3-public-install.sh",
+  "networkNote": "Public installer ran before the later loopback-only instruction; subsequent suite traffic is loopback only"
+}

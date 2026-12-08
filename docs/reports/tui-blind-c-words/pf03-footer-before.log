@@ -1,0 +1,22 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.89s
+     Running tests/preflight.rs (/data/cache/targets/blind-c-words/debug/deps/preflight-598cc8ccd33fc0e8)
+
+running 1 test
+test confirmation_policy_inside_above_and_without_limit_at_both_sizes ... FAILED
+
+failures:
+
+---- confirmation_policy_inside_above_and_without_limit_at_both_sizes stdout ----
+
+thread 'confirmation_policy_inside_above_and_without_limit_at_both_sizes' (1537210) panicked at crates/squad-tui/tests/preflight.rs:312:13:
+┌ Preflight ───────────────────────────────────────────────────────────────────┐│ Members    grok vs gemini                                                    ││ Mode       3 rounds · judge judge/model · opening false                      ││ Cost       10 calls · estimate $0.1234 · reserve $0.5000 ·                   ││            remaining $20.0000                                                ││ Search     Search fees: Sonar Pro Search per request; unbounded fees         ││            refused.                                                          ││ Breakdown  6 debate turns · 3 round-scoring judge calls ·                    ││            1 final judging call                                              ││                                                                              ││                                                                              ││                                                                              ││                                                                              ││                                                                              ││                                                                              ││                                                                              ││                                                                              ││                                                                              ││                                                                              ││                                                                              ││                                                                              ││                                                                              ││ ▶ [Enter/Y Confirm] · [N Cancel] · Esc cancels; review the cost above        │└──────────────────────────────────────────────────────────────────────────────┘
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    confirmation_policy_inside_above_and_without_limit_at_both_sizes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test preflight`

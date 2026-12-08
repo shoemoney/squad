@@ -1,0 +1,16 @@
+{
+  "checks": {
+    "Enter-only PTY": "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves; verifies actual readable non-partial -prd.md file and reader/room return",
+    "No generic menu maximum": "cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out checks all pre-quote price fields; followup_prices unit covers every action/roster/round setting",
+    "Format fail-over": "format_exhaustion_switches_member_and_saves_prd_without_consensus verifies exactly three executed replacements including Patch and a finished -prd.md",
+    "Onramp load case": "unchanged review_cancelled_paid_scan_releases_inflight_holds passed in the 44-case batch",
+    "macOS fixes": "portable allowed-root alias cases and real ANSI byte/flush comparison with controlled OS dimensions"
+  },
+  "focused_result": {
+    "passed": 538,
+    "failed": 0,
+    "ignored": 1
+  },
+  "log": "validation/release-union-focus.log",
+  "cause_correction": "validation/release-union-cause-corrected.log"
+}

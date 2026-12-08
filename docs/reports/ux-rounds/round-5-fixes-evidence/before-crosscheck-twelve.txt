@@ -1,0 +1,24 @@
+ SQUAD   /   01a22baf-8e27-74f3-8baa-32069433deb4
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │- item · gap: Missing handling
+idle W0 L0       │  Proposed fix: Add a concrete control
+member1 · 1      │Missing inventories: —
+idle W0 L0       │
+member10 · 10    │
+idle W0 L0       │Failed reviewers: —
+member11 · 11    │
+idle W0 L0       │Failed auditors: —
+member2 · 2      │
+idle W0 L0       │Cap omissions: 376
+member3 · 3      │
+idle W0 L0       │Clean audit: true
+member4 · 4      │
+idle W0 L0       │Bounded stop: false. COMPLETE means script execution finished.
+member5 · 5      │This is not proof of completeness.
+idle W0 L0       │/save · /export crosscheck
++4 more · scroll
+crosscheck · Complete · Coverage: 200 cases
+/save · /export crosscheck · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

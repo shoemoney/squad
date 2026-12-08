@@ -1,0 +1,8 @@
+{
+  "command": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast",
+  "source": "2a942bf92f92cd8b88061660e9cb823d27993f1a",
+  "exit_code": -2,
+  "seconds": 345.3518259525299,
+  "source_at_start": "ad2f8f9968d66cc6f748d1cfb86fe82b104e8212",
+  "interrupted_reason": "Integration advanced to 011a8eb0 during the test phase; cancelled this owned run, merged upstream, and reran the exact gate."
+}

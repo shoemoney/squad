@@ -65,7 +65,10 @@ async fn cancellation_and_acceptance_are_serialized_and_old_attempts_rejected() 
 
 #[tokio::test]
 async fn daily_limit_refuses_queued_calls_and_dispatched_calls_finish() {
-    let f = Fixture::new(2, 45).await;
+    // This exercises one accounting day, independently of the wall clock.
+    let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let f = Fixture::with_accounting_day(2, 45, day).await;
+    f.use_paid_prices();
     f.fake
         .completions(vec![
             streaming("first", "stop"),
@@ -172,10 +175,19 @@ async fn restart_consumes_interrupted_attempt_rejects_stale_grant_and_never_dupl
 }
 
 #[tokio::test]
-async fn ordinary_retry_uses_a_new_started_attempt_and_discards_partial_text() {
+async fn ordinary_identified_eof_settles_first_receipt_and_retries_once() {
     let f = Fixture::new(2, 20_000_000).await;
     f.fake
-        .completions(vec![disconnected(), streaming("replacement", "stop")])
+        .completions(vec![
+            disconnected(),
+            raw_sse(stream_body_chunked_with_identity(
+                "bounded replacement answer",
+                "stop",
+                100,
+                "ordinary-eof-retry",
+                MODEL,
+            )),
+        ])
         .await;
     f.fake
         .generation(
@@ -183,28 +195,63 @@ async fn ordinary_retry_uses_a_new_started_attempt_and_discards_partial_text() {
             serde_json::json!({"tokens_prompt":11,"tokens_completion":17,"total_cost":0.000025}),
         )
         .await;
-    f.send("@member0 retry").await;
+    let id = f.send("@member0 answer once").await[0];
     let runtime = f.start(OpenMode::Interactive);
-    f.until(|| f.counts().0 == 1).await;
-    let events = f
+    f.until(|| f.status(id) == WorkStatus::Completed).await;
+    runtime.shutdown().await.unwrap();
+    let attempts = f
         .store
-        .call(|db| squad_store::events::page(db, None, usize::MAX))
-        .unwrap();
-    let reply = events
-        .iter()
-        .find_map(|e| {
-            if let EnvelopePayload::MessageFinal(r) = &e.content {
-                Some(r)
-            } else {
-                None
-            }
+        .call(move |db| {
+            let mut statement = db.prepare(
+                "SELECT a.attempt, a.outcome, a.reported_cost_micros, a.provider_request_id,
+                    s.state, s.settled_cost_micros
+             FROM attempts a JOIN admission_starts s
+               ON s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
+             WHERE a.work_id=? ORDER BY a.attempt",
+            )?;
+            let rows = statement
+                .query_map([id.to_string()], |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, i64>(2)?,
+                        r.get::<_, String>(3)?,
+                        r.get::<_, String>(4)?,
+                        r.get::<_, i64>(5)?,
+                    ))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(rows)
         })
         .unwrap();
-    assert_eq!(reply.content, "replacement");
-    assert_eq!(reply.completed.generation.attempt, 2);
+    assert_eq!(
+        attempts,
+        vec![
+            (
+                1,
+                "failed".into(),
+                25,
+                GENERATION.into(),
+                "settled".into(),
+                25
+            ),
+            (
+                2,
+                "completed".into(),
+                45,
+                "ordinary-eof-retry".into(),
+                "settled".into(),
+                45
+            ),
+        ]
+    );
     assert_eq!(f.counts(), (1, 2, 70));
     assert_eq!(f.fake.captured_bodies().await.len(), 2);
+    let runtime = f.start(OpenMode::Interactive);
+    tokio::time::sleep(Duration::from_millis(150)).await;
     runtime.shutdown().await.unwrap();
+    assert_eq!(f.counts(), (1, 2, 70));
+    assert_eq!(f.fake.captured_bodies().await.len(), 2);
 }
 
 #[tokio::test]
@@ -213,11 +260,15 @@ async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable
     let mut mailbox = f.bus.register(ExecutorKey::Member(nick("member0")));
     f.send("@member0 missed wake").await;
     // The durable acknowledgement may precede its best-effort wake delivery.
-    tokio::time::timeout(Duration::from_secs(5), async {
-        while mailbox.is_empty() {
-            tokio::task::yield_now().await;
-        }
-    })
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "full mailbox initial wake delivery",
+        async {
+            while mailbox.is_empty() {
+                tokio::task::yield_now().await;
+            }
+        },
+    )
     .await
     .unwrap();
     assert_eq!(mailbox.len(), 1);
@@ -235,14 +286,16 @@ async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable
             .await
         }));
     }
-    tokio::time::timeout(Duration::from_secs(5), async {
-        for task in pending {
-            assert!(matches!(
-                task.await.unwrap(),
-                RequestResult::Accepted { .. }
-            ));
-        }
-    })
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "whole full-mailbox acknowledgement batch",
+        async {
+            for task in pending {
+                let result = task.await.unwrap();
+                assert!(matches!(result, RequestResult::Accepted { .. }));
+            }
+        },
+    )
     .await
     .unwrap();
     assert_eq!(mailbox.len(), 1);
@@ -257,7 +310,9 @@ async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable
 
 #[tokio::test]
 async fn dispatch_rechecks_outstanding_reservations_against_current_limit() {
-    let f = Fixture::new(2, 50).await;
+    let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let f = Fixture::with_accounting_day(2, 50, day).await;
+    f.use_paid_prices();
     let id = f.send("@member0 reserved before the limit changed").await[0];
     f.store
         .call(move |db| {
@@ -265,7 +320,7 @@ async fn dispatch_rechecks_outstanding_reservations_against_current_limit() {
                 db,
                 "over-current-limit",
                 Some(id),
-                &chrono::Local::now().format("%Y-%m-%d").to_string(),
+                &day.to_string(),
                 100,
                 20_000_000,
             )

@@ -1,0 +1,164 @@
+[
+  {
+    "t": 327608.069855541,
+    "path": "/api/v1/models",
+    "mode": "happy",
+    "model": null,
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327608.074451916,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member2",
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327608.0745715,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member0",
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327608.074638541,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/judge",
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327608.074723666,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member1",
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327608.074812666,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member3",
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327609.88128775,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member3",
+    "stream": true,
+    "fixture_answer_bytes": 32000,
+    "fixture_answer_encoded_bytes": 32004,
+    "status": 200
+  },
+  {
+    "t": 327609.882649666,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member1",
+    "stream": true,
+    "fixture_answer_bytes": 32000,
+    "fixture_answer_encoded_bytes": 32004,
+    "status": 200
+  },
+  {
+    "t": 327609.883645916,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member2",
+    "stream": true,
+    "fixture_answer_bytes": 32000,
+    "fixture_answer_encoded_bytes": 32004,
+    "status": 200
+  },
+  {
+    "t": 327609.884474125,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member0",
+    "stream": true,
+    "fixture_answer_bytes": 32000,
+    "fixture_answer_encoded_bytes": 32004,
+    "status": 200
+  },
+  {
+    "t": 327609.92040725,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 327609.940838333,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member0",
+    "stream": true,
+    "fixture_answer_bytes": 32000,
+    "fixture_answer_encoded_bytes": 32004,
+    "status": 200
+  },
+  {
+    "t": 327609.941210458,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member2",
+    "stream": true,
+    "fixture_answer_bytes": 32000,
+    "fixture_answer_encoded_bytes": 32004,
+    "status": 200
+  },
+  {
+    "t": 327609.941891166,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member1",
+    "stream": true,
+    "fixture_answer_bytes": 32000,
+    "fixture_answer_encoded_bytes": 32004,
+    "status": 200
+  },
+  {
+    "t": 327609.970256208,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 327609.989229166,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member1",
+    "stream": true,
+    "fixture_answer_bytes": 32000,
+    "fixture_answer_encoded_bytes": 32004,
+    "status": 200
+  },
+  {
+    "t": 327609.989781458,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member0",
+    "stream": true,
+    "fixture_answer_bytes": 32000,
+    "fixture_answer_encoded_bytes": 32004,
+    "status": 200
+  },
+  {
+    "t": 327610.013111458,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  }
+]

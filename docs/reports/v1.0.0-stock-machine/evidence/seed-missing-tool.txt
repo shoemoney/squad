@@ -1,0 +1,22 @@
+test_demo_missing_python_is_actionable (__main__.StockMachine.test_demo_missing_python_is_actionable) ... ok
+test_documented_recording_and_maintainer_help (__main__.StockMachine.test_documented_recording_and_maintainer_help) ... ok
+test_native_tar_checksum_install_upgrade_pipe_uninstall (__main__.StockMachine.test_native_tar_checksum_install_upgrade_pipe_uninstall) ... FAIL
+test_offline_room_bash32_full_launcher (__main__.StockMachine.test_offline_room_bash32_full_launcher) ... ok
+test_user_entry_points_help_and_prerequisite_diagnostics (__main__.StockMachine.test_user_entry_points_help_and_prerequisite_diagnostics) ... ok
+
+======================================================================
+FAIL: test_native_tar_checksum_install_upgrade_pipe_uninstall (__main__.StockMachine.test_native_tar_checksum_install_upgrade_pipe_uninstall)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<worktree>/scripts/test-stock-machine.py", line 60, in test_native_tar_checksum_install_upgrade_pipe_uninstall
+    result = self.run_script(installer, "--dry-run", env=env)
+  File "<worktree>/scripts/test-stock-machine.py", line 38, in run_script
+    self.assertNotIn("command not found", result.stdout, result.stdout)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'command not found' unexpectedly found in '/tmp/squad-stock-ci-lge15l74/install.sh: line 531: squad_undeclared_tool: command not found\n' : /tmp/squad-stock-ci-lge15l74/install.sh: line 531: squad_undeclared_tool: command not found
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.723s
+
+FAILED (failures=1)

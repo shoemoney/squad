@@ -1,0 +1,52 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 21  of event 'cpu_atom/cycles/u'
+# Event count (approx.): 92854534
+#
+# Overhead  Symbol                                                                                  IPC   [IPC Coverage]
+# ........  ......................................................................................  ....................
+#
+    30.73%  [.] <&ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget>::render  -      -            
+    19.52%  [.] <ratatui_core::buffer::buffer::Buffer>::reset                                       -      -            
+    13.34%  [.] __rustc::__rust_alloc                                                               -      -            
+     8.30%  [.] 0x00000000000b224b                                                                  -      -            
+     7.92%  [.] cfree                                                                               -      -            
+     7.21%  [.] squad_tui::markdown::sanitize                                                       -      -            
+     7.07%  [.] <squad_tui::markdown::MarkdownRenderer>::visible_rows_with_palette                  -      -            
+     1.95%  [.] 0x0000000000197a40                                                                  -      -            
+     1.88%  [.] <ratatui_core::text::span::Span as unicode_width::UnicodeWidthStr>::width           -      -            
+     1.04%  [.] <alloc::raw_vec::RawVec<ratatui_core::layout::rect::Rect>>::grow_one                -      -            
+     1.04%  [.] <ratatui_core::buffer::buffer::Buffer>::set_style::<ratatui_core::style::Style>     -      -            
+
+
+# Samples: 1K of event 'cpu_core/cycles/u'
+# Event count (approx.): 9872800916
+#
+# Overhead  Symbol                                                                                                                                                                                                                IPC   [IPC Coverage]
+# ........  ....................................................................................................................................................................................................................  ....................
+#
+    23.94%  [.] <&ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget>::render                                                                                                                                -      -            
+    11.58%  [.] squad_tui::markdown::sanitize                                                                                                                                                                                     -      -            
+    10.70%  [.] __rustc::__rust_alloc                                                                                                                                                                                             -      -            
+     8.23%  [.] __rustc::__rust_dealloc                                                                                                                                                                                           -      -            
+     7.81%  [.] <ratatui_core::buffer::cell::Cell>::set_symbol                                                                                                                                                                    -      -            
+     6.61%  [.] <unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next                                                                                                                       -      -            
+     4.85%  [.] <ratatui_core::buffer::buffer::Buffer>::set_style::<ratatui_core::style::Style>                                                                                                                                   -      -            
+     4.07%  [.] <ratatui_core::buffer::buffer::Buffer>::reset                                                                                                                                                                     -      -            
+     2.88%  [.] <ratatui_core::text::span::Span as unicode_width::UnicodeWidthStr>::width                                                                                                                                         -      -            
+     1.86%  [.] <unicode_segmentation::grapheme::GraphemeCursor>::grapheme_category                                                                                                                                               -      -            
+     1.65%  [.] <ratatui_core::buffer::buffer::Buffer>::get_mut                                                                                                                                                                   -      -            
+     1.64%  [.] <squad_tui::widgets::transcript::CachedMessage>::prepare                                                                                                                                                          -      -            
+     1.44%  [.] <squad_tui::markdown::MarkdownRenderer>::visible_rows_with_palette                                                                                                                                                -      -            
+     1.15%  [.] <unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next                                                                                                                       -      -            
+     1.08%  [.] malloc                                                                                                                                                                                                            -      -            
+     1.04%  [.] cfree                                                                                                                                                                                                             -      -            
+     0.92%  [.] 0x0000000000197a86                                                                                                                                                                                                -      -            
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

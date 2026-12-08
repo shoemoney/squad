@@ -1,0 +1,24 @@
+
+  ┌Sessions · Esc / q close──────────────────────────────────────────────────┐
+  │Drafts stay with their sessions while this app is open.                   │
+  │> 01a22bbd-e · 2026-11-30T09:16:34Z · 2 msgs · @member0 SECOND session mar│
+  │  01a22bbd-d · 2026-11-30T09:16:31Z · 2 msgs · @member0 FIRST session mark│
+  │Selected: 01a22bbd-e · 2026-11-30T09:16:34Z · 2 msgs · @member0 SECOND    │
+  │session marker                                                            │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  └↑/↓ choose · PgUp/PgDn page · Enter switch · F1 help · Ctrl+C exit────────┘
+

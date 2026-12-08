@@ -1,0 +1,24 @@
+ SQUAD / New room
+Free · paid requests disabled · request limits apply
+                 ╭ Model details ──────────────────────────────────────────────╮
+                 │ ↑/↓ choose · Esc / q / F8 close                             │
+                 │ alpha                                                       │
+                 │ ready                                                       │
+                 │ 0-0 · trophies 0                                            │
+                 │ rate n/a                                                    │
+                 │ model n/a                                                   │
+                 │ n/a tok · n/a                                               │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 ╰─────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> A retained plan
+MENU · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

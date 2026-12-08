@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b86-6519-7052-90c3-8d5bd84068c5
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Errors and recovery                                                                               │
+idle W0 L0          │/help: Open contextual help                                                                       │
+n/a tok · n/a       │Read the diagnostic before retrying. Only failed ordinary replies that have not been retried offer│
+member1 · 1         │t; cancelled replies: send again (Up recalls it); contest work: rerun the contest; /help lists    │
+idle W0 L0          │recovery topics.                                                                                  │
+n/a tok · n/a       │Tip: 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected    │
+member2 · 2         │--env-file (default .env) or environment.                                                         │
+idle W0 L0          │Tip: 429: rate limited; wait for any provider retry-after detail before retrying.                 │
+n/a tok · n/a       │Tip: 5xx or network: temporary provider problem; retry or ask another member.                     │
+member3 · 3         │Tip: Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.              │
+idle W0 L0          │Tip: Malformed contest output: rerun the contest command.                                         │
+n/a tok · n/a       │Tip: Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived;       │
+member4 · 4         │accounting settles later. Esc dismisses the accounting notice after current errors and other      │
+idle W0 L0          │overlays.                                                                                         │
+n/a tok · n/a       │Local keys                                                                                        │
+member5 · 5         │F1: Help                                                                                          │
+idle W0 L0          │F6: Focus                                                                                         │
+n/a tok · n/a       │Up: Previous                                                                                      │
+perplexity · sonar-p│Down: Next                                                                                        │
+idle W0 L0          │t: Retry reply                                                                                    │
+n/a tok · n/a       │g: Global keys                                                                                    │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Errors and recovery · / search · Tab index                                                │
+─ Input · To squad ·│1-21 of 21 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

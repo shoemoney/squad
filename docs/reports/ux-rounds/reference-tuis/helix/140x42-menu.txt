@@ -1,0 +1,42 @@
+    1  //! A tiny inventory library.
+    2  use std::collections::HashMap;
+    3  ┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+    4  │                                                                                                                    394/394 │
+    5  │────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
+    6  │   name                        bindings  doc                                                                                │
+    7  │ > no_op                                 Do nothing                                                                         │
+    8  │   move_char_left              h <left>  Move left                                                                          │
+    9  │   move_char_right             <right> l Move right                                                                         │
+   10  │   move_line_up                gk        Move up                                                                            │
+   11  │   move_line_down              gj        Move down                                                                          │
+   12  │   move_visual_line_up         k <up>    Move up                                                                            │
+   13  │   move_visual_line_down       <down> j  Move down                                                                          │
+   14  │   extend_char_left                      Extend left                                                                        │
+   15  │   extend_char_right                     Extend right                                                                       │
+   16  │   extend_line_up                        Extend up                                                                          │
+   17  │   extend_line_down                      Extend down                                                                        │
+   18  │   extend_visual_line_up                 Extend up                                                                          │
+   19  │   extend_visual_line_down               Extend down                                                                        │
+   20  │   copy_selection_on_next_line C         Copy selection on next line                                                        │
+   21  │   copy_selection_on_prev_line <A-C>     Copy selection on previous line                                                    │
+   22  │   move_next_word_start        w         Move to start of next word                                                         │
+   23  │   move_prev_word_start        b         Move to start of previous word                                                     │
+   24  │   move_next_word_end          e         Move to end of next word                                                           │
+   25  │   move_prev_word_end                    Move to end of previous word                                                       │
+   26  │   move_next_long_word_start   W         Move to start of next long word                                                    │
+   27  │   move_prev_long_word_start   B         Move to start of previous long word                                                │
+   28  │   move_next_long_word_end     E         Move to end of next long word                                                      │
+   29  │   move_prev_long_word_end               Move to end of previous long word                                                  │
+   30  │   move_next_sub_word_start              Move to start of next sub word                                                     │
+   31  │   move_prev_sub_word_start              Move to start of previous sub word                                                 │
+   32  │   move_next_sub_word_end                Move to end of next sub word                                                       │
+   33  │   move_prev_sub_word_end                Move to end of previous sub word                                                   │
+   34  │   move_parent_node_end        <A-e>     Move to end of the parent node                                                     │
+   35  │   move_parent_node_start      <A-b>     Move to beginning of the parent node                                               │
+   36  │   extend_next_word_start                Extend to start of next word                                                       │
+   37  │   extend_prev_word_start                Extend to start of previous word                                                   │
+   38  └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   39
+   40  fn main() {
+ NOR   src/main.rs                                                                                                               1 sel  1:1
+

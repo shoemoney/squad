@@ -1,0 +1,10 @@
+{"data":[
+ {"id":"p/new","pricing":{"prompt":"0","completion":"0"},"supported_parameters":["tools"]},
+ {"id":"p/first","pricing":{"prompt":"0.0","completion":"0e-9"},"supported_parameters":["tools"]},
+ {"id":"p/hidden","pricing":{"prompt":"0","completion":"0"},"supported_parameters":["tools"]},
+ {"id":"p/paid","pricing":{"prompt":"0.0001","completion":"0"},"supported_parameters":["tools"]},
+ {"id":"p/no-tools","pricing":{"prompt":"0","completion":"0"},"supported_parameters":[]},
+ {"id":"p/missing-price","pricing":{"prompt":"0"},"supported_parameters":["tools"]},
+ {"id":"p/underflow","pricing":{"prompt":"1e-9999","completion":"0"},"supported_parameters":["tools"]},
+ {"id":"p/new","pricing":{"prompt":"0","completion":"0"},"supported_parameters":["tools"]}
+]}

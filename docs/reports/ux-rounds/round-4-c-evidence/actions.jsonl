@@ -1,0 +1,138 @@
+{"session": "malformed", "text": "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons"}
+{"session": "human", "text": "@all $debug DNS resolution fails"}
+{"session": "slow", "text": "@all $forecast Will the project launch by 2027-12-31?"}
+{"session": "cancelled", "text": "@member0 @member1 $debate Compare designs @judge"}
+{"session": "malformed", "keys": ["F7"]}
+{"session": "malformed", "keys": ["F7"]}
+{"session": "malformed", "keys": ["F1"]}
+{"session": "malformed", "keys": ["Escape"]}
+{"session": "malformed", "keys": ["F7"]}
+{"session": "malformed", "keys": ["F7"]}
+{"session": "malformed", "keys": ["F1"]}
+{"session": "malformed", "keys": ["Escape"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "human", "text": "/answer O1 resolver returned no address"}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "slow", "text": "/stop"}
+{"session": "slow", "keys": ["Escape"]}
+{"session": "slow", "text": "@all $forecast Will the project launch by 2027-12-31?"}
+{"session": "slow", "text": "/stop"}
+{"session": "cancelled", "keys": ["n"]}
+{"session": "cancelled", "keys": ["F7"]}
+{"session": "cancelled", "keys": ["F7"]}
+{"session": "cancelled", "keys": ["F1"]}
+{"session": "cancelled", "keys": ["Escape"]}
+{"session": "cancelled", "keys": ["F7"]}
+{"session": "cancelled", "keys": ["F7"]}
+{"session": "cancelled", "keys": ["F1"]}
+{"session": "cancelled", "keys": ["Escape"]}
+{"session": "human", "text": "@all $readback The service retains records. The operator deletes backups. The client retries requests."}
+{"session": "slow", "keys": ["F7"]}
+{"session": "slow", "keys": ["F7"]}
+{"session": "slow", "keys": ["F1"]}
+{"session": "slow", "keys": ["Escape"]}
+{"session": "slow", "keys": ["F7"]}
+{"session": "slow", "keys": ["F7"]}
+{"session": "slow", "keys": ["F1"]}
+{"session": "slow", "keys": ["Escape"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "human", "text": "/continue"}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "human", "text": "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons"}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "human", "text": "@all $trace Retention\n--\nRecords are retained for thirty days."}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F7"]}
+{"session": "human", "keys": ["F1"]}
+{"session": "human", "keys": ["Escape"]}
+{"session": "cancelled", "text": "@member0 @member1 $debate Compare designs"}
+{"session": "cancelled", "keys": ["y"]}
+{"session": "cancelled", "keys": ["F7"]}
+{"session": "cancelled", "keys": ["F7"]}
+{"session": "cancelled", "keys": ["F1"]}
+{"session": "cancelled", "keys": ["Escape"]}
+{"session": "cancelled", "keys": ["F7"]}
+{"session": "cancelled", "keys": ["F7"]}
+{"session": "cancelled", "keys": ["F1"]}
+{"session": "cancelled", "keys": ["Escape"]}
+{"session": "final", "text": "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons"}
+{"session": "final", "keys": ["F7"]}
+{"session": "final", "keys": ["F7"]}
+{"session": "final", "keys": ["F1"]}
+{"session": "final", "keys": ["Escape"]}
+{"session": "final", "keys": ["F7"]}
+{"session": "final", "keys": ["F7"]}
+{"session": "final", "keys": ["F1"]}
+{"session": "final", "keys": ["Escape"]}
+{"session": "final", "text": "@all $trace Retention\n--\nRecords are retained for thirty days."}
+{"session": "final", "keys": ["F7"]}
+{"session": "final", "keys": ["F7"]}
+{"session": "final", "keys": ["F1"]}
+{"session": "final", "keys": ["Escape"]}
+{"session": "final", "keys": ["F7"]}
+{"session": "final", "keys": ["F7"]}
+{"session": "final", "keys": ["F1"]}
+{"session": "final", "keys": ["Escape"]}
+{"session": "cache", "text": "@all $forecast Will the project launch by 2027-12-31?"}
+{"session": "cache", "text": "@all $forecast Will the project launch by 2027-12-31?"}
+{"session": "cache", "text": "/stop"}
+{"session": "cache", "keys": ["F7"]}
+{"session": "cache", "keys": ["F7"]}
+{"session": "cache", "keys": ["F1"]}
+{"session": "cache", "keys": ["Escape"]}
+{"session": "cache", "keys": ["F7"]}
+{"session": "cache", "keys": ["F7"]}
+{"session": "cache", "keys": ["F1"]}
+{"session": "cache", "keys": ["Escape"]}
+{"session": "partial", "text": "@all $forecast Will the project launch by 2027-12-31?"}
+{"session": "partial", "text": "/stop"}
+{"session": "interim", "text": "@all $forecast Will the project launch by 2027-12-31?"}
+{"session": "interim", "text": "/stop"}
+{"session": "interim", "keys": ["F7"]}
+{"session": "interim", "keys": ["F7"]}
+{"session": "interim", "keys": ["F1"]}
+{"session": "interim", "keys": ["Escape"]}
+{"session": "interim", "keys": ["F7"]}
+{"session": "interim", "keys": ["F7"]}
+{"session": "interim", "keys": ["F1"]}
+{"session": "interim", "keys": ["Escape"]}
+{"session": "interim", "keys": ["C-c"]}

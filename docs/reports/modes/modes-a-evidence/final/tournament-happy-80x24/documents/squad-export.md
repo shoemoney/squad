@@ -1,0 +1,254 @@
+<!-- Squad /export · complete transcript and evidence. For the shareable result, run /save. -->
+# Squad transcript
+
+## Tournament preflight · round 1 · replay 0
+
+Planned calls: 12 · estimated $0.3276 · reserved $0.4914 including retries and one replay per round
+
+## me · 01a23806-afc4-7571-959d-98bfe71481ac
+
+Plan a public status page with bounded queues and outage alerts.
+
+```text
+ _____ ___  _   _ ____  _   _    _    __  __ _____ _   _ _____
+|_   _/ _ \| | | |  _ \| \ | |  / \  |  \/  | ____| \ | |_   _|
+  | || | | | | | | |_) |  \| | / _ \ | |\/| |  _| |  \| | | |
+  | || |_| | |_| |  _ <| |\  |/ ___ \| |  | | |___| |\  | | |
+  |_| \___/ \___/|_| \_\_| \_/_/   \_\_|  |_|_____|_| \_| |_|
+```
+
+## Tournament 01a23806-afc5-722c-8f0b-11355f022643
+
+Plan a public status page with bounded queues and outage alerts.
+
+Entrants: member0, member1, member2, perplexity · judge fixture/judge · 3 rounds
+
+## Tournament waiting for entrants · round 1 · replay 0
+
+```text
+ ____   ___  _   _ _   _ ____    _       _  _     ____  _____ __  __    _    ___ _   _
+|  _ \ / _ \| | | | \ | |  _ \  / |  _  | || |   |  _ \| ____|  \/  |  / \  |_ _| \ | |
+| |_) | | | | | | |  \| | | | | | | (_) | || |_  | |_) |  _| | |\/| | / _ \  | ||  \| |
+|  _ <| |_| | |_| | |\  | |_| | | |     |__   _| |  _ <| |___| |  | |/ ___ \ | || |\  |
+|_| \_\\___/ \___/|_| \_|____/  |_|        |_|   |_| \_\_____|_|  |_/_/   \_\___|_| \_|
+```
+
+## Tournament answering · round 1 · replay 0
+
+```text
+ ____   ___  _   _ _   _ ____    _       _  _     ____  _____ __  __    _    ___ _   _
+|  _ \ / _ \| | | | \ | |  _ \  / |  _  | || |   |  _ \| ____|  \/  |  / \  |_ _| \ | |
+| |_) | | | | | | |  \| | | | | | | (_) | || |_  | |_) |  _| | |\/| | / _ \  | ||  \| |
+|  _ <| |_| | |_| | |\  | |_| | | |     |__   _| |  _ <| |___| |  | |/ ___ \ | || |\  |
+|_| \_\\___/ \___/|_| \_|____/  |_|        |_|   |_| \_\_____|_|  |_/_/   \_\___|_| \_|
+```
+
+## Tournament answering · round 1 · replay 0
+
+## Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+## Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+## Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+## Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+## Round 1 · replay 0 · member0 · attempt 1
+
+<!-- squad tournament answer -->
+> Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with a simulated outage before launch.
+
+## Round 1 · replay 0 · member2 · attempt 1
+
+<!-- squad tournament answer -->
+> Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with a simulated outage before launch.
+
+## Round 1 · replay 0 · perplexity · attempt 1
+
+<!-- squad tournament answer -->
+> Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with a simulated outage before launch.
+
+## Round 1 · replay 0 · member1 · attempt 1
+
+<!-- squad tournament answer -->
+> Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with a simulated outage before launch.
+
+## Tournament judging · round 1 · replay 0
+
+## Notice
+
+each model has up to 2 min
+Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+## Accepted ranking · round 1 · replay 0
+
+1. member0 · 8/10 · Strong proposal; add measurable validation.
+
+2. perplexity · 8/10 · Strong proposal; add measurable validation.
+
+3. member1 · 8/10 · Strong proposal; add measurable validation.
+
+4. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Tournament eliminating · round 1 · replay 0
+
+Eliminated: member2 · placement 4
+
+```text
+ ____   ___  _   _ _   _ ____    ____        _____   ____  _____ __  __    _    ___ _   _
+|  _ \ / _ \| | | | \ | |  _ \  |___ \   _  |___ /  |  _ \| ____|  \/  |  / \  |_ _| \ | |
+| |_) | | | | | | |  \| | | | |   __) | (_)   |_ \  | |_) |  _| | |\/| | / _ \  | ||  \| |
+|  _ <| |_| | |_| | |\  | |_| |  / __/       ___) | |  _ <| |___| |  | |/ ___ \ | || |\  |
+|_| \_\\___/ \___/|_| \_|____/  |_____|     |____/  |_| \_\_____|_|  |_/_/   \_\___|_| \_|
+```
+
+## Tournament answering · round 2 · replay 0
+
+```text
+ ____   ___  _   _ _   _ ____    ____        _____   ____  _____ __  __    _    ___ _   _
+|  _ \ / _ \| | | | \ | |  _ \  |___ \   _  |___ /  |  _ \| ____|  \/  |  / \  |_ _| \ | |
+| |_) | | | | | | |  \| | | | |   __) | (_)   |_ \  | |_) |  _| | |\/| | / _ \  | ||  \| |
+|  _ <| |_| | |_| | |\  | |_| |  / __/       ___) | |  _ <| |___| |  | |/ ___ \ | || |\  |
+|_| \_\\___/ \___/|_| \_|____/  |_____|     |____/  |_| \_\_____|_|  |_/_/   \_\___|_| \_|
+```
+
+## Tournament answering · round 2 · replay 0
+
+## Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+## Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+## Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+## Round 2 · replay 0 · member0 · attempt 1
+
+<!-- squad tournament answer -->
+> Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with a simulated outage before launch.
+
+## Round 2 · replay 0 · perplexity · attempt 1
+
+<!-- squad tournament answer -->
+> Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with a simulated outage before launch.
+
+## Round 2 · replay 0 · member1 · attempt 1
+
+<!-- squad tournament answer -->
+> Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with a simulated outage before launch.
+
+## Tournament judging · round 2 · replay 0
+
+## Notice
+
+each model has up to 2 min
+Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+## Accepted ranking · round 2 · replay 0
+
+1. member0 · 8/10 · Strong proposal; add measurable validation.
+
+2. member1 · 8/10 · Strong proposal; add measurable validation.
+
+3. perplexity · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Tournament eliminating · round 2 · replay 0
+
+Eliminated: perplexity · placement 3
+
+```text
+ _____ ___ _   _    _    _
+|  ___|_ _| \ | |  / \  | |
+| |_   | ||  \| | / _ \ | |
+|  _|  | || |\  |/ ___ \| |___
+|_|   |___|_| \_/_/   \_\_____|
+```
+
+## Tournament answering · round 3 · replay 0
+
+```text
+ _____ ___ _   _    _    _
+|  ___|_ _| \ | |  / \  | |
+| |_   | ||  \| | / _ \ | |
+|  _|  | || |\  |/ ___ \| |___
+|_|   |___|_| \_/_/   \_\_____|
+```
+
+## Tournament answering · round 3 · replay 0
+
+## Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+## Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+## Round 3 · replay 0 · member1 · attempt 1
+
+<!-- squad tournament answer -->
+> Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with a simulated outage before launch.
+
+## Round 3 · replay 0 · member0 · attempt 1
+
+<!-- squad tournament answer -->
+> Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with a simulated outage before launch.
+
+## Tournament judging · round 3 · replay 0
+
+## Notice
+
+each model has up to 2 min
+Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+## Accepted ranking · round 3 · replay 0
+
+1. member0 · 8/10 · Strong proposal; add measurable validation.
+
+2. member1 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Tournament eliminating · round 3 · replay 0
+
+Eliminated: member1 · placement 2
+
+```text
+  ____ _   _    _    __  __ ____ ___ ___  _   _
+ / ___| | | |  / \  |  \/  |  _ \_ _/ _ \| \ | |
+| |   | |_| | / _ \ | |\/| | |_) | | | | |  \| |
+| |___|  _  |/ ___ \| |  | |  __/| | |_| | |\  |
+ \____|_| |_/_/   \_\_|  |_|_|  |___\___/|_| \_|
+```
+
+## Champion: member0 · trophies 1
+
+1. member0
+
+2. member1
+
+3. perplexity
+
+4. member2
+
+## Tournament complete · round 3 · replay 0
+

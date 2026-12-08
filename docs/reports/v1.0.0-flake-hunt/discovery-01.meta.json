@@ -1,0 +1,15 @@
+{
+  "name": "discovery-01",
+  "threads": 1,
+  "timezone": "UTC",
+  "stress": false,
+  "slow_sync_ms": 0,
+  "midnight": false,
+  "temp_filesystem": "tmpfs",
+  "started_epoch": 1796300166,
+  "duration_s": 5257.191,
+  "exit_code": 100,
+  "head": "6b0f47faf50f62c026eca55ae662b5585ee0f24e",
+  "build_revision": "50f98d5eee32f1ca1011845906d881a807b91038",
+  "notes": "serial nextest continued unchanged while discovery 02 onward ran alongside; pidfd awaited completion after scheduler replacement"
+}

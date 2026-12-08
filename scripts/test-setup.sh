@@ -2,6 +2,12 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd -- "$root"
+# Run the release installer's restricted-PATH fixtures in the existing
+# setup CI job. These use shell stubs, not Cargo or published executables.
+"$BASH" ./scripts/test-installer-unit.sh
+# This entry point already runs in the macOS and Linux setup CI jobs.
+python3 ./scripts/test-stock-machine.py
+python3 -m unittest discover -s scripts/demo -p 'test_*.py' -v
 "$BASH" ./setup.sh --help >/dev/null
 # Keep forbidden banner programs out of both installation and invocation paths.
 if grep -Ei "(^|[^[:alnum:]_])(toilet|figlet)([^[:alnum:]_]|$)" setup.sh; then
@@ -13,7 +19,7 @@ trap 'rm -rf -- "$fixture"' EXIT
 cp setup.sh rust-toolchain.toml .env.example "$fixture/"
 mkdir "$fixture/bin" "$fixture/cargo-home"
 # A closed PATH prevents installed host tools from masking missing prerequisites.
-for tool in bash sh env cat chmod dirname mktemp rm sed awk find mkdir ln; do
+for tool in bash sh env cat chmod dirname mktemp rm sed awk find mkdir ln grep; do
     ln -s "$(command -v "$tool")" "$fixture/bin/$tool"
 done
 cat > "$fixture/bin/mock" <<'MOCK'
@@ -70,10 +76,13 @@ INSTALL
     squad)
         if [[ $1 == --help ]]; then
             printf "Commands: doctor\n"
+        elif [[ ${TEST_DOCTOR_FAILURE:-false} == true ]]; then
+            printf "Data directory: FAIL - fixture write failure\nSQUAD_DOCTOR_STATUS=failed\n" >&2
+            exit 1
         elif [[ -n ${OPENROUTER_API_KEY:-} ]]; then
-            printf "Doctor PASS\n"
+            printf "Doctor PASS\nSQUAD_DOCTOR_STATUS=ready\n"
         else
-            printf "OPENROUTER_API_KEY is required\n" >&2
+            printf "Credential presence: missing\nOverall: FAIL\nSQUAD_DOCTOR_STATUS=missing_api_key\n" >&2
             exit 1
         fi ;;
     cc|make|pkg-config|git|brew|xcode-select) : ;;
@@ -131,8 +140,15 @@ printf "OPENROUTER_API_KEY=sk-fixture\n" > .env
 PATH="$TEST_BIN" "$BASH" -x ./setup.sh --yes --no-build > output 2>&1 < /dev/null
 grep -q "OPENROUTER_API_KEY is set" output
 if grep -q "sk-fixture" output; then exit 1; fi
+# Default installs never check or install development tools, even when absent.
+TEST_DEV_MISSING=true OPENROUTER_API_KEY=sk-fixture run_setup --yes --no-build
+grep -q "Skipping development tools" output
+if grep -Eq "pinned cargo (nextest|insta|install)" "$TEST_LOG"; then
+    printf "Default setup invoked development tools.\n" >&2
+    exit 1
+fi
 # Homebrew rust and rustup coexist: every cargo call must use rustup run.
-TEST_OS=Darwin TEST_ARCH=arm64 TEST_DEV_MISSING=true OPENROUTER_API_KEY=sk-fixture run_setup --yes
+TEST_OS=Darwin TEST_ARCH=arm64 TEST_DEV_MISSING=true OPENROUTER_API_KEY=sk-fixture run_setup --yes --dev-tools
 grep -q "Platform: Darwin/arm64; package manager: brew" output
 grep -q "rustup run $TEST_PIN cargo --version" "$TEST_LOG"
 grep -q "pinned cargo install --locked cargo-nextest" "$TEST_LOG"
@@ -174,8 +190,12 @@ grep -q "rustup toolchain install $TEST_PIN" "$TEST_LOG"
 OPENROUTER_API_KEY=sk-fixture run_setup --yes
 grep -q "squad doctor succeeded (exit 0)" output
 if grep -q "sk-fixture" output; then exit 1; fi
-OPENROUTER_API_KEY='' reject_setup --yes
+OPENROUTER_API_KEY='' run_setup --yes
 grep -q "OPENROUTER_API_KEY is required" output
+grep -q "Install complete: set your key, then run squad doctor" output
+TEST_DOCTOR_FAILURE=true OPENROUTER_API_KEY='' reject_setup --yes
+grep -q "squad doctor failed (exit 1)" output
+TEST_DOCTOR_FAILURE=true OPENROUTER_API_KEY=sk-fixture reject_setup --yes
 grep -q "squad doctor failed (exit 1)" output
 TEST_ARCH=aarch64 reject_setup --yes --no-build
 grep -q "Unsupported platform" output

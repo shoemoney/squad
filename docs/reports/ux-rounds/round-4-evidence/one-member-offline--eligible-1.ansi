@@ -1,0 +1,30 @@
+[2m SQUAD   /   01a22a04-2924-7586-b28a-3be9afd85ac0
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0     [0m [38;2;167;139;250m│[1mmember1 · complete
+[0;2midle W0 L0[0m       [38;2;167;139;250m│[39m  SOURCE_fixture/member1
+[1m[38;2;167;139;250mmember1 · 1     [0m [38;2;167;139;250m [39m
+[2midle W0 L0[0m       [38;2;25;195;154m│[1mmember2 · complete
+member2 · 2     [0m [38;2;25;195;154m│[39m  SOURCE_fixture/member2
+[2midle W0 L0[0m       [38;2;25;195;154m [39m
+[1m[38;2;91;155;255mmember3 · 3     [0m [38;2;91;155;255m│[1mmember3 · complete
+[0;2midle W0 L0[0m       [38;2;91;155;255m│[39m  SOURCE_fixture/member3
+[1m[38;2;230;233;239mmember4 · 4     [0m [38;2;91;155;255m [39m
+[2midle W0 L0[0m       [38;2;230;233;239m│[1mmember4 · complete
+[38;2;255;79;163mmember5 · 5     [0m [38;2;230;233;239m│[39m  SOURCE_fixture/member4
+[2midle W0 L0[0m       [38;2;230;233;239m [39m
+                 [38;2;255;79;163m│[1mmember5 · complete
+[0m                 [38;2;255;79;163m│[39m  SOURCE_fixture/member5
+                 [38;2;255;79;163m [39m
+                 [38;2;224;130;90m│[1mmember0 · incomplete · failed
+[0m                 [38;2;224;130;90m│[39m  Error: PROVIDER_ERROR (HTTP 503): Synthetic fixture failure
+                 [38;2;224;130;90m│[39m  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+                 [38;2;224;130;90m│[39m  ask another @member.
+                 [38;2;224;130;90m│[39m  — Output stopped: this reply did not finish.
+                 [38;2;224;130;90m [39m
+[ ] member3 · SOURCE_fixture/member3 · ↑/↓ Move · Space Select · Enter Actions · r Regen
+Next: Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or ask another
+@member.
+[38;2;255;210;63mEsc close
+[2m[39m─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mTRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

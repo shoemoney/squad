@@ -192,3 +192,21 @@ fn grill_compositions_never_register_a_judge_and_reject_misassigned_actors() {
         .is_err()
     );
 }
+
+#[test]
+fn rebuild_keeps_original_constraints_and_uses_the_supplied_word_ceiling() {
+    let pack = PromptPack::embedded().unwrap();
+    let mut frozen = frozen();
+    frozen.setup.focus="Keep seven daily copies and prove restore works. Keep the plan under 150 words. Ship by 2027-01-31.".into();
+    let w = grill_work(WorkKind::GrillRebuild, "grill.rebuild", "alpha");
+    let st = state(GrillStatus::Rebuilding);
+    let (id, inputs) = pack
+        .grill_inputs_with(&config(), &w, &binding(), &frozen, &st, &record())
+        .unwrap();
+    assert_eq!(inputs["plan_target_words"], json!(74));
+    let rendered = pack.render_composition(id, &inputs, false).unwrap();
+    assert!(rendered.user.contains("under 150 words"));
+    assert!(rendered.user.contains("Ship by 2027-01-31"));
+    assert!(rendered.user.contains("within 74 words"));
+    assert!(rendered.user.contains("state the mismatch"));
+}

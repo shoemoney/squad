@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b7e-7b65-71d9-9f04-55d66d40d056
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0          ╭ Start here ──────────────────────────────────────────────────────────────╮
+idle W0 L0           │ Ask everyone: @all <question>                                            │
+n/a tok · n/a        │ Ask one: @member0 …                                                      │
+member1 · 1          │ Run a contest: type $ to see 18 modes                                    │
+idle W0 L0           │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+n/a tok · n/a        ╰──────────────────────────────────────────────────────────────────────────╯
+member2 · 2
+idle W0 L0
+n/a tok · n/a
+member3 · 3
+idle W0 L0
+n/a tok · n/a
+member4 · 4
+idle W0 L0
+n/a tok · n/a
+member5 · 5
+idle W0 L0
+n/a tok · n/a
+perplexity · sonar-p
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+
+
+Next: Write @all and a question, then press Enter.
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all $forge Write a launch post
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

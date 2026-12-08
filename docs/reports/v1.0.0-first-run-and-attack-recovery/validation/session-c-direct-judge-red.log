@@ -1,0 +1,113 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.32s
+     Running tests/now_what.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/now_what-bc9c20f1cae24bc7)
+
+running 73 tests
+test a_disabled_menu_option_never_dispatches_on_enter_or_its_shortcut ... ok
+test failed_attack_retry_changes_saved_material_instead_of_replaying_original_setup ... ok
+test captured_c_admission_refusal_becomes_superseded_when_a_real_recovery_is_admitted_live_and_resume ... FAILED
+test expert_offer_waits_until_the_result_menu_is_dismissed ... ok
+test champion_preview_cannot_forge_participation_failures ... ok
+test free_rooms_label_followups_free_and_patch_requires_findings ... ok
+test layout_review_captures ... ok
+test expert_paid_confirmation_names_the_approval_and_keeps_its_price ... ok
+test menu_keys_preselection_and_escape_exit ... ok
+test failed_cost_quote_keeps_the_cause_and_model_repair_choices ... ok
+test failed_champion_reply_has_failure_wording_and_retries_the_same_action ... ok
+test failed_contest_with_saved_material_does_not_offer_save_recovery ... ok
+test nested_authored_run_details_stays_in_result_before_generated_provenance ... ok
+test folded_result_help_lists_direct_keys_and_context_notice_wraps ... ok
+test attack_warning_prose_is_not_a_usable_partial_finding ... ok
+test failed_attack_with_one_usable_finding_defaults_to_continuing_the_kept_findings ... ok
+test followups_have_only_the_saved_material_and_original_question ... ok
+test prd_failures_explain_the_cause_without_reason_codes ... ok
+test changing_the_physical_judge_is_a_new_recovery_request ... ok
+test editing_a_failed_stage_opens_human_material_without_dispatching_or_leaking_reference_commands ... ok
+test r10_participation_counts_distinct_members_from_reader_details ... ok
+test icons_and_expert_choices_preserve_unavailable_style_and_reason ... ok
+test a_shorter_free_attack_requires_explicit_partial_coverage_approval_and_authoritative_quote ... ok
+test a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen ... ok
+test interrupting_an_idle_cost_quote_never_stops_provider_work_or_defers_a_stop ... ok
+test reusable_input_step_has_visible_continue_and_back_controls ... ok
+test background_save_keeps_the_start_menu_open_after_leaving_the_result ... ok
+test a_cancelled_cost_quotes_late_reply_cannot_edit_the_result_menu ... ok
+test backing_out_of_an_authoritative_refusal_returns_to_an_executable_default ... ok
+test cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out ... ok
+test failed_reply_and_revision_preselect_and_name_retry_in_both_forms ... ok
+test leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact ... ok
+test nancy_is_live_in_both_result_menu_and_break_door ... ok
+test captured_c_nancy_result_and_confirmation_share_cumulative_findings_without_dropping_prior_risk ... FAILED
+test oversized_plan_keeps_choices_and_recovery_changes_input_before_retry ... ok
+test forging_a_new_plan_retires_findings_about_the_old_plan ... ok
+test free_retry_in_a_mixed_room_never_claims_enter_starts_paid_work ... ok
+test failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle ... ok
+test one_to_one_actions_use_only_their_recipient_for_context_and_price ... ok
+test selected_details_do_not_move_action_rows_and_icons_are_single_code_points ... ok
+test typing_a_command_cancels_deferred_return_and_its_waiting_notice ... ok
+test startup_defers_paid_prices_until_material_admission ... ok
+test patch_menu_defaults_advance_failed_bindings_then_models_and_accept_rebound_nick ... ok
+test tenth_and_later_menu_rows_use_aligned_letter_keys_only ... ok
+test saved_reader_end_hides_provenance_until_explicit_details_without_changing_export ... ok
+test retry_keeps_exact_admitted_material_and_rebinds_to_the_current_roster_after_resume ... ok
+test a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore ... ok
+test session_c_failed_prd_offers_a_direct_judge_only_repair ... FAILED
+test saving_menus_keep_options_visible_but_wait_until_followups_are_ready ... ok
+test help_coverage_commands_and_palette_leave_the_menu_without_losing_result ... ok
+test read_result_is_local_scrollable_and_returns_without_losing_choices ... ok
+test restored_result_keeps_startup_choices_from_covering_its_keys ... ok
+test shared_guidance_setting_controls_result_menus_and_leave_destination ... ok
+test selecting_rematch_does_not_reset_a_stages_failure_history ... ok
+test technical_details_restore_result_scroll_help_origin_and_menu_selection ... ok
+test deterministic_failures_select_repair_and_disable_unchanged_retry ... ok
+test new_physical_attack_members_get_a_changed_retry_without_recycling_failed_bindings ... ok
+test r10_champion_menu_discloses_failed_participation_from_saved_reader ... ok
+test scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work ... ok
+test nancy_patch_targets_revised_plan_and_remains_listed_without_findings ... ok
+test unchanged_model_repair_and_resume_cannot_reselect_the_same_failed_retry ... ok
+test historical_refused_prd_preflight_cannot_trap_saved_reader_idle_exit_or_reopen ... ok
+test suggested_path_follows_findings_then_patch_nancy_and_build_spec ... ok
+test run13_patch_author_failure_binding_survives_resume_without_usage_record ... ok
+test run13_patch_author_retry_and_automatic_failure_survive_resume_without_recycling ... ok
+test keyboard_contract_cost_dialog_returns_to_the_chosen_nondefault_action ... ok
+test menu_snapshots_all_themes_sizes_and_end_states ... ok
+test review_results_default_to_read_with_their_own_trail_and_failure_recovery ... ok
+test every_stage_failure_menu_moves_forward_after_an_identical_failed_request ... ok
+test provenance_heading_detection_preserves_fenced_literals_and_later_result_sections ... ok
+test every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes ... ok
+test visible_result_menu_hints_execute_in_every_terminal_state_and_mode ... ok
+test keyboard_contract_result_journeys_keep_menu_reader_and_selection ... ok
+
+failures:
+
+---- captured_c_admission_refusal_becomes_superseded_when_a_real_recovery_is_admitted_live_and_resume stdout ----
+
+thread 'captured_c_admission_refusal_becomes_superseded_when_a_real_recovery_is_admitted_live_and_resume' (3556372) panicked at crates/squad-tui/tests/now_what.rs:3699:9:
+assertion `left == right` failed: a recovered $36.66 refusal must not remain a current failure
+  left: "Failed"
+ right: "Superseded"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- captured_c_nancy_result_and_confirmation_share_cumulative_findings_without_dropping_prior_risk stdout ----
+
+thread 'captured_c_nancy_result_and_confirmation_share_cumulative_findings_without_dropping_prior_risk' (3556373) panicked at crates/squad-tui/tests/now_what.rs:3626:5:
+Negative Nancy revised and tested the plan
+26 failure reasons remain. Review the findings before using the revised plan.
+Saved to design-a-public-stat-3-nancy.md
+Now what?
+
+---- session_c_failed_prd_offers_a_direct_judge_only_repair stdout ----
+
+thread 'session_c_failed_prd_offers_a_direct_judge_only_repair' (3556437) panicked at crates/squad-tui/tests/now_what.rs:3553:10:
+a failed PRD needs a direct judge-only recovery beside model repair
+
+
+failures:
+    captured_c_admission_refusal_becomes_superseded_when_a_real_recovery_is_admitted_live_and_resume
+    captured_c_nancy_result_and_confirmation_share_cumulative_findings_without_dropping_prior_risk
+    session_c_failed_prd_offers_a_direct_judge_only_repair
+
+test result: FAILED. 70 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.66s
+
+error: test failed, to rerun pass `-p squad-tui --test now_what`
+error: 1 target failed:
+    `-p squad-tui --test now_what`

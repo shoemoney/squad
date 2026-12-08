@@ -1,0 +1,4 @@
+shot: kitty-dark-multiline--D-multiline.png (four-line draft, caret at end)
+shot: kitty-dark-multiline--E-selected.png (Ctrl+A selects the whole multi-line draft)
+shot: kitty-dark-multiline--F-small-60x18.png (shrunk to about 60x18)
+shot: kitty-dark-multiline--G-restored.png (grown back to 100x30)

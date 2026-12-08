@@ -1,5 +1,9 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -14,6 +18,7 @@ struct Fixture {
     _dir: tempfile::TempDir,
     config: SquadConfig,
     fake: FakeOpenRouter,
+    seeded_spend_micros: i64,
 }
 impl Fixture {
     async fn new() -> Self {
@@ -53,6 +58,7 @@ impl Fixture {
             _dir: dir,
             config,
             fake,
+            seeded_spend_micros: 0,
         }
     }
     async fn open(&self, mode: OpenMode) -> RoomHandle {
@@ -76,60 +82,20 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), self.seeded_spend_micros);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(15), async {
-            while !check() {
-                self.assert_ledger();
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(15),
+            "e2e_room.rs::wait committed progress",
+            check,
+            || self.assert_ledger(),
+            Duration::from_millis(20),
+        )
         .await
-        .unwrap_or_else(|_| {
-            let db = self.db();
-            let mut q = db
-                .prepare("SELECT kind,status,attempt,error_json FROM work")
-                .unwrap();
-            let rows = q
-                .query_map([], |r| {
-                    Ok((
-                        r.get::<_, String>(0)?,
-                        r.get::<_, String>(1)?,
-                        r.get::<_, i64>(2)?,
-                        r.get::<_, Option<String>>(3)?,
-                    ))
-                })
-                .unwrap()
-                .collect::<Result<Vec<_>, _>>()
-                .unwrap();
-            panic!("timeout: {rows:?}")
-        });
+        .expect("room completion");
     }
 }
 fn nick(s: &str) -> MemberNick {
@@ -266,13 +232,25 @@ async fn room_full_debate() {
     );
     assert!(verdict.verdict.round_tally.values().all(|t| *t == 14));
     let state = room.state().await;
-    assert_eq!(state.daily_spend.spent_usd, 0.000405);
+    assert_daily_projection(&f, &state);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |row| row
+                .get::<_, i64>(
+                0
+            ))
+            .unwrap(),
+        405
+    );
     assert_eq!(state.daily_spend.reserved_usd, 0.);
     assert_eq!(state.daily_spend.unknown_calls, 0);
     assert_eq!(
         f.db()
-            .query_row("SELECT COUNT(*) FROM reservations", [], |r| r
-                .get::<_, i64>(0))
+            .query_row(
+                "SELECT COUNT(*) FROM reservations WHERE amount_micros<>0 OR unresolved<>0",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
             .unwrap(),
         0
     );
@@ -284,6 +262,16 @@ async fn room_full_debate() {
             .unwrap(),
         405
     );
+    let physical: (i64, i64) = f
+        .db()
+        .query_row(
+            "SELECT COUNT(*) FILTER (WHERE state IN ('prepared','sending','unknown')),
+                COALESCE(SUM(settled_cost_micros),0) FROM admission_starts",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(physical, (0, 405));
     for body in f.fake.captured_bodies().await {
         if body["model"] != "fixture/judge" {
             assert!(!body.to_string().contains("roundTally"));
@@ -402,16 +390,54 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, "@member0 first")).await;
     f.wait(|| f.count("message.final") == 1).await;
-    room.submit(request(&f.config, "@member0 over cap")).await;
-    f.wait(|| {
+    // The refusal scenario needs a full budget on either side of midnight.
+    // Verify the real charge first, then seed a separate known next-day balance.
+    let db = f.db();
+    assert_eq!(
+        db.query_row("SELECT SUM(reported_cost_micros) FROM attempts", [], |r| {
+            r.get::<_, i64>(0)
+        })
+        .unwrap(),
+        45
+    );
+    let outstanding: (i64,i64) = db.query_row(
+        "SELECT COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+        [], |r| Ok((r.get(0)?,r.get(1)?))
+    ).unwrap();
+    assert_eq!(outstanding, (0, 0));
+    let paid_day: String = db
+        .query_row(
+            "SELECT day FROM spend_daily WHERE spent_micros=45",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let next = chrono::NaiveDate::parse_from_str(&paid_day, "%Y-%m-%d")
+        .unwrap()
+        .succ_opt()
+        .unwrap()
+        .to_string();
+    db.execute(
+        "INSERT INTO spend_daily VALUES (?,45,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=45",
+        [&next],
+    )
+    .unwrap();
+    drop(db);
+    f.seeded_spend_micros = 45;
+    // Check immediately, even if the following wait completes without polling.
+    f.assert_ledger();
+    let refused = room.submit(request(&f.config, "@member0 over cap")).await;
+    assert!(
+        matches!(&refused, RequestResult::Rejected { error,.. }
+        if error.code==ErrorCode::DAILY_MAX_REACHED && error.text.as_str().contains("daily limit")),
+        "{refused:?}"
+    );
+    assert_eq!(
         f.db()
-            .query_row("SELECT COUNT(*) FROM work WHERE status='failed'", [], |r| {
-                r.get::<_, i64>(0)
-            })
-            .unwrap()
-            == 1
-    })
-    .await;
+            .query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
     assert_eq!(f.fake.captured_bodies().await.len(), 1);
     let result = room
         .submit(request(
@@ -433,7 +459,22 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
         "{result:?}"
     );
     assert_eq!(f.fake.captured_bodies().await.len(), 1);
-    assert_eq!(room.state().await.daily_spend.spent_usd, 0.000045);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(reported_cost_micros) FROM attempts", [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap(),
+        45
+    );
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        90
+    );
+    assert_daily_projection(&f, &room.state().await);
     room.shutdown().await.unwrap();
 }
 
@@ -441,7 +482,48 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
 async fn alias_failure_degrades_one_member_and_persists_billed_probes_and_catalog_cache() {
     use wiremock::matchers::body_partial_json;
     let mut f = Fixture::new().await;
+    f.config.ping.enabled = false; // Explicitly exercise the opt-out legacy degradation path.
+    // This test exercises a sent alias probe, which must have a held catalog price.
+    let models = f
+        .config
+        .agents
+        .iter()
+        .map(|a| a.model.clone())
+        .chain(std::iter::once(f.config.judge.model.clone()))
+        .chain(std::iter::once("~fixture/offline-latest".into()))
+        .map(|id| {
+            serde_json::json!({"id":id,"context_length":1000000,
+            "top_provider":{"max_completion_tokens":65536},
+            "supported_parameters":["reasoning","response_format","structured_outputs"],
+            "pricing":{"prompt":"0.000001","completion":"0.000002"}})
+        })
+        .collect::<Vec<_>>();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})))
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
     f.config.agents[0].model = "~fixture/offline-latest".into();
+    // Identity probes need an enforceable alias price just like concrete calls.
+    let models = f
+        .config
+        .agents
+        .iter()
+        .map(|a| a.model.clone())
+        .chain(std::iter::once(f.config.judge.model.clone()))
+        .map(|id| {
+            serde_json::json!({"id":id,"context_length":1000000,
+            "top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],
+            "pricing":{"prompt":"0.000001","completion":"0.000002"}})
+        })
+        .collect::<Vec<_>>();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})))
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
         .and(body_partial_json(
@@ -464,7 +546,17 @@ async fn alias_failure_degrades_one_member_and_persists_billed_probes_and_catalo
     f.wait(|| f.count("message.final") == 1).await;
     assert_eq!(f.fake.captured_bodies().await.len(), 2);
     assert_eq!(f.db().query_row("SELECT COUNT(*) FROM attempts WHERE context_id='probe:member0' AND reported_cost_micros=45",[],|r|r.get::<_,i64>(0)).unwrap(),1);
-    assert_eq!(room.state().await.daily_spend.spent_usd, 0.000090);
+    let state = room.state().await;
+    assert_daily_projection(&f, &state);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |row| row
+                .get::<_, i64>(
+                0
+            ))
+            .unwrap(),
+        90
+    );
     room.submit(squad_protocol::Request::Clear {
         request_id: EventId::new(),
     })
@@ -532,7 +624,11 @@ async fn admitted_debate_restarts_before_dispatch_and_finishes_without_duplicate
     assert_eq!(f.fake.captured_bodies().await.len(), 9);
     assert_eq!(
         f.db()
-            .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
+            .query_row(
+                "SELECT COUNT(*) FROM attempts WHERE target NOT LIKE 'ping:%'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
             .unwrap(),
         9
     );
@@ -674,4 +770,16 @@ async fn explicit_judge_rejection_restores_prior_terminal_state_and_reservations
     assert_eq!(f.count("case.opened"), 0);
     assert_eq!(room.state().await.daily_spend.reserved_usd, 0.);
     room.shutdown().await.unwrap();
+}
+
+fn assert_daily_projection(f: &Fixture, state: &squad_core::RoomState) {
+    let spent: i64 = f
+        .db()
+        .query_row(
+            "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily WHERE day=?",
+            [&state.daily_spend.day],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(state.daily_spend.spent_usd, spent as f64 / 1e6);
 }

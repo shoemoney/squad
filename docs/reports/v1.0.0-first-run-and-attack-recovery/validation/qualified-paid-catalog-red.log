@@ -1,0 +1,18 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/catalog.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/catalog-96271c7002a81203)
+
+running 1 test
+
+thread 'packaged_catalog_contains_existing_qualified_paid_picker_models' (3364570) panicked at crates/squad-agents/tests/catalog.rs:589:21:
+qualified paid picker ID is missing packaged provider metadata: anthropic/claude-haiku-5.5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test packaged_catalog_contains_existing_qualified_paid_picker_models ... FAILED
+
+failures:
+
+failures:
+    packaged_catalog_contains_existing_qualified_paid_picker_models
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-agents --test catalog`

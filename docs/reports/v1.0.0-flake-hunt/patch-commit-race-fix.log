@@ -1,0 +1,22 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.36s
+     Running tests/plan_chains.rs (/home/shoemoney/squad-targets/flakes/debug/deps/plan_chains-62101431cdca0cd0)
+
+running 14 tests
+test admitted_script_intent_keeps_lineage_when_later_ordinary_input_is_queued ... ok
+test manifest_restores_chain_pending_action_and_distinct_new_plans ... ok
+test nine_choices_and_group_labels_fit_and_scroll_without_losing_exit ... ok
+test patch_preserves_ledger_and_recommends_nancy_while_findings_remain ... ok
+test patch_result_waits_for_complete_failover_commit ... ok
+test resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_identity ... ok
+test failed_save_resumes_the_same_job_without_losing_path_or_request_identity ... ok
+test unadmitted_intent_returns_to_choices_without_automatically_repeating_paid_work ... ok
+test scripted_prd_freshness_uses_its_first_state_not_later_workflow_progress ... ok
+test saved_prd_with_open_findings_recommends_read_and_groups_revision_under_keep_going ... ok
+test corrupt_chain_menu_preserves_file_and_restores_followups ... ok
+test changed_file_and_manifest_write_failure_never_queue_a_followup ... ok
+test resume_settled_patch_reopens_same_menu_default_and_reminds_user ... ok
+test write_prd_is_present_for_every_mode_and_terminal_state ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s
+

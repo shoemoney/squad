@@ -1,0 +1,37 @@
+{
+  "code_head": "dcfd3d7ce8560d64d736856595675ee39475e108",
+  "full_sweep_head": "7bebbb0507942e7188ec90ea4336eefe6b7caeb0",
+  "full_sweep": {
+    "runtime_exit": 143,
+    "passed": 2816,
+    "raw_failed": 6,
+    "unique_failed_cases": 5,
+    "failed_targets": 4,
+    "ignored": 15,
+    "summaries": 387
+  },
+  "focused_rechecks": {
+    "exit": 0,
+    "passed": 178,
+    "failed": 0,
+    "ignored": 0
+  },
+  "final_paid_retry_regression": {
+    "exit": 0,
+    "passed": 1,
+    "failed": 0
+  },
+  "python_maintenance": {
+    "passed": 8,
+    "failed": 0
+  },
+  "final_head_clean_full_gate_claimed": false,
+  "real_provider_calls": 0,
+  "seeded_proven_models": [],
+  "cleanup": {
+    "exit": 0,
+    "removed_files": 16833,
+    "reported_gib": 150.2,
+    "target_exists": false
+  }
+}

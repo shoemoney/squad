@@ -80,8 +80,32 @@ fn related(state: &State, request: EventId) -> BTreeSet<EventId> {
         }
     }
 }
+fn invocation_start(state: &State, request: EventId) -> Option<Cursor> {
+    state
+        .events
+        .iter()
+        .filter(|e| e.base.id == request || e.base.causation_id == Some(request))
+        .map(|e| e.commit.seq)
+        .min()
+}
+
+pub(crate) fn invocation_events(
+    state: &State,
+    request: EventId,
+) -> impl DoubleEndedIterator<Item = &CommittedEnvelope> {
+    let related = related(state, request);
+    let start = invocation_start(state, request);
+    state.events.iter().filter(move |e| {
+        related.contains(&e.base.id) && start.is_none_or(|start| e.commit.seq >= start)
+    })
+}
+
 impl RoomApi for RoomHandle {
     type State = State;
+    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
+        Some(RoomHandle::startup_checks(self).clone())
+    }
+
     async fn submit(&self, request: Request) -> RequestResult {
         self.submit(request).await
     }
@@ -114,6 +138,9 @@ impl RoomApi for RoomHandle {
     async fn export(&self, scope: ExportScope, id: Option<ContestId>) -> Result<String, RoomError> {
         self.export(scope, id).await.map_err(error)
     }
+    async fn saved_room_document(&self) -> Result<String, RoomError> {
+        RoomHandle::saved_room_document(self).await.map_err(error)
+    }
     async fn shutdown(&self) -> Result<(), RoomError> {
         self.shutdown().await.map_err(error)
     }
@@ -142,12 +169,7 @@ impl RoomApi for RoomHandle {
 
         // Causal relevance may reach earlier material (for example regeneration).
         // Only transitions at or after this invocation can determine its result.
-        let start = state
-            .events
-            .iter()
-            .filter(|e| e.base.id == request || e.base.causation_id == Some(request))
-            .map(|e| e.commit.seq)
-            .min();
+        let start = invocation_start(state, request);
         let mut work = BTreeMap::new();
         let mut tournaments = std::collections::BTreeMap::new();
         let mut debates = BTreeMap::new();
@@ -158,6 +180,9 @@ impl RoomApi for RoomHandle {
         let mut scripted = BTreeMap::new();
         let mut addressed = BTreeSet::new();
         let mut terminal = BTreeSet::new();
+        // Work that Squad failed over to another member: its replacement is
+        // tracked as its own work id, so the original failure is not the outcome.
+        let mut superseded = BTreeSet::new();
         let mut failed = false;
         let unscored_cases: BTreeSet<_> = state
             .events
@@ -180,6 +205,9 @@ impl RoomApi for RoomHandle {
                     if m.case_id.is_some() {
                         addressed.insert("judge".into());
                     }
+                }
+                EnvelopePayload::SystemNotice(n) if n.code.as_str() == "MODEL_FAILOVER" => {
+                    superseded.extend(n.work_id);
                 }
                 EnvelopePayload::MessageSuperseded(s) => {
                     work.entry(s.replacement_work_id)
@@ -244,14 +272,18 @@ impl RoomApi for RoomHandle {
                     );
                 }
                 EnvelopePayload::TournamentState(t) => {
-                    failed |= matches!(
-                        t.state,
-                        TournamentStatus::Failed | TournamentStatus::Stopped
-                    );
                     tournaments.insert(t.contest_id, t.state.clone());
                 }
                 EnvelopePayload::CensusState(s) => {
                     census.insert(s.contest_id, s.status);
+                }
+                EnvelopePayload::GrillState(s) => {
+                    scripted.insert(
+                        s.contest_id,
+                        squad_tui::widgets::contest_status::outcome(&ContestState::Grill(
+                            s.clone(),
+                        )),
+                    );
                 }
                 EnvelopePayload::CrosscheckState(s) => {
                     crosschecks.insert(s.contest_id, s.status);
@@ -300,6 +332,15 @@ impl RoomApi for RoomHandle {
                     scripted.insert(
                         s.contest_id,
                         squad_tui::widgets::contest_status::outcome(&ContestState::BlowItUp(
+                            s.clone(),
+                        )),
+                    );
+                }
+                EnvelopePayload::NegativeNancyState(s)
+                | EnvelopePayload::ContestState(ContestState::NegativeNancy(s)) => {
+                    scripted.insert(
+                        s.contest_id,
+                        squad_tui::widgets::contest_status::outcome(&ContestState::NegativeNancy(
                             s.clone(),
                         )),
                     );
@@ -382,6 +423,18 @@ impl RoomApi for RoomHandle {
                 Progress::Failed
             };
         }
+        // Native terminal state is authoritative even for older sessions whose
+        // expired assignments were not accompanied by a terminal work event.
+        if !crosschecks.is_empty() && crosschecks.values().all(|s| s.is_terminal()) {
+            return if crosschecks
+                .values()
+                .all(|s| *s == CrosscheckStatus::Complete)
+            {
+                Progress::Succeeded
+            } else {
+                Progress::Failed
+            };
+        }
         if !surveys.is_empty() && surveys.values().all(|s| s.is_terminal()) {
             return if surveys.values().all(|s| *s == SurveyStatus::Complete) {
                 Progress::Succeeded
@@ -425,13 +478,24 @@ impl RoomApi for RoomHandle {
         {
             return Progress::Running;
         }
+        if !tournaments.is_empty() {
+            // An entrant can forfeit while the tournament still produces a champion.
+            return if tournaments
+                .values()
+                .all(|s| *s == TournamentStatus::Complete)
+            {
+                Progress::Succeeded
+            } else {
+                Progress::Failed
+            };
+        }
         if failed
             || crosschecks
                 .values()
                 .any(|s| matches!(s, CrosscheckStatus::Failed | CrosscheckStatus::Stopped))
-            || work
-                .values()
-                .any(|s| matches!(s, WorkStatus::Failed | WorkStatus::Cancelled))
+            || work.iter().any(|(id, s)| {
+                matches!(s, WorkStatus::Failed | WorkStatus::Cancelled) && !superseded.contains(id)
+            })
             || debates.values().any(|s| {
                 matches!(
                     s,
@@ -454,6 +518,9 @@ impl RoomApi for RoomHandle {
 }
 impl<R: RoomApi> RoomApi for Arc<R> {
     type State = R::State;
+    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
+        (**self).startup_checks()
+    }
     async fn submit(&self, request: Request) -> RequestResult {
         (**self).submit(request).await
     }
@@ -476,6 +543,9 @@ impl<R: RoomApi> RoomApi for Arc<R> {
     async fn export(&self, scope: ExportScope, id: Option<ContestId>) -> Result<String, RoomError> {
         (**self).export(scope, id).await
     }
+    async fn saved_room_document(&self) -> Result<String, RoomError> {
+        (**self).saved_room_document().await
+    }
     async fn shutdown(&self) -> Result<(), RoomError> {
         (**self).shutdown().await
     }
@@ -489,75 +559,411 @@ impl<R: RoomApi> RoomApi for Arc<R> {
         R::relevant(state, request, event)
     }
 }
+// Startup stays strict; a room being reopened must keep configuration failures in recovery.
+fn reopening_configuration_report(
+    config: &mut SquadConfig,
+    failure: &squad_core::room::RoomError,
+) -> Option<squad_core::ping::PingReport> {
+    if failure.code != ErrorCode::CONFIG_INVALID {
+        return None;
+    }
+    let mut notice = failure.message.clone();
+    if let Some(binding) = failure.message.strip_prefix("Unknown OpenRouter model in ")
+        && let Some((variable, model)) = binding.strip_suffix('.').and_then(|v| v.split_once(": "))
+    {
+        config.agents.retain(|agent| {
+            variable != format!("SQUAD_MODEL_{}", agent.nick.as_str().to_uppercase())
+                || agent.model != model
+        });
+        config
+            .judge
+            .conflict_fallbacks
+            .retain(|nick| config.agents.iter().any(|agent| agent.nick == *nick));
+        if variable == "SQUAD_JUDGE_MODEL" && config.judge.model == model {
+            config.judge.model = config
+                .agents
+                .first()
+                .map(|a| a.model.clone())
+                .unwrap_or_default();
+        }
+        notice = format!(
+            "Dropped unavailable binding {variable}: {model}. Choose models, retry, or go back."
+        );
+    }
+    Some(squad_core::ping::PingReport {
+        models: vec![squad_core::ping::PingResult {
+            readiness: None,
+            nick: "setup".into(),
+            model: String::new(),
+            free: false,
+            price_known: false,
+            ok: false,
+            detail: notice.clone(),
+            response: None,
+            latency_ms: 0,
+            cached_age_seconds: None,
+        }],
+        notice: Some(notice),
+    })
+}
 pub struct Runtime {
     pub config: SquadConfig,
 }
 impl Runtime {
     pub async fn interactive_started(
         &self,
-        config: SquadConfig,
-        startup: squad_tui::startup::StartupSession,
-        session_id: Option<String>,
-    ) -> Result<u8, RoomError> {
-        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
-        let progress = |seat: &squad_agents::resolver::PinnedModel| {
-            let _ = tx.send(squad_tui::startup::SeatProgress {
-                nick: seat.nick.clone(),
-                result: seat
-                    .model
-                    .as_ref()
-                    .map(|model| model.id.clone())
-                    .ok_or_else(|| {
-                        seat.probes
-                            .iter()
-                            .rev()
-                            .find_map(|probe| probe.error.clone())
-                            .or_else(|| seat.error.clone())
-                            .unwrap_or_else(|| "No validated concrete target".into())
-                    }),
-            });
-        };
-        let opening = RoomHandle::open_with_progress(
-            config.clone(),
-            "main",
-            OpenPolicy::interactive().mode,
-            &progress,
-        );
-        let Some((room, guard, terminal)) = squad_tui::startup::wait(startup, opening, rx)
+        mut config: SquadConfig,
+        mut startup: squad_tui::startup::StartupSession,
+        mut session_id: Option<String>,
+        environment: &std::collections::BTreeMap<String, String>,
+    ) -> Result<(u8, Option<String>), RoomError> {
+        let guided_override = config.guided_menus;
+        let mut draft = None;
+        let mut reopening_room = session_id.is_some();
+        'room: loop {
+            let (room, guard, terminal) = loop {
+                let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+                let progress = |seat: &squad_agents::resolver::PinnedModel| {
+                    let _ = tx.send(squad_tui::startup::SeatProgress {
+                        free: seat.free,
+                        nick: seat.nick.clone(),
+                        result: seat
+                            .model
+                            .as_ref()
+                            .map(|model| {
+                                format!(
+                                    "{}{}",
+                                    seat.error.as_ref().unwrap_or(&model.id),
+                                    if seat.free { " [free]" } else { "" }
+                                )
+                            })
+                            .ok_or_else(|| {
+                                seat.error
+                                    .clone()
+                                    .or_else(|| {
+                                        seat.probes
+                                            .iter()
+                                            .rev()
+                                            .find_map(|probe| probe.error.clone())
+                                    })
+                                    .unwrap_or_else(|| "No validated concrete target".into())
+                            }),
+                    });
+                };
+                let opening = RoomHandle::open_with_progress(
+                    config.clone(),
+                    "main",
+                    OpenPolicy::interactive().mode,
+                    &progress,
+                );
+                let started = squad_tui::startup::wait(startup, opening, rx).await;
+                if let Err(error) = &started
+                    && let Some(signal) = error
+                        .get_ref()
+                        .and_then(|e| e.downcast_ref::<squad_tui::startup::Interrupted>())
+                {
+                    return Ok(((128 + signal.0) as u8, session_id));
+                }
+                let Some((room, guard, terminal)) = started.map_err(|_| RoomError {
+                    code: ErrorCode::INTERNAL_ERROR,
+                    message: "Terminal application failed.".into(),
+                    retryable: false,
+                })?
+                else {
+                    return Ok((130, session_id));
+                };
+                match room {
+                    Ok(room) => {
+                        if let Err(failure) = crate::sessions::remember_config(&config) {
+                            let _ = room.shutdown().await;
+                            return Err(error(failure));
+                        }
+                        squad_tui::terminal::set_startup_exit_cleanup(None);
+                        let _ = std::fs::remove_file(config.data_dir.join(".startup-pending"));
+                        break (Arc::new(room), guard, terminal);
+                    }
+                    Err(e) => {
+                        let report =
+                            serde_json::from_str::<squad_core::ping::PingReport>(&e.message)
+                                .ok()
+                                .or_else(|| {
+                                    reopening_room
+                                        .then(|| reopening_configuration_report(&mut config, &e))
+                                        .flatten()
+                                });
+                        if let Some(report) = report {
+                            let (action, next) =
+                                squad_tui::startup::recover(&report, guard, terminal, &config)
+                                    .await
+                                    .map_err(|_| RoomError {
+                                        code: ErrorCode::INTERNAL_ERROR,
+                                        message: "Terminal application failed.".into(),
+                                        retryable: false,
+                                    })?;
+                            match action {
+                                squad_tui::startup::Recovery::Interrupted => {
+                                    return Ok((130, session_id));
+                                }
+                                squad_tui::startup::Recovery::Quit => {
+                                    drop(next);
+                                    println!(
+                                        "Your saved settings were kept. Run squad again when you are ready."
+                                    );
+                                    return Ok((0, session_id));
+                                }
+                                squad_tui::startup::Recovery::Continue => {
+                                    config.agents.retain(|a| {
+                                        report
+                                            .models
+                                            .iter()
+                                            .any(|m| m.nick == a.nick.as_str() && m.ok)
+                                    });
+                                    config.judge.conflict_fallbacks.retain(|nick| {
+                                        config.agents.iter().any(|a| a.nick == *nick)
+                                    });
+                                }
+                                squad_tui::startup::Recovery::ChooseModels => {
+                                    drop(next);
+                                    let cwd = std::env::current_dir().map_err(|e| RoomError {
+                                        code: ErrorCode::UNAVAILABLE,
+                                        message: e.to_string(),
+                                        retryable: false,
+                                    })?;
+                                    let mut options =
+                                        squad_protocol::config::LoadOptions::from_environment(
+                                            cwd,
+                                            environment,
+                                        );
+                                    options.env_file = config.env_file.clone();
+                                    options.data_dir = Some(config.data_dir.clone());
+                                    let saved = crate::wizard::run(
+                                        &options,
+                                        environment,
+                                        Some(&config),
+                                        true,
+                                    )
+                                    .await
+                                    .map_err(|message| RoomError {
+                                        code: ErrorCode::CONFIG_INVALID,
+                                        message,
+                                        retryable: false,
+                                    })?;
+                                    let Some(saved) = saved else {
+                                        if crate::wizard::quit_exit_code() != 0 {
+                                            return Ok((
+                                                crate::wizard::quit_exit_code(),
+                                                session_id,
+                                            ));
+                                        }
+                                        // Cancelling the picker returns to its caller; only
+                                        // an explicit quit on that root screen exits Squad.
+                                        startup =
+                                            squad_tui::startup::StartupSession::begin(&config)
+                                                .map_err(|e| RoomError {
+                                                    code: ErrorCode::INTERNAL_ERROR,
+                                                    message: e.to_string(),
+                                                    retryable: false,
+                                                })?;
+                                        continue;
+                                    };
+                                    {
+                                        options.env_file = Some(saved.path);
+                                        config = SquadConfig::load_with_env(
+                                            &options,
+                                            &saved.environment,
+                                        )
+                                        .map_err(|e| RoomError {
+                                            code: ErrorCode::CONFIG_INVALID,
+                                            message: e.to_string(),
+                                            retryable: false,
+                                        })?;
+                                    }
+                                    startup = squad_tui::startup::StartupSession::begin(&config)
+                                        .map_err(|e| RoomError {
+                                            code: ErrorCode::INTERNAL_ERROR,
+                                            message: e.to_string(),
+                                            retryable: false,
+                                        })?;
+                                    continue;
+                                }
+                                squad_tui::startup::Recovery::Retry => (),
+                            }
+                            startup = next;
+                            continue;
+                        }
+                        drop(terminal);
+                        drop(guard);
+                        return Err(error(e));
+                    }
+                };
+            };
+            let navigation = config
+                .data_dir
+                .parent()
+                .filter(|parent| parent.file_name().is_some_and(|name| name == "sessions"))
+                .and_then(std::path::Path::parent)
+                .map(|root| {
+                    std::sync::Arc::new(crate::sessions::Navigation {
+                        config: config.clone(),
+                        root: root.to_owned(),
+                    })
+                        as std::sync::Arc<dyn squad_tui::session_picker::SessionNavigation>
+                });
+            let result = squad_tui::room_adapter::run_started_navigable(
+                config.clone(),
+                room.clone(),
+                guard,
+                terminal,
+                session_id.clone(),
+                navigation,
+                draft.take(),
+            )
             .await
-            .map_err(|_| RoomError {
+            .map_err(|error| RoomError {
                 code: ErrorCode::INTERNAL_ERROR,
-                message: "Terminal application failed.".into(),
+                message: format!("Terminal application failed: {error}"),
                 retryable: false,
-            })?
-        else {
-            return Ok(130);
-        };
-        let room = match room {
-            Ok(room) => Arc::new(room),
-            Err(e) => {
-                drop(terminal);
-                drop(guard);
-                return Err(error(e));
-            }
-        };
-        let result = tokio::select! {
-            result = squad_tui::room_adapter::run_started(config, room.clone(), guard, terminal, session_id) =>
-                result.map(|()| 0).map_err(|_| RoomError { code: ErrorCode::INTERNAL_ERROR,
-                    message: "Terminal application failed.".into(), retryable: false }),
-            signal = tokio::signal::ctrl_c() => signal.map(|()| 130).map_err(|_| RoomError {
-                code: ErrorCode::NOT_READY, message: "Could not install interrupt handler.".into(), retryable: false,
-            }),
-        };
-        let shutdown = room.shutdown().await;
-        match result {
-            Ok(code) => {
-                shutdown?;
-                Ok(code)
-            }
-            Err(e) => {
-                let _ = shutdown;
-                Err(e)
+            });
+            let exit_deadline = squad_tui::terminal::exit_deadline(None);
+            let shutdown = tokio::time::timeout(std::time::Duration::from_secs(2), room.shutdown())
+                .await
+                .unwrap_or(Ok(()));
+            drop(exit_deadline);
+            match result {
+                Ok((picker, final_session, final_config, final_draft)) => {
+                    config = final_config;
+                    session_id = final_session.clone();
+                    shutdown?;
+                    if picker {
+                        reopening_room = true;
+                        let prd_free_scan = final_draft.prd_free_scan;
+                        let prd_judge_repair = final_draft.prd_judge_repair.clone();
+                        let paid_price_class = final_draft.paid_price_class;
+                        let exhausted_patch_models = final_draft.exhausted_patch_models.clone();
+                        let member_recovery_task = final_draft.member_recovery_task.clone();
+                        draft = Some(final_draft);
+                        let cwd = std::env::current_dir().map_err(|_| RoomError {
+                            code: ErrorCode::UNAVAILABLE,
+                            message: "Cannot resolve setup directory.".into(),
+                            retryable: false,
+                        })?;
+                        let mut options =
+                            squad_protocol::config::LoadOptions::from_environment(cwd, environment);
+                        options.env_file = config.env_file.clone();
+                        options.data_dir = Some(config.data_dir.clone());
+                        let mut member_recovery_exhausted = false;
+                        let saved = if let Some(failed) = &prd_judge_repair {
+                            crate::wizard::run_prd_judge_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                failed,
+                            )
+                            .await
+                        } else if !exhausted_patch_models.is_empty() {
+                            crate::wizard::run_member_model_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                &exhausted_patch_models,
+                                member_recovery_task.as_deref().unwrap_or("Patch"),
+                            )
+                            .await
+                            .map(|(saved, exhausted)| {
+                                member_recovery_exhausted = exhausted;
+                                saved
+                            })
+                        } else if let Some(class) = paid_price_class {
+                            crate::wizard::run_paid_price_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                class,
+                            )
+                            .await
+                        } else if prd_free_scan {
+                            crate::wizard::run_prd_free_recovery(&options, environment, &config)
+                                .await
+                        } else if draft.as_ref().is_some_and(|draft| {
+                            draft.guided_origin.as_ref().is_some_and(|(_, mode, _, _)| {
+                                matches!(mode.as_str(), "$probe" | "$negotiate")
+                            }) || draft
+                                .input
+                                .text()
+                                .split_whitespace()
+                                .any(|word| matches!(word, "$probe" | "$negotiate"))
+                        }) {
+                            crate::wizard::run_participant_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                draft.as_ref().and_then(|draft| draft.minimum_model_context),
+                            )
+                            .await
+                        } else {
+                            crate::wizard::run_with_min_context(
+                                &options,
+                                environment,
+                                Some(&config),
+                                true,
+                                draft.as_ref().and_then(|draft| draft.minimum_model_context),
+                            )
+                            .await
+                        }
+                        .map_err(|message| RoomError {
+                            code: ErrorCode::CONFIG_INVALID,
+                            message,
+                            retryable: false,
+                        })?;
+                        if saved.is_none() && crate::wizard::quit_exit_code() != 0 {
+                            return Ok((crate::wizard::quit_exit_code(), session_id));
+                        }
+                        if saved.is_none()
+                            && !member_recovery_exhausted
+                            && prd_judge_repair.is_none()
+                            && let Some(draft) = &mut draft
+                        {
+                            draft.edit_after_cancelled_model_repair();
+                        }
+                        let next = if let Some(saved) = saved {
+                            if prd_judge_repair.is_some()
+                                && let Some(draft) = &mut draft
+                            {
+                                draft.accepted_explicit_prd_judge = true;
+                            }
+                            options.env_file = Some(saved.path);
+                            if let Some(config) = saved.session_config {
+                                config
+                            } else {
+                                SquadConfig::load_with_env(&options, &saved.environment).map_err(
+                                    |e| RoomError {
+                                        code: ErrorCode::CONFIG_INVALID,
+                                        message: e.to_string(),
+                                        retryable: false,
+                                    },
+                                )?
+                            }
+                        } else {
+                            config
+                        };
+                        startup =
+                            squad_tui::startup::StartupSession::begin(&next).map_err(|_| {
+                                RoomError {
+                                    code: ErrorCode::INTERNAL_ERROR,
+                                    message: "Cannot reopen terminal.".into(),
+                                    retryable: false,
+                                }
+                            })?;
+                        config = next;
+                        config.guided_menus = guided_override;
+                        continue 'room;
+                    }
+                    return Ok((0, final_session));
+                }
+                Err(e) => {
+                    let _ = shutdown;
+                    return Err(e);
+                }
             }
         }
     }
@@ -566,12 +972,19 @@ impl crate::lifecycle::Runtime for Runtime {
     type Room = Arc<RoomHandle>;
     async fn interactive(&self, config: SquadConfig) -> Result<u8, RoomError> {
         let startup =
-            squad_tui::startup::StartupSession::begin(&config).map_err(|_| RoomError {
+            squad_tui::startup::StartupSession::begin(&config).map_err(|error| RoomError {
                 code: ErrorCode::INTERNAL_ERROR,
-                message: "Terminal application failed.".into(),
+                message: format!("Terminal application failed: {error}"),
                 retryable: false,
             })?;
-        self.interactive_started(config, startup, None).await
+        self.interactive_started(
+            config,
+            startup,
+            None,
+            &squad_protocol::config::snapshot_environment(std::env::vars_os()).0,
+        )
+        .await
+        .map(|(code, _)| code)
     }
     async fn open(&self, config: SquadConfig, policy: OpenPolicy) -> Result<Self::Room, RoomError> {
         RoomHandle::open(config, "main", policy.mode)
@@ -582,9 +995,9 @@ impl crate::lifecycle::Runtime for Runtime {
     async fn tui(&self, room: &Self::Room) -> Result<(), RoomError> {
         squad_tui::run(self.config.clone(), room.clone())
             .await
-            .map_err(|_| RoomError {
+            .map_err(|error| RoomError {
                 code: ErrorCode::INTERNAL_ERROR,
-                message: "Terminal application failed.".into(),
+                message: format!("Terminal application failed: {error}"),
                 retryable: false,
             })
     }
@@ -593,6 +1006,49 @@ impl crate::lifecycle::Runtime for Runtime {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reopening_drops_only_unknown_binding_and_keeps_recovery_available() {
+        let root = tempfile::tempdir().unwrap();
+        let options = squad_protocol::config::LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let environment = BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture".into()),
+            ("SQUAD_MODEL_STALE".into(), "fixture/gone".into()),
+            ("SQUAD_MODEL_HEALTHY".into(), "fixture/healthy".into()),
+            ("SQUAD_JUDGE_MODEL".into(), "fixture/healthy".into()),
+        ]);
+        let mut config = SquadConfig::load_with_env(&options, &environment).unwrap();
+        let failure = squad_core::room::RoomError::new(
+            ErrorCode::CONFIG_INVALID,
+            "Unknown OpenRouter model in SQUAD_MODEL_STALE: fixture/gone.",
+        );
+        let report = reopening_configuration_report(&mut config, &failure).unwrap();
+        assert!(report.failed());
+        assert!(!report.can_continue());
+        assert!(
+            report
+                .notice
+                .unwrap()
+                .contains("Dropped unavailable binding")
+        );
+        assert!(!config.agents.iter().any(|a| a.nick.as_str() == "stale"));
+        assert!(config.agents.iter().any(|a| a.nick.as_str() == "healthy"));
+        assert_eq!(config.judge.model, "fixture/healthy");
+        let judge = squad_core::room::RoomError::new(
+            ErrorCode::CONFIG_INVALID,
+            "Unknown OpenRouter model in SQUAD_JUDGE_MODEL: fixture/healthy.",
+        );
+        assert!(reopening_configuration_report(&mut config, &judge).is_some());
+        assert!(!config.judge.model.is_empty());
+        let other = squad_core::room::RoomError::new(ErrorCode::INTERNAL_ERROR, "fixture");
+        assert!(reopening_configuration_report(&mut config, &other).is_none());
+    }
+
     fn state() -> State {
         State {
             room: RoomState {
@@ -671,6 +1127,7 @@ mod tests {
             request,
             EnvelopePayload::UserMessage(UserMessage {
                 input: UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: request.to_string().parse().unwrap(),
                     text: Text::new("@a @b question").unwrap(),
                     quote: None,
@@ -783,6 +1240,76 @@ mod tests {
             .push(event(3, old, EnvelopePayload::WorkState(completed)));
         assert_eq!(RoomHandle::progress(&state, request), Progress::Succeeded);
     }
+    fn failed_over(request: EventId, code: ErrorCode, replacement: WorkStatus) -> State {
+        fn with_id(
+            request: EventId,
+            nick: &str,
+            id: WorkId,
+            status: WorkStatus,
+            code: Option<ErrorCode>,
+        ) -> EnvelopePayload {
+            match work(request, nick, status) {
+                EnvelopePayload::WorkState(mut w) => {
+                    w.work_id = id;
+                    w.error = code.map(|code| {
+                        serde_json::from_value(
+                            serde_json::json!({"code": code, "text": "failed", "retryable": false}),
+                        )
+                        .unwrap()
+                    });
+                    EnvelopePayload::WorkState(w)
+                }
+                _ => unreachable!(),
+            }
+        }
+        let (first, second) = (WorkId::new(), WorkId::new());
+        let mut state = state();
+        state.events.push(event(
+            1,
+            request,
+            with_id(request, "a", first, WorkStatus::Failed, Some(code)),
+        ));
+        state.events.push(event(
+            2,
+            request,
+            with_id(request, "b", second, WorkStatus::Queued, None),
+        ));
+        state.events.push(event(
+            3,
+            request,
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::new("MODEL_FAILOVER").unwrap(),
+                text: Text::new("a could not answer. b is patching instead.").unwrap(),
+                work_id: Some(first),
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        ));
+        assert_eq!(RoomHandle::progress(&state, request), Progress::Running);
+        state.events.push(event(
+            4,
+            request,
+            with_id(request, "b", second, replacement, None),
+        ));
+        state
+    }
+    #[test]
+    fn a_stage_whose_failover_member_completes_has_succeeded() {
+        for code in [ErrorCode::PROVIDER_ERROR, ErrorCode::MODE_INVALID_OUTPUT] {
+            let request = EventId::new();
+            let state = failed_over(request, code, WorkStatus::Completed);
+            assert_eq!(RoomHandle::progress(&state, request), Progress::Succeeded);
+        }
+    }
+    #[test]
+    fn a_stage_whose_failover_member_also_fails_has_failed() {
+        for code in [ErrorCode::PROVIDER_ERROR, ErrorCode::MODE_INVALID_OUTPUT] {
+            let request = EventId::new();
+            let state = failed_over(request, code, WorkStatus::Failed);
+            assert_eq!(RoomHandle::progress(&state, request), Progress::Failed);
+        }
+    }
     #[test]
     fn crosscheck_waits_for_script_terminal_even_between_model_steps() {
         let request = EventId::new();
@@ -807,6 +1334,44 @@ mod tests {
         crosscheck.state_version += 1;
         state.events.push(event(
             2,
+            request,
+            EnvelopePayload::CrosscheckState(crosscheck),
+        ));
+        assert_eq!(RoomHandle::progress(&state, request), Progress::Succeeded);
+    }
+    #[test]
+    fn crosscheck_terminal_state_ends_legacy_run_with_unpublished_failed_assignment() {
+        let request = EventId::new();
+        let mut state = state();
+        let mut crosscheck = CrosscheckState {
+            contest_id: ContestId::new(),
+            plan_id: PlanId::new(),
+            plan_version: 1,
+            grid_version: 1,
+            state_version: 1,
+            status: CrosscheckStatus::BuildingGrid,
+            step_id: None,
+            terminal_reason: None,
+        };
+        state.events.push(event(
+            1,
+            request,
+            EnvelopePayload::CrosscheckState(crosscheck.clone()),
+        ));
+        assert_eq!(RoomHandle::progress(&state, request), Progress::Running);
+        let mut stale = match work(request, "a", WorkStatus::Queued) {
+            EnvelopePayload::WorkState(work) => work,
+            _ => unreachable!(),
+        };
+        stale.contest_id = Some(crosscheck.contest_id);
+        state
+            .events
+            .push(event(2, request, EnvelopePayload::WorkState(stale)));
+        assert_eq!(RoomHandle::progress(&state, request), Progress::Running);
+        crosscheck.status = CrosscheckStatus::Complete;
+        crosscheck.state_version += 1;
+        state.events.push(event(
+            3,
             request,
             EnvelopePayload::CrosscheckState(crosscheck),
         ));

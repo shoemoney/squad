@@ -37,12 +37,12 @@ t=120 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 ||
-
+02 |                                                            ━|
+ 60:White/Indexed(16)/BOLD
 03 ||
 
-04 |                                                            ━|
- 60:White/Indexed(16)/BOLD
+04 ||
+
 05 ||
 
 06 ||
@@ -67,12 +67,12 @@ t=280 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 ||
-
+02 |Opening ────────────────────────────────────────────────────────────────────────────────────────────────────────────────|
+ 0:Indexed(210)/Indexed(16)/BOLD 1:Indexed(209)/Indexed(16)/BOLD 3:Indexed(215)/Indexed(16)/BOLD 4:Indexed(214)/Indexed(16)/BOLD 6:Indexed(178)/Indexed(16)/BOLD 9:Indexed(143)/Indexed(16)/BOLD 10:Indexed(149)/Indexed(16)/BOLD 11:Indexed(113)/Indexed(16)/BOLD 13:Indexed(78)/Indexed(16)/BOLD 15:Indexed(43)/Indexed(16)/BOLD 17:Indexed(44)/Indexed(16)/BOLD 20:Indexed(45)/Indexed(16)/BOLD 22:Indexed(81)/Indexed(16)/BOLD 23:Indexed(75)/Indexed(16)/BOLD 24:Indexed(111)/Indexed(16)/BOLD 27:Indexed(147)/Indexed(16)/BOLD 30:Indexed(183)/Indexed(16)/BOLD 31:Indexed(177)/Indexed(16)/BOLD 33:Indexed(212)/Indexed(16)/BOLD 36:Indexed(211)/Indexed(16)/BOLD 39:Indexed(210)/Indexed(16)/BOLD 41:Indexed(209)/Indexed(16)/BOLD 43:Indexed(215)/Indexed(16)/BOLD 44:Indexed(214)/Indexed(16)/BOLD 46:Indexed(178)/Indexed(16)/BOLD 49:Indexed(143)/Indexed(16)/BOLD 50:Indexed(149)/Indexed(16)/BOLD 51:Indexed(113)/Indexed(16)/BOLD 53:Indexed(78)/Indexed(16)/BOLD 55:Indexed(43)/Indexed(16)/BOLD 57:Indexed(44)/Indexed(16)/BOLD 60:Indexed(45)/Indexed(16)/BOLD 62:Indexed(81)/Indexed(16)/BOLD 63:Indexed(75)/Indexed(16)/BOLD 64:Indexed(111)/Indexed(16)/BOLD 67:Indexed(147)/Indexed(16)/BOLD 70:Indexed(183)/Indexed(16)/BOLD 71:Indexed(177)/Indexed(16)/BOLD 73:Indexed(212)/Indexed(16)/BOLD 76:Indexed(211)/Indexed(16)/BOLD 79:Indexed(210)/Indexed(16)/BOLD 81:Indexed(209)/Indexed(16)/BOLD 83:Indexed(215)/Indexed(16)/BOLD 84:Indexed(214)/Indexed(16)/BOLD 86:Indexed(178)/Indexed(16)/BOLD 89:Indexed(143)/Indexed(16)/BOLD 90:Indexed(149)/Indexed(16)/BOLD 91:Indexed(113)/Indexed(16)/BOLD 93:Indexed(78)/Indexed(16)/BOLD 95:Indexed(43)/Indexed(16)/BOLD 97:Indexed(44)/Indexed(16)/BOLD 100:Indexed(45)/Indexed(16)/BOLD 102:Indexed(81)/Indexed(16)/BOLD 103:Indexed(75)/Indexed(16)/BOLD 104:Indexed(111)/Indexed(16)/BOLD 107:Indexed(147)/Indexed(16)/BOLD 110:Indexed(183)/Indexed(16)/BOLD 111:Indexed(177)/Indexed(16)/BOLD 113:Indexed(212)/Indexed(16)/BOLD 116:Indexed(211)/Indexed(16)/BOLD 119:Indexed(210)/Indexed(16)/BOLD
 03 ||
 
-04 |                                       ▓ ▓ ▓ ▓ ▓▓▓ ▓  ▓▓ ▓  ▓▓ ▓▓ ▓▓  ▓▓ ▓ ▓  ▓|
- 39:Indexed(209)/Indexed(16)/BOLD 41:Indexed(214)/Indexed(16)/BOLD 43:Indexed(178)/Indexed(16)/BOLD 47:Indexed(149)/Indexed(16)/BOLD 48:Indexed(113)/Indexed(16)/BOLD 51:Indexed(78)/Indexed(16)/BOLD 54:Indexed(44)/Indexed(16)/BOLD 57:Indexed(45)/Indexed(16)/BOLD 60:Indexed(75)/Indexed(16)/BOLD 61:Indexed(111)/Indexed(16)/BOLD 64:Indexed(147)/Indexed(16)/BOLD 67:Indexed(183)/Indexed(16)/BOLD 70:Indexed(212)/Indexed(16)/BOLD 73:Indexed(211)/Indexed(16)/BOLD 75:Indexed(210)/Indexed(16)/BOLD 78:Indexed(209)/Indexed(16)/BOLD
+04 ||
+
 05 ||
 
 06 ||
@@ -97,16 +97,16 @@ t=600 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                         ___  ____  _____ _   _ ___ _   _  ____|
- 41:Indexed(178)/Indexed(16)/BOLD 46:Indexed(149)/Indexed(16)/BOLD 47:Indexed(113)/Indexed(16)/BOLD 48:Indexed(77)/Indexed(16)/BOLD 49:Indexed(78)/Indexed(16)/BOLD 52:Indexed(43)/Indexed(16)/BOLD 53:Indexed(44)/Indexed(16)/BOLD 56:Indexed(45)/Indexed(16)/BOLD 58:Indexed(81)/Indexed(16)/BOLD 62:Indexed(147)/Indexed(16)/BOLD 66:Indexed(183)/Indexed(16)/BOLD 68:Indexed(177)/Indexed(16)/BOLD 72:Indexed(211)/Indexed(16)/BOLD 75:Indexed(210)/Indexed(16)/BOLD 77:Indexed(209)/Indexed(16)/BOLD
-03 |                                        / _ \|  _ \| ____| \ | |_ _| \ | |/ ___||
- 40:Indexed(178)/Indexed(16)/BOLD 44:Indexed(149)/Indexed(16)/BOLD 45:Indexed(113)/Indexed(16)/BOLD 48:Indexed(78)/Indexed(16)/BOLD 50:Indexed(43)/Indexed(16)/BOLD 53:Indexed(44)/Indexed(16)/BOLD 55:Indexed(45)/Indexed(16)/BOLD 56:Indexed(81)/Indexed(16)/BOLD 57:Indexed(75)/Indexed(16)/BOLD 59:Indexed(111)/Indexed(16)/BOLD 61:Indexed(147)/Indexed(16)/BOLD 64:Indexed(183)/Indexed(16)/BOLD 66:Indexed(177)/Indexed(16)/BOLD 67:Indexed(212)/Indexed(16)/BOLD 71:Indexed(211)/Indexed(16)/BOLD 73:Indexed(210)/Indexed(16)/BOLD 76:Indexed(209)/Indexed(16)/BOLD 77:Indexed(215)/Indexed(16)/BOLD 78:Indexed(214)/Indexed(16)/BOLD
-04 |                                       | | | | |_) |  _| |  \| || ||  \| | |  _|
- 39:Indexed(178)/Indexed(16)/BOLD 41:Indexed(142)/Indexed(16)/BOLD 43:Indexed(149)/Indexed(16)/BOLD 45:Indexed(78)/Indexed(16)/BOLD 47:Indexed(42)/Indexed(16)/BOLD 48:Indexed(43)/Indexed(16)/BOLD 51:Indexed(44)/Indexed(16)/BOLD 54:Indexed(45)/Indexed(16)/BOLD 55:Indexed(81)/Indexed(16)/BOLD 57:Indexed(111)/Indexed(16)/BOLD 60:Indexed(147)/Indexed(16)/BOLD 63:Indexed(183)/Indexed(16)/BOLD 64:Indexed(177)/Indexed(16)/BOLD 66:Indexed(212)/Indexed(16)/BOLD 70:Indexed(211)/Indexed(16)/BOLD 71:Indexed(210)/Indexed(16)/BOLD 75:Indexed(209)/Indexed(16)/BOLD 78:Indexed(178)/Indexed(16)/BOLD
-05 |                                       | |_| |  __/| |___| |\  || || |\  | |_| ||
- 39:Indexed(178)/Indexed(16)/BOLD 41:Indexed(149)/Indexed(16)/BOLD 42:Indexed(113)/Indexed(16)/BOLD 45:Indexed(78)/Indexed(16)/BOLD 48:Indexed(44)/Indexed(16)/BOLD 53:Indexed(81)/Indexed(16)/BOLD 54:Indexed(75)/Indexed(16)/BOLD 55:Indexed(111)/Indexed(16)/BOLD 59:Indexed(147)/Indexed(16)/BOLD 63:Indexed(177)/Indexed(16)/BOLD 64:Indexed(212)/Indexed(16)/BOLD 67:Indexed(211)/Indexed(16)/BOLD 70:Indexed(210)/Indexed(16)/BOLD 73:Indexed(209)/Indexed(16)/BOLD 75:Indexed(214)/Indexed(16)/BOLD 77:Indexed(178)/Indexed(16)/BOLD
-06 |                                        \___/|_|   |_____|_| \_|___|_| \_|\____||
- 40:Indexed(113)/Indexed(16)/BOLD 42:Indexed(78)/Indexed(16)/BOLD 44:Indexed(42)/Indexed(16)/BOLD 45:Indexed(43)/Indexed(16)/BOLD 47:Indexed(44)/Indexed(16)/BOLD 51:Indexed(45)/Indexed(16)/BOLD 52:Indexed(81)/Indexed(16)/BOLD 53:Indexed(75)/Indexed(16)/BOLD 54:Indexed(111)/Indexed(16)/BOLD 56:Indexed(147)/Indexed(16)/BOLD 61:Indexed(177)/Indexed(16)/BOLD 63:Indexed(212)/Indexed(16)/BOLD 65:Indexed(211)/Indexed(16)/BOLD 68:Indexed(210)/Indexed(16)/BOLD 71:Indexed(209)/Indexed(16)/BOLD 73:Indexed(215)/Indexed(16)/BOLD 74:Indexed(214)/Indexed(16)/BOLD 75:Indexed(178)/Indexed(16)/BOLD 78:Indexed(142)/Indexed(16)/BOLD 79:Indexed(149)/Indexed(16)/BOLD
+02 |Opening ────────────────────────────────────────────────────────────────────────────────────────────────────────────────|
+ 0:White/Indexed(16)/BOLD 2:Indexed(178)/Indexed(16)/BOLD 4:Indexed(142)/Indexed(16)/BOLD 5:Indexed(149)/Indexed(16)/BOLD 8:Indexed(77)/Indexed(16)/BOLD 9:Indexed(78)/Indexed(16)/BOLD 11:Indexed(43)/Indexed(16)/BOLD 13:Indexed(44)/Indexed(16)/BOLD 16:Indexed(45)/Indexed(16)/BOLD 18:Indexed(81)/Indexed(16)/BOLD 19:Indexed(75)/Indexed(16)/BOLD 20:Indexed(111)/Indexed(16)/BOLD 22:Indexed(147)/Indexed(16)/BOLD 26:Indexed(183)/Indexed(16)/BOLD 27:Indexed(177)/Indexed(16)/BOLD 29:Indexed(212)/Indexed(16)/BOLD 31:Indexed(211)/Indexed(16)/BOLD 34:Indexed(210)/Indexed(16)/BOLD 37:Indexed(209)/Indexed(16)/BOLD 39:Indexed(215)/Indexed(16)/BOLD 40:Indexed(214)/Indexed(16)/BOLD 41:Indexed(178)/Indexed(16)/BOLD 44:Indexed(142)/Indexed(16)/BOLD 45:Indexed(149)/Indexed(16)/BOLD 47:Indexed(113)/Indexed(16)/BOLD 48:Indexed(77)/Indexed(16)/BOLD 49:Indexed(78)/Indexed(16)/BOLD 51:Indexed(43)/Indexed(16)/BOLD 53:Indexed(44)/Indexed(16)/BOLD 56:Indexed(45)/Indexed(16)/BOLD 58:Indexed(81)/Indexed(16)/BOLD 59:Indexed(75)/Indexed(16)/BOLD 60:Indexed(111)/Indexed(16)/BOLD 62:Indexed(147)/Indexed(16)/BOLD 66:Indexed(183)/Indexed(16)/BOLD 67:Indexed(177)/Indexed(16)/BOLD 69:Indexed(212)/Indexed(16)/BOLD 71:Indexed(211)/Indexed(16)/BOLD 74:Indexed(210)/Indexed(16)/BOLD 77:Indexed(209)/Indexed(16)/BOLD 79:Indexed(215)/Indexed(16)/BOLD 80:Indexed(214)/Indexed(16)/BOLD 81:Indexed(178)/Indexed(16)/BOLD 84:Indexed(142)/Indexed(16)/BOLD 85:Indexed(149)/Indexed(16)/BOLD 87:Indexed(113)/Indexed(16)/BOLD 88:Indexed(77)/Indexed(16)/BOLD 89:Indexed(78)/Indexed(16)/BOLD 91:Indexed(43)/Indexed(16)/BOLD 93:Indexed(44)/Indexed(16)/BOLD 96:Indexed(45)/Indexed(16)/BOLD 98:Indexed(81)/Indexed(16)/BOLD 99:Indexed(75)/Indexed(16)/BOLD 100:Indexed(111)/Indexed(16)/BOLD 102:Indexed(147)/Indexed(16)/BOLD 106:Indexed(183)/Indexed(16)/BOLD 107:Indexed(177)/Indexed(16)/BOLD 109:Indexed(212)/Indexed(16)/BOLD 111:Indexed(211)/Indexed(16)/BOLD 114:Indexed(210)/Indexed(16)/BOLD 117:Indexed(209)/Indexed(16)/BOLD 119:Indexed(215)/Indexed(16)/BOLD
+03 ||
+
+04 ||
+
+05 ||
+
+06 ||
+
 07 ||
 
 08 ||
@@ -127,16 +127,16 @@ t=900 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                         ___  ____  _____ _   _ ___ _   _  ____|
- 41:Indexed(149)/Indexed(16)/BOLD 43:Indexed(113)/Indexed(16)/BOLD 46:Indexed(78)/Indexed(16)/BOLD 47:Indexed(43)/Indexed(16)/BOLD 49:Indexed(44)/Indexed(16)/BOLD 52:Indexed(45)/Indexed(16)/BOLD 54:Indexed(81)/Indexed(16)/BOLD 55:Indexed(75)/Indexed(16)/BOLD 56:Indexed(111)/Indexed(16)/BOLD 58:Indexed(147)/Indexed(16)/BOLD 62:Indexed(183)/Indexed(16)/BOLD 64:Indexed(177)/Indexed(16)/BOLD 65:Indexed(212)/Indexed(16)/BOLD 68:Indexed(211)/Indexed(16)/BOLD 72:Indexed(210)/Indexed(16)/BOLD 75:Indexed(215)/Indexed(16)/BOLD 76:Indexed(214)/Indexed(16)/BOLD 77:Indexed(178)/Indexed(16)/BOLD
-03 |                                        / _ \|  _ \| ____| \ | |_ _| \ | |/ ___||
- 40:Indexed(149)/Indexed(16)/BOLD 42:Indexed(113)/Indexed(16)/BOLD 44:Indexed(78)/Indexed(16)/BOLD 45:Indexed(43)/Indexed(16)/BOLD 48:Indexed(44)/Indexed(16)/BOLD 51:Indexed(45)/Indexed(16)/BOLD 53:Indexed(75)/Indexed(16)/BOLD 54:Indexed(111)/Indexed(16)/BOLD 57:Indexed(147)/Indexed(16)/BOLD 61:Indexed(177)/Indexed(16)/BOLD 63:Indexed(212)/Indexed(16)/BOLD 66:Indexed(211)/Indexed(16)/BOLD 69:Indexed(210)/Indexed(16)/BOLD 71:Indexed(209)/Indexed(16)/BOLD 73:Indexed(215)/Indexed(16)/BOLD 74:Indexed(214)/Indexed(16)/BOLD 76:Indexed(178)/Indexed(16)/BOLD 79:Indexed(142)/Indexed(16)/BOLD
-04 |                                       | | | | |_) |  _| |  \| || ||  \| | |  _|
- 39:Indexed(149)/Indexed(16)/BOLD 41:Indexed(78)/Indexed(16)/BOLD 43:Indexed(42)/Indexed(16)/BOLD 45:Indexed(43)/Indexed(16)/BOLD 47:Indexed(44)/Indexed(16)/BOLD 49:Indexed(45)/Indexed(16)/BOLD 51:Indexed(81)/Indexed(16)/BOLD 54:Indexed(111)/Indexed(16)/BOLD 55:Indexed(147)/Indexed(16)/BOLD 60:Indexed(177)/Indexed(16)/BOLD 63:Indexed(212)/Indexed(16)/BOLD 64:Indexed(211)/Indexed(16)/BOLD 67:Indexed(210)/Indexed(16)/BOLD 70:Indexed(209)/Indexed(16)/BOLD 73:Indexed(214)/Indexed(16)/BOLD 75:Indexed(178)/Indexed(16)/BOLD 78:Indexed(149)/Indexed(16)/BOLD
-05 |                                       | |_| |  __/| |___| |\  || || |\  | |_| ||
- 39:Indexed(113)/Indexed(16)/BOLD 41:Indexed(78)/Indexed(16)/BOLD 42:Indexed(43)/Indexed(16)/BOLD 45:Indexed(44)/Indexed(16)/BOLD 48:Indexed(45)/Indexed(16)/BOLD 49:Indexed(81)/Indexed(16)/BOLD 50:Indexed(75)/Indexed(16)/BOLD 51:Indexed(111)/Indexed(16)/BOLD 54:Indexed(147)/Indexed(16)/BOLD 57:Indexed(183)/Indexed(16)/BOLD 59:Indexed(177)/Indexed(16)/BOLD 60:Indexed(212)/Indexed(16)/BOLD 63:Indexed(211)/Indexed(16)/BOLD 66:Indexed(210)/Indexed(16)/BOLD 69:Indexed(209)/Indexed(16)/BOLD 70:Indexed(215)/Indexed(16)/BOLD 73:Indexed(178)/Indexed(16)/BOLD 76:Indexed(143)/Indexed(16)/BOLD 77:Indexed(149)/Indexed(16)/BOLD 79:Indexed(113)/Indexed(16)/BOLD
-06 |                                        \___/|_|   |_____|_| \_|___|_| \_|\____||
- 40:Indexed(42)/Indexed(16)/BOLD 41:Indexed(43)/Indexed(16)/BOLD 43:Indexed(44)/Indexed(16)/BOLD 46:Indexed(45)/Indexed(16)/BOLD 51:Indexed(111)/Indexed(16)/BOLD 52:Indexed(147)/Indexed(16)/BOLD 56:Indexed(183)/Indexed(16)/BOLD 57:Indexed(177)/Indexed(16)/BOLD 59:Indexed(212)/Indexed(16)/BOLD 61:Indexed(211)/Indexed(16)/BOLD 64:Indexed(210)/Indexed(16)/BOLD 67:Indexed(209)/Indexed(16)/BOLD 69:Indexed(215)/Indexed(16)/BOLD 71:Indexed(178)/Indexed(16)/BOLD 74:Indexed(142)/Indexed(16)/BOLD 75:Indexed(149)/Indexed(16)/BOLD 76:Indexed(113)/Indexed(16)/BOLD 78:Indexed(78)/Indexed(16)/BOLD
+02 |Opening ────────────────────────────────────────────────────────────────────────────────────────────────────────────────|
+ 0:Indexed(142)/Indexed(16)/BOLD 1:Indexed(149)/Indexed(16)/BOLD 3:Indexed(113)/Indexed(16)/BOLD 4:Indexed(77)/Indexed(16)/BOLD 5:Indexed(78)/Indexed(16)/BOLD 8:Indexed(43)/Indexed(16)/BOLD 9:Indexed(44)/Indexed(16)/BOLD 12:Indexed(45)/Indexed(16)/BOLD 14:Indexed(81)/Indexed(16)/BOLD 15:Indexed(75)/Indexed(16)/BOLD 16:Indexed(111)/Indexed(16)/BOLD 18:Indexed(147)/Indexed(16)/BOLD 22:Indexed(183)/Indexed(16)/BOLD 23:Indexed(177)/Indexed(16)/BOLD 25:Indexed(212)/Indexed(16)/BOLD 27:Indexed(211)/Indexed(16)/BOLD 30:Indexed(210)/Indexed(16)/BOLD 33:Indexed(209)/Indexed(16)/BOLD 35:Indexed(215)/Indexed(16)/BOLD 36:Indexed(214)/Indexed(16)/BOLD 37:Indexed(178)/Indexed(16)/BOLD 40:Indexed(142)/Indexed(16)/BOLD 41:Indexed(149)/Indexed(16)/BOLD 43:Indexed(113)/Indexed(16)/BOLD 44:Indexed(77)/Indexed(16)/BOLD 45:Indexed(78)/Indexed(16)/BOLD 47:Indexed(43)/Indexed(16)/BOLD 49:Indexed(44)/Indexed(16)/BOLD 52:Indexed(45)/Indexed(16)/BOLD 54:Indexed(81)/Indexed(16)/BOLD 55:Indexed(75)/Indexed(16)/BOLD 56:Indexed(111)/Indexed(16)/BOLD 58:Indexed(147)/Indexed(16)/BOLD 62:Indexed(183)/Indexed(16)/BOLD 63:Indexed(177)/Indexed(16)/BOLD 65:Indexed(212)/Indexed(16)/BOLD 67:Indexed(211)/Indexed(16)/BOLD 70:Indexed(210)/Indexed(16)/BOLD 73:Indexed(209)/Indexed(16)/BOLD 75:Indexed(215)/Indexed(16)/BOLD 76:Indexed(214)/Indexed(16)/BOLD 77:Indexed(178)/Indexed(16)/BOLD 80:Indexed(142)/Indexed(16)/BOLD 81:Indexed(149)/Indexed(16)/BOLD 83:Indexed(113)/Indexed(16)/BOLD 84:Indexed(77)/Indexed(16)/BOLD 85:Indexed(78)/Indexed(16)/BOLD 87:Indexed(43)/Indexed(16)/BOLD 89:Indexed(44)/Indexed(16)/BOLD 92:Indexed(45)/Indexed(16)/BOLD 94:Indexed(81)/Indexed(16)/BOLD 95:Indexed(75)/Indexed(16)/BOLD 96:Indexed(111)/Indexed(16)/BOLD 98:Indexed(147)/Indexed(16)/BOLD 102:Indexed(183)/Indexed(16)/BOLD 103:Indexed(177)/Indexed(16)/BOLD 105:Indexed(212)/Indexed(16)/BOLD 107:Indexed(211)/Indexed(16)/BOLD 110:Indexed(210)/Indexed(16)/BOLD 113:Indexed(209)/Indexed(16)/BOLD 115:Indexed(215)/Indexed(16)/BOLD 116:Indexed(214)/Indexed(16)/BOLD 117:Indexed(178)/Indexed(16)/BOLD
+03 ||
+
+04 ||
+
+05 ||
+
+06 ||
+
 07 ||
 
 08 ||
@@ -157,16 +157,16 @@ t=1600 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                         ___  ____  _____ _   _ ___ _   _  ____|
- 41:Indexed(44)/Indexed(16)/BOLD 43:Indexed(45)/Indexed(16)/BOLD 46:Indexed(75)/Indexed(16)/BOLD 47:Indexed(111)/Indexed(16)/BOLD 49:Indexed(147)/Indexed(16)/BOLD 52:Indexed(183)/Indexed(16)/BOLD 53:Indexed(177)/Indexed(16)/BOLD 55:Indexed(213)/Indexed(16)/BOLD 56:Indexed(212)/Indexed(16)/BOLD 58:Indexed(211)/Indexed(16)/BOLD 62:Indexed(210)/Indexed(16)/BOLD 64:Indexed(209)/Indexed(16)/BOLD 65:Indexed(215)/Indexed(16)/BOLD 66:Indexed(214)/Indexed(16)/BOLD 68:Indexed(178)/Indexed(16)/BOLD 72:Indexed(149)/Indexed(16)/BOLD 75:Indexed(78)/Indexed(16)/BOLD 77:Indexed(43)/Indexed(16)/BOLD
-03 |                                        / _ \|  _ \| ____| \ | |_ _| \ | |/ ___||
- 40:Indexed(44)/Indexed(16)/BOLD 42:Indexed(45)/Indexed(16)/BOLD 44:Indexed(75)/Indexed(16)/BOLD 45:Indexed(111)/Indexed(16)/BOLD 48:Indexed(147)/Indexed(16)/BOLD 51:Indexed(183)/Indexed(16)/BOLD 53:Indexed(177)/Indexed(16)/BOLD 54:Indexed(212)/Indexed(16)/BOLD 57:Indexed(211)/Indexed(16)/BOLD 59:Indexed(210)/Indexed(16)/BOLD 63:Indexed(209)/Indexed(16)/BOLD 64:Indexed(215)/Indexed(16)/BOLD 66:Indexed(214)/Indexed(16)/BOLD 67:Indexed(178)/Indexed(16)/BOLD 71:Indexed(149)/Indexed(16)/BOLD 73:Indexed(113)/Indexed(16)/BOLD 74:Indexed(78)/Indexed(16)/BOLD 76:Indexed(43)/Indexed(16)/BOLD 78:Indexed(44)/Indexed(16)/BOLD
-04 |                                       | | | | |_) |  _| |  \| || ||  \| | |  _|
- 39:Indexed(44)/Indexed(16)/BOLD 41:Indexed(81)/Indexed(16)/BOLD 43:Indexed(111)/Indexed(16)/BOLD 47:Indexed(147)/Indexed(16)/BOLD 49:Indexed(183)/Indexed(16)/BOLD 51:Indexed(177)/Indexed(16)/BOLD 54:Indexed(212)/Indexed(16)/BOLD 55:Indexed(211)/Indexed(16)/BOLD 60:Indexed(210)/Indexed(16)/BOLD 61:Indexed(209)/Indexed(16)/BOLD 63:Indexed(214)/Indexed(16)/BOLD 66:Indexed(178)/Indexed(16)/BOLD 70:Indexed(113)/Indexed(16)/BOLD 73:Indexed(78)/Indexed(16)/BOLD 75:Indexed(43)/Indexed(16)/BOLD 78:Indexed(44)/Indexed(16)/BOLD
-05 |                                       | |_| |  __/| |___| |\  || || |\  | |_| ||
- 39:Indexed(45)/Indexed(16)/BOLD 41:Indexed(75)/Indexed(16)/BOLD 42:Indexed(111)/Indexed(16)/BOLD 45:Indexed(147)/Indexed(16)/BOLD 48:Indexed(183)/Indexed(16)/BOLD 49:Indexed(177)/Indexed(16)/BOLD 51:Indexed(212)/Indexed(16)/BOLD 53:Indexed(211)/Indexed(16)/BOLD 56:Indexed(210)/Indexed(16)/BOLD 59:Indexed(209)/Indexed(16)/BOLD 63:Indexed(178)/Indexed(16)/BOLD 66:Indexed(142)/Indexed(16)/BOLD 67:Indexed(149)/Indexed(16)/BOLD 69:Indexed(113)/Indexed(16)/BOLD 70:Indexed(77)/Indexed(16)/BOLD 73:Indexed(43)/Indexed(16)/BOLD 75:Indexed(44)/Indexed(16)/BOLD 79:Indexed(45)/Indexed(16)/BOLD
-06 |                                        \___/|_|   |_____|_| \_|___|_| \_|\____||
- 40:Indexed(111)/Indexed(16)/BOLD 43:Indexed(147)/Indexed(16)/BOLD 46:Indexed(183)/Indexed(16)/BOLD 47:Indexed(177)/Indexed(16)/BOLD 51:Indexed(212)/Indexed(16)/BOLD 52:Indexed(211)/Indexed(16)/BOLD 55:Indexed(210)/Indexed(16)/BOLD 57:Indexed(209)/Indexed(16)/BOLD 59:Indexed(215)/Indexed(16)/BOLD 61:Indexed(214)/Indexed(16)/BOLD 62:Indexed(178)/Indexed(16)/BOLD 65:Indexed(142)/Indexed(16)/BOLD 66:Indexed(149)/Indexed(16)/BOLD 67:Indexed(113)/Indexed(16)/BOLD 69:Indexed(78)/Indexed(16)/BOLD 71:Indexed(43)/Indexed(16)/BOLD 74:Indexed(44)/Indexed(16)/BOLD 77:Indexed(45)/Indexed(16)/BOLD 78:Indexed(81)/Indexed(16)/BOLD 79:Indexed(75)/Indexed(16)/BOLD
+02 |Opening ────────────────────────────────────────────────────────────────────────────────────────────────────────────────|
+ 0:Indexed(44)/Indexed(16)/BOLD 3:Indexed(45)/Indexed(16)/BOLD 5:Indexed(75)/Indexed(16)/BOLD 8:Indexed(111)/Indexed(16)/BOLD 9:Indexed(147)/Indexed(16)/BOLD 12:Indexed(183)/Indexed(16)/BOLD 13:Indexed(177)/Indexed(16)/BOLD 15:Indexed(213)/Indexed(16)/BOLD 16:Indexed(212)/Indexed(16)/BOLD 18:Indexed(211)/Indexed(16)/BOLD 21:Indexed(210)/Indexed(16)/BOLD 24:Indexed(209)/Indexed(16)/BOLD 25:Indexed(215)/Indexed(16)/BOLD 26:Indexed(214)/Indexed(16)/BOLD 28:Indexed(178)/Indexed(16)/BOLD 31:Indexed(142)/Indexed(16)/BOLD 32:Indexed(149)/Indexed(16)/BOLD 33:Indexed(113)/Indexed(16)/BOLD 35:Indexed(78)/Indexed(16)/BOLD 37:Indexed(43)/Indexed(16)/BOLD 40:Indexed(44)/Indexed(16)/BOLD 43:Indexed(45)/Indexed(16)/BOLD 45:Indexed(75)/Indexed(16)/BOLD 47:Indexed(111)/Indexed(16)/BOLD 49:Indexed(147)/Indexed(16)/BOLD 52:Indexed(183)/Indexed(16)/BOLD 53:Indexed(177)/Indexed(16)/BOLD 55:Indexed(213)/Indexed(16)/BOLD 56:Indexed(212)/Indexed(16)/BOLD 58:Indexed(211)/Indexed(16)/BOLD 61:Indexed(210)/Indexed(16)/BOLD 64:Indexed(209)/Indexed(16)/BOLD 65:Indexed(215)/Indexed(16)/BOLD 66:Indexed(214)/Indexed(16)/BOLD 68:Indexed(178)/Indexed(16)/BOLD 71:Indexed(142)/Indexed(16)/BOLD 72:Indexed(149)/Indexed(16)/BOLD 73:Indexed(113)/Indexed(16)/BOLD 75:Indexed(78)/Indexed(16)/BOLD 77:Indexed(43)/Indexed(16)/BOLD 80:Indexed(44)/Indexed(16)/BOLD 83:Indexed(45)/Indexed(16)/BOLD 85:Indexed(75)/Indexed(16)/BOLD 87:Indexed(111)/Indexed(16)/BOLD 89:Indexed(147)/Indexed(16)/BOLD 92:Indexed(183)/Indexed(16)/BOLD 93:Indexed(177)/Indexed(16)/BOLD 95:Indexed(213)/Indexed(16)/BOLD 96:Indexed(212)/Indexed(16)/BOLD 98:Indexed(211)/Indexed(16)/BOLD 101:Indexed(210)/Indexed(16)/BOLD 104:Indexed(209)/Indexed(16)/BOLD 105:Indexed(215)/Indexed(16)/BOLD 106:Indexed(214)/Indexed(16)/BOLD 108:Indexed(178)/Indexed(16)/BOLD 111:Indexed(142)/Indexed(16)/BOLD 112:Indexed(149)/Indexed(16)/BOLD 113:Indexed(113)/Indexed(16)/BOLD 115:Indexed(78)/Indexed(16)/BOLD 117:Indexed(43)/Indexed(16)/BOLD
+03 ||
+
+04 ||
+
+05 ||
+
+06 ||
+
 07 ||
 
 08 ||
@@ -187,16 +187,16 @@ t=1900 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                         ___  ____  _____ _   _ ___ _   _  ____|
- 41:Indexed(44)/Reset/BOLD 43:Indexed(45)/Reset/BOLD 46:Indexed(75)/Reset/BOLD 47:Indexed(111)/Reset/BOLD 49:Indexed(147)/Reset/BOLD 52:Indexed(183)/Reset/BOLD 53:Indexed(177)/Reset/BOLD 55:Indexed(213)/Reset/BOLD 56:Indexed(212)/Reset/BOLD 58:Indexed(211)/Reset/BOLD 62:Indexed(210)/Reset/BOLD 64:Indexed(209)/Reset/BOLD 65:Indexed(215)/Reset/BOLD 66:Indexed(214)/Reset/BOLD 68:Indexed(178)/Reset/BOLD 72:Indexed(149)/Reset/BOLD 75:Indexed(78)/Reset/BOLD 77:Indexed(43)/Reset/BOLD
-03 |                                        / _ \|  _ \| ____| \ | |_ _| \ | |/ ___||
- 40:Indexed(44)/Reset/BOLD 42:Indexed(45)/Reset/BOLD 44:Indexed(75)/Reset/BOLD 45:Indexed(111)/Reset/BOLD 48:Indexed(147)/Reset/BOLD 51:Indexed(183)/Reset/BOLD 53:Indexed(177)/Reset/BOLD 54:Indexed(212)/Reset/BOLD 57:Indexed(211)/Reset/BOLD 59:Indexed(210)/Reset/BOLD 63:Indexed(209)/Reset/BOLD 64:Indexed(215)/Reset/BOLD 66:Indexed(214)/Reset/BOLD 67:Indexed(178)/Reset/BOLD 71:Indexed(149)/Reset/BOLD 73:Indexed(113)/Reset/BOLD 74:Indexed(78)/Reset/BOLD 76:Indexed(43)/Reset/BOLD 78:Indexed(44)/Reset/BOLD
-04 |                                       | | | | |_) |  _| |  \| || ||  \| | |  _|
- 39:Indexed(44)/Reset/BOLD 41:Indexed(81)/Reset/BOLD 43:Indexed(111)/Reset/BOLD 47:Indexed(147)/Reset/BOLD 49:Indexed(183)/Reset/BOLD 51:Indexed(177)/Reset/BOLD 54:Indexed(212)/Reset/BOLD 55:Indexed(211)/Reset/BOLD 60:Indexed(210)/Reset/BOLD 61:Indexed(209)/Reset/BOLD 63:Indexed(214)/Reset/BOLD 66:Indexed(178)/Reset/BOLD 70:Indexed(113)/Reset/BOLD 73:Indexed(78)/Reset/BOLD 75:Indexed(43)/Reset/BOLD 78:Indexed(44)/Reset/BOLD
-05 |                                       | |_| |  __/| |___| |\  || || |\  | |_| ||
- 39:Indexed(45)/Reset/BOLD 41:Indexed(75)/Reset/BOLD 42:Indexed(111)/Reset/BOLD 45:Indexed(147)/Reset/BOLD 48:Indexed(183)/Reset/BOLD 49:Indexed(177)/Reset/BOLD 51:Indexed(212)/Reset/BOLD 53:Indexed(211)/Reset/BOLD 56:Indexed(210)/Reset/BOLD 59:Indexed(209)/Reset/BOLD 63:Indexed(178)/Reset/BOLD 66:Indexed(142)/Reset/BOLD 67:Indexed(149)/Reset/BOLD 69:Indexed(113)/Reset/BOLD 70:Indexed(77)/Reset/BOLD 73:Indexed(43)/Reset/BOLD 75:Indexed(44)/Reset/BOLD 79:Indexed(45)/Reset/BOLD
-06 |                                        \___/|_|   |_____|_| \_|___|_| \_|\____||
- 40:Indexed(111)/Reset/BOLD 43:Indexed(147)/Reset/BOLD 46:Indexed(183)/Reset/BOLD 47:Indexed(177)/Reset/BOLD 51:Indexed(212)/Reset/BOLD 52:Indexed(211)/Reset/BOLD 55:Indexed(210)/Reset/BOLD 57:Indexed(209)/Reset/BOLD 59:Indexed(215)/Reset/BOLD 61:Indexed(214)/Reset/BOLD 62:Indexed(178)/Reset/BOLD 65:Indexed(142)/Reset/BOLD 66:Indexed(149)/Reset/BOLD 67:Indexed(113)/Reset/BOLD 69:Indexed(78)/Reset/BOLD 71:Indexed(43)/Reset/BOLD 74:Indexed(44)/Reset/BOLD 77:Indexed(45)/Reset/BOLD 78:Indexed(81)/Reset/BOLD 79:Indexed(75)/Reset/BOLD
+02 |Opening ────────────────────────────────────────────────────────────────────────────────────────────────────────────────|
+ 0:Indexed(44)/Reset/BOLD 3:Indexed(45)/Reset/BOLD 5:Indexed(75)/Reset/BOLD 8:Indexed(111)/Reset/BOLD 9:Indexed(147)/Reset/BOLD 12:Indexed(183)/Reset/BOLD 13:Indexed(177)/Reset/BOLD 15:Indexed(213)/Reset/BOLD 16:Indexed(212)/Reset/BOLD 18:Indexed(211)/Reset/BOLD 21:Indexed(210)/Reset/BOLD 24:Indexed(209)/Reset/BOLD 25:Indexed(215)/Reset/BOLD 26:Indexed(214)/Reset/BOLD 28:Indexed(178)/Reset/BOLD 31:Indexed(142)/Reset/BOLD 32:Indexed(149)/Reset/BOLD 33:Indexed(113)/Reset/BOLD 35:Indexed(78)/Reset/BOLD 37:Indexed(43)/Reset/BOLD 40:Indexed(44)/Reset/BOLD 43:Indexed(45)/Reset/BOLD 45:Indexed(75)/Reset/BOLD 47:Indexed(111)/Reset/BOLD 49:Indexed(147)/Reset/BOLD 52:Indexed(183)/Reset/BOLD 53:Indexed(177)/Reset/BOLD 55:Indexed(213)/Reset/BOLD 56:Indexed(212)/Reset/BOLD 58:Indexed(211)/Reset/BOLD 61:Indexed(210)/Reset/BOLD 64:Indexed(209)/Reset/BOLD 65:Indexed(215)/Reset/BOLD 66:Indexed(214)/Reset/BOLD 68:Indexed(178)/Reset/BOLD 71:Indexed(142)/Reset/BOLD 72:Indexed(149)/Reset/BOLD 73:Indexed(113)/Reset/BOLD 75:Indexed(78)/Reset/BOLD 77:Indexed(43)/Reset/BOLD 80:Indexed(44)/Reset/BOLD 83:Indexed(45)/Reset/BOLD 85:Indexed(75)/Reset/BOLD 87:Indexed(111)/Reset/BOLD 89:Indexed(147)/Reset/BOLD 92:Indexed(183)/Reset/BOLD 93:Indexed(177)/Reset/BOLD 95:Indexed(213)/Reset/BOLD 96:Indexed(212)/Reset/BOLD 98:Indexed(211)/Reset/BOLD 101:Indexed(210)/Reset/BOLD 104:Indexed(209)/Reset/BOLD 105:Indexed(215)/Reset/BOLD 106:Indexed(214)/Reset/BOLD 108:Indexed(178)/Reset/BOLD 111:Indexed(142)/Reset/BOLD 112:Indexed(149)/Reset/BOLD 113:Indexed(113)/Reset/BOLD 115:Indexed(78)/Reset/BOLD 117:Indexed(43)/Reset/BOLD
+03 ||
+
+04 ||
+
+05 ||
+
+06 ||
+
 07 ||
 
 08 ||

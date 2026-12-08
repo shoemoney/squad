@@ -1,5 +1,9 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use serde_json::{Value, json};
 use squad_agents::openrouter::OpenRouterClient;
@@ -23,8 +27,10 @@ enum Scenario {
     NoAttacks,
     SkipOne,
     JudgeFailure,
+    Fallback,
     SlowAttack,
     SlowChallenge,
+    SlowRule,
 }
 #[derive(Clone)]
 struct Answers {
@@ -76,9 +82,12 @@ impl Respond for Answers {
             || (matches!(self.scenario, Scenario::SkipOne) && model == "fixture/member0")
         {
             return ResponseTemplate::new(500)
-                .set_body_json(json!({"error":{"message":"upstream failed"}}));
+                .set_body_json(json!({"error":{"message":"upstream failed"},"usage":{"cost":0}}));
         }
-        let output = if matches!(self.scenario, Scenario::JudgeFailure) && stage == "rule" {
+        let output = if (matches!(self.scenario, Scenario::JudgeFailure)
+            || matches!(self.scenario, Scenario::Fallback) && model == "fixture/judge")
+            && stage == "rule"
+        {
             json!({"findings":[{"invented":true}]})
         } else if (matches!(self.scenario, Scenario::Repair) && count == 1
             || matches!(self.scenario, Scenario::InvalidAttacks))
@@ -95,6 +104,7 @@ impl Respond for Answers {
         let response = streaming(&output.to_string(), "stop");
         if (matches!(self.scenario, Scenario::SlowAttack) && stage == "attack")
             || (matches!(self.scenario, Scenario::SlowChallenge) && stage == "challenge")
+            || (matches!(self.scenario, Scenario::SlowRule) && stage == "rule")
         {
             response.set_delay(Duration::from_secs(2))
         } else {
@@ -174,13 +184,17 @@ impl Fixture {
             .map(|s| serde_json::from_str(&s).unwrap())
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(25), async {
-            while !check() {
-                tokio::time::sleep(Duration::from_millis(25)).await;
-            }
-        })
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(25),
+            "blow_it_up_workflows.rs::wait committed progress",
+            check,
+            || {},
+            Duration::from_millis(25),
+        )
         .await
-        .unwrap_or_else(|_| {
+        .unwrap_or_else(|timeout| {
             let db = self.db();
             let mut q = db
                 .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -197,7 +211,7 @@ impl Fixture {
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
-            panic!("timeout state {:?}: {rows:?}", self.state());
+            panic!("{timeout}; state {:?}: {rows:?}", self.state());
         });
     }
     fn request(&self, text: &str) -> Request {
@@ -569,16 +583,25 @@ async fn owned_run(scenario: Scenario) -> (Fixture, squad_store::Store, ContestI
                 render: Arc::new(NullRenderer),
                 cancel: tokio_util::sync::CancellationToken::new(),
             };
-            let result = context
-                .submit
-                .submit(ExecutorRequest::StartAttempt {
-                    work_id: wid,
-                    attempt: grant.work.attempt,
-                    fence: grant.fence,
-                    input_tokens: None,
+            // Match the real member/judge worker: native work renders its
+            // immutable request before the common stream admits the first call.
+            // An unsized preliminary StartAttempt would freeze input=None and
+            // then discard its priced grant before rendered admission.
+            let attempt = grant.work.attempt;
+            let before: (i64,i64) = store
+                .call(move |db| {
+                    Ok(db.query_row(
+                        "SELECT (SELECT COUNT(*) FROM attempts WHERE work_id=?1 AND attempt=?2),(SELECT COUNT(*) FROM reservations WHERE work_id=?1 AND attempt=?2)",
+                        rusqlite::params![wid.to_string(), attempt],
+                        |r| Ok((r.get(0)?,r.get(1)?)),
+                    )?)
                 })
-                .await;
-            assert!(matches!(result, RequestResult::Internal(_)), "{result:?}");
+                .unwrap();
+            assert_eq!(
+                before,
+                (0, 0),
+                "native claim must reach rendering without a premature provider start"
+            );
             squad_core::runtime::blow_it_up::execute(
                 &context,
                 &grant,
@@ -589,6 +612,22 @@ async fn owned_run(scenario: Scenario) -> (Fixture, squad_store::Store, ContestI
             )
             .await
             .unwrap();
+            let frozen_input: Option<i64> = store
+                .call(move |db| {
+                    Ok(db.query_row(
+                        "SELECT json_extract(scheduling_meta,?) FROM work WHERE work_id=?",
+                        rusqlite::params![
+                            format!("$.attemptPriceCeilings.\"{attempt}\".input"),
+                            wid.to_string()
+                        ],
+                        |r| r.get(0),
+                    )?)
+                })
+                .unwrap();
+            assert!(
+                frozen_input.is_some_and(|input| input > 0),
+                "native admission must freeze the actual rendered request bound"
+            );
         }
     }
     panic!("owned script did not terminate: {:?}", f.state())
@@ -671,10 +710,7 @@ async fn owned_engine_repairs_skips_and_fails_without_inventing_votes() {
         let (f, _store, id) = owned_run(scenario).await;
         assert_eq!(
             f.state().unwrap().state,
-            if matches!(
-                scenario,
-                Scenario::NoAttacks | Scenario::InvalidAttacks | Scenario::JudgeFailure
-            ) {
+            if matches!(scenario, Scenario::NoAttacks | Scenario::InvalidAttacks) {
                 BlowItUpStatus::Failed
             } else {
                 BlowItUpStatus::Complete
@@ -725,7 +761,28 @@ async fn owned_engine_repairs_skips_and_fails_without_inventing_votes() {
         if matches!(scenario, Scenario::JudgeFailure) {
             assert_eq!(
                 f.state().unwrap().terminal_reason.unwrap().as_str(),
-                "judge_failed"
+                "reported_unruled"
+            );
+            let raw: String = f
+                .db()
+                .query_row(
+                    "SELECT body FROM contest_artifacts WHERE artifact_kind='blow_it_up.report'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            let report: squad_protocol::blow_it_up::BlowItUpReport =
+                serde_json::from_str(&raw).unwrap();
+            assert!(report.unruled);
+            assert_eq!(report.findings.len(), 12);
+            assert_eq!(
+                f.fake
+                    .captured_bodies()
+                    .await
+                    .iter()
+                    .filter(|c| input(c).get("tallies").is_some())
+                    .count(),
+                3
             );
             assert_eq!(
                 squad_store::blow_it_up::tally(&f.db(), id)
@@ -816,5 +873,389 @@ async fn nick_source_freezes_latest_reply_and_attacks_with_the_whole_roster() {
         room.submit(f.request("/stop")).await,
         RequestResult::Accepted { .. }
     ));
+    room.shutdown().await.unwrap();
+}
+
+// A deadline after a provider start is uncertainty, not permission to buy a
+// replacement. Keep the accepted peers and require an explicit way out.
+async fn lost_started_stage_stays_unknown_until_explicit_stop(
+    scenario: Scenario,
+    kind: &str,
+    target: &str,
+) {
+    let f = Fixture::new(scenario).await;
+    let room = f.open().await;
+    f.start(&room).await;
+    f.wait(||f.db().query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind=? AND w.target=?)",[kind,target],|r|r.get::<_,bool>(0)).unwrap()).await;
+    let contest = f.state().unwrap().contest_id;
+    let setup = squad_store::blow_it_up::setup(&f.db(), contest).unwrap();
+    // Admission alone is not server acceptance. Gate this expiration on the
+    // loopback provider having received the original call(s), while its delayed
+    // response is still pending. This uses the fixture's existing 25s wait cap.
+    tokio::time::timeout(Duration::from_secs(25), async {
+        loop {
+            let calls = f.fake.captured_bodies().await;
+            let accepted = calls
+                .iter()
+                .filter(|call| {
+                    let data = input(call);
+                    if kind == "blow_it_up.attack" {
+                        data.get("lens").is_some()
+                    } else {
+                        data.get("tallies").is_some()
+                    }
+                })
+                .filter_map(|call| call["model"].as_str())
+                .collect::<std::collections::BTreeSet<_>>();
+            let target_accepted = calls.iter().any(|call| {
+                let data = input(call);
+                if kind == "blow_it_up.attack" {
+                    data.get("lens").is_some() && call["model"] == "fixture/member0"
+                } else {
+                    data.get("tallies").is_some()
+                }
+            });
+            let peers_started = kind != "blow_it_up.attack"
+                || setup
+                    .participants
+                    .iter()
+                    .all(|nick| accepted.contains(format!("fixture/{nick}").as_str()));
+            if target_accepted && peers_started {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await
+    .expect("target and attack peers must reach the provider before explicit expiry");
+    let work:String=f.db().query_row("SELECT work_id FROM work WHERE kind=? AND target=? AND status='running' ORDER BY rowid DESC LIMIT 1",[kind,target],|r|r.get(0)).unwrap();
+    let saved_work: WorkId = work.parse().unwrap();
+    let (admitted, binding) = squad_store::work::template(&f.db(), saved_work)
+        .unwrap()
+        .unwrap();
+    let peer_ids = {
+        let db = f.db();
+        let mut q=db.prepare("SELECT work_id FROM work WHERE contest_id=? AND status='running' AND work_id<>? ORDER BY rowid").unwrap();
+        q.query_map(rusqlite::params![contest.to_string(), work], |r| {
+            r.get::<_, String>(0)
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .unwrap()
+    };
+    // Preserve the original fixture's explicit expiry input; no product deadline
+    // or timeout constant is changed to make this test pass.
+    f.db()
+        .execute(
+            "UPDATE work SET execution_deadline=? WHERE work_id=? AND status='running'",
+            rusqlite::params![
+                (chrono::Utc::now() - chrono::Duration::seconds(1)).to_rfc3339(),
+                work
+            ],
+        )
+        .unwrap();
+    f.wait(||f.db().query_row("SELECT status='failed' AND COALESCE(json_extract(scheduling_meta,'$.resultUnknown'),0)=1 AND completed_event_seq IS NOT NULL FROM work WHERE work_id=?",[&work],|r|r.get::<_,bool>(0)).unwrap()).await;
+    f.wait(|| {
+        peer_ids.iter().all(|peer| {
+            f.db()
+                .query_row(
+                    "SELECT status='completed' FROM work WHERE work_id=?",
+                    [peer],
+                    |r| r.get::<_, bool>(0),
+                )
+                .unwrap()
+        })
+    })
+    .await;
+    let db = f.db();
+    let raw: String = db
+        .query_row(
+            "SELECT error_json FROM work WHERE work_id=?",
+            [&work],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+    assert_eq!(
+        error.code,
+        ErrorCode::PROVIDER_TIMEOUT,
+        "retain the actual deadline cause separately from result uncertainty"
+    );
+    assert!(!error.retryable);
+    let recovery = error
+        .recovery
+        .expect("unknown work needs labelled recovery");
+    assert_eq!(recovery.details["resultUnknown"], true);
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|o| o.selected && o.label.contains("recommended")),
+        "safe way out is visibly recommended"
+    );
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|o| o.action == RecoveryAction::Cancel)
+    );
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|o| o.action == RecoveryAction::Submit && o.draft.as_deref() == Some("/stop")),
+        "stopping the saved run must be an explicit labelled action"
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+            [&work],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        1,
+        "one physical start, never an automatic second ordinal"
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE kind=? AND target=?",
+            [kind, target],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        1,
+        "no automatic replacement identity"
+    );
+    if kind == "blow_it_up.rule" {
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.rule'",[],|r|r.get::<_,i64>(0)).unwrap(),1,"a lost ruling cannot automatically buy a participant fallback");
+    }
+    let held = unknown_exposure::unresolved_holds(&db, &work);
+    assert!(!held.is_empty(), "the possible charge remains reserved");
+    let unknown: i64 = db
+        .query_row(
+            "SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(
+        unknown >= 1,
+        "a missing local result is not a known zero charge"
+    );
+    let ballots: Vec<(String, String, String, i64)> = {
+        let mut q=db.prepare("SELECT nick,stage,body,event_seq FROM blow_it_up_ballots WHERE contest_id=? ORDER BY event_seq").unwrap();
+        q.query_map([contest.to_string()], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .unwrap()
+    };
+    assert!(
+        ballots.iter().any(|(_, stage, _, _)| stage == "attack"),
+        "accepted peer evidence remains readable"
+    );
+    assert_eq!(squad_store::blow_it_up::setup(&db, contest).unwrap(), setup);
+    assert_eq!(
+        squad_store::work::template(&db, saved_work)
+            .unwrap()
+            .unwrap(),
+        (admitted.clone(), binding.clone()),
+        "admitted input and executor binding are retained"
+    );
+    assert_ne!(
+        f.state().unwrap().state,
+        BlowItUpStatus::Complete,
+        "unknown work cannot become a completed saved answer"
+    );
+    let physical = f
+        .fake
+        .captured_bodies()
+        .await
+        .into_iter()
+        .filter(|call| {
+            let data = input(call);
+            if kind == "blow_it_up.attack" {
+                data.get("lens").is_some() && call["model"] == "fixture/member0"
+            } else {
+                data.get("tallies").is_some()
+            }
+        })
+        .count();
+    assert_eq!(physical, 1, "one accepted HTTP request for the lost stage");
+    assert!(matches!(
+        room.submit(f.request("/stop")).await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| {
+        f.state()
+            .is_some_and(|state| state.state == BlowItUpStatus::Stopped)
+    })
+    .await;
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE contest_id=? AND status IN ('queued','running')",
+            [contest.to_string()],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0,
+        "explicit Stop fences pending work"
+    );
+    assert_eq!(
+        unknown_exposure::unresolved_holds(&db, &work),
+        held,
+        "Stop cannot forgive an unresolved started charge"
+    );
+    let saved_ballots: Vec<(String, String, String, i64)> = {
+        let mut q=db.prepare("SELECT nick,stage,body,event_seq FROM blow_it_up_ballots WHERE contest_id=? ORDER BY event_seq").unwrap();
+        q.query_map([contest.to_string()], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .unwrap()
+    };
+    assert_eq!(
+        saved_ballots, ballots,
+        "explicit Stop retains accepted peer answers"
+    );
+    assert_eq!(squad_store::blow_it_up::setup(&db, contest).unwrap(), setup);
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+            [&work],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        1
+    );
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn deadline_failure_keeps_attack_unknown_without_resend_until_explicit_stop() {
+    lost_started_stage_stays_unknown_until_explicit_stop(
+        Scenario::SlowAttack,
+        "blow_it_up.attack",
+        "member0",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn lost_first_ruling_keeps_unknown_without_retry_or_fallback_until_explicit_stop() {
+    lost_started_stage_stays_unknown_until_explicit_stop(
+        Scenario::SlowRule,
+        "blow_it_up.rule",
+        "judge",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn participant_fallback_never_rules_on_its_own_findings_and_report_discloses_it() {
+    use squad_protocol::blow_it_up::*;
+    let (f, _, id) = owned_run(Scenario::Fallback).await;
+    let pool = squad_store::blow_it_up::pool(&f.db(), id).unwrap();
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT body FROM contest_artifacts WHERE artifact_kind='blow_it_up.report'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let report: BlowItUpReport = serde_json::from_str(&raw).unwrap();
+    let member = report
+        .participant_judge
+        .as_ref()
+        .expect("participant identity");
+    assert!(!report.unruled);
+    let own = pool
+        .provenance
+        .iter()
+        .filter(|p| &p.attacker == member)
+        .map(|p| p.vector_id.clone())
+        .collect::<Vec<_>>();
+    assert!(!own.is_empty());
+    let bodies = f.fake.captured_bodies().await;
+    let fallback = bodies
+        .iter()
+        .find(|b| b["model"] != "fixture/judge" && input(b).get("tallies").is_some())
+        .unwrap();
+    let material = input(fallback);
+    assert!(
+        material["vectors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|v| !own.iter().any(|id| v["vectorId"] == id.as_str()))
+    );
+    for id in &own {
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|row| row.finding.source_vector_ids.contains(id)
+                    && row.finding.rebuttal_status == RebuttalStatus::UnruledKept)
+        );
+    }
+    let rulings = squad_store::blow_it_up::ballots::<BlowItUpRuling>(&f.db(), id, "rule").unwrap();
+    let mut unknown = serde_json::to_value(&rulings[0].1).unwrap();
+    unknown["findings"][0]["sourceVectorIds"] = json!(["server-never-issued-this"]);
+    let embedded = validation::json_object(&format!("My ruling follows: {unknown}")).unwrap();
+    assert!(
+        squad_core::router::blow_it_up::validate_output(
+            &WorkKind::BlowItUpRule,
+            &material,
+            &embedded
+        )
+        .is_err()
+    );
+    unknown = serde_json::to_value(&rulings[0].1).unwrap();
+    unknown["findings"][0]["sourceVectorIds"] = json!([own[0]]);
+    assert!(
+        squad_core::router::blow_it_up::validate_output(
+            &WorkKind::BlowItUpRule,
+            &material,
+            &unknown
+        )
+        .is_err(),
+        "excluded participant findings cannot be reinstated"
+    );
+    let rendered = squad_core::export::blow_it_up::report_text(&report, true);
+    assert!(rendered.contains(&format!("Participant {member} ruled")));
+    assert!(rendered.contains("Unruled, kept"));
+}
+
+#[tokio::test]
+async fn failed_attack_bindings_are_persisted_from_the_frozen_executor_without_usage_lookup() {
+    let f = Fixture::new(Scenario::InvalidAttacks).await;
+    let room = f.open().await;
+    f.start(&room).await;
+    f.wait(|| f.state().is_some_and(|state| state.state.is_terminal()))
+        .await;
+    let db = f.db();
+    let mut query=db.prepare("SELECT json_extract(scheduling_meta,'$.binding.model'),error_json FROM work WHERE kind='blow_it_up.attack' AND status='failed'").unwrap();
+    let failures = query
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert!(!failures.is_empty());
+    for (model, error) in failures {
+        let error: Value = serde_json::from_str(&error).unwrap();
+        assert_eq!(
+            error["recovery"]["details"]["failedModel"], model,
+            "physical identity must survive even when a caller has no UsageRecord"
+        );
+        assert_eq!(
+            error["recovery"]["details"]["failedStage"],
+            "blow_it_up.attack"
+        );
+    }
     room.shutdown().await.unwrap();
 }

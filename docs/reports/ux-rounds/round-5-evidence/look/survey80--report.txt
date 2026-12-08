@@ -1,0 +1,24 @@
+SQUAD   /   01a22b82-faf3-73a7-9e96-d60667114c72
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  SOURCE_fixture/member4
+idle W0 L0
+member1 · 1      │member5 · complete
+idle W0 L0       │  SOURCE_fixture/member5
+member10 · 10
+idle W0 L0       │member6 · complete
+member11 · 11    │  SOURCE_fixture/member6
+idle W0 L0
+member2 · 2      │member7 · complete
+idle W0 L0       │  SOURCE_fixture/member7
+member3 · 3
+idle W0 L0       │member8 · complete
+member4 · 4      │  SOURCE_fixture/member8
+idle W0 L0
+member5 · 5      │member9 · complete
+idle W0 L0       │  SOURCE_fixture/member9
++4 more · scroll
+survey · Complete · Claim map: 1 consensus · 0 contested
+/save · /export survey · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

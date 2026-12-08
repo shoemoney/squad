@@ -1,0 +1,50 @@
+run=1 date=2026-11-30T02:38:53-06:00 host=dev2
+cargo_rustc_processes=1
+ 02:38:53 up 11 days,  6:23,  1 user,  load average: 54.09, 30.12, 15.87
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room/data 
+viewport=140x42
+real_500 key=PPage samples=100 p99_upper_bound_ms=19.521 max_ms=20.347
+real_500 key=NPage samples=100 p99_upper_bound_ms=22.074 max_ms=22.495
+real_500 key=End samples=100 p99_upper_bound_ms=19.079 max_ms=19.784
+real_500 key=search_e samples=100 p99_upper_bound_ms=18.835 max_ms=19.178
+exit_code=0
+run=2 date=2026-11-30T02:39:09-06:00 host=dev2
+cargo_rustc_processes=1
+ 02:39:09 up 11 days,  6:24,  1 user,  load average: 42.71, 28.77, 15.66
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room/data 
+viewport=140x42
+real_500 key=PPage samples=100 p99_upper_bound_ms=19.313 max_ms=19.739
+real_500 key=NPage samples=100 p99_upper_bound_ms=18.711 max_ms=19.566
+real_500 key=End samples=100 p99_upper_bound_ms=19.496 max_ms=19.720
+real_500 key=search_e samples=100 p99_upper_bound_ms=18.680 max_ms=18.738
+exit_code=0
+run=3 date=2026-11-30T02:39:24-06:00 host=dev2
+cargo_rustc_processes=1
+ 02:39:24 up 11 days,  6:24,  1 user,  load average: 34.25, 27.58, 15.48
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room/data 
+viewport=140x42
+real_500 key=PPage samples=100 p99_upper_bound_ms=19.404 max_ms=19.932
+real_500 key=NPage samples=100 p99_upper_bound_ms=19.499 max_ms=19.584
+real_500 key=End samples=100 p99_upper_bound_ms=18.899 max_ms=19.312
+real_500 key=search_e samples=100 p99_upper_bound_ms=18.859 max_ms=19.289
+exit_code=0
+run=4 date=2026-11-30T02:39:39-06:00 host=dev2
+cargo_rustc_processes=0
+ 02:39:39 up 11 days,  6:24,  1 user,  load average: 26.90, 26.27, 15.25
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room/data 
+viewport=140x42
+real_500 key=PPage samples=100 p99_upper_bound_ms=19.050 max_ms=19.131
+real_500 key=NPage samples=100 p99_upper_bound_ms=19.314 max_ms=19.377
+real_500 key=End samples=100 p99_upper_bound_ms=165.194 max_ms=255.337
+real_500 key=search_e samples=100 p99_upper_bound_ms=45.754 max_ms=46.705
+exit_code=0
+run=5 date=2026-11-30T02:39:56-06:00 host=dev2
+cargo_rustc_processes=9
+ 02:39:56 up 11 days,  6:24,  1 user,  load average: 27.19, 26.31, 15.43
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room/data 
+viewport=140x42
+real_500 key=PPage samples=100 p99_upper_bound_ms=22.017 max_ms=27.136
+real_500 key=NPage samples=100 p99_upper_bound_ms=22.292 max_ms=23.981
+real_500 key=End samples=100 p99_upper_bound_ms=22.673 max_ms=43.953
+real_500 key=search_e samples=100 p99_upper_bound_ms=45.292 max_ms=52.873
+exit_code=0

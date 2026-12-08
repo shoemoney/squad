@@ -36,6 +36,11 @@ usage() {
   exit 2
 }
 
+if [[ ${1:-} == --help ]]; then
+  echo 'Usage: docs/demo/new/record-all.sh /path/to/squad [mode ...]; Linux only, live paid recording. Needs vhs ffmpeg ffprobe gifsicle tesseract tmux python3 sudo unshare mount readlink.'
+  exit 0
+fi
+[[ $(uname -s) == Linux ]] || { echo 'This historical live recorder requires Linux mount namespaces. Use scripts/demo/prepare-session.sh for offline macOS demos.' >&2; exit 2; }
 [[ $# -ge 1 ]] || usage
 squad_bin=$(readlink -f "$1")
 shift

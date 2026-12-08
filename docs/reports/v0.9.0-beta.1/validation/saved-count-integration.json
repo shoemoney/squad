@@ -1,0 +1,11 @@
+{
+  "source": "aaf50c89",
+  "merge": "7cfc93c4",
+  "focused_passed": 192,
+  "failed": 0,
+  "exit": 0,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "runner_threads": 8,
+  "timeout_multiplier": null,
+  "scope": "Protocol units, malformed store rows, core pricing/guard units, Negotiate tallies,30 tournament workflows and7CLI errors; static review found no new defects."
+}

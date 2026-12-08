@@ -1,0 +1,15 @@
+OFFLINE FIXTURE CAPTURE: synthetic answers and prices; no real model proof.
+$ squad --env-file /dev/null models
+
+MODEL READINESS (7-day contest check)
+member0 (member): fixture/member0 -> fixture/member0 free=true readiness=ready
+member1 (member): fixture/member1 -> fixture/member1 free=true readiness=ready
+member2 (member): fixture/member2 -> fixture/member2 free=true readiness=ready
+member3 (member): fixture/member3 -> fixture/member3 free=true readiness=ready
+member4 (member): fixture/member4 -> fixture/member4 free=true readiness=ready
+member5 (member): fixture/member5 -> fixture/member5 free=true readiness=ready
+perplexity (member): perplexity/sonar-pro-search -> perplexity/sonar-pro-search free=true readiness=ready
+judge (judge): fixture/judge -> fixture/judge free=true readiness=ready
+Using free models. Have fun, but they are limited and not reliable.
+Judge selection: fixture/judge
+Judge fallbacks: member0, member1, member2, member3, member4, member5, perplexity

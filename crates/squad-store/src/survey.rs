@@ -14,11 +14,11 @@ pub fn setup(db: &Connection, id: ContestId) -> Result<SurveySetup> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, SurveySetup::validate)
 }
 pub fn state(db: &Connection, id: ContestId) -> Result<SurveyState> {
     let raw:String=db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='survey' AND epoch=(SELECT epoch FROM room_meta)",[id.to_string()],|r|r.get(0))?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, SurveyState::validate)
 }
 pub fn claims(db: &Connection, id: ContestId) -> Result<SurveyExtraction> {
     let mut q=db.prepare("SELECT claim_id,claim_text,origins_json FROM survey_claims WHERE contest_id=? ORDER BY claim_id")?;

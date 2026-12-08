@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a05-c69c-74fe-b9cf-00446c2fd024
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0      ┌Start here───────────────────────────────────────────────────────────────────────┐
+idle W0 L0       │Ask everyone: @all <question>                                                    │
+member1 · 1      │Ask one: @member0 …                                                              │
+idle W0 L0       │Run a contest: type $ to see 18 modes                                            │
+member2 · 2      │Ctrl+P commands · F1 help · Ctrl+C quit                                          │
+idle W0 L0       │                                                                                 │
+member3 · 3      │                                                                                 │
+idle W0 L0       │                                                                                 │
+member4 · 4      │                                                                                 │
+idle W0 L0       │                                                                                 │
+member5 · 5      │                                                                                 │
+idle W0 L0       │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 └─────────────────────────────────────────────────────────────────────────────────┘
+Draft saved to history · Up recalls it.
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+> alpha beta
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

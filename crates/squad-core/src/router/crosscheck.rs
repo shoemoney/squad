@@ -66,6 +66,7 @@ pub fn steps(
                 attempts: u32|
      -> Result<Step> {
         Ok(Step {
+            repair_extra: Some(2048),
             kind,
             target: target.into(),
             alternatives,
@@ -144,7 +145,9 @@ pub fn steps(
         vec![],
         "crosscheck.rule",
         validation::schema::<CrosscheckRuling>(),
-        plan + grid + m * review + 2 * review,
+        // The ruling also reads the normalized grid and the goal; the bound
+        // must cover the whole prompt, not only the reviews.
+        plan + 2 * grid + goal_bytes + m * review + 2 * review,
         judge,
         1,
         3,
@@ -205,11 +208,15 @@ pub fn prepare(
         plan_version: 1,
         plan: Text::new(source).map_err(|_| invalid())?,
         participants: participants.clone(),
-        goal: goal_constraints.map(|goal| CrosscheckGoal {
-            goal: Text::new(goal).expect("parser nonempty brief"),
-            constraints: vec![],
-            uncertainties: vec![],
-        }),
+        goal: goal_constraints
+            .map(|goal| {
+                Ok::<_, StoreError>(CrosscheckGoal {
+                    goal: Text::new(goal).map_err(|_| invalid())?,
+                    constraints: vec![],
+                    uncertainties: vec![],
+                })
+            })
+            .transpose()?,
     };
     setup.validate().map_err(|_| invalid())?;
     let redaction = crate::orchestrator::crosscheck_redaction::tokens(
@@ -243,16 +250,22 @@ pub fn prepare(
     let reserve = priced.reserved_micros;
     match squad_store::accounting::admit(tx, &day, reserve, daily_max) {
         Ok(()) => {}
-        Err(StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)) => {
+        Err(
+            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+            | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
+        ) => {
             return Ok(RequestResult::Rejected {
                 request_id: id,
                 error: super::daily_cap_error(tx, &day, reserve, daily_max),
             });
         }
-        Err(StoreError::Domain(code, text)) => {
+        Err(refusal) if refusal.domain_code().is_some() => {
             return Ok(RequestResult::Rejected {
                 request_id: id,
-                error: super::error(code, text),
+                error: super::error(
+                    refusal.domain_code().expect("matched domain refusal"),
+                    refusal.to_string(),
+                ),
             });
         }
         Err(error) => return Err(error),
@@ -284,7 +297,7 @@ pub fn prepare(
                 model_calls: 2 * m + 4 + u32::from(extraction),
             },
             participants,
-            confirmation_required: estimated > threshold,
+            confirmation_required: reserved > threshold,
             warning: None,
             settings: {
                 let mut settings = priced.settings();
@@ -406,7 +419,7 @@ pub fn resolve(
         return Err(invalid());
     }
     let mut next = state.clone();
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     let status = if cancel {
         next.status = CrosscheckStatus::Stopped;
         PreflightStatus::Cancelled
@@ -414,8 +427,12 @@ pub fn resolve(
         next.status = CrosscheckStatus::Failed;
         PreflightStatus::Expired
     } else {
-        let reserve = squad_store::accounting::reservation_micros(plan.base.estimate.reserved_usd)
+        let quoted = squad_store::accounting::reported_micros(plan.base.estimate.reserved_usd)
             .map_err(|_| invalid())?;
+        let reserve = plan.base.settings["remainingBudgetCapMicros"]
+            .as_i64()
+            .filter(|cap| *cap >= 0)
+            .map_or(quoted, |cap| cap.min(quoted));
         squad_store::accounting::reserve(
             tx,
             &format!("plan:{plan_id}"),
@@ -424,6 +441,13 @@ pub fn resolve(
             reserve,
             max,
         )?;
+        if confirmation == Confirmation::Explicit {
+            tx.execute(
+                "UPDATE contests SET plan_json=json_set(plan_json,'$.base.settings.remainingBudgetCapMicros',?)
+                 WHERE contest_id=? AND plan_id=?",
+                params![reserve, contest.to_string(), plan_id.to_string()],
+            )?;
+        }
         tx.execute(
             "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
             params![
@@ -536,7 +560,7 @@ pub fn allocate(
     }
     let version = state.state_version;
     state.step_id = Some(step.step_id);
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     let seq = group.push(tx, event(EnvelopePayload::ContestStep(step.clone())))?;
     squad_store::contest_steps::insert(tx, &step, seq)?;
     for (key, value) in private_maps {
@@ -638,8 +662,11 @@ pub fn allocate(
         tx.execute(
             "UPDATE work SET execution_deadline=? WHERE work_id=?",
             params![
-                (group.accepted_at + chrono::Duration::seconds(if judge { 300 } else { 180 }))
-                    .to_rfc3339(),
+                crate::orchestrator::rounds::checked_deadline(
+                    group.accepted_at,
+                    if judge { 300_000 } else { 180_000 }
+                )?
+                .to_rfc3339(),
                 w.work_id.to_string()
             ],
         )?;
@@ -746,6 +773,24 @@ pub fn barrier(tx: &Transaction<'_>, group: &mut CommitGroup, commit: BarrierCom
                     return Err(invalid());
                 }
                 tx.execute("UPDATE work SET status='failed',runnable=0,lease_fence=lease_fence+1 WHERE work_id=?",[work.work_id.to_string()])?;
+                group.push(
+                    tx,
+                    event(EnvelopePayload::WorkState(WorkStateEvent {
+                        work_id: work.work_id,
+                        trigger_event_id: work.trigger_event_id,
+                        target: work.target.clone(),
+                        context_id: work.context_id.clone(),
+                        attempt: record.attempt,
+                        status: WorkStatus::Failed,
+                        error: Some(super::error(
+                            ErrorCode::PROVIDER_TIMEOUT,
+                            "Crosscheck assignment expired or exhausted its attempts",
+                        )),
+                        debate_id: work.debate_id,
+                        case_id: work.case_id,
+                        contest_id: work.contest_id,
+                    })),
+                )?;
             }
             squad_store::contest_steps::settle(
                 tx,
@@ -807,7 +852,7 @@ pub fn barrier(tx: &Transaction<'_>, group: &mut CommitGroup, commit: BarrierCom
                         contest_id: state.contest_id,
                         work_id: w.work_id,
                         member: member.clone(),
-                        lens: routing.lens(index),
+                        lens: routing.lens(index).map_err(|_| invalid())?,
                         response: serde_json::from_value(a.data.clone())?,
                     };
                     let seq =
@@ -1035,6 +1080,6 @@ pub fn accept(
     let seq = group.push(tx, event(EnvelopePayload::CrosscheckReport(report)))?;
     squad_store::contests::associate(tx, contest, ContestKind::Crosscheck, seq)?;
     let mut next = state.clone();
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, group, &next, Some(state.state_version))
 }

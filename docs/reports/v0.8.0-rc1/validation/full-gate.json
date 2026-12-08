@@ -1,0 +1,14 @@
+{
+  "passed": 2916,
+  "failed": 0,
+  "ignored": 16,
+  "summaries": 394,
+  "distinct_tests_passed": 2914,
+  "subprocess_extra_passes": 2,
+  "subprocess_targets": [
+    "Running tests/wal_connection_lifecycle.rs (/data/cache/targets/v080-rc1/debug/deps/wal_connection_lifecycle-40919fa47f9df4a3)",
+    "Running tests/event_loop_shell.rs (/data/cache/targets/v080-rc1/debug/deps/event_loop_shell-44e9cc7d8a0fc14c)"
+  ],
+  "exit": 0,
+  "source_commit": "9b8015b5ede62067980d1390614f1c1c2ddccf8a"
+}

@@ -33,7 +33,7 @@ fn streamed_tail_can_become_a_table_or_setext_heading() {
         40,
     );
     assert_eq!(renderer.blocks()[1].kind, BlockKind::Table);
-    assert!(rows(&renderer).iter().any(|row| row.contains("A │ B")));
+    assert!(rows(&renderer).iter().any(|row| row.contains("A    │ B")));
     renderer.update("new", "Title\n", false, 40);
     renderer.update("new", "Title\n====\n", false, 40);
     assert_eq!(renderer.blocks()[0].kind, BlockKind::Heading);
@@ -116,8 +116,11 @@ fn open_code_state_is_incremental_and_partial_line_revisable() {
     );
     assert_eq!(renderer.visible_rows(0..100), fresh.visible_rows(0..100));
     renderer.update("two", "```no_such_language\nabc\n", false, 80);
-    assert!(rows(&renderer)[0].contains("no_such_language"));
-    let text = renderer.visible_rows(1..2);
+    assert!(rows(&renderer)[0].contains("abc"));
+    assert!(
+        matches!(&renderer.blocks()[0].kind, BlockKind::Code { language } if language == "no_such_language")
+    );
+    let text = renderer.visible_rows(0..1);
     assert!(
         text.lines[0]
             .spans
@@ -232,9 +235,10 @@ fn nested_fences_are_highlighted_and_entity_controls_cannot_escape() {
         40,
     );
     let text = renderer.visible_rows(0..100);
-    assert!(rows(&renderer)[0].contains("│ ```rust"));
+    assert!(rows(&renderer)[0].contains("│ fn main() {}"));
+    assert!(!rows(&renderer).iter().any(|row| row.contains("```rust")));
     assert!(
-        text.lines[1]
+        text.lines[0]
             .spans
             .iter()
             .any(|span| matches!(span.style.fg, Some(Color::Rgb(_, _, _))))
@@ -264,7 +268,7 @@ fn prose_wraps_at_words_across_style_spans() {
         lines[1]
             .spans
             .iter()
-            .find(|s| s.content == "r")
+            .find(|s| s.content.starts_with("respon"))
             .unwrap()
             .style
             .fg,
@@ -274,7 +278,7 @@ fn prose_wraps_at_words_across_style_spans() {
         lines[1]
             .spans
             .iter()
-            .find(|s| s.content == "v")
+            .find(|s| s.content.ends_with("siveness"))
             .unwrap()
             .style
             .fg,
@@ -348,4 +352,178 @@ fn fitting_blocks_reuse_wrapped_rows_but_narrowing_reflows_code_tabs_and_prose()
             "width={width}"
         );
     }
+}
+
+#[test]
+fn sanitized_prefix_append_matches_fresh_for_split_terminal_controls() {
+    for source in [
+        "clean **text** 世界\n\nnext",
+        "clean\r\nnext\rline",
+        "clean\u{1b}[31mred\u{1b}[0m\n\nnext",
+        "clean\u{1b}]0;hidden\u{1b}\\visible",
+        "clean\u{9d}hidden\u{9c}visible\n\nnext",
+        "clean\u{1b}Ppayload\u{7}visible",
+        "clean\u{1b}(Bvisible\n\nnext",
+        "clean\u{0}\u{7}\u{9b}31mvisible",
+    ] {
+        let mut incremental = MarkdownRenderer::new();
+        for end in source.char_indices().map(|(i, _)| i).chain([source.len()]) {
+            incremental.update("same", &source[..end], false, 24);
+            let mut fresh = MarkdownRenderer::new();
+            fresh.update("same", &source[..end], false, 24);
+            assert_eq!(incremental.source(), sanitize(&source[..end]));
+            assert_eq!(
+                incremental.visible_rows(0..usize::MAX),
+                fresh.visible_rows(0..usize::MAX),
+                "source={source:?} end={end}"
+            );
+        }
+    }
+}
+
+#[test]
+fn r9_document_lists_keep_wide_graphemes_inside_every_row() {
+    for width in 1..=10 {
+        for source in ["- 界界界", "1. 👩‍💻👩‍💻", "- 🇺🇸🇺🇸"] {
+            for line in squad_tui::markdown::rendered_lines(source, width) {
+                assert!(
+                    line.width() <= width,
+                    "width={width}, source={source:?}, row={line:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn r9_table_cells_retain_markdown_and_source_styles_after_resize() {
+    let source = "| Item | Evidence |\n| --- | --- |\n| **required** | [docs](https://example.invalid) and `proof` |";
+    let mut renderer = MarkdownRenderer::new();
+    for width in [100, 24, 100] {
+        renderer.update("styled-table", source, true, width);
+        let lines = renderer.visible_rows(0..usize::MAX).lines;
+        for (word, modifier) in [("required", Modifier::BOLD), ("docs", Modifier::UNDERLINED)] {
+            assert!(
+                lines
+                    .iter()
+                    .flat_map(|line| &line.spans)
+                    .any(|span| span.content.contains(word)
+                        && span.style.add_modifier.contains(modifier)),
+                "{width}/{word}: {lines:?}"
+            );
+        }
+        assert!(
+            lines
+                .iter()
+                .flat_map(|line| &line.spans)
+                .any(|span| span.content.contains("proof") && span.style.fg.is_some()),
+            "{width}: {lines:?}"
+        );
+    }
+    let report = [
+        Line::raw("| Item | Evidence |"),
+        Line::raw("| --- | --- |"),
+        Line::from(vec![
+            Span::raw("| item | "),
+            Span::styled("retained", Style::default().fg(Color::Red)),
+            Span::raw(" |"),
+        ]),
+    ];
+    for width in [100, 24] {
+        let lines = squad_tui::markdown::rendered_report_lines(&report, width);
+        assert!(
+            lines
+                .iter()
+                .flat_map(|line| &line.spans)
+                .any(|span| span.content.contains("retained") && span.style.fg == Some(Color::Red)),
+            "{width}: {lines:?}"
+        );
+    }
+}
+
+#[test]
+fn r9_html_tables_keep_cell_and_row_boundaries() {
+    let lines = squad_tui::markdown::rendered_lines(
+        "<table><tr><td>A</td><td>B</td></tr><tr><td>C</td><td>D</td></tr></table>",
+        80,
+    );
+    let text = lines
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(!text.contains("AB") && !text.contains("CD"), "{text}");
+    assert!(lines.iter().any(|line| line.to_string().contains('A')));
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.to_string().contains('C') && !line.to_string().contains('A')),
+        "{text}"
+    );
+}
+
+#[test]
+fn r9_table_mixed_cell_styles_do_not_bleed_or_disappear() {
+    for styled_first in [false, true] {
+        let mut cell = vec![
+            Span::raw("prefix "),
+            Span::styled("retained", Style::default().fg(Color::Red)),
+            Span::raw(" suffix"),
+        ];
+        if styled_first {
+            cell[0] = Span::styled("prefix ", Style::default().fg(Color::Blue));
+        }
+        let mut spans = vec![Span::raw("| item | ")];
+        spans.extend(cell);
+        spans.push(Span::raw(" |"));
+        let source = [
+            Line::raw("| Item | Evidence |"),
+            Line::raw("| --- | --- |"),
+            Line::from(spans),
+        ];
+        for width in [100, 24] {
+            let lines = squad_tui::markdown::rendered_report_lines(&source, width);
+            for (marker, color) in [
+                ("prefix", styled_first.then_some(Color::Blue)),
+                ("retained", Some(Color::Red)),
+                ("suffix", None),
+            ] {
+                let matched: Vec<_> = lines
+                    .iter()
+                    .flat_map(|line| &line.spans)
+                    .filter(|span| span.content.contains(marker))
+                    .collect();
+                assert!(!matched.is_empty(), "{width}/{marker}: {lines:?}");
+                assert!(
+                    matched.iter().all(|span| span.style.fg == color),
+                    "{width}/{marker}: {matched:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn code_block_rows_preserve_source_without_synthetic_fences() {
+    for source in [
+        "```diff\n+after\n-before\n```\n",
+        "    +after\n    -before\n",
+    ] {
+        let mut renderer = MarkdownRenderer::new();
+        renderer.update("code", source, true, 60);
+        assert_eq!(renderer.blocks()[0].code(), Some("+after\n-before\n"));
+        assert_eq!(rows(&renderer), vec!["  +after  ", "  -before  "]);
+    }
+    let mut renderer = MarkdownRenderer::new();
+    renderer.update(
+        "literal",
+        "````rust\nlet delimiter = \"```\";\n````\n",
+        true,
+        60,
+    );
+    assert_eq!(
+        renderer.blocks()[0].code(),
+        Some("let delimiter = \"```\";\n")
+    );
+    assert_eq!(rows(&renderer), vec!["  let delimiter = \"```\";  "]);
 }

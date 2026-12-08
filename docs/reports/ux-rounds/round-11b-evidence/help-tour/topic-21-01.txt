@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Approve a model scan                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny    ┃
+          ┃ billed checks against your configured daily cap. No paid model is called before approval. Esc    ┃
+          ┃ and q return to the key; ? closes help.                                                          ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ f: Scan free models                                                                              ┃
+          ┃ a: Approve paid checks                                                                           ┃
+          ┃ Esc: Back to key                                                                                 ┃
+          ┃ q: Back to key                                                                                   ┃
+          ┃ ?: Help                                                                                          ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Free-tier keys skip this choice and check only free candidates.                                  ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help setup-key: OpenRouter key                                                                  ┃
+          ┃ /help models: Choose models                                                                      ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Approve a model scan · / search · Tab index                                              ┃
+          ┃ 1-17 of 17 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

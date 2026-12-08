@@ -1,0 +1,1378 @@
+
+===== 0001-start.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0002-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.0s                             ┃
+┃                                                                              ┃
+┃ Loading model catalog                                                        ┃
+┃                                                                              ┃
+┃   [ ] member0             · waiting for an answer                            ┃
+┃   [ ] member1             · waiting for an answer                            ┃
+┃   [ ] member2             · waiting for an answer                            ┃
+┃   [ ] perplexity          · waiting for an answer                            ┃
+┃   [ ] judge               · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0003-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.2s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID · waiting for an answer                            ┃
+┃   [ ] member1        PAID · waiting for an answer                            ┃
+┃   [ ] member2        PAID · waiting for an answer                            ┃
+┃   [ ] perplexity     PAID · waiting for an answer                            ┃
+┃   [ ] judge          PAID · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0004-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.2s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID ✓ answered (10 ms)                                 ┃
+┃   [ ] member1        PAID ✓ answered (10 ms)                                 ┃
+┃   [ ] member2        PAID ✓ answered (10 ms)                                 ┃
+┃   [ ] perplexity     PAID ✓ answered (10 ms)                                 ┃
+┃   [ ] judge          PAID ✓ answered (10 ms)                                 ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0005-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0006-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0007-build-menu.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                 │
+│                                                                              │
+│ > 1. [a] tournament · priced when you start                                  │
+│   2. [b] forge · priced when you start                                       │
+│   3. [c] debate · priced when you start                                      │
+│   4. [d] decide · priced when you start                                      │
+│   5. [e] forecast · priced when you start                                    │
+│   6. [f] Write the PRD (build spec) · priced when you start                  │
+│   7. [g] negotiate · priced when you start                                   │
+│   8. [h] rank · priced when you start                                        │
+│   9. [i] survey · priced when you start                                      │
+│      [l] census · priced when you start                                      │
+│      [q] Back                                                                │
+│                                                                              │
+│     Compete to choose the best plan                                          │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0008-modes.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                 │
+│                                                                              │
+│ > 1. [a] tournament · priced when you start                                  │
+│   2. [b] forge · priced when you start                                       │
+│   3. [c] debate · priced when you start                                      │
+│   4. [d] decide · priced when you start                                      │
+│   5. [e] forecast · priced when you start                                    │
+│   6. [f] Write the PRD (build spec) · priced when you start                  │
+│   7. [g] negotiate · priced when you start                                   │
+│   8. [h] rank · priced when you start                                        │
+│   9. [i] survey · priced when you start                                      │
+│      [l] census · priced when you start                                      │
+│      [q] Back                                                                │
+│                                                                              │
+│     Compete to choose the best plan                                          │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0009-mode-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tournament · priced when you start                                           │
+│ Enter the question or goal, paste a plan, or file:<path>.                    │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0010-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tournament · priced when you start                                           │
+│ Enter the question or goal, paste a plan, or file:<path>.                    │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0011-input-help.txt =====
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tournament mode                                                              ┃
+┃ What can I do here?                                                          ┃
+┃ Enter material for Tournament mode.                                          ┃
+┃ Enter the question or goal, paste a plan, or file:<path>.                    ┃
+┃ Ctrl+J: insert a newline, or paste multiple lines.                           ┃
+┃ Choose at least three entrants. Peer voting or a separate judge chooses      ┃
+┃ winners.                                                                     ┃
+┃ Enter: review participants next. Esc: return to mode selection with your     ┃
+┃ material kept. Close help first to edit; opening help never submits.         ┃
+┃ If the format is refused, keep the draft and correct the named missing       ┃
+┃ section.                                                                     ┃
+┃ Elimination rounds choose a winner. Choose it to create competing plans and  ┃
+┃ pick a winner; choose Rank for items you already have. Read the winning plan ┃
+┃ and choose a follow-up.                                                      ┃
+┃ Local keys                                                                   ┃
+┃ Enter: Continue to participants                                              ┃
+┃ Ctrl+J: Insert a newline                                                     ┃
+┃ Esc: Return to mode selection                                                ┃
+┃ Topics: Tournament mode · / search · Tab index                               ┃
+┃ 1-18 of 56 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+
+
+===== 0012-close-help.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tournament · priced when you start                                           │
+│ Enter the question or goal, paste a plan, or file:<path>.                    │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0013-material.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tournament · priced when you start                                           │
+│ Enter the question or goal, paste a plan, or file:<path>.                    │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> Plan a public status page with bounded queues and outage alerts.
+
+
+===== 0014-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in tournament? · priced when you start                        │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0015-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in tournament? · priced when you start                        │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0016-start-work.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.49 · remaining $199.50
+Members · member0 · member1 · member2 · perplexity
+
+ ▾ TOURNAMENT · ANSWERING
+ Plan a public status page with bounded queues and outage alerts.
+ Judge fixture/judge · round 1 · survivors member0, member1, member2, perplexity
+ @member0
+ @member1
+ @member2
+ @perplexity
+ ▾ ROUND 1 · 4 REMAIN
+ @member0 · waiting
+
+ @member1 · waiting
+
+ @member2 · waiting
+
+ @perplexity · waiting
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0017-result.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.40 · remaining $199.59
+Members · member0 · member1 · member2 · perplexity
+ @member0
+ @member1
+ @member2
+ @perplexity
+ ▾ ROUND 1 · 4 REMAIN
+ @member0 · complete
+ Deploy a public status page with a bounded request queue, outage alerts and
+ persistent history. Verify recovery with a simulated outage before launch.
+ @member1 · waiting
+
+ @member2 · complete
+ Deploy a public status page with a bounded request queue, outage alerts and
+ persistent history. Verify recovery with a simulated outage before launch.
+ @perplexity · complete
+ Deploy a public status page with a bounded request queue, outage alerts and
+ persistent history. Verify recovery with a simulated outage before launch.
+
+member1: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0018-result.txt =====
+ SQUAD / Plan a public status page with
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.39 · remaining $199.60 · 3 unknown
+Members · member0 · member1 · member2 · perplexity
+ 4. @member2 · score 8 · ELIMINATED
+ Strong proposal; add measurable validation.
+ ▾ ROUND 2 · 3 REMAIN
+ @member0 · waiting
+
+ @member1 · waiting
+
+ @perplexity · waiting
+
+ ▾ Judged · @judge · Judge: judge
+ Tournament · round 1 · Plan a public status page with bounded queues and outage
+ alerts.
+ @member0 · advanced · score 8
+ @perplexity · advanced · score 8
+ @member1 · advanced · score 8
+ @member2 · cut · score 8
+
+member0: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0019-result.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.31 · remaining $199.68
+Members · member0 · member1 · member2 · perplexity
+ @perplexity · complete
+ Deploy a public status page with a bounded request queue, outage alerts and
+ persistent history. Verify recovery with a simulated outage before launch.
+
+ ▾ Judged · @judge · Judge: judge
+ Tournament · round 1 · Plan a public status page with bounded queues and outage
+ alerts.
+ @member0 · advanced · score 8
+ @perplexity · advanced · score 8
+ @member1 · advanced · score 8
+ @member2 · cut · score 8
+
+ ▾ Judging · @judge · Judge: judge
+ Tournament · round 2 · Plan a public status page with bounded queues and outage
+ alerts.
+ @judge · awaiting ruling
+
+judge: this attempt 0:00 / 2 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0020-result.txt =====
+🏆 Congratulations! Member0 is your champion.
+0 findings remain · 0 fixed
+Saving result
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+  1. [b] 💣 Blow it up · unavailable
+  2. [n] !  Negative Nancy · unavailable
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · unavailable
+  5. [f] ⚒  Forge it · unavailable
+  6. [r] ↻  Rematch · unavailable
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · unavailable
+> 9. [q] →  Back to the room · free
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0021-result.txt =====
+🏆 Congratulations! Member0 is your champion.
+0 findings remain · 0 fixed
+Saved to plan-a-public-status-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0022-result.txt =====
+🏆 Congratulations! Member0 is your champion.
+0 findings remain · 0 fixed
+Saved to plan-a-public-status-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0023-result-menu.txt =====
+🏆 Congratulations! Member0 is your champion.
+0 findings remain · 0 fixed
+Saved to plan-a-public-status-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0024-result-help.txt =====
+🏆 Congratulations! Member0 is your champion.
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ 🏆 Congratulations! Member0 is your champion.                                ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ Saved to plan-a-public-status-1.md                                           ┃
+┃ Now what?                                                                    ┃
+┃ > Enter / b: Blow it up · quote at start                                     ┃
+┃   n: Negative Nancy · quote at start                                         ┃
+┃   p: Patch the holes · priced when you start · Unavailable: No surviving     ┃
+┃ findings yet. Run an attack, write the PRD, or leave.                        ┃
+┃   g: Grill the plan · priced when you start                                  ┃
+┃   f: Forge it · quote at start                                               ┃
+┃   r: Rematch · priced when you start                                         ┃
+┃   a: Ask the champion · priced when you start                                ┃
+┃   w: Write the PRD (build spec) · quote at start                             ┃
+┃   v: Read the result · free                                                  ┃
+┃ Topics: Choose the next step · / search · Tab index                          ┃
+┃ 1-18 of 58 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0025-help-search.txt =====
+🏆 Congratulations! Member0 is your champion.
+┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ 🏆 Congratulations! Member0 is your champion.                                ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ Saved to plan-a-public-status-1.md                                           ┃
+┃ Now what?                                                                    ┃
+┃ > Enter / b: Blow it up · quote at start                                     ┃
+┃   n: Negative Nancy · quote at start                                         ┃
+┃   p: Patch the holes · priced when you start · Unavailable: No surviving     ┃
+┃ findings yet. Run an attack, write the PRD, or leave.                        ┃
+┃   g: Grill the plan · priced when you start                                  ┃
+┃ What can I do here? · Tab reader · 1/73 · / filter:                          ┃
+┃ > What can I do here?                                                        ┃
+┃   Guided menus and expert mode                                               ┃
+┃   Choose a task                                                              ┃
+┃   Choose how to build                                                        ┃
+┃   Choose how to review                                                       ┃
+┃ 1-13 of 58 · PgDn more                                                       ┃
+┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0026-help-mode-query.txt =====
+🏆 Congratulations! Member0 is your champion.
+┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ 🏆 Congratulations! Member0 is your champion.                                ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ Saved to plan-a-public-status-1.md                                           ┃
+┃ Now what?                                                                    ┃
+┃ > Enter / b: Blow it up · quote at start                                     ┃
+┃   n: Negative Nancy · quote at start                                         ┃
+┃   p: Patch the holes · priced when you start · Unavailable: No surviving     ┃
+┃ findings yet. Run an attack, write the PRD, or leave.                        ┃
+┃   g: Grill the plan · priced when you start                                  ┃
+┃ What can I do here? · Tab reader · 1/5 · / filter: tournament                ┃
+┃ > Tournament mode                                                            ┃
+┃   Choose how to build                                                        ┃
+┃   Commands                                                                   ┃
+┃   Forge mode                                                                 ┃
+┃   Write requirements backward                                                ┃
+┃ 1-13 of 58 · PgDn more                                                       ┃
+┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0027-mode-help.txt =====
+🏆 Congratulations! Member0 is your champion.
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tournament mode                                                              ┃
+┃ What can I do here?                                                          ┃
+┃ Latest result: Tournament mode · Complete                                    ┃
+┃ The contest finished; review or save the result.                             ┃
+┃ /save · /export tournament · F7 details                                      ┃
+┃ /help tournament: mode reference                                             ┃
+┃ See also: /help participants · budget and pending reserves                   ┃
+┃ Elimination rounds choose a winner. Choose it to create competing plans and  ┃
+┃ pick a winner; choose Rank for items you already have. Read the winning plan ┃
+┃ and choose a follow-up.                                                      ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ PgUp: Page up                                                                ┃
+┃ PgDn: Page down                                                              ┃
+┃ @all $tournament Design a puzzle game @peers: Start with all entrants        ┃
+┃ voting; omit @peers for one judge                                            ┃
+┃ /stop: Stop active work                                                      ┃
+┃ Topics: Tournament mode · / search · Tab index                               ┃
+┃ 1-18 of 50 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0028-mode-help-page.txt =====
+🏆 Congratulations! Member0 is your champion.
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ PgUp: Page up                                                                ┃
+┃ PgDn: Page down                                                              ┃
+┃ @all $tournament Design a puzzle game @peers: Start with all entrants        ┃
+┃ voting; omit @peers for one judge                                            ┃
+┃ /stop: Stop active work                                                      ┃
+┃ /save: Save selected result                                                  ┃
+┃ /export tournament: Export latest contest transcript and evidence for this   ┃
+┃ mode                                                                         ┃
+┃ If this went wrong                                                           ┃
+┃ Results appear in the transcript. Esc twice within two seconds also stops    ┃
+┃ the active contest.                                                          ┃
+┃ With @peers, the round block counts received ballots. F7 toggles ballot      ┃
+┃ progress, entries and critiques. Voter numbers follow the original entrant   ┃
+┃ order, including eliminated entrants.                                        ┃
+┃ Entrants vote blind on other entries, never their own. Five or more valid    ┃
+┃ Topics: Tournament mode · / search · Tab index                               ┃
+┃ 11-28 of 50 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0029-mode-help-page.txt =====
+🏆 Congratulations! Member0 is your champion.
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ mode                                                                         ┃
+┃ If this went wrong                                                           ┃
+┃ Results appear in the transcript. Esc twice within two seconds also stops    ┃
+┃ the active contest.                                                          ┃
+┃ With @peers, the round block counts received ballots. F7 toggles ballot      ┃
+┃ progress, entries and critiques. Voter numbers follow the original entrant   ┃
+┃ order, including eliminated entrants.                                        ┃
+┃ Entrants vote blind on other entries, never their own. Five or more valid    ┃
+┃ voters use the mean; fewer use the median. The round result explains any tie ┃
+┃ or judge fallback.                                                           ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $1.707–$1.784 per run (cost study). ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ Topics: Tournament mode · / search · Tab index                               ┃
+┃ 21-38 of 50 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0030-mode-help-page.txt =====
+🏆 Congratulations! Member0 is your champion.
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $1.707–$1.784 per run (cost study). ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Keep your draft. Read the refusal before changing participants or models.    ┃
+┃ Wait while other work runs; after a failed contest, start again from its     ┃
+┃ example. Reply retry does not restart a contest.                             ┃
+┃ Related: /help error · /help participants · /help commands                   ┃
+┃ Timeout: This participant missed the response deadline. Remaining work may   ┃
+┃ continue. Check the final outcome before starting again.                     ┃
+┃ Error: This participant reported a problem. Read its diagnostic before       ┃
+┃ choosing another model or retrying a failed ordinary reply.                  ┃
+┃ Related topics                                                               ┃
+┃ Topics: Tournament mode · / search · Tab index                               ┃
+┃ 31-48 of 50 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0031-mode-help-page.txt =====
+🏆 Congratulations! Member0 is your champion.
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Keep your draft. Read the refusal before changing participants or models.    ┃
+┃ Wait while other work runs; after a failed contest, start again from its     ┃
+┃ example. Reply retry does not restart a contest.                             ┃
+┃ Related: /help error · /help participants · /help commands                   ┃
+┃ Timeout: This participant missed the response deadline. Remaining work may   ┃
+┃ continue. Check the final outcome before starting again.                     ┃
+┃ Error: This participant reported a problem. Read its diagnostic before       ┃
+┃ choosing another model or retrying a failed ordinary reply.                  ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃ Topics: Tournament mode · / search · Tab index                               ┃
+┃ 33-50 of 50 · end                                                            ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0032-close-result-help.txt =====
+🏆 Congratulations! Member0 is your champion.
+0 findings remain · 0 fixed
+Saved to plan-a-public-status-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0033-read-result.txt =====
+plan-a-public-status-1.md · in this session's folder
+  Tournament: Plan a public status page with bounded queues and outage alerts.
+  Result
+  member0 won the tournament after 3 elimination rounds (3 accepted rankings,
+  including replays). Champion's final answer: Deploy a public status page
+  with a bounded request queue, outage alerts and persistent history. Verify
+  recovery with a simulated outage before launch.
+  Full result
+  Champion: member0 · trophies 1
+  Final placements
+  1. member0
+  2. member1
+  3. perplexity
+  4. member2
+  Champion's final answer
+  Deploy a public status page with a bounded request queue, outage alerts and
+  persistent history. Verify recovery with a simulated outage before launch.
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Planned elimination rounds: 3; replays do not add an elimination round.
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0034-read-page.txt =====
+plan-a-public-status-1.md · in this session's folder
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Planned elimination rounds: 3; replays do not add an elimination round.
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23806-afc5-722c-8f0b-11355f022643
+  • Complete transcript and evidence: in the original room, run /export
+  tournament 01a23806-afc5-722c-8f0b-11355f022643.
+  Accepted ranking · round 1 · replay 0
+  1. member0 · 8/10 · Strong proposal; add measurable validation.
+  2. perplexity · 8/10 · Strong proposal; add measurable validation.
+  3. member1 · 8/10 · Strong proposal; add measurable validation.
+  4. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+  Accepted ranking · round 2 · replay 0
+  1. member0 · 8/10 · Strong proposal; add measurable validation.
+  2. member1 · 8/10 · Strong proposal; add measurable validation.
+  3. perplexity · 8/10 · Strong proposal; add measurable validation. ·
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0035-read-page.txt =====
+plan-a-public-status-1.md · in this session's folder
+  3. member1 · 8/10 · Strong proposal; add measurable validation.
+  4. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+  Accepted ranking · round 2 · replay 0
+  1. member0 · 8/10 · Strong proposal; add measurable validation.
+  2. member1 · 8/10 · Strong proposal; add measurable validation.
+  3. perplexity · 8/10 · Strong proposal; add measurable validation. ·
+  ELIMINATED
+  Accepted ranking · round 3 · replay 0
+  1. member0 · 8/10 · Strong proposal; add measurable validation.
+  2. member1 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+  </details>
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0036-read-page.txt =====
+plan-a-public-status-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0037-read-page.txt =====
+plan-a-public-status-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0038-close-reader.txt =====
+🏆 Congratulations! Member0 is your champion.
+0 findings remain · 0 fixed
+Saved to plan-a-public-status-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+  1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+> 9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Open the saved report
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0039-command.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Plan a public status page with bounded queues and outage alerts.
+
+ TOURNAMENT
+   Complete
+   The contest has finished.
+   Champion: @member0
+   Champion's final answer: Deploy a public status page with a bounded request
+   queue, outage alerts and persistent history. Verify recovery with a
+   simulated outage before launch.
+   Final placements
+   1. @member0
+   2. @member1
+   3. @perplexity
+   4. @member2
+  /save  [path]
+tournament · Complete · Champion: @member0 · Deploy a public status page with a…
+Your terminal did not report its background colour, so the dark theme is in use…
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /save
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0040-command-submit.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Plan a public status page with bounded queues and outage alerts.
+
+ TOURNAMENT
+   Complete
+   The contest has finished.
+   Champion: @member0
+   Champion's final answer: Deploy a public status page with a bounded request
+   queue, outage alerts and persistent history. Verify recovery with a
+   simulated outage before launch.
+   Final placements
+   1. @member0
+   2. @member1
+   3. @perplexity
+   4. @member2
+
+tournament · Complete · Champion: @member0 · Deploy a public status page with a…
+Saved Tournament result (65 lines) → plan-a-public-status-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0041-saved.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Plan a public status page with bounded queues and outage alerts.
+
+ TOURNAMENT
+   Complete
+   The contest has finished.
+   Champion: @member0
+   Champion's final answer: Deploy a public status page with a bounded request
+   queue, outage alerts and persistent history. Verify recovery with a
+   simulated outage before launch.
+   Final placements
+   1. @member0
+   2. @member1
+   3. @perplexity
+   4. @member2
+
+tournament · Complete · Champion: @member0 · Deploy a public status page with a…
+Saved Tournament result (65 lines) → plan-a-public-status-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0042-command.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Plan a public status page with bounded queues and outage alerts.
+
+ TOURNAMENT
+   Complete
+   The contest has finished.
+   Champion: @member0
+   Champion's final answer: Deploy a public status page with a bounded request
+   queue, outage alerts and persistent history. Verify recovery with a
+   simulated outage before launch.
+   Final placements
+   1. @member0
+   2. @member1
+   3. @perplexity
+   4. @member2
+
+tournament · Complete · Champion: @member0 · Deploy a public status page with a…
+Saved Tournament result (65 lines) → plan-a-public-status-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /export tournament
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0043-command-submit.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Save Markdown export                                                         ┃
+┃                                                                              ┃
+┃ Enter a destination path below. Existing files are preserved.                ┃
+┃ Enter Save · Esc Cancel                                                      ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+tournament · Complete · Champion: @member0 · Deploy a public status page with a…
+Saved Tournament result (65 lines) → plan-a-public-status-2.md
+> squad-export.md
+
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0044-export-save.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Plan a public status page with bounded queues and outage alerts.
+
+ TOURNAMENT
+   Complete
+   The contest has finished.
+   Champion: @member0
+   Champion's final answer: Deploy a public status page with a bounded request
+   queue, outage alerts and persistent history. Verify recovery with a
+   simulated outage before launch.
+   Final placements
+   1. @member0
+   2. @member1
+   3. @perplexity
+   4. @member2
+
+tournament · Complete · Champion: @member0 · Deploy a public status page with a…
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0045-exported.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Plan a public status page with bounded queues and outage alerts.
+
+ TOURNAMENT
+   Complete
+   The contest has finished.
+   Champion: @member0
+   Champion's final answer: Deploy a public status page with a bounded request
+   queue, outage alerts and persistent history. Verify recovery with a
+   simulated outage before launch.
+   Final placements
+   1. @member0
+   2. @member1
+   3. @perplexity
+   4. @member2
+
+tournament · Complete · Champion: @member0 · Deploy a public status page with a…
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0046-dismiss.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Plan a public status page with bounded queues and outage alerts.
+
+ TOURNAMENT
+   Complete
+   The contest has finished.
+   Champion: @member0
+   Champion's final answer: Deploy a public status page with a bounded request
+   queue, outage alerts and persistent history. Verify recovery with a
+   simulated outage before launch.
+   Final placements
+   1. @member0
+   2. @member1
+   3. @perplexity
+   4. @member2
+
+
+tournament · Complete · Champion: @member0 · Deploy a public status page with a…
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0047-quit-idle.txt =====
+ SQUAD / Plan a public status page with
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Plan a public status page with bounded queues and outage alerts.
+
+ TOURNAMENT
+   Complete
+   The contest has finished.
+   Champion: @member0
+   Champion's final answer: Deploy a public status page with a bounded request
+   queue, outage alerts and persistent history. Verify recovery with a
+   simulated outage before launch.
+   Final placements
+   1. @member0
+   2. @member1
+   3. @perplexity
+   4. @member2
+
+
+tournament · Complete · Champion: @member0 · Deploy a public status page with a…
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0048-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 12:31:37 2026)
+
+===== 0049-resumed.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0050-resumed.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.0s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] member1        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] member2        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] perplexity     PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] judge          PAID ✓ answered (checked 0 min ago)                     ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0051-resumed.txt =====
+Resumed: Step finished; choose the next step.
+🏆 Congratulations! Member0 is your champion.
+0 findings remain · 0 fixed
+Saved to plan-a-public-status-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0052-resumed.txt =====
+Resumed: Step finished; choose the next step.
+🏆 Congratulations! Member0 is your champion.
+0 findings remain · 0 fixed
+Saved to plan-a-public-status-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0053-resume-session.txt =====
+Resumed: Step finished; choose the next step.
+🏆 Congratulations! Member0 is your champion.
+0 findings remain · 0 fixed
+Saved to plan-a-public-status-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept

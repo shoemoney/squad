@@ -1,0 +1,9 @@
+{
+  "count_as_complete": false,
+  "interrupted_suite": true,
+  "interrupted_tests": [
+    "squad-store::mode_migrations$every_populated_mode_schema_upgrades_without_losing_events_work_or_indexes"
+  ],
+  "reason": "Stopped the owned batch to diagnose a genuine failed champion-revision step in the 8192-token guided chain.",
+  "real_failures": []
+}

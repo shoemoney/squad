@@ -1,0 +1,14 @@
+{
+  "source": "6f6cf0debd7d45fdac042441497604eb52a4101e",
+  "session_exit_status": 143,
+  "aggregate_exit_receipt": null,
+  "format": "pass",
+  "clippy": "pass",
+  "harness_summaries": 397,
+  "raw_passed": 3037,
+  "raw_failed": 0,
+  "raw_ignored": 16,
+  "complete_harness_log": true,
+  "closing_fmt_clippy_doc_exit": 0,
+  "limitation": "Every expected harness and final squad_tui doc-test summary is present, but outer command session ended143 without final exit file. Do not claim aggregate command exit0. Independent checkpoint CI follows."
+}

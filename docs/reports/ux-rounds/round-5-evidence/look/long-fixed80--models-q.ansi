@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22b82-ac3d-7742-a21e-b8cc46048007
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0     [38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  each message carries enough words to fill several screen
+[2midle W0 L0[0m      [1m[38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  rows, with [38;5;3minline code[39m, a list and a quote.
+[1m[38;2;167;139;250mmember1 · 1     [38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  • first item 0.0
+[2midle W0 L0[0m      [1m[38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  • second item with a longer clause that wraps across the
+[1m[38;2;25;195;154mmember10 · 10   [38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  narrow 80-column layout
+[2midle W0 L0[0m      [1m[38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  [38;5;8m│ [39mQuoted evidence line 0.0.
+[1m[38;2;91;155;255mmember11 · 11   [38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  [1mPoint 1.[0m Soak marker SOAK-0-1: the fixture answers at
+[2midle W0 L0[0m      [1m[38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  length so the transcript has real wrapping, paging and
+[1m[38;2;230;233;239mmember2 · 2     [38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  search work to do. Latency budgets are only honest when
+[2midle W0 L0[0m      [1m[38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  each message carries enough words to fill several screen
+[1m[38;2;255;79;163mmember3 · 3     [38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  rows, with [38;5;3minline code[39m, a list and a quote.
+[2midle W0 L0[0m      [1m[38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  • first item 0.1
+[1m[38;2;172;214;76mmember4 · 4     [38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  • second item with a longer clause that wraps across the
+[2midle W0 L0[0m      [1m[38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  narrow 80-column layout
+[1m[38;2;0;191;222mmember5 · 5     [38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  [38;5;8m│ [39mQuoted evidence line 0.1.
+[2midle W0 L0[0m      [1m[38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  [1mPoint 2.[0m Soak marker SOAK-0-2: the fixture answers at
+[1m[38;2;215;161;12mmember6 · 6     [38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  length so the transcript has real wrapping, paging and
+[2midle W0 L0[0m      [1m[38;2;255;210;63m┃[0m[38;2;98;196;113m│[39m  search work to do. Latency budgets are only honest when
+[38;2;255;210;63m+3 more · scroll[1m┃[0m[38;2;98;196;113m│[39m  each message carries enough words to fill several screen
+[2m─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mEnd: back to live · TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit

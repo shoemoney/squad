@@ -1,0 +1,15 @@
+{
+  "started_at": "2026-11-30T22:56:57-0600",
+  "host": "dev2",
+  "load_average": [
+    2.04833984375,
+    6.97265625,
+    18.98681640625
+  ],
+  "meminfo": "MemTotal:       31507144 kB\nMemFree:        15705916 kB\nMemAvailable:   21252872 kB\nBuffers:          175652 kB\nCached:          9266128 kB\nSwapCached:        46724 kB\nActive:          6307384 kB\nInactive:        6308320 kB\nActive(anon):    3842876 kB\nInactive(anon):  4052692 kB\nActive(file):    2464508 kB\nInactive(file):  2255628 kB\nUnevictable:       10920 kB\nMlocked:            9044 kB\nSwapTotal:       8388604 kB\nSwapFree:             48 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:              3576 kB\nWriteback:             0 kB\nAnonPages:       3139972 kB\nMapped:           593356 kB\nShmem:           4715700 kB\nKReclaimable:    1269568 kB\nSlab:            2285860 kB\nSReclaimable:    1269568 kB\nSUnreclaim:      1016292 kB\nKernelStack:       30992 kB\nPageTables:        73904 kB\nSecPageTables:      9576 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    24142176 kB\nCommitted_AS:   28074844 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:      130960 kB\nVmallocChunk:          0 kB\nPercpu:            68736 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:     98304 kB\nFilePmdMapped:         0 kB\nCmaTotal:              0 kB\nCmaFree:         1045684 kB\nUnaccepted:            0 kB\nBalloon:               0 kB\nGPUActive:         13812 kB\nGPUReclaim:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:     3017620 kB\nDirectMap2M:    26560512 kB\nDirectMap1G:     4194304 kB\n",
+  "binary_sha256": "b624dfe48014d68e8a6c9104ca1c71ad1c9dd7bd2a3aeb97272fadad62ea55cd",
+  "profile": false,
+  "members": 12,
+  "interval_seconds": 3,
+  "sample_seconds": 2
+}

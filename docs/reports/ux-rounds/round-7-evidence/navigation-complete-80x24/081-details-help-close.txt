@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+                 ┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━┓
+                 ┃   Status details                                            ┃
+                 ┃   Session: 01a23720-b54a-7310-875d-c35218f53e54             ┃
+                 ┃   Next: Write @all and a question, then press Enter.        ┃
+                 ┃   Esc: close · Ctrl+C: exit                                 ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+Next: Write @all and a question, then press Enter. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

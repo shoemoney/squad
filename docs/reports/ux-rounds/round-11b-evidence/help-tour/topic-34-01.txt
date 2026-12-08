@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Status details                                                                                   ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Read the current session, saved material and call status. Up/Down and PgUp/PgDn scroll the       ┃
+          ┃ details. Esc closes the details and returns to the room; help closes back to the same status and ┃
+          ┃ scroll position. No work starts here.                                                            ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Scroll up                                                                                    ┃
+          ┃ Down: Scroll down                                                                                ┃
+          ┃ PgUp: Previous page                                                                              ┃
+          ┃ PgDn: Next page                                                                                  ┃
+          ┃ Esc: Close details                                                                               ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If work failed, read its cause and use the offered recovery choices after closing this view. For ┃
+          ┃ a missing result, return to the room and select its saved result. Opening these details never    ┃
+          ┃ retries a call.                                                                                  ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help read-result: Read the result                                                               ┃
+          ┃ /help error: Errors and recovery                                                                 ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Status details · / search · Tab index                                                    ┃
+          ┃ 1-20 of 20 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

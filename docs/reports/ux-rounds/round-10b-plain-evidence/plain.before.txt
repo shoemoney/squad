@@ -1,0 +1,190 @@
+Plain mode has no interactive menus yet.
+forge
+Resolving 5 models...
+Accepted (cursor 1).
+me [user.message] {
+  "body": "Review a bounded queue 😀 漢字 مرحبا שלום",
+  "messageId": "01a23a9c-fcdb-7774-9f6c-a1adac92cfef",
+  "resolvedQuotes": [],
+  "text": "@all Review a bounded queue 😀 漢字 مرحبا שלום"
+}
+system [system.notice] {
+  "code": "PROVIDER_LIMITS",
+  "text": "each model has up to 5 min\nEach attempt: up to 300 s total; first vi
+sible output within 300 s. Before any response: stop after 90 s of silence. Afte
+r a response: stop after 30 s without provider activity.",
+  "workId": "01a23a9c-fcdb-7774-9f6c-a1b8e6d3d07c"
+}
+system [system.notice] {
+  "code": "PROVIDER_LIMITS",
+  "text": "each model has up to 5 min\nEach attempt: up to 300 s total; first vi
+sible output within 300 s. Before any response: stop after 90 s of silence. Afte
+r a response: stop after 30 s without provider activity.",
+  "workId": "01a23a9c-fcdc-772e-982d-10a793bd6ee4"
+}
+system [system.notice] {
+  "code": "PROVIDER_LIMITS",
+  "text": "each model has up to 5 min\nEach attempt: up to 300 s total; first vi
+sible output within 300 s. Before any response: stop after 90 s of silence. Afte
+r a response: stop after 30 s without provider activity.",
+  "workId": "01a23a9c-fcdc-772e-982d-10a5d142a4d3"
+}
+system [system.notice] {
+  "code": "PROVIDER_LIMITS",
+  "text": "each model has up to 5 min\nEach attempt: up to 300 s total; first vi
+sible output within 300 s. Before any response: stop after 90 s of silence. Afte
+r a response: stop after 30 s without provider activity.",
+  "workId": "01a23a9c-fcdc-772e-982d-10a9f7f183a1"
+}
+member1: Deploy a public status page with a bounded request queue, outage alerts
+ and persistent history. Verify recovery with a simulated outage before launch.
+system [work.state] {
+  "attempt": 1,
+  "contextId": "member1",
+  "status": "completed",
+  "target": "member1",
+  "triggerEventId": "01a23a9c-fcdb-7774-9f6c-a1adac92cfef",
+  "workId": "01a23a9c-fcdc-772e-982d-10a5d142a4d3"
+}
+system [budget.state] {
+  "day": "2026-12-03",
+  "estimatedUsd": 0.0,
+  "limitUsd": 200.0,
+  "reservedUsd": 0.030228,
+  "spentUsd": 0.000255,
+  "unknownCalls": 1,
+  "unresolvedAttempts": 1
+}
+member0: Deploy a public status page with a bounded request queue, outage alerts
+ and persistent history. Verify recovery with a simulated outage before launch.
+system [work.state] {
+  "attempt": 1,
+  "contextId": "member0",
+  "status": "completed",
+  "target": "member0",
+  "triggerEventId": "01a23a9c-fcdb-7774-9f6c-a1adac92cfef",
+  "workId": "01a23a9c-fcdb-7774-9f6c-a1b8e6d3d07c"
+}
+system [budget.state] {
+  "day": "2026-12-03",
+  "estimatedUsd": 0.0,
+  "limitUsd": 200.0,
+  "reservedUsd": 0.015114,
+  "spentUsd": 0.000265,
+  "unknownCalls": 0,
+  "unresolvedAttempts": 0
+}
+member2: Deploy a public status page with a bounded request queue, outage alerts
+ and persistent history. Verify recovery with a simulated outage before launch.
+system [work.state] {
+  "attempt": 1,
+  "contextId": "member2",
+  "status": "completed",
+  "target": "member2",
+  "triggerEventId": "01a23a9c-fcdb-7774-9f6c-a1adac92cfef",
+  "workId": "01a23a9c-fcdc-772e-982d-10a793bd6ee4"
+}
+system [budget.state] {
+  "day": "2026-12-03",
+  "estimatedUsd": 0.0,
+  "limitUsd": 200.0,
+  "reservedUsd": 0.00756,
+  "spentUsd": 0.000265,
+  "unknownCalls": 0,
+  "unresolvedAttempts": 0
+}
+perplexity: Deploy a public status page with a bounded request queue, outage ale
+rts and persistent history. Verify recovery with a simulated outage before launc
+h.
+system [work.state] {
+  "attempt": 1,
+  "contextId": "perplexity",
+  "status": "completed",
+  "target": "perplexity",
+  "triggerEventId": "01a23a9c-fcdb-7774-9f6c-a1adac92cfef",
+  "workId": "01a23a9c-fcdc-772e-982d-10a9f7f183a1"
+}
+system [budget.state] {
+  "day": "2026-12-03",
+  "estimatedUsd": 0.0,
+  "limitUsd": 200.0,
+  "reservedUsd": 0.0,
+  "spentUsd": 0.000265,
+  "unknownCalls": 0,
+  "unresolvedAttempts": 0
+}
+system [usage.record] {
+  "attempt": 1,
+  "contextId": "member0",
+  "day": "2026-12-03",
+  "endedAt": "2026-12-03T06:34:56.625507Z",
+  "model": "fixture/member0",
+  "outcome": "completed",
+  "providerRequestId": "review-fixture",
+  "responseModel": null,
+  "startedAt": "2026-12-03T06:34:56.609446Z",
+  "target": "member0",
+  "usage": {
+    "costUsd": 0.00001,
+    "inputTokens": 10,
+    "outputTokens": 37
+  },
+  "workId": "01a23a9c-fcdb-7774-9f6c-a1b8e6d3d07c"
+}
+system [usage.record] {
+  "attempt": 1,
+  "contextId": "member1",
+  "day": "2026-12-03",
+  "endedAt": "2026-12-03T06:34:56.622838Z",
+  "model": "fixture/member1",
+  "outcome": "completed",
+  "providerRequestId": "review-fixture",
+  "responseModel": null,
+  "startedAt": "2026-12-03T06:34:56.608879Z",
+  "target": "member1",
+  "usage": {
+    "costUsd": 0.00001,
+    "inputTokens": 10,
+    "outputTokens": 37
+  },
+  "workId": "01a23a9c-fcdc-772e-982d-10a5d142a4d3"
+}
+system [usage.record] {
+  "attempt": 1,
+  "contextId": "member2",
+  "day": "2026-12-03",
+  "endedAt": "2026-12-03T06:34:56.627224Z",
+  "model": "fixture/member2",
+  "outcome": "completed",
+  "providerRequestId": "review-fixture",
+  "responseModel": null,
+  "startedAt": "2026-12-03T06:34:56.608432Z",
+  "target": "member2",
+  "usage": {
+    "costUsd": 0.00001,
+    "inputTokens": 10,
+    "outputTokens": 37
+  },
+  "workId": "01a23a9c-fcdc-772e-982d-10a793bd6ee4"
+}
+system [usage.record] {
+  "attempt": 1,
+  "contextId": "perplexity",
+  "day": "2026-12-03",
+  "endedAt": "2026-12-03T06:34:56.629294Z",
+  "model": "fixture/member3",
+  "outcome": "completed",
+  "providerRequestId": "review-fixture",
+  "responseModel": null,
+  "startedAt": "2026-12-03T06:34:56.607916Z",
+  "target": "perplexity",
+  "usage": {
+    "costUsd": 0.00001,
+    "inputTokens": 10,
+    "outputTokens": 37
+  },
+  "workId": "01a23a9c-fcdc-772e-982d-10a9f7f183a1"
+}
+Usage: 4 calls; known cost $0.000040; unknown-cost calls: 0
+
+Pane is dead (status 0, Thu Dec  3 00:34:56 2026)

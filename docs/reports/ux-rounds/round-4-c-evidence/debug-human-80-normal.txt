@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $3.07 · remaining $196.92
+member0 · 0      │DEBUG
+idle W0 L0       │  DEBUG
+member1 · 1      │  RUN THE TEST
+idle W0 L0       │  Read the resolver response
+member2 · 2      │  Effort: minutes · Safety: read only
+idle W0 L0       │  /answer O1 <what you saw>
+member3 · 3      │  answer pending
+idle W0 L0       │  1. O1: DNS fails
+member4 · 4      │  2. O2: DNS works
+idle W0 L0       │  /answer O1 <what you saw>
+member5 · 5
+idle W0 L0
+
+
+
+
+
+debug · waiting for you · RUN THE TEST Read the resolver response Effort:…
+/answer O1 <what you saw> · F1 help
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

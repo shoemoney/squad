@@ -1,0 +1,42 @@
+/var/tmp/ref-tuis-demo/yazi-140x42/project
+  project      │  docs                                                             │                     No items
+                  │ empty                                                           │
+                  │  src                                                              │
+                  │  big.bin                                                          │
+                  │  Cargo.toml                                                       │
+                  │  data.json                                                        │
+                  │  main.rs                                                          │
+                  │ 󰈙 notes.txt                                                        │
+                  │ 󰂺 README.md                                                        │
+                  │  script.sh                                                        │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+ ╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │         g  Go to top                                h  Go home                                   c  Go to ~/.config                 │
+ │         d  Go to ~/Downloads                        t  Go to trash bin                     <Space>  Jump interactively              │
+ │         f  Follow hovered symlink                                                                                                     │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+                  │                                                                    │
+ NOR  2B  empty                                                                                                drwxrwxr-x  20%   2/10 

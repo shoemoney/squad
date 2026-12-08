@@ -1,0 +1,24 @@
+design-a-synthetic-b-1-prd.md
+  [1mStatus page[0m
+  [1mOverview[0m
+  A hosted public page with alerts.
+  [1mRequirements[0m
+  • Public page is reachable
+  • Outage alerts reach operators
+  • History persists after restart
+  [1mDefinition of done[0m
+  • D1 — Public page is reachable (verified by: HTTP request; support: 4)
+  • D2 — Outage alerts reach operators (verified by: Simulated outage; support
+  : 4)
+  • D3 — History persists after restart (verified by: Restart test; support: 4
+  )
+  [1mDependency order[0m
+  [1mCritical path:[0m M1.P1.L1 → M2.P1.L1
+  [1mCan run in parallel:[0m level 1: M1.P1.L1 · level 2: M2.P1.L1
+  [1mMilestones[0m
+  [1mM1 — Foundation[0m
+  [1mGoal:[0m Serve status
+  [1mServes:[0m D1
+  [1mPhase M1.P1 — Build[0m
+  • [ ] M1.P1.L1 — Deploy the public status page (owner: Developer; needs:
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

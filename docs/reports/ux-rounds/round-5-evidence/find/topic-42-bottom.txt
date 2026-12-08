@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b86-6519-7052-90c3-8d5bd84068c5
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │BlowItUp mode                                                                                     │
+idle W0 L0          │@all $blow_it_up All requests are accepted without authentication.: Start (use your configured    │
+n/a tok · n/a       │roster)                                                                                           │
+member1 · 1         │/stop: Stop active work                                                                           │
+idle W0 L0          │/save: Save selected result                                                                       │
+n/a tok · n/a       │/export blow_it_up: Export latest contest transcript and evidence for this mode                   │
+member2 · 2         │Red-team a plan and retain surviving attacks. Review the preflight, then follow progress and any  │
+idle W0 L0          │human prompts in the transcript.                                                                  │
+n/a tok · n/a       │Tip: Results appear in the transcript. Esc twice within two seconds also stops the active contest.│
+member3 · 3         │Tip: Availability and participant requirements are checked before admission.                      │
+idle W0 L0          │Local keys                                                                                        │
+n/a tok · n/a       │F1: Help                                                                                          │
+member4 · 4         │Esc: Close / stop / dismiss outcome                                                               │
+idle W0 L0          │PgUp: Page up                                                                                     │
+n/a tok · n/a       │PgDn: Page down                                                                                   │
+member5 · 5         │Enter inserts this example as a draft; review before sending.                                     │
+idle W0 L0          │g: Global keys                                                                                    │
+n/a tok · n/a       │                                                                                                  │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: BlowItUp mode · / search · Tab index                                                      │
+─ Input · To squad ·│1-17 of 17 · end                                                                                  │────────────────────
+> @all your question└ Enter insert example · PgUp/PgDn scroll · Tab index · g globals ─────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

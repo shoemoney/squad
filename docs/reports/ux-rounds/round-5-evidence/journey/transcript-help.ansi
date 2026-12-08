@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22b7e-93c4-77fc-a154-00e6e9539eee
+[0m$0.03 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+[1m[38;2;224;130;90mmember0 · 0         [0m│Tournament mode                                                                                   │
+[2midle W1 L0[0m          │@all $tournament Design a puzzle game: Start (use your configured roster)                         │[1m[38;2;91;155;255m
+[0;2m28 tok · $0.000     [0m│/stop: Stop active work                                                                           │
+[1m[38;2;167;139;250mmember1 · 1         [0m│/save: Save selected result                                                                       │
+[2midle W0 L1[0m          │/export tournament: Export latest contest transcript and evidence for this mode                   │[1m[38;2;0;191;222m
+[0;2m28 tok · $0.000     [0m│Elimination rounds choose a winner. Review the preflight, then follow progress and any human      │
+[1m[38;2;25;195;154mmember10 · 10       [0m│prompts in the transcript.                                                                        │
+[2midle W0 L0[0m          │Tip: Results appear in the transcript. Esc twice within two seconds also stops the active contest.│[1m[38;2;215;161;12m
+[0;2m28 tok · $0.000     [0m│Tip: Availability and participant requirements are checked before admission.                      │
+[1m[38;2;91;155;255mmember11 · 11       [0m│Local keys                                                                                        │
+[2midle W0 L0[0m          │F1: Help                                                                                          │[1m[38;2;217;136;224m
+[0;2m28 tok · $0.000     [0m│Esc: Close / stop / dismiss outcome                                                               │
+[1m[38;2;230;233;239mmember2 · 2         [0m│PgUp: Page up                                                                                     │
+[2midle W0 L0[0m          │PgDn: Page down                                                                                   │[1m[38;2;224;130;90m
+[0;2m28 tok · $0.000     [0m│Enter inserts this example as a draft; review before sending.                                     │
+[1m[38;2;255;79;163mmember3 · 3         [0m│g: Global keys                                                                                    │
+[2midle W0 L0[0m          │                                                                                                  │[1m[38;2;167;139;250m
+[0;2m28 tok · $0.000     [0m│                                                                                                  │
+[1m[38;2;172;214;76mmember4 · 4         [0m│                                                                                                  │
+[2midle W0 L0[0m          │                                                                                                  │[1m[38;2;25;195;154m
+[0;2m28 tok · $0.000     [0m│                                                                                                  │
+[1m[38;2;0;191;222mmember5 · 5         [0m│                                                                                                  │
+[2midle W0 L0[0m          │                                                                                                  │[1m[38;2;230;233;239m
+[0;2m28 tok · $0.000     [0m│                                                                                                  │
+[1m[38;2;215;161;12mmember6 · 6         [0m│                                                                                                  │
+[2midle W0 L0[0m          │                                                                                                  │[1m[38;2;255;79;163m
+[0;2m28 tok · $0.000     [0m│                                                                                                  │
+[1m[38;2;217;136;224mmember7 · 7         [0m│                                                                                                  │
+[2midle W0 L0[0m          │                                                                                                  │[1m[38;2;172;214;76m
+[0;2m28 tok · $0.000     [0m│                                                                                                  │
+[1m[38;2;251;128;133mmember8 · 8         [0m│                                                                                                  │
+[2midle W0 L0[0m          │                                                                                                  │[1m[38;2;251;128;133m
+[0;2m28 tok · $0.000     [0m│                                                                                                  │
+[1m[38;2;98;196;113mmember9 · 9         [0m│                                                                                                  │
+[2midle W0 L0[0m          │                                                                                                  │[1m[38;2;98;196;113m
+[0;2m28 tok · $0.000     [0m│                                                                                                  │
+                    │Topics: Tournament mode · / search · Tab index                                                    │
+[2m─ Input · To squad ·[0m│1-16 of 16 · end                                                                                  │[2m────────────────────
+[0m> Backspace         └ Enter insert example · PgUp/PgDn scroll · Tab index · g globals ─────────────────────────────────┘
+[2mTRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

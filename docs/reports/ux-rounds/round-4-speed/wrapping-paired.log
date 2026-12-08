@@ -1,0 +1,65 @@
+run=1 date=2026-11-29T20:21:42-06:00 host=dev3
+cargo_rustc_processes=24
+ 20:21:42 up 11 days,  5:29,  1 user,  load average: 38.98, 29.14, 26.38
+command=target/release/deps/ux_r4_speed-4795061196029e33 --ignored --nocapture wrapping_paired_samples 
+
+running 1 test
+wrap_500 width=79 before_median_ms=3.585 after_median_ms=2.740 before_p99_ms=6.470 after_p99_ms=4.819
+wrap_500 width=139 before_median_ms=3.562 after_median_ms=2.699 before_p99_ms=5.380 after_p99_ms=4.404
+test wrapping_paired_samples ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 1.31s
+
+exit_code=0
+run=2 date=2026-11-29T20:21:45-06:00 host=dev3
+cargo_rustc_processes=19
+ 20:21:45 up 11 days,  5:29,  1 user,  load average: 37.38, 28.97, 26.34
+command=target/release/deps/ux_r4_speed-4795061196029e33 --ignored --nocapture wrapping_paired_samples 
+
+running 1 test
+wrap_500 width=79 before_median_ms=3.749 after_median_ms=2.819 before_p99_ms=4.648 after_p99_ms=3.767
+wrap_500 width=139 before_median_ms=3.873 after_median_ms=3.011 before_p99_ms=7.005 after_p99_ms=5.753
+test wrapping_paired_samples ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 1.46s
+
+exit_code=0
+run=3 date=2026-11-29T20:21:47-06:00 host=dev3
+cargo_rustc_processes=23
+ 20:21:47 up 11 days,  5:29,  2 users,  load average: 37.38, 28.97, 26.34
+command=target/release/deps/ux_r4_speed-4795061196029e33 --ignored --nocapture wrapping_paired_samples 
+
+running 1 test
+wrap_500 width=79 before_median_ms=3.743 after_median_ms=2.850 before_p99_ms=5.780 after_p99_ms=4.685
+wrap_500 width=139 before_median_ms=3.436 after_median_ms=2.605 before_p99_ms=3.591 after_p99_ms=2.715
+test wrapping_paired_samples ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 1.30s
+
+exit_code=0
+run=4 date=2026-11-29T20:21:49-06:00 host=dev3
+cargo_rustc_processes=26
+ 20:21:50 up 11 days,  5:29,  2 users,  load average: 37.91, 29.22, 26.43
+command=target/release/deps/ux_r4_speed-4795061196029e33 --ignored --nocapture wrapping_paired_samples 
+
+running 1 test
+wrap_500 width=79 before_median_ms=3.665 after_median_ms=2.765 before_p99_ms=6.759 after_p99_ms=4.274
+wrap_500 width=139 before_median_ms=3.498 after_median_ms=2.640 before_p99_ms=7.000 after_p99_ms=4.983
+test wrapping_paired_samples ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 1.33s
+
+exit_code=0
+run=5 date=2026-11-29T20:21:51-06:00 host=dev3
+cargo_rustc_processes=29
+ 20:21:51 up 11 days,  5:29,  1 user,  load average: 37.91, 29.22, 26.43
+command=target/release/deps/ux_r4_speed-4795061196029e33 --ignored --nocapture wrapping_paired_samples 
+
+running 1 test
+wrap_500 width=79 before_median_ms=3.567 after_median_ms=2.726 before_p99_ms=4.229 after_p99_ms=3.593
+wrap_500 width=139 before_median_ms=3.496 after_median_ms=2.687 before_p99_ms=3.582 after_p99_ms=2.745
+test wrapping_paired_samples ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 1.26s
+
+exit_code=0

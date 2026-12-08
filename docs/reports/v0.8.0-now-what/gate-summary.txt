@@ -1,0 +1,14 @@
+Gate-tested source: 56bc516ca569927a6bab5fed12121fd666269f15
+Host: dev3
+Build jobs: 6
+Test threads: default (RUST_TEST_THREADS unset)
+Command: env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG CARGO_BUILD_JOBS=6 bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+Exit code: 0
+Format: passed
+Clippy: passed, warnings denied
+Cargo summaries: 2600 passed, 0 failed, 14 ignored across 369 groups
+The WAL lifecycle subprocess repeats one pass; 2599 unique test definitions.
+Capture refresh: cargo test -p squad-tui --test now_what_workflows with SQUAD_M2_CAPTURE_DIR set; 4 passed, 0 failed.
+Python evidence script: py_compile passed.
+Wiki lint: 348 pages, 0 errors, 0 warnings; update pushed.
+Cleanup: cargo clean exited 0; removed 86085 files, 161.2 GiB.

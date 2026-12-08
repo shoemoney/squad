@@ -1,0 +1,34 @@
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.41s
+     Running tests/stage_admission.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/stage_admission-65d284f605b46244)
+
+running 5 tests
+test guided_paid_tournament_review_already_approves_its_exact_plan_once ... ok
+test every_stage_second_review_is_forward_only_with_correlated_prior_approval ... FAILED
+test every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices ... ok
+test d_shaped_nancy_quote_continue_is_the_only_stage_approval ... ok
+test captured_c_unchanged_capped_prd_quote_uses_one_explicit_approval ... FAILED
+
+failures:
+
+---- every_stage_second_review_is_forward_only_with_correlated_prior_approval stdout ----
+
+thread 'every_stage_second_review_is_forward_only_with_correlated_prior_approval' (3850142) panicked at crates/squad-cli/tests/stage_admission.rs:483:39:
+Tune resumed=true prior_review=true cancel=false: only a correlated second review defaults forward; native/unrelated No and explicit Esc are preserved: ContestCancel { request_id: EventId(01a23d2e-f268-762b-9b7f-8a52176dea52), contest_id: ContestId(01a23d2e-f267-77d4-99f3-dc8b05ef4b5a), plan_id: PlanId(01a23d2e-f267-77d4-99f3-dc8a6b44397c) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- captured_c_unchanged_capped_prd_quote_uses_one_explicit_approval stdout ----
+
+thread 'captured_c_unchanged_capped_prd_quote_uses_one_explicit_approval' (3850139) panicked at crates/squad-cli/tests/stage_admission.rs:898:5:
+unchanged capped source/bindings/balance must consume its first explicit approval: second review: kind=BassAckwardsPrd calls=24 quoted_max=36.658242 actual_max=4.318447 cap=4318447 reason=Likely $1.62; uncapped maximum $36.66. This request has a hard remaining-budget cap of $4.32. Calls stop before exceeding it, so the saved result may be partial. Today's limit is unchanged. The frozen per-attempt caps, output budget or planner settings changed after the first quote. Review this current frozen plan; Enter confirms, Esc cancels.
+
+
+failures:
+    captured_c_unchanged_capped_prd_quote_uses_one_explicit_approval
+    every_stage_second_review_is_forward_only_with_correlated_prior_approval
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p squad-cli --test stage_admission`
+error: 1 target failed:
+    `-p squad-cli --test stage_admission`

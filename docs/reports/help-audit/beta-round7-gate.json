@@ -1,0 +1,49 @@
+{
+  "testedCommit": "ba00dbcaebd8bbf611fa63e06d2312be4c6bdc5c",
+  "mainCommit": "0fb2f5cb",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "cargoTargetDir": "$HOME/squad-targets/help-everywhere",
+  "buildJobs": 2,
+  "testThreads": 2,
+  "testThreadReason": "Bound host PTY demand; assertions and deadlines unchanged.",
+  "format": "passed",
+  "clippy": "passed",
+  "exitCode": 101,
+  "rootHarnessSummaries": 393,
+  "tests": {
+    "passed": 2958,
+    "failed": 2,
+    "ignored": 14
+  },
+  "failures": [
+    "checked_in_audit_covers_the_runtime_help_inventory",
+    "palette_help_preserves_the_palette_query_and_selection"
+  ],
+  "log": "/tmp/help-beta-final-gate.log",
+  "logSha256": "f9f95692c19876943b80a146a1270b75d20a44ae6c93995500b72d40bcea32ae",
+  "inventory": {
+    "sourceSites": 733,
+    "semanticContracts": 684
+  },
+  "integration": "Theme close and palette F1 dispatch belong to keys lane. Guards are mandatory and unignored.",
+  "postGate": {
+    "regressionBefore": "failed as expected: stale credential repair masked current save repair",
+    "regressionAfter": "passed for retained outcomes",
+    "focusedTests": {
+      "passed": 118,
+      "failed": 2,
+      "ignored": 0
+    },
+    "focusLog": "/tmp/help-beta-postgate-focus.log",
+    "providerIO": "loopback fixtures only",
+    "fixCommit": "da867acf",
+    "format": "passed",
+    "clippy": "squad-tui and squad-cli all targets, -D warnings passed"
+  },
+  "cleanup": {
+    "targetRemoved": true,
+    "path": "/Users/shoemoney/squad-targets/help-everywhere",
+    "sizeBeforeRemoval": "46G",
+    "productionServicesStopped": false
+  }
+}

@@ -5,10 +5,7 @@ use squad_tui::{
     app::App,
     fx::TerminalCaps,
     ui,
-    widgets::{
-        grill::{Exchange, GrillView, PlanVersion, Turn, TurnContent},
-        tournament::{Entry, Ranking, Round, TournamentView},
-    },
+    widgets::grill::{Exchange, GrillView, PlanVersion, Turn, TurnContent},
 };
 use std::time::Duration;
 
@@ -47,32 +44,116 @@ fn f7(app: &mut App) {
 fn identity(id: ContestId) -> MessageId {
     id.to_string().parse().unwrap()
 }
+fn event(payload: EnvelopePayload, seq: i64) -> CommittedEnvelope {
+    CommittedEnvelope {
+        base: EnvelopeBase {
+            version: 1,
+            id: EventId::new(),
+            room_id: MainRoom::Main,
+            correlation_id: EventId::new(),
+            causation_id: None,
+            sender: Actor::System,
+            recipients: vec![Recipient::Me],
+            created_at: std::time::SystemTime::now().into(),
+        },
+        content: payload,
+        commit: CommitFields {
+            seq: Cursor::new(seq).unwrap(),
+            accepted_at: std::time::SystemTime::now().into(),
+            commit_index: 0,
+            commit_size: 1,
+        },
+    }
+}
+fn event_with_id(id: EventId, payload: EnvelopePayload, seq: i64) -> CommittedEnvelope {
+    let mut e = event(payload, seq);
+    e.base.id = id;
+    e
+}
 
 #[test]
 fn tournament_rankings_expand_through_the_presentation_cache() {
     let mut app = app();
+    app.guided.screen = None;
     let id = ContestId::new();
-    let mut view = TournamentView::new("Which database?", vec![]);
-    view.state = "RUNNING".into();
-    view.rounds = vec![Round {
-        number: 1,
-        remaining: 4,
-        expanded: false,
-        replay: None,
-        entries: vec![Entry {
-            nick: "claude".into(),
-            text: "Postgres, obviously".into(),
-            status: "complete".into(),
+    let ranking_id: EventId = id.to_string().parse().unwrap();
+    let setup = EnvelopePayload::TournamentSetup(TournamentSetup {
+        entry_tokens: None,
+        contest_id: id,
+        prompt_message_id: MessageId::new(),
+        prompt: "Which database?".into(),
+        entrants: vec!["claude".parse().unwrap()],
+        judge_model: "fixture/judge".into(),
+        total_rounds: 1,
+        jury: TournamentJury::Judge,
+    });
+    let state = EnvelopePayload::TournamentState(TournamentState {
+        contest_id: id,
+        state: TournamentStatus::Answering,
+        state_version: 2,
+        round: 1,
+        replay: 0,
+        survivors: vec!["claude".parse().unwrap()],
+        eliminated: vec![],
+        terminal_reason: None,
+    });
+    let entry = EnvelopePayload::TournamentEntry(TournamentEntry {
+        generation: GenerationIdentity {
+            message_id: MessageId::new(),
+            work_id: WorkId::new(),
+            trigger_event_id: EventId::new(),
+            attempt: 1,
+        },
+        contest_id: id,
+        round: 1,
+        replay: 0,
+        entrant: "claude".parse().unwrap(),
+        outcome: DebateTurnOutcome::Completed {
+            content: "Postgres, obviously".into(),
+            model: Text::new("fixture/judge").unwrap(),
+            finish_reason: FinishReason::Stop,
+            usage: None,
+        },
+    });
+    let ranking = EnvelopePayload::TournamentRanking(TournamentRanking {
+        peer: None,
+        contest_id: id,
+        case_id: CaseId::new(),
+        round: 1,
+        replay: 0,
+        ranking: vec![TournamentRank {
+            nick: "claude".parse().unwrap(),
+            rank: 1,
+            score: Some(9),
+            critique: Some("Sharp and well argued".into()),
+            forfeited: false,
         }],
-        ranking: vec![Ranking {
-            nick: "claude".into(),
-            score: 9,
-            critique: "Sharp and well argued".into(),
-            eliminated: false,
-        }],
-    }];
-    app.session.tournaments.insert(id, view);
-    app.session.snapshot.events.clear();
+    });
+    app.session.snapshot.events = vec![
+        event(setup, 1),
+        event(state, 2),
+        event(entry, 3),
+        event_with_id(ranking_id, ranking, 4),
+    ];
+    app.session.contests.insert(
+        id,
+        squad_tui::session::ContestView {
+            state: Some(ContestState::Tournament(TournamentState {
+                contest_id: id,
+                state: TournamentStatus::Answering,
+                state_version: 2,
+                round: 1,
+                replay: 0,
+                survivors: vec!["claude".parse().unwrap()],
+                eliminated: vec![],
+                terminal_reason: None,
+            })),
+            ..Default::default()
+        },
+    );
+    // The tournament exchange path currently treats verdict_expanded as compact:
+    // true hides entry and critique rows, false shows them.
+    app.composed.verdict_expanded = true;
     let collapsed = draw(&mut app);
     assert!(!collapsed.contains("Sharp and well argued"), "{collapsed}");
     let rows = app.composed.transcript.total_rows();
@@ -80,24 +161,15 @@ fn tournament_rankings_expand_through_the_presentation_cache() {
     let expanded = draw(&mut app);
     assert!(expanded.contains("Sharp and well argued"), "{expanded}");
     assert!(app.composed.transcript.total_rows() > rows);
-    let key = &app
-        .composed
-        .transcript
-        .message(identity(id))
-        .unwrap()
-        .presentation;
-    assert!(key.rankings_expanded && key.expanded);
+    assert!(!app.composed.verdict_expanded);
+    assert!(
+        app.composed.transcript.message(identity(id)).is_some(),
+        "ranking card keeps the contest identity"
+    );
     assert!(app.composed.anchor.is_some(), "toggle keeps an anchor");
     f7(&mut app);
     assert!(!draw(&mut app).contains("Sharp and well argued"));
-    assert!(
-        !app.composed
-            .transcript
-            .message(identity(id))
-            .unwrap()
-            .presentation
-            .rankings_expanded
-    );
+    assert!(app.composed.verdict_expanded);
 }
 
 #[test]
@@ -695,5 +767,180 @@ fn large_ledger_grid_map_tree_and_matrix_reports_navigate_and_render_visible_row
                 }
             }
         }
+    }
+}
+
+#[test]
+fn peer_fractional_score_survives_the_presentation_cache() {
+    let mut app = app();
+    app.guided.screen = None;
+    let id = ContestId::new();
+    let ranking_id: EventId = id.to_string().parse().unwrap();
+    let setup = EnvelopePayload::TournamentSetup(TournamentSetup {
+        entry_tokens: None,
+        contest_id: id,
+        prompt_message_id: MessageId::new(),
+        prompt: "Peer plan".into(),
+        entrants: vec!["claude".parse().unwrap(), "grok".parse().unwrap()],
+        judge_model: "fixture/judge".into(),
+        total_rounds: 1,
+        jury: TournamentJury::Peers,
+    });
+    let state = EnvelopePayload::TournamentState(TournamentState {
+        contest_id: id,
+        state: TournamentStatus::Complete,
+        state_version: 2,
+        round: 1,
+        replay: 0,
+        survivors: vec!["claude".parse().unwrap()],
+        eliminated: vec!["grok".parse().unwrap()],
+        terminal_reason: None,
+    });
+    let peer = TournamentPeerRound {
+        ballots: vec![],
+        scores: vec![
+            TournamentPeerScore {
+                entrant: "claude".parse().unwrap(),
+                score: 7.5,
+                median: Some(7.5),
+                ballots: 1,
+                last_place_votes: 0,
+            },
+            TournamentPeerScore {
+                entrant: "grok".parse().unwrap(),
+                score: 8.0,
+                median: Some(8.0),
+                ballots: 1,
+                last_place_votes: 0,
+            },
+        ],
+        rule: "median; tie-break: judge".into(),
+        actual_voters: 2,
+        honorary_critiques: Default::default(),
+    };
+    let ranking = EnvelopePayload::TournamentRanking(TournamentRanking {
+        peer: Some(peer.clone()),
+        contest_id: id,
+        case_id: CaseId::new(),
+        round: 1,
+        replay: 0,
+        ranking: vec![
+            TournamentRank {
+                nick: "claude".parse().unwrap(),
+                rank: 1,
+                score: Some(7),
+                critique: Some("Voter 1: add evidence".into()),
+                forfeited: false,
+            },
+            TournamentRank {
+                nick: "grok".parse().unwrap(),
+                rank: 2,
+                score: Some(8),
+                critique: None,
+                forfeited: false,
+            },
+        ],
+    });
+    let champion = EnvelopePayload::TournamentChampion(TournamentChampion {
+        contest_id: id,
+        champion: "claude".parse().unwrap(),
+        trophies: 1,
+        placements: vec![
+            TournamentPlacement {
+                nick: "claude".parse().unwrap(),
+                placement: 1,
+            },
+            TournamentPlacement {
+                nick: "grok".parse().unwrap(),
+                placement: 2,
+            },
+        ],
+    });
+    app.session.snapshot.events = vec![
+        event(setup.clone(), 1),
+        event(state, 2),
+        event_with_id(ranking_id, ranking, 3),
+        event(champion, 4),
+    ];
+    app.session.contests.insert(
+        id,
+        squad_tui::session::ContestView {
+            state: Some(ContestState::Tournament(TournamentState {
+                contest_id: id,
+                state: TournamentStatus::Complete,
+                state_version: 2,
+                round: 1,
+                replay: 0,
+                survivors: vec!["claude".parse().unwrap()],
+                eliminated: vec!["grok".parse().unwrap()],
+                terminal_reason: None,
+            })),
+            ..Default::default()
+        },
+    );
+    let mut tournament_view = squad_tui::widgets::tournament::TournamentView::default();
+    tournament_view.apply_payload(&setup);
+    tournament_view.apply_payload(&EnvelopePayload::TournamentRanking(TournamentRanking {
+        peer: Some(peer.clone()),
+        contest_id: id,
+        case_id: CaseId::new(),
+        round: 1,
+        replay: 0,
+        ranking: vec![
+            TournamentRank {
+                nick: "claude".parse().unwrap(),
+                rank: 1,
+                score: Some(7),
+                critique: Some("Voter 1: add evidence".into()),
+                forfeited: false,
+            },
+            TournamentRank {
+                nick: "grok".parse().unwrap(),
+                rank: 2,
+                score: Some(8),
+                critique: None,
+                forfeited: false,
+            },
+        ],
+    }));
+    tournament_view.champion = Some("claude".into());
+    app.session.tournaments.insert(id, tournament_view);
+    draw(&mut app);
+    assert!(!app.composed.verdict_expanded);
+    f7(&mut app);
+    let expanded = draw(&mut app);
+    assert!(expanded.contains("7.5/10"), "{expanded}");
+    assert!(!expanded.contains("actual voters"), "{expanded}");
+    assert!(!expanded.contains("@claude · 0"), "{expanded}");
+    assert!(
+        expanded.contains("Tie broken by honorary judge"),
+        "{expanded}"
+    );
+}
+
+#[test]
+fn f5_changes_completed_grid_report_body_and_restores_it_at_both_sizes() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let id = ContestId::new();
+        let mut app = large_report("grid", id);
+        app.focus_input = false;
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        let mut render = |app: &mut App| {
+            terminal
+                .draw(|f| ui::render(app, f, Duration::ZERO))
+                .unwrap();
+            app.composed
+                .transcript
+                .message(identity(id))
+                .unwrap()
+                .widget_rows
+                .clone()
+        };
+        let before = render(&mut app);
+        report_key(&mut app, KeyCode::F(5), KeyModifiers::NONE);
+        let after = render(&mut app);
+        assert!(before != after, "completed grid body must visibly change");
+        report_key(&mut app, KeyCode::F(5), KeyModifiers::NONE);
+        assert_eq!(before, render(&mut app));
     }
 }

@@ -235,7 +235,44 @@ fn committed_probe_export_snapshot_and_scope_matching() {
             .collect(),
         ..Default::default()
     };
-    insta::assert_snapshot!(render(&snapshot, ExportScope::Probe, Some(contest)).unwrap());
+    let document = render(&snapshot, ExportScope::Probe, Some(contest)).unwrap();
+    assert!(
+        !document.contains("Check Check") && !document.contains("Explanation Explanation"),
+        "{document}"
+    );
+    insta::assert_snapshot!(document);
+    let mut long_labels = snapshot.clone();
+    for event in &mut long_labels.events {
+        if let EnvelopePayload::CaseOpened(case) = &mut event.content
+            && let CaseMaterial::Probe(material) = &mut case.material
+        {
+            for explanation in &mut material.explanations {
+                explanation.data.explanation = text(&format!(
+                    "{}\nAdditional explanation",
+                    "Detailed cause ".repeat(30)
+                ));
+            }
+            for check in &mut material.checks {
+                check.data.check = text(&format!(
+                    "{}\nAdditional check",
+                    "Detailed check ".repeat(30)
+                ));
+            }
+        }
+    }
+    let rendered = render(&long_labels, ExportScope::Probe, Some(contest)).unwrap();
+    assert!(
+        rendered.contains("`\"Detailed cause Detailed cause Detailed cause Detailed cause\"` …")
+    );
+    assert!(!rendered.contains("caus…") && !rendered.contains("chec…"));
+
+    for heading in rendered.lines().filter(|line| line.starts_with("## ")) {
+        assert!(
+            heading.chars().count() <= 100,
+            "unbounded public Probe heading: {heading}"
+        );
+    }
+
     assert_eq!(
         render(&snapshot, ExportScope::Debate, Some(contest)),
         Err(ExportError::ScopeMismatch)
@@ -244,4 +281,36 @@ fn committed_probe_export_snapshot_and_scope_matching() {
         render(&snapshot, ExportScope::Probe, None),
         Err(ExportError::ContestIdRequired)
     );
+}
+
+fn paid_document(raw: &str, kind: squad_protocol::ContestKind) -> String {
+    squad_core::export::result::render(
+        raw,
+        kind,
+        &squad_core::export::result::ResultMeta {
+            label: squad_protocol::human::label(&kind),
+            topic: "Paid evidence regression".into(),
+            ..Default::default()
+        },
+    )
+}
+
+#[test]
+fn probe_keeps_nested_check_definitions_procedures_outcomes_and_caveats() {
+    // This fixture has the same accepted explanation/check events as the paid
+    // case, including separate nested heading sections rather than one body.
+    let raw = include_str!("fixtures/results/probe.healthy.md");
+    let saved = paid_document(raw, squad_protocol::ContestKind::Probe);
+    for text in [
+        "The component can move",
+        "Unverified",
+        "Observe without touching",
+        "Light color",
+        "Red light",
+        "Green light",
+        "One minute",
+        "Do not open the case",
+    ] {
+        assert!(saved.contains(text), "missing {text}\n{saved}");
+    }
 }

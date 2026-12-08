@@ -22,6 +22,10 @@ class Squad < Formula
 
   def install
     bin.install "squad"
+    bash_completion.install "squad.bash" => "squad"
+    zsh_completion.install "_squad"
+    fish_completion.install "squad.fish"
+    man1.install "squad.1"
   end
 
   test do

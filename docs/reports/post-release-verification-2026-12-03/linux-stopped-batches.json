@@ -1,0 +1,26 @@
+[
+  {
+    "batch_pid": 3526197,
+    "controller_pid": 3526202,
+    "state": "terminated after installer controller completed; duplicate archive loop prevented",
+    "controller_state": "Z",
+    "batch_pid_absent": true,
+    "controller_pid_absent": true
+  },
+  {
+    "batch_pid": 3526199,
+    "controller_pid": 3526207,
+    "state": "terminated after installer controller completed; duplicate archive loop prevented",
+    "controller_state": "Z",
+    "batch_pid_absent": true,
+    "controller_pid_absent": true
+  },
+  {
+    "batch_pid": 3526200,
+    "controller_pid": 3526210,
+    "state": "terminated after installer controller completed; duplicate archive loop prevented",
+    "controller_state": "Z",
+    "batch_pid_absent": true,
+    "controller_pid_absent": true
+  }
+]

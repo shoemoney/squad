@@ -243,6 +243,7 @@ pub fn mode_enabled(kind: squad_protocol::ContestKind) -> bool {
         squad_protocol::ContestKind::Decide => super::decide::enabled(),
         squad_protocol::ContestKind::Negotiate => super::negotiate::enabled(),
         squad_protocol::ContestKind::BlowItUp => super::blow_it_up::enabled(),
+        squad_protocol::ContestKind::NegativeNancy => squad_protocol::negative_nancy::ENABLED,
         squad_protocol::ContestKind::Readback => super::readback::enabled(),
         squad_protocol::ContestKind::Debugging => super::debugging::enabled(),
         squad_protocol::ContestKind::Trace => super::trace::enabled(),

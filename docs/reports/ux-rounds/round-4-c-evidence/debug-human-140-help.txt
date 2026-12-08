@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Human review                                                                                      │
+idle W0 L0          │RUN THE TEST                                                                                      │
+n/a tok · n/a       │/answer O1 the test returned no output                                                            │
+member1 · 1         │Example above: replace the text with your own observation or decision.                            │
+idle W0 L0          │/continue records an unknown test result and advances the investigation.                          │
+n/a tok · n/a       │/stop stops this contest · Ctrl+C exits the room                                                  │
+member2 · 2         │RUN THE TEST                                                                                      │
+idle W0 L0          │Read the resolver response                                                                        │
+n/a tok · n/a       │Effort: minutes · Safety: read only                                                               │
+member3 · 3         │/answer O1 <what you saw>                                                                         │
+idle W0 L0          │1. O1: DNS fails                                                                                  │
+n/a tok · n/a       │2. O2: DNS works                                                                                  │
+member4 · 4         │Outcomes: O1, O2                                                                                  │
+idle W0 L0          │/answer <your observation or decision>: Respond to the pending step using its example above       │
+n/a tok · n/a       │/continue: Advance the pending step; read its consequence above                                   │
+member5 · 5         │/help: Open contextual help                                                                       │
+idle W0 L0          │The contest is waiting for your observation or decision. Read your pending question, answer       │
+n/a tok · n/a       │example and the effect of /continue below.                                                        │
+                    │Local keys                                                                                        │
+                    │F1: Help                                                                                          │
+                    │debug · step 01a22a25-cad8-7013-92d3-62fd994967c3 · version 12                                    │
+                    │g: Global keys                                                                                    │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+debug · waiting for │                                                                                                  │ou saw>
+/answer O1 <what you│                                                                                                  │
+F7 expands scores an│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Human review · / search · Tab index                                                       │
+─ Input · To squad ·│1-22 of 22 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

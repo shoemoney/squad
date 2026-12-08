@@ -3,14 +3,17 @@ use super::types::{AttemptDecision, AttemptState, FrozenModel};
 use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub const NO_ELIGIBLE_JUDGE: &str = "A debate needs a judge that is not debating. Add a third model with /models. Eligible judges: 0; required: 1 for 2 debaters.";
+
 pub fn select_model(
     default: &FrozenModel,
     fallbacks: &[FrozenModel],
     members: &[FrozenModel; 2],
 ) -> Result<(FrozenModel, Option<String>), ErrorCode> {
-    let conflict = members
-        .iter()
-        .find(|m| m.resolved_slug == default.resolved_slug);
+    let conflict = members.iter().find(|m| {
+        m.resolved_slug == default.resolved_slug
+            || (default.nick.is_some() && m.nick == default.nick)
+    });
     let Some(conflict) = conflict else {
         return Ok((default.clone(), None));
     };
@@ -259,14 +262,15 @@ pub fn score_projection(
     if event.base.recipients != vec![Recipient::Me] {
         return Err(ErrorCode::INVALID_REFERENCE);
     }
-    Ok(squad_store::history::attributed(
+    squad_store::history::attributed(
         event,
         super::cases::context(score.case_id),
         "debate.round_score",
         HistoryRole::Assistant,
         None,
         serde_json::to_string(score).map_err(|_| ErrorCode::INTERNAL_ERROR)?,
-    ))
+    )
+    .map_err(|_| ErrorCode::INVALID_REFERENCE)
 }
 pub fn verdict_projections(
     state: &DebateState,
@@ -278,7 +282,7 @@ pub fn verdict_projections(
         return Err(ErrorCode::INVALID_REFERENCE);
     };
     let text = verdict_notice(state, verdict, evidence, pack)?;
-    Ok(state
+    state
         .debaters
         .iter()
         .map(|nick| {
@@ -290,8 +294,9 @@ pub fn verdict_projections(
                 Some("squad".into()),
                 text.clone(),
             )
+            .map_err(|_| ErrorCode::INVALID_REFERENCE)
         })
-        .collect())
+        .collect::<Result<Vec<_>, _>>()
 }
 
 /// Turn a validated response (or exhausted invocation) into the canonical commit

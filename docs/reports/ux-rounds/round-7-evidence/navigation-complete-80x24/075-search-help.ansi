@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / New room
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mTranscript search[0m                                                            [1m[38;2;255;210;63m┃
+┃[0m Guided menus on · Ctrl+G switches to expert                                  [1m[38;2;255;210;63m┃
+┃[0m /help: Open contextual help                                                  [1m[38;2;255;210;63m┃
+┃[0m Ctrl+F searches loaded transcript text. Enter and Down advance; Up and       [1m[38;2;255;210;63m┃
+┃[0m Shift+Enter move to the previous match.                                      [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m Ctrl+F: Search                                                               [1m[38;2;255;210;63m┃
+┃[0m Enter: Open / submit                                                         [1m[38;2;255;210;63m┃
+┃[0m Up: Previous                                                                 [1m[38;2;255;210;63m┃
+┃[0m Down: Next                                                                   [1m[38;2;255;210;63m┃
+┃[0m Esc: Close / stop / dismiss outcome                                          [1m[38;2;255;210;63m┃
+┃[0m g: Global keys                                                               [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Transcript search · / search · Tab index                            [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-12 of 12 · end                                                            [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

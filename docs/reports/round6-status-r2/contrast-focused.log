@@ -1,0 +1,48 @@
+   Compiling squad-tui v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-round6-8e704ba80e30f435/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.12s
+     Running tests/legacy_theme_snapshot.rs (/data/cache/targets/round6/debug/deps/legacy_theme_snapshot-c9872a00171f229d)
+
+running 1 test
+test dark_light_and_mono_cells_match_the_readable_style_contract_at_every_colour_depth ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/round6_status.rs (/data/cache/targets/round6/debug/deps/round6_status-2ae6fe9aa12cac3c)
+
+running 4 tests
+test readable_quiet_text_never_uses_terminal_dim ... ok
+test voting_row_uses_committed_ballot_counts_and_current_attempt_clock ... ok
+test transport_failures_keep_their_cause_after_restore ... ok
+test status_details_scroll_to_last_wrapped_line_and_back ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/theme_render.rs (/data/cache/targets/round6/debug/deps/theme_render-fe64d9b47dc9d708)
+
+running 11 tests
+test dark_theme_keeps_the_gold_accent ... ok
+test mono_focus_is_bold_and_reverse_is_reserved_for_selected_rows ... ok
+test mono_frame_carries_no_colour_at_all ... ok
+test no_bottom_row_has_more_than_one_bold_run ... ok
+test light_theme_frame_has_no_foreground_below_text_contrast_on_white ... ok
+test divider_rule_is_dim_not_bright_and_label_is_the_only_bold_run ... ok
+test rgb_is_never_emitted_below_truecolor ... ok
+test mono_keeps_what_markdown_colour_meant ... ok
+test markdown_and_syntax_colours_are_pulled_onto_the_theme ... ok
+test a_busy_room_in_mono_has_no_colour_and_still_names_every_member ... ok
+test a_busy_room_in_the_light_theme_stays_readable_in_every_colour_depth ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/ux_r5_polish.rs (/data/cache/targets/round6/debug/deps/ux_r5_polish-646d492cf5088e2d)
+
+running 6 tests
+test a_heading_is_one_sentence_case_line_with_a_rule_to_the_edge ... ok
+test failures_with_the_same_text_collapse_behind_the_first ... ok
+test panel_titles_are_bold_and_only_selected_rows_are_reversed_in_mono ... ok
+test preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half ... ok
+test dimming_the_backdrop_spares_the_overlay_in_every_theme ... ok
+test the_room_shows_one_failure_card_with_a_count_until_f7 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

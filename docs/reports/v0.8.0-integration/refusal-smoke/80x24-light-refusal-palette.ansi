@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+Free models: no charge
+er[1m[38;2;138;86;0m┏ Commands ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;89;89;89m─╮
+re[1m[38;2;138;86;0m┃[0m [38;2;89;89;89mFilter: [39m                                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m │
+su[1m[38;2;138;86;0m┃[0m [7m> Toggle expert / guided menus                              runs Ctrl+G[0m  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m │
+re[1m[38;2;138;86;0m┃[0m   Clear and repaint the screen                              runs Ctrl+L  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m │
+ul[1m[38;2;138;86;0m┃[0m   Suspend unavailable: notice explains Ctrl+C to quit       runs Ctrl+Z  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m │
+re[1m[38;2;138;86;0m┃[0m   Help                                                      runs F1 / ?  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m │
++6[1m[38;2;138;86;0m┃[0m   Close / stop / dismiss outcome                               runs Esc  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m─╯
+Co[1m[38;2;138;86;0m┃[0m   Focus                                                         runs F6  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89mot
+a [1m[38;2;138;86;0m┃[0m   Models                                                        runs F8  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+er[1m[38;2;138;86;0m┃[0m [38;2;89;89;89m  Details                                                unavailable F7[39m  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89mo
+52[1m[38;2;138;86;0m┃[0m [38;2;89;89;89m  Grid                                                   unavailable F5[39m  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+fl[1m[38;2;138;86;0m┃[0m [38;2;89;89;89m  Trace claim                                            unavailable F9[39m  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+in[1m[38;2;138;86;0m┃[0m   Diagnostics                                                  runs F12  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+ge[1m[38;2;138;86;0m┃[0m   Page up                                                     runs PgUp  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+in[1m[38;2;138;86;0m┃[0m   Page down                                                   runs PgDn  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+ge[1m[38;2;138;86;0m┃[0m Toggle expert / guided menus                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89mo
+52[1m[38;2;138;86;0m┃[0m [38;2;89;89;89mUp / Down move · PgUp / PgDn page[39m                                        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+ju[1m[38;2;138;86;0m┃[0m [38;2;89;89;89mEnter run / insert · Esc close · 1 of 138[39m                                [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+… [1m[38;2;138;86;0m┃[0m                                                                          [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+─ [1m[38;2;138;86;0m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;89;89;89mmm
+> @all $tournament REFUSAL_MATERIAL build a bridge
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

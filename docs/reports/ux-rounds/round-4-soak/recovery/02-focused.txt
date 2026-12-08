@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a22-928d-741d-8435-b129f86afd8e
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0      │me · complete
+idle W0 L0       │  hello
+member1 · 1
+idle W0 L0       │member0 · incomplete · failed
+member2 · 2      │  Error: PROVIDER_ERROR (HTTP 429): Synthetic fixture
+idle W0 L0       │  failure; retry-after: 0 seconds
+member3 · 3      │  Rate limited. Wait for the provider retry-after time, then
+idle W0 L0       │  F6, then ↑/↓ to this reply, then t to retry.
+member4 · 4      │  — Output stopped: this reply did not finish.
+idle W0 L0
+member5 · 5
+idle W0 L0
+
+
+
+[ ] member0 · Failed work · ↑/↓ Move · Space Select · Enter Actions · t Retry
+Next: Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to
+this reply, then t to retry.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

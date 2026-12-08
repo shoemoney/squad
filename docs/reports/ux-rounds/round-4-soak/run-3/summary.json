@@ -1,0 +1,695 @@
+{
+  "minutes": 30.0,
+  "members": 12,
+  "interval_s": 20.0,
+  "size": "140x42",
+  "asks": 90,
+  "squad_startup_s": 0.27,
+  "resume_startup_s": 0.27,
+  "latency": {
+    "baseline": {
+      "n": 100,
+      "p50_ms": 4.56,
+      "p95_ms": 5.58,
+      "p99_ms": 5.66,
+      "max_ms": 5.68
+    },
+    "tui-busy": {
+      "n": 90,
+      "p50_ms": 7.18,
+      "p95_ms": 20.19,
+      "p99_ms": 23.75,
+      "max_ms": 23.75
+    },
+    "tui-idle": {
+      "n": 90,
+      "p50_ms": 4.62,
+      "p95_ms": 5.9,
+      "p99_ms": 9.35,
+      "max_ms": 9.35
+    }
+  },
+  "stalls_over_250ms": [],
+  "checks": {
+    "paging": [
+      {
+        "ask": 3,
+        "page_changed": true
+      },
+      {
+        "ask": 6,
+        "page_changed": true
+      },
+      {
+        "ask": 9,
+        "page_changed": true
+      },
+      {
+        "ask": 12,
+        "page_changed": true
+      },
+      {
+        "ask": 15,
+        "page_changed": true
+      },
+      {
+        "ask": 18,
+        "page_changed": true
+      },
+      {
+        "ask": 21,
+        "page_changed": true
+      },
+      {
+        "ask": 24,
+        "page_changed": true
+      },
+      {
+        "ask": 27,
+        "page_changed": true
+      },
+      {
+        "ask": 30,
+        "page_changed": true
+      },
+      {
+        "ask": 33,
+        "page_changed": true
+      },
+      {
+        "ask": 36,
+        "page_changed": true
+      },
+      {
+        "ask": 39,
+        "page_changed": true
+      },
+      {
+        "ask": 42,
+        "page_changed": true
+      },
+      {
+        "ask": 45,
+        "page_changed": true
+      },
+      {
+        "ask": 48,
+        "page_changed": true
+      },
+      {
+        "ask": 51,
+        "page_changed": true
+      },
+      {
+        "ask": 54,
+        "page_changed": true
+      },
+      {
+        "ask": 57,
+        "page_changed": true
+      },
+      {
+        "ask": 60,
+        "page_changed": true
+      },
+      {
+        "ask": 63,
+        "page_changed": true
+      },
+      {
+        "ask": 66,
+        "page_changed": true
+      },
+      {
+        "ask": 69,
+        "page_changed": true
+      },
+      {
+        "ask": 72,
+        "page_changed": true
+      },
+      {
+        "ask": 75,
+        "page_changed": true
+      },
+      {
+        "ask": 78,
+        "page_changed": true
+      },
+      {
+        "ask": 81,
+        "page_changed": true
+      },
+      {
+        "ask": 84,
+        "page_changed": true
+      },
+      {
+        "ask": 87,
+        "page_changed": true
+      },
+      {
+        "ask": 90,
+        "page_changed": true
+      }
+    ],
+    "search": [
+      {
+        "ask": 8,
+        "marker": "SOAK-4-2",
+        "found": true
+      },
+      {
+        "ask": 12,
+        "marker": "SOAK-6-2",
+        "found": true
+      },
+      {
+        "ask": 16,
+        "marker": "SOAK-8-2",
+        "found": true
+      },
+      {
+        "ask": 20,
+        "marker": "SOAK-10-2",
+        "found": true
+      },
+      {
+        "ask": 24,
+        "marker": "SOAK-12-2",
+        "found": true
+      },
+      {
+        "ask": 28,
+        "marker": "SOAK-14-2",
+        "found": true
+      },
+      {
+        "ask": 32,
+        "marker": "SOAK-16-2",
+        "found": true
+      },
+      {
+        "ask": 36,
+        "marker": "SOAK-18-2",
+        "found": true
+      },
+      {
+        "ask": 40,
+        "marker": "SOAK-20-2",
+        "found": true
+      },
+      {
+        "ask": 44,
+        "marker": "SOAK-22-2",
+        "found": true
+      },
+      {
+        "ask": 48,
+        "marker": "SOAK-24-2",
+        "found": true
+      },
+      {
+        "ask": 52,
+        "marker": "SOAK-26-2",
+        "found": true
+      },
+      {
+        "ask": 56,
+        "marker": "SOAK-28-2",
+        "found": true
+      },
+      {
+        "ask": 60,
+        "marker": "SOAK-30-2",
+        "found": true
+      },
+      {
+        "ask": 64,
+        "marker": "SOAK-32-2",
+        "found": true
+      },
+      {
+        "ask": 68,
+        "marker": "SOAK-34-2",
+        "found": true
+      },
+      {
+        "ask": 72,
+        "marker": "SOAK-36-2",
+        "found": true
+      },
+      {
+        "ask": 76,
+        "marker": "SOAK-38-2",
+        "found": true
+      },
+      {
+        "ask": 80,
+        "marker": "SOAK-40-2",
+        "found": true
+      },
+      {
+        "ask": 84,
+        "marker": "SOAK-42-2",
+        "found": true
+      },
+      {
+        "ask": 88,
+        "marker": "SOAK-44-2",
+        "found": true
+      }
+    ],
+    "resize": [
+      {
+        "ask": 6,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 6,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 6,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 6,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 6,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 12,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 12,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 12,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 12,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 12,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 18,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 18,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 18,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 18,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 18,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 24,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 24,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 24,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 24,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 24,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 30,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 30,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 30,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 30,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 30,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 36,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 36,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 36,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 36,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 36,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 42,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 42,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 42,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 42,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 42,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 48,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 48,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 48,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 48,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 48,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 54,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 54,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 54,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 54,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 54,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 60,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 60,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 60,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 60,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 60,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 66,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 66,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 66,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 66,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 66,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 72,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 72,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 72,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 72,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 72,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 78,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 78,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 78,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 78,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 78,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 84,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 84,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 84,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 84,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 84,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 90,
+        "size": "140x42",
+        "drawn": true
+      },
+      {
+        "ask": 90,
+        "size": "80x24",
+        "drawn": true
+      },
+      {
+        "ask": 90,
+        "size": "200x60",
+        "drawn": true
+      },
+      {
+        "ask": 90,
+        "size": "120x36",
+        "drawn": true
+      },
+      {
+        "ask": 90,
+        "size": "140x42",
+        "drawn": true
+      }
+    ]
+  },
+  "db": {
+    "work_by_status": {
+      "completed": 1080
+    },
+    "events_by_kind": {
+      "budget.state": 5400,
+      "message.final": 1080,
+      "usage.record": 5400,
+      "user.message": 90,
+      "work.state": 1080
+    },
+    "asks_sent": 90
+  },
+  "processes": {
+    "squad-seg1": {
+      "samples": 180,
+      "minutes": 14.9,
+      "cpu_mean_pct": 1.23,
+      "cpu_p95_pct": 5.0,
+      "cpu_max_pct": 10.8,
+      "rss_first_kib": 42552.0,
+      "rss_max_kib": 163928.0,
+      "rss_last_kib": 163928.0,
+      "rss_first_third_mean_kib": 62537,
+      "rss_last_third_mean_kib": 150162,
+      "rss_slope_kib_per_min": 8675.7
+    },
+    "squad-seg2": {
+      "samples": 181,
+      "minutes": 15.0,
+      "cpu_mean_pct": 2.37,
+      "cpu_p95_pct": 9.6,
+      "cpu_max_pct": 18.8,
+      "rss_first_kib": 135428.0,
+      "rss_max_kib": 295656.0,
+      "rss_last_kib": 0.0,
+      "rss_first_third_mean_kib": 184145,
+      "rss_last_third_mean_kib": 270220,
+      "rss_slope_kib_per_min": 8555.8
+    },
+    "mock": {
+      "samples": 361,
+      "minutes": 30.0,
+      "cpu_mean_pct": 0.04,
+      "cpu_p95_pct": 0.2,
+      "cpu_max_pct": 0.4,
+      "rss_first_kib": 4756.0,
+      "rss_max_kib": 17824.0,
+      "rss_last_kib": 17580.0,
+      "rss_first_third_mean_kib": 7623,
+      "rss_last_third_mean_kib": 16345,
+      "rss_slope_kib_per_min": 445.3
+    }
+  }
+}

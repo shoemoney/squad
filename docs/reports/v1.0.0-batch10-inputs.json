@@ -1,0 +1,45 @@
+{
+  "inputs": [
+    {
+      "branch": "fix/v1.0.0-tui-expected-failures",
+      "head": "89b6ca4af498b7a4c40119e66e57a9c6764f377f",
+      "tested_source": "83e8a65b891eea50640c4c37e76a0b7154e5d4b5",
+      "standard_gate": {
+        "passed": 4069,
+        "failed": 2,
+        "ignored": 15,
+        "failures": [
+          "known Tournament peer-tied deadline",
+          "reviewed inventory source lock"
+        ]
+      },
+      "same_source_tournament_solo": {
+        "exit": 0,
+        "seconds": 2.94
+      },
+      "qualification": "explicit coordinator exception; post-gate89 is docs-only; parent combined gate must still be green"
+    },
+    {
+      "branch": "test/v1.0.0-post-release-verify-linux",
+      "head": "bca7550ed4c9dceae3b585ae9a8a2fe55c8c03a9",
+      "includes": "test/v1.0.0-post-release-verify a0b95ed8d",
+      "tooling_checks": "9 network-free contracts; ShellCheck; Bash3.2 syntax; six complete Linux beta rehearsals",
+      "limit": "beta suite outcomes remain red; no final-release acceptance claim; parent combined workspace gate supplies integration receipt"
+    }
+  ],
+  "repairs": [
+    "preserved complete parent session-management PTY through conflict",
+    "retained fingerprinted FollowupApprove; removed bound-only auto-confirm/hiding of changed plans",
+    "reviewed6 breadcrumb-only snapshots before accepting",
+    "regenerated reviewed inventory/source lock without runtime-coverage promotion"
+  ],
+  "not_in_batch": {
+    "flake": "new814 qualification still finishing",
+    "openrouter-fit-r2": "ready225/0 crate proof; actual conflicts require live-modes-r2 first",
+    "live-modes-r2": "full gate still running",
+    "last-gaps": "full gate still running; final consolidated TUI later",
+    "CLI": "fresh trunk-merged gate underway per coordinator",
+    "mechanics": "three old timeouts, twoTune not covered by Tournament exception"
+  },
+  "policy": "One full exact-tree standard gate before push; split red combined batch, do not run separate upfront lane gates."
+}

@@ -230,7 +230,7 @@ pub fn pending_human(db: &Connection) -> Result<Option<parser::PendingHuman>> {
 }
 pub fn human_requested(db: &Connection, pending: &parser::PendingHuman, seq: Cursor) -> Result<()> {
     validate_step(db, pending.contest_id, pending.step_id)?;
-    db.execute("INSERT INTO contest_human_steps VALUES(?,?,?,?,0,?) ON CONFLICT(contest_id) DO UPDATE SET step_id=excluded.step_id,state_version=excluded.state_version,pending_json=excluded.pending_json,closed=0,updated_seq=excluded.updated_seq",params![pending.contest_id.to_string(),pending.step_id.to_string(),pending.state_version as i64,encode(pending)?,seq.get()])?;
+    db.execute("INSERT INTO contest_human_steps VALUES(?,?,?,?,0,?) ON CONFLICT(contest_id) DO UPDATE SET step_id=excluded.step_id,state_version=excluded.state_version,pending_json=excluded.pending_json,closed=0,updated_seq=excluded.updated_seq",params![pending.contest_id.to_string(),pending.step_id.to_string(),crate::error::sqlite_integer(pending.state_version)?,encode(pending)?,seq.get()])?;
     Ok(())
 }
 pub fn human_answered(
@@ -239,7 +239,7 @@ pub fn human_answered(
     complete: bool,
     seq: Cursor,
 ) -> Result<()> {
-    let changed=db.execute("UPDATE contest_human_steps SET state_version=?,pending_json=?,closed=?,updated_seq=? WHERE contest_id=? AND closed=0 AND state_version=?",params![pending.state_version as i64,encode(pending)?,complete,seq.get(),pending.contest_id.to_string(),(pending.state_version-1) as i64])?;
+    let changed=db.execute("UPDATE contest_human_steps SET state_version=?,pending_json=?,closed=?,updated_seq=? WHERE contest_id=? AND closed=0 AND state_version=?",params![crate::error::sqlite_integer(pending.state_version)?,encode(pending)?,complete,seq.get(),pending.contest_id.to_string(),crate::error::sqlite_integer(pending.state_version.checked_sub(1).ok_or_else(|| invalid("Human step version underflow"))?)?])?;
     if changed != 1 {
         return Err(invalid("Human step version changed"));
     }

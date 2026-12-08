@@ -1,0 +1,15 @@
+{
+  "checks": {
+    "focused": 0,
+    "core-full": 0,
+    "agents-doc": 0,
+    "cli-doc": 0,
+    "fmt": 0,
+    "clippy": 0
+  },
+  "final_checks": {
+    "agents-full": 0,
+    "fmt": 0,
+    "clippy": 0
+  }
+}

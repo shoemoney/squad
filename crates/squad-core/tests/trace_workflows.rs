@@ -1,3 +1,5 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -46,7 +48,7 @@ impl Fixture {
         config.budget.daily_max_usd = 200.;
         config.budget.debate_confirm_usd = 100.;
         let fake = FakeOpenRouter::start().await;
-        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
@@ -88,6 +90,7 @@ enum Fault {
     Recover,
     Stop,
     Outer,
+    OuterNoConsent,
     Exhausted,
     Dormant,
     Assemble,
@@ -120,7 +123,8 @@ impl Respond for Answers {
             if q.contains("Quorum") && body["model"] != "fixture/member0"
                 || q.contains("Skip") && body["model"] == "fixture/member5"
             {
-                return ResponseTemplate::new(503);
+                return ResponseTemplate::new(503)
+                    .set_body_json(serde_json::json!({"usage":{"cost":0}}));
             }
             if q.contains("Repair") && !text.contains("failed validation") {
                 serde_json::json!({"wrong":true})
@@ -196,7 +200,7 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
         )))
         .collect::<BTreeMap<_, _>>();
     let b = bindings.clone();
-    store.call(move |db|{for x in b.values(){db.execute("INSERT OR IGNORE INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\"]','2026-11-26T00:00:00Z')",[x.model.as_str()])?;}Ok(())}).unwrap();
+    store.call(move |db|{for x in b.values(){db.execute("INSERT OR IGNORE INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\",\"response_format\",\"structured_outputs\"]','2026-11-26T00:00:00Z')",[x.model.as_str()])?;}Ok(())}).unwrap();
     let id = EventId::new();
     let roster = config
         .agents
@@ -227,6 +231,7 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
         }],
     };
     let input = UserMessageInput {
+        tournament_entry_tokens: None,
         message_id: MessageId::new(),
         text: text.parse().unwrap(),
         quote: None,
@@ -262,7 +267,85 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
        db.execute("UPDATE work SET runnable=0,scheduling_meta=json_set(scheduling_meta,'$.openModeDormant',1) WHERE work_id=?",[w.work_id.to_string()])?;Ok(())
       }).unwrap();
     }
+    if fault == Fault::OuterNoConsent {
+        let error = match squad_core::room::RoomHandle::open_with_client(
+            f.config.clone(),
+            "main",
+            OpenMode::Interactive,
+            OpenRouterClient::new(&f.fake.base_url(), "fake-key").unwrap(),
+        )
+        .await
+        {
+            Ok(room) => {
+                room.shutdown().await.unwrap();
+                panic!("a historical paid room needs saved startup scan consent")
+            }
+            Err(error) => error,
+        };
+        assert_eq!(error.code, ErrorCode::MODEL_UNAVAILABLE);
+        for option in [
+            "paid scan not approved",
+            "Recommended: Retry scan (r)",
+            "Back (Esc)",
+            "cancel setup",
+        ] {
+            assert!(
+                error.message.contains(option),
+                "missing labelled option {option}: {}",
+                error.message
+            );
+        }
+        assert_eq!(
+            f.fake
+                .server
+                .received_requests()
+                .await
+                .unwrap()
+                .iter()
+                .filter(|r| r.method == "POST")
+                .count(),
+            0,
+            "without startup consent neither a paid probe nor Trace work may leave the process"
+        );
+        assert_eq!(
+            f.db()
+                .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        return (f, store, c);
+    }
     if fault == Fault::Outer {
+        // This direct router fixture already contains paid historical work. Record
+        // the person's room-model scan choice separately from contest consent,
+        // just as a real room open does; the opposite case below keeps it absent.
+        let choices: BTreeMap<_, _> = f
+            .config
+            .agents
+            .iter()
+            .map(|agent| {
+                (
+                    agent.nick.to_string(),
+                    BTreeMap::from([(agent.model.clone(), true)]),
+                )
+            })
+            .chain(std::iter::once((
+                "judge".to_owned(),
+                BTreeMap::from([(f.config.judge.model.clone(), true)]),
+            )))
+            .collect();
+        let saved = serde_json::json!({
+            "catalog": {"fetched_at": 0, "models": {}}, "cached": false,
+            "members": [], "judge": {"nick": "judge", "configured": "",
+                "model": null, "error": "startup scan incomplete", "probes": [], "free": false},
+            "diagnostics": [], "roomProbeChoices": choices,
+        })
+        .to_string();
+        store.call(move |db| {
+            db.execute_batch("CREATE TABLE IF NOT EXISTS startup_resolution (id INTEGER PRIMARY KEY CHECK(id=1), snapshot_json TEXT NOT NULL CHECK(json_valid(snapshot_json))) STRICT")?;
+            db.execute("INSERT INTO startup_resolution VALUES (1,?)", [saved])?;
+            Ok(())
+        }).unwrap();
         let room = squad_core::room::RoomHandle::open_with_client(
             f.config.clone(),
             "main",
@@ -271,16 +354,23 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
         )
         .await
         .unwrap();
-        let result = tokio::time::timeout(std::time::Duration::from_secs(25), async {
-            loop {
-                let state = squad_core::router::trace::load_state(&f.db(), c).unwrap();
+        let progress_db = f.db();
+        let result = committed_progress::wait(
+            &progress_db,
+            std::time::Duration::from_secs(25),
+            "Trace completion committed progress",
+            || {
+                let state = squad_core::router::trace::load_state(&progress_db, c).unwrap();
                 if state.state.is_terminal() {
                     assert_eq!(state.state, TraceStatus::Complete);
-                    break;
+                    true
+                } else {
+                    false
                 }
-                tokio::time::sleep(std::time::Duration::from_millis(25)).await;
-            }
-        })
+            },
+            || {},
+            std::time::Duration::from_millis(25),
+        )
         .await;
         let captured = f.fake.captured_bodies().await.len();
         let state = squad_core::router::trace::load_state(&f.db(), c).unwrap();
@@ -383,16 +473,21 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
                 render: std::sync::Arc::new(NullRenderer),
                 cancel: tokio_util::sync::CancellationToken::new(),
             };
-            let result = context
-                .submit
-                .submit(ExecutorRequest::StartAttempt {
-                    work_id: wid,
-                    attempt: grant.work.attempt,
-                    fence: grant.fence,
-                    input_tokens: None,
-                })
-                .await;
-            assert!(matches!(result, RequestResult::Internal(_)), "{result:?}");
+            // Native execution renders its frozen request before sizing and
+            // admitting it. Starting here would freeze input=None, then discard
+            // the priced Started grant and attempt a conflicting second start.
+            assert!(grant.price_ceiling.is_none());
+            let ordinal = grant.work.attempt;
+            assert_eq!(
+                store
+                    .call(move |db| Ok(db.query_row(
+                        "SELECT COUNT(*) FROM attempts WHERE work_id=? AND attempt=?",
+                        rusqlite::params![wid.to_string(), ordinal],
+                        |r| r.get::<_, i64>(0)
+                    )?))
+                    .unwrap(),
+                0
+            );
             squad_core::runtime::trace::execute(
                 &context,
                 &grant,
@@ -403,6 +498,17 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
             )
             .await
             .unwrap();
+            assert_eq!(
+                store
+                    .call(move |db| Ok(db.query_row(
+                        "SELECT COUNT(*) FROM attempts WHERE work_id=? AND attempt=?",
+                        rusqlite::params![wid.to_string(), ordinal],
+                        |r| r.get::<_, i64>(0)
+                    )?))
+                    .unwrap(),
+                1,
+                "native renderer admits this physical ordinal once"
+            );
         }
     }
     panic!("owned script did not finish")
@@ -492,7 +598,7 @@ async fn owned_real_executors_complete_fourteen_calls_and_export() {
         ..Default::default()
     };
     let markdown = squad_core::export::trace::render(&snapshot, c).unwrap();
-    assert!(markdown.contains("[C1]"));
+    assert!(markdown.contains("[Claim 1]"));
     assert!(markdown.contains(SOURCE));
     assert!(markdown.contains("Every verdict"));
 }
@@ -588,6 +694,11 @@ async fn full_room_runtime_completes_trace_after_outer_dispatch_integration() {
 }
 
 #[tokio::test]
+async fn historical_trace_room_without_scan_consent_sends_nothing_and_names_options() {
+    let _ = owned_run(Fault::OuterNoConsent).await;
+}
+
+#[tokio::test]
 async fn recovered_exhausted_verifiers_settle_without_replaying_provider_calls() {
     let (f, _, c) = owned_run(Fault::Exhausted).await;
     assert_eq!(
@@ -651,5 +762,5 @@ async fn assembly_exhaustion_preserves_the_locked_ledger_and_export() {
     let out = squad_core::export::trace::render(&snapshot, c).unwrap();
     assert!(out.contains("Result: judge_failed"));
     assert!(out.contains("Status: supported"));
-    assert!(out.contains("### S1"));
+    assert!(out.contains("### Source 1"));
 }

@@ -1,0 +1,24 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+Free models: no charge
+ernie · FREE     │Require authenticated requests, staged rollout, capacity
+ready            │checks and a named operator before release.
+super · FREE     │
+ready            │What the revision fixed
+ultra · FREE     │- R1 · addressed: The full revision now requires an explicit
+ready            │release check.
+lightning · FREE │
+ready            │1 failure reason remains. Review the findings before using the
+gemma · FREE     │revised plan.
+ready            │Saved report:
+particle · FREE  │/tmp/squad-reference-evidence-resume-99v_wjqw/case-6/data/sess
+ready            │ions/01a2343a-d617-7007-97d1-41620ec12eb7/results/01a2343a-eee
+flint · FREE     │b-7190-b12e-7d422d6014f0-nancy.md
+ready            │Next: > /save keep result · /export negative_nancy full
+nano · FREE      │evidence · /quit leave
+ready            │  /save · /export negative_nancy · F7 details
++1 more · scroll
+negative_nancy · Complete · 1 failure reason remains. Review the findings…
+/save · /export negative_nancy · F7 details · Esc dismiss
+negative nancy · Complete
+[b]low it up [n]ancy >[p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

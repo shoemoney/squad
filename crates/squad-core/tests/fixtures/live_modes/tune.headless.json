@@ -1,0 +1,31 @@
+[
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "tune.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "diff": "--- original\n+++ winner\n@@ -1,1 +1,1 @@\n-Summarize the following input: {{input}}\n\\ No newline at end of file\n+Summarize the following input in exactly two sentences: {{input}}. Faithfully preserve all important qualifications and numbers. Add no facts not present in the input.\n\\ No newline at end of file\n",
+        "prompt": "Summarize the following input in exactly two sentences: {{input}}. Faithfully preserve all important qualifications and numbers. Add no facts not present in the input.",
+        "reason": "tuned",
+        "resultLine": "Tuned: 0.67 to 1.00 on held-out cases.",
+        "winner": "c1d85195-157a-4a57-a6bb-538c221e1670"
+      },
+      "contestId": "01a23c40-bbf0-71b9-b02d-f47dde9566b6",
+      "data": {
+        "diff": "--- original\n+++ winner\n@@ -1,1 +1,1 @@\n-Summarize the following input: {{input}}\n\\ No newline at end of file\n+Summarize the following input in exactly two sentences: {{input}}. Faithfully preserve all important qualifications and numbers. Add no facts not present in the input.\n\\ No newline at end of file\n",
+        "prompt": "Summarize the following input in exactly two sentences: {{input}}. Faithfully preserve all important qualifications and numbers. Add no facts not present in the input.",
+        "reason": "tuned",
+        "resultLine": "Tuned: 0.67 to 1.00 on held-out cases.",
+        "winner": "c1d85195-157a-4a57-a6bb-538c221e1670"
+      },
+      "kind": "tune",
+      "round": 1,
+      "sourceRefs": [],
+      "stepId": "01a23c45-1070-7660-92c2-3acf676ef8be"
+    }
+  }
+]

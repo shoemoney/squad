@@ -1,0 +1,76 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/pty.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/pty-55a56b308ca5848f)
+
+running 3 tests
+test guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only ... FAILED
+test guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only ... ok
+test guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only ... ok
+
+failures:
+
+---- guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only stdout ----
+
+thread 'guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only' (3863394) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only' (3863399) panicked at crates/squad-cli/tests/pty.rs:253:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; captured A changed-roster recovery; screen was:
+┏ Choose models · 0 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                   ┃
+┃   [ ] member0        FREE ✓ ready            fixture                                             ┃
+┃   [ ] member1        FREE ✓ ready            fixture                                             ┃
+┃   [ ] member2        FREE ✓ ready            fixture                                             ┃
+┃ > [x] member3        FREE ✓ ready            fixture                                             ┃
+┃   [x] member4        FREE ✓ ready            fixture                                             ┃
+┃   [x] member5        FREE ✓ ready            fixture                                             ┃
+┃ PAID  need credits on your OpenRouter account                                                    ┃
+┃   [ ] claude         PAID ○ needs credits    price unavailable; retry scan                       ┃
+┃   [ ] fable          PAID ○ needs credits    price unavailable; retry scan                       ┃
+┃   [ ] openai         PAID ○ needs credits    price unavailable; retry scan                       ┃
+┃   [ ] gemini         PAID ○ needs credits    price unavailable; retry scan                       ┃
+┃   [ ] grok           PAID ○ needs credits    price unavailable; retry scan                       ┃
+┃   [ ] muse           PAID ○ needs credits    price unavailable; retry scan                       ┃
+┃   [ ] perplexity     PAID ○ needs credits    about $0.000 per reply                              ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃ member3  OpenRouter ID: fixture/member3                                                          ┃
+┃ Strict ballot JSON and labels passed                                                             ┃
+┃ 3 ticked. You can tick up to 12.                                                                 ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                              ┃
+┃ No working judge answered. Press r to rescan (recommended), q to change your key, or Esc to go   ┃
+┃ back.                                                                                            ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).                          ┃
+┃                                                                                                  ┃
+┃ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help                     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only ... FAILED
+
+failures:
+
+failures:
+    guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 60 filtered out; finished in 33.63s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 58 filtered out; finished in 45.46s
+
+error: test failed, to rerun pass `-p squad-cli --test pty`

@@ -1,0 +1,9 @@
+{
+  "full-gate": 0,
+  "nextest": 0,
+  "setup-doctor": 0,
+  "test-setup.sh": 0,
+  "test-update-homebrew-tap.sh": 0,
+  "harness-unit-tests": 0,
+  "overall-service-exit": 0
+}

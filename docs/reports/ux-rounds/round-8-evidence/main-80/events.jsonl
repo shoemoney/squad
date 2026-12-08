@@ -1,0 +1,41 @@
+{"t_ns": 50883041, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 1143179041, "kind": "capture", "frame": "001-start-origin", "state": {"action": null, "help": null, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1143275208, "kind": "input", "key": "?"}
+{"t_ns": 1376238791, "kind": "capture", "frame": "002-start-help-question", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1376340541, "kind": "input", "key": "Escape"}
+{"t_ns": 1564606083, "kind": "input", "key": "F1"}
+{"t_ns": 1811962583, "kind": "capture", "frame": "003-start-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1812068250, "kind": "input", "key": "Escape"}
+{"t_ns": 2004151583, "kind": "input", "key": "Enter"}
+{"t_ns": 2372299416, "kind": "capture", "frame": "004-build-menu-origin", "state": {"action": null, "help": null, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 2372398166, "kind": "input", "key": "?"}
+{"t_ns": 2603346833, "kind": "capture", "frame": "005-build-menu-help-question", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 2603460041, "kind": "input", "key": "Escape"}
+{"t_ns": 2786177958, "kind": "input", "key": "F1"}
+{"t_ns": 3036359541, "kind": "capture", "frame": "006-build-menu-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 3036459083, "kind": "input", "key": "Escape"}
+{"t_ns": 3223368500, "kind": "input", "key": "Enter"}
+{"t_ns": 3586131000, "kind": "capture", "frame": "007-tournament-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 3586223875, "kind": "input", "key": "?"}
+{"t_ns": 3819035458, "kind": "capture", "frame": "008-tournament-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 3819133666, "kind": "input", "key": "BSpace"}
+{"t_ns": 4007428500, "kind": "input", "key": "F1"}
+{"t_ns": 4257333083, "kind": "capture", "frame": "009-tournament-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 4257435916, "kind": "input", "key": "Escape"}
+{"t_ns": 4450646041, "kind": "paste", "text": "Design an offline bounded queue"}
+{"t_ns": 4593036666, "kind": "input", "key": "Enter"}
+{"t_ns": 4954947625, "kind": "capture", "frame": "010-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 4955059875, "kind": "input", "key": "?"}
+{"t_ns": 5189136291, "kind": "capture", "frame": "011-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 5189240291, "kind": "input", "key": "BSpace"}
+{"t_ns": 5378051208, "kind": "input", "key": "F1"}
+{"t_ns": 5632276166, "kind": "capture", "frame": "012-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 5632382666, "kind": "input", "key": "Escape"}
+{"t_ns": 13145299208, "kind": "input", "key": "Enter"}
+{"t_ns": 13552729416, "kind": "capture", "frame": "013-tournament-result-origin", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 13552904125, "kind": "input", "key": "?"}
+{"t_ns": 13785439166, "kind": "capture", "frame": "014-tournament-result-help-question", "state": {"action": "BlowUp", "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 13785554500, "kind": "input", "key": "Escape"}
+{"t_ns": 13974199791, "kind": "input", "key": "F1"}
+{"t_ns": 14222691083, "kind": "capture", "frame": "015-tournament-result-help-F1", "state": {"action": "BlowUp", "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 14222793791, "kind": "input", "key": "Escape"}

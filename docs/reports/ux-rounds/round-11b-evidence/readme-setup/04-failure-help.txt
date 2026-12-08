@@ -1,0 +1,36 @@
+┏ Squad setup · 3 of 3 · No models answered ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ > [r] Re┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         ┃
+┃   [k] Ch┃ Choose models                                                                                    ┃         ┃
+┃   [f] Us┃ What can I do here?                                                                              ┃         ┃
+┃   [b] Ba┃ Choose models: 0 ready; 0 selected.                                                              ┃         ┃
+┃         ┃ Enter will retry the scan (preselected). r retries; k changes the key; f scans free models; b    ┃         ┃
+┃ ✗ None o┃ goes back. ↑/↓ choose. Nothing is saved.                                                         ┃         ┃
+┃         ┃ super: OpenRouter has no model by this name any more.                                            ┃         ┃
+┃ 9 models┃ ultra: OpenRouter has no model by this name any more.                                            ┃         ┃
+┃ Paid mod┃ nano: OpenRouter has no model by this name any more.                                             ┃         ┃
+┃         ┃ flint: OpenRouter has no model by this name any more.                                            ┃         ┃
+┃ The mode┃ ernie: OpenRouter has no model by this name any more.                                            ┃keeps    ┃
+┃ happenin┃ lightning: OpenRouter has no model by this name any more.                                        ┃         ┃
+┃         ┃ gemma: OpenRouter has no model by this name any more.                                            ┃         ┃
+┃         ┃ particle: OpenRouter has no model by this name any more.                                         ┃         ┃
+┃         ┃ gemma_26b: OpenRouter has no model by this name any more.                                        ┃         ┃
+┃         ┃ claude: This paid model needs account credits. Add them at openrouter.ai/credits.                ┃         ┃
+┃         ┃ fable: This paid model needs account credits. Add them at openrouter.ai/credits.                 ┃         ┃
+┃         ┃ openai: This paid model needs account credits. Add them at openrouter.ai/credits.                ┃         ┃
+┃         ┃ gemini: This paid model needs account credits. Add them at openrouter.ai/credits.                ┃         ┃
+┃         ┃ grok: This paid model needs account credits. Add them at openrouter.ai/credits.                  ┃         ┃
+┃         ┃ muse: This paid model needs account credits. Add them at openrouter.ai/credits.                  ┃         ┃
+┃         ┃ perplexity: This paid model needs account credits. Add them at openrouter.ai/credits.            ┃         ┃
+┃         ┃ /models chooses 1–12 members. Arrows or j and k move; Space ticks; f selects working free        ┃         ┃
+┃         ┃ models. Enter saves; r retries; Esc or q goes back. Proven passed recorded ballot, attack,       ┃         ┃
+┃         ┃ ruling and revision checks; ready passed your recent ballot check. FREE models cost nothing but  ┃         ┃
+┃         ┃ can be slow or unreliable. PAID models spend your OpenRouter credits and need credits to be      ┃         ┃
+┃         ┃ ticked. Paid scans need approval. The highlighted row shows the full OpenRouter ID and any       ┃         ┃
+┃         ┃ failure.                                                                                         ┃         ┃
+┃         ┃ Local keys                                                                                       ┃         ┃
+┃         ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃         ┃
+┃         ┃ F1: Help                                                                                         ┃         ┃
+┃         ┃ Topics: Choose models · / search · Tab index                                                     ┃         ┃
+┃         ┃ 1-30 of 41 · PgDn more                                                                           ┃         ┃
+┃ Enter Se┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

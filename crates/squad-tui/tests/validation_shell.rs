@@ -16,7 +16,6 @@ fn parser_errors_are_verbatim_and_recipients_resolve() {
     let ctx = context();
     let meta = SubmissionMeta::default();
     for raw in [
-        "hello",
         "@all -missing hello",
         "@claude $debate",
         "@all `$grill` hello",
@@ -26,6 +25,13 @@ fn parser_errors_are_verbatim_and_recipients_resolve() {
             squad_protocol::parse(raw, &meta, &ctx)
         );
     }
+    // A plain message with no recipient goes to @all, as the composer promises.
+    let plain = validation::validate("hello", &meta, &ctx).unwrap();
+    assert_eq!(
+        plain.parsed,
+        squad_protocol::parse("@all hello", &meta, &ctx).unwrap()
+    );
+    assert_eq!(plain.recipients, ["@claude", "@openai", "@gemini"]);
     let valid = validation::validate("@all -openai hello", &meta, &ctx).unwrap();
     assert_eq!(valid.recipients, ["@claude", "@gemini"]);
 }

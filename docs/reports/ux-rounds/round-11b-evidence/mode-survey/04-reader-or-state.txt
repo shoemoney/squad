@@ -1,0 +1,36 @@
+why-test-software-1.md
+               Survey: Why test software?
+               4 members on the survey roster. Complete: all required survey
+               participation accepted. 1 unique claims: 1 classified, 0 unresolved; 1
+               repeated band memberships. Strongest consensus: “Testing catches
+               regressions.”
+               Full result
+               Band memberships overlap: 1 consensus · 0 contested · 1 lone insight · 0 lone dissents.
+               COMPLETE · all required survey participation accepted
+               Consensus
+               • “Testing catches regressions.”: Recorded votes support this classification.
+               Settling question: What reproducible test would distinguish the positions?
+               Contested
+               None
+               Lone insights
+               • “Testing catches regressions.”: Recorded votes support this classification.
+               Settling question: What reproducible test would distinguish the positions?
+               Lone dissents
+               None
+               Rejected outliers · likely errors, verify
+               None
+               “Testing catches regressions.”
+               First: AGREE 4 · DISAGREE 0 · UNSURE 0 · MISSING 0
+               Final: AGREE 4 · DISAGREE 0 · UNSURE 0 · MISSING 0
+               Limitations: Models share blind spots; missing answers, votes and revotes remain missing.
+               Survey state: reporting
+               Survey state: complete
+               Supporting evidence
+               Accepted claims
+               • Testing catches regressions.
+               Source @member0
+               SOURCE_fixture/member0
+               Source @member1
+               SOURCE_fixture/member1
+Result · 84%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

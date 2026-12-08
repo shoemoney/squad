@@ -1,0 +1,24 @@
+ SQUAD   /   main   ·   many minds, one room                                    
+Free · paid requests disabled · request limits apply                            
+alpha            │                                    ┌ Themes ────────────────┐
+ready            │- @alpha, before revision round 1: T│Live preview            │
+beta             │limit.                              │  github-dark           │
+ready            │- @beta, after revision round 2: The│  gruvbox-dark          │
+                 │overload unbounded.                 │  kanagawa              │
+                 │                                    │  monokai               │
+                 │REVISED PLAN                        │  nord                  │
+                 │                                    │  one-dark              │
+                 │Authenticate requests; stage release│  rose-pine             │
+                 │                                    │  solarized-dark        │
+                 │What the revision fixed             │  tokyo-night           │
+                 │- R1 · rejected: Capacity evidence i│Light                   │
+                 │                                    │  catppuccin-latte      │
+                 │1 failure reason remains. Review cap│> github-light          │
+                 │Saved report: plan-nancy.md         │↑/↓ preview             │
+                 │Next: > /save keep result · /export │Enter keep              │
+                 │evidence · /quit leave              │Esc restore previous    │
+                 │  /save · /export negative_nancy · F│F1 help · Ctrl+C exit   │
+                                                      └────────────────────────┘
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

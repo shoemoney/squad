@@ -7,10 +7,18 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+[features]
+review-state = []
+
 [dependencies]
+chrono = { version = "0.4", features = ["clock"] }
+squad-store.workspace = true
+sha2 = "0.10"
+serde.workspace = true
 squad-protocol = { workspace = true }
 squad-core = { workspace = true }
 serde_json = { workspace = true }
+toml = "1.2"
 ratatui = { version = "0.30", features = ["unstable-rendered-line-info"] }
 crossterm = { workspace = true }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
@@ -20,7 +28,11 @@ syntect = { version = "5", default-features = false, features = ["default-fancy"
 unicode-width = "0.2"
 unicode-segmentation = "1"
 
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", default-features = false, features = ["std", "event", "stdio"] }
+
 [dev-dependencies]
+squad-test-support.workspace = true
 squad-agents.workspace = true
 squad-store.workspace = true
 tempfile.workspace = true
@@ -30,6 +42,7 @@ tokio = { version = "1", features = ["test-util"] }
 insta = { workspace = true }
 proptest = { workspace = true }
 criterion = "0.7"
+stats_alloc = "0.1"
 
 [lints]
 workspace = true
@@ -44,4 +57,12 @@ harness = false
 
 [[bench]]
 name = "composed_streams"
+harness = false
+
+[[bench]]
+name = "render_path"
+harness = false
+
+[[bench]]
+name = "v1_reader"
 harness = false

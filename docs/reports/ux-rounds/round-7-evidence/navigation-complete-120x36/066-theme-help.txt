@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Commands                                                                                         ┃
+          ┃ Supported room commands and their syntax                                                         ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Exit                                                                                     ┃
+          ┃ /set [NAME VALUE] (omit to list settings)                                                        ┃
+          ┃ /answer <literal text>                                                                           ┃
+          ┃ /stop [@nick]                                                                                    ┃
+          ┃ /judge [debateId]                                                                                ┃
+          ┃ /regen [messageId]                                                                               ┃
+          ┃ /clear                                                                                           ┃
+          ┃ /who                                                                                             ┃
+          ┃ /ping                                                                                            ┃
+          ┃ /models                                                                                          ┃
+          ┃ /help [topic] · Open context help                                                                ┃
+          ┃ /export <scope> [contestId] (see scopes below)                                                   ┃
+          ┃ /save [path]                                                                                     ┃
+          ┃ /continue ["<plan>"]                                                                             ┃
+          ┃ /accept <cellId…> -- <reason>                                                                    ┃
+          ┃ /sessions: List and switch sessions                                                              ┃
+          ┃ /theme: Preview themes · Up/Down preview · Enter keep · Esc restore                              ┃
+          ┃ Export scopes: room, forge, tune, bass_ackwards_prd, forecast, decide, negotiate, blow_it_up,    ┃
+          ┃ negative_nancy, readback, debug, trace, rank, debate, tournament, grill, census, crosscheck,     ┃
+          ┃ survey, probe                                                                                    ┃
+          ┃ room exports the transcript. A mode exports its latest contest; an optional contestId selects an ┃
+          ┃ exact result in this room.                                                                       ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Commands · / search · Tab index                                                          ┃
+          ┃ 1-27 of 27 · end                                                                                 ┃
+          ┗ PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

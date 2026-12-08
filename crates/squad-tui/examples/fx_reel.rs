@@ -9,7 +9,7 @@ use ratatui::{
     Terminal,
     backend::CrosstermBackend,
     layout::Rect,
-    style::{Color, Style},
+    style::Style,
     widgets::{Block, Borders},
 };
 use squad_tui::fx::verdict::{Level, VerdictReveal};
@@ -33,7 +33,7 @@ fn run() -> io::Result<()> {
                 Block::default()
                     .borders(Borders::ALL)
                     .title(" SQUAD · broadcast night · q quit · r replay ")
-                    .style(Style::default().fg(Color::Rgb(255, 210, 63))),
+                    .style(Style::default().fg(squad_tui::fx::palette::GOLD)),
                 area,
             );
             let inner = Rect::new(

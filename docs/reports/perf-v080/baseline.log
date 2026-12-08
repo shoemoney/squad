@@ -1,0 +1,70 @@
+run=1 date=2026-12-02T06:06:48Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 0:06  up 13 days, 12:06, 1 user, load averages: 2.42 3.06 2.77
+command=/tmp/squad-perf-python/bin/python scripts/perf-event-loop.py /Users/shoemoney/squad-targets/perf-event-loop/release/squad /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter 
+{"phase": "idle", "seconds": 60.00563791603781, "cpu_percent": 0.7499295326710087, "frames": 84, "fps": 1.399868460985883, "bytes": 2688, "bytes_per_second": 44.79579075154825}
+{"phase": "typing", "size": "80x24", "p50_ms": 5.347937578335404, "p99_ms": 6.638250080868602, "max_ms": 7.054500048980117}
+{"phase": "typing", "size": "140x42", "p50_ms": 4.068188020028174, "p99_ms": 12.630333192646503, "max_ms": 16.178000019863248}
+{"phase": "resize", "ms": [18.865125020965934, 6.854499923065305]}
+{"phase": "streaming", "size": "80x24", "p50_ms": 5.202416912652552, "p99_ms": 6.4810828771442175, "max_ms": 6.570832803845406}
+{"phase": "streaming", "size": "140x42", "p50_ms": 3.724167007021606, "p99_ms": 10.223332792520523, "max_ms": 14.656125102192163}
+{"phase": "resize-streaming", "ms": [16.864457866176963, 6.281083915382624]}
+{"phase": "streaming-output", "seconds": 60.010076333070174, "cpu_percent": 4.282614115895953, "fps": 25.479054409357637, "bytes_per_second": 1250.073397401427, "fixture_chunks": 778}
+samply_exit=-15
+exit_code=0
+run=2 date=2026-12-02T06:11:02Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 0:11  up 13 days, 12:10, 1 user, load averages: 1.72 2.40 2.55
+command=/tmp/squad-perf-python/bin/python scripts/perf-event-loop.py /Users/shoemoney/squad-targets/perf-event-loop/release/squad /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter 
+{"phase": "idle", "seconds": 60.002297041006386, "cpu_percent": 0.7333052594624803, "frames": 84, "fps": 1.3999464044283714, "bytes": 2688, "bytes_per_second": 44.798284941707884}
+{"phase": "typing", "size": "80x24", "p50_ms": 5.523063009604812, "p99_ms": 6.245709024369717, "max_ms": 6.391124799847603}
+{"phase": "typing", "size": "140x42", "p50_ms": 3.914583008736372, "p99_ms": 9.945709025487304, "max_ms": 14.411000069230795}
+{"phase": "resize", "ms": [17.1299169305712, 6.912874989211559]}
+{"phase": "streaming", "size": "80x24", "p50_ms": 5.4799794452264905, "p99_ms": 7.493417011573911, "max_ms": 8.21041688323021}
+{"phase": "streaming", "size": "140x42", "p50_ms": 5.331750027835369, "p99_ms": 12.054541846737266, "max_ms": 12.218917021527886}
+{"phase": "resize-streaming", "ms": [16.523417085409164, 5.887208040803671]}
+{"phase": "streaming-output", "seconds": 60.01011333381757, "cpu_percent": 3.9659981756088363, "fps": 25.612349562650344, "bytes_per_second": 1269.7026512206526, "fixture_chunks": 783}
+samply_exit=-15
+exit_code=0
+run=3 date=2026-12-02T06:16:14Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 0:16  up 13 days, 12:15, 1 user, load averages: 2.13 2.17 2.39
+command=/tmp/squad-perf-python/bin/python scripts/perf-event-loop.py /Users/shoemoney/squad-targets/perf-event-loop/release/squad /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter 
+{"phase": "idle", "seconds": 60.00202908413485, "cpu_percent": 0.7999729464597671, "frames": 84, "fps": 1.3999526563045925, "bytes": 2688, "bytes_per_second": 44.79848500174696}
+{"phase": "typing", "size": "80x24", "p50_ms": 5.855896044522524, "p99_ms": 6.4984578639268875, "max_ms": 6.639334140345454}
+{"phase": "typing", "size": "140x42", "p50_ms": 4.8928335309028625, "p99_ms": 10.376374935731292, "max_ms": 14.974666060879827}
+{"phase": "resize", "ms": [23.126666201278567, 8.576167048886418]}
+{"phase": "streaming", "size": "80x24", "p50_ms": 5.4175619734451175, "p99_ms": 6.3596670515835285, "max_ms": 6.717375013977289}
+{"phase": "streaming", "size": "140x42", "p50_ms": 3.8707704516127706, "p99_ms": 10.34749997779727, "max_ms": 17.193833831697702}
+{"phase": "resize-streaming", "ms": [26.592542184516788, 8.21550004184246]}
+{"phase": "streaming-output", "seconds": 60.01007675006986, "cpu_percent": 3.9826644614268347, "fps": 25.54570970446585, "bytes_per_second": 1248.0070690779914, "fixture_chunks": 778}
+samply_exit=-15
+exit_code=0
+run=4 date=2026-12-02T06:19:59Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 0:19  up 13 days, 12:19, 1 user, load averages: 1.84 1.89 2.20
+command=/tmp/squad-perf-python/bin/python scripts/perf-event-loop.py /Users/shoemoney/squad-targets/perf-event-loop/release/squad /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter 
+{"phase": "idle", "seconds": 60.010086750146, "cpu_percent": 0.7832016673411266, "frames": 84, "fps": 1.3997646820564817, "bytes": 2688, "bytes_per_second": 44.792469825807416}
+{"phase": "typing", "size": "80x24", "p50_ms": 4.585187532939017, "p99_ms": 6.6550420597195625, "max_ms": 6.668708985671401}
+{"phase": "typing", "size": "140x42", "p50_ms": 3.72735399287194, "p99_ms": 8.493665838614106, "max_ms": 8.590582991018891}
+{"phase": "resize", "ms": [25.649124989286065, 6.3376659527421]}
+{"phase": "streaming", "size": "80x24", "p50_ms": 5.094645544886589, "p99_ms": 6.358665879815817, "max_ms": 11.746166972443461}
+{"phase": "streaming", "size": "140x42", "p50_ms": 5.414061946794391, "p99_ms": 10.24366682395339, "max_ms": 12.461208971217275}
+{"phase": "resize-streaming", "ms": [26.10383299179375, 6.624332861974835]}
+{"phase": "streaming-output", "seconds": 60.010038749780506, "cpu_percent": 4.349272312392144, "fps": 25.562389759423557, "bytes_per_second": 1248.3744646852774, "fixture_chunks": 778}
+samply_exit=-15
+exit_code=0
+run=5 date=2026-12-02T06:23:44Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 0:23  up 13 days, 12:23, 1 user, load averages: 2.18 1.99 2.17
+command=/tmp/squad-perf-python/bin/python scripts/perf-event-loop.py /Users/shoemoney/squad-targets/perf-event-loop/release/squad /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter 
+{"phase": "idle", "seconds": 60.01013316679746, "cpu_percent": 0.7665372091767159, "frames": 84, "fps": 1.3997635993661768, "bytes": 2688, "bytes_per_second": 44.79243517971766}
+{"phase": "typing", "size": "80x24", "p50_ms": 5.482978420332074, "p99_ms": 6.384375039488077, "max_ms": 6.5694579388946295}
+{"phase": "typing", "size": "140x42", "p50_ms": 3.984042094089091, "p99_ms": 10.83145895972848, "max_ms": 17.01129204593599}
+{"phase": "resize", "ms": [22.81683380715549, 8.174541173502803]}
+{"phase": "streaming", "size": "80x24", "p50_ms": 5.245749955065548, "p99_ms": 6.217709043994546, "max_ms": 6.585832918062806}
+{"phase": "streaming", "size": "140x42", "p50_ms": 4.651229013688862, "p99_ms": 8.602082962170243, "max_ms": 11.414708103984594}
+{"phase": "resize-streaming", "ms": [25.249292142689228, 6.765333004295826]}
+{"phase": "streaming-output", "seconds": 60.01006579096429, "cpu_percent": 4.1493038995716605, "fps": 25.54571436965203, "bytes_per_second": 1248.4738853807564, "fixture_chunks": 781}
+samply_exit=-15
+exit_code=0

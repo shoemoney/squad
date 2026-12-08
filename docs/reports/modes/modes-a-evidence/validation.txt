@@ -1,0 +1,9 @@
+final: 56 completed; fresh resume, member faults, cancelled work and written-document proofs PASS
+terminal states: {'STOPPED': 14, 'COMPLETE': 36, 'COMPLETED': 6}
+counts: {'snapshots': 3639, 'frames': 5426, 'read': 44, 'documents': 144}
+PTY raw JSON / fixture sentinel / Markdown heading-fence flags: 0
+wait-enter: 14 completed; fresh resume, member faults, cancelled work and written-document proofs PASS
+terminal states: {'STOPPED': 14}
+counts: {'snapshots': 676, 'frames': 936, 'read': 0, 'documents': 16}
+PTY raw JSON / fixture sentinel / Markdown heading-fence flags: 0
+Enter on displayed Wait: shared defect reproduced in all 14 probes

@@ -1,0 +1,622 @@
+[
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui8markdown17wrap_lines_policy (markdown.rs)",
+    96246162
+  ],
+  [
+    "_RNvMs5_NtCs1NOnh40uSXV_9squad_tui7sessionNtB5_7Session6reduce (session.rs)",
+    13566958
+  ],
+  [
+    "_RNvMs_NtCs1NOnh40uSXV_9squad_tui8markdownNtB4_16MarkdownRenderer6update (markdown.rs)",
+    7860102
+  ],
+  [
+    "_RNvXs0_NtNtCskADBYZwJmSU_4core6future7poll_fnINtB5_6PollFnNCNCINvNtCs1NOnh40uSXV_9squad_tui7startup4waitINtNtB9_6result6ResultNtNtCs3BqjhbUN2IV_10squad_core4room10RoomHandleNtB22_9RoomErrorENCNvMs5_B22_B20_18open_with_progress0E00ENtNtB7_6future6Future4pollCse01hLmQK7oS_5squad (poll_fn.rs)",
+    4169272
+  ],
+  [
+    "_RNvMs_NtNtCs1NOnh40uSXV_9squad_tui7widgets10transcriptNtB4_13CachedMessage7prepare (transcript.rs)",
+    4131762
+  ],
+  [
+    "_RNCINvNtCs1NOnh40uSXV_9squad_tui12room_adapter11run_startedINtNtCsgFX3jaOk65H_5alloc4sync3ArcNtNtCs3BqjhbUN2IV_10squad_core4room10RoomHandleEE0Cse01hLmQK7oS_5squad (room_adapter.rs)",
+    3067550
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui8markdown6padded (markdown.rs)",
+    2809320
+  ],
+  [
+    "_RNvXs0_NtNtCsgFX3jaOk65H_5alloc3vec11spec_extendINtB7_3VecNtNtCs1NOnh40uSXV_9squad_tui8markdown13MarkdownBlockEINtB5_10SpecExtendBU_INtNtB7_9into_iter8IntoIterBU_EE11spec_extendBY_ (spec_extend.rs)",
+    2674944
+  ],
+  [
+    "external/generic",
+    2246815
+  ],
+  [
+    "_RNvMNtCs1NOnh40uSXV_9squad_tui8composedNtB2_8Composed7prepare (composed.rs)",
+    1850262
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui8markdown8sanitize (markdown.rs)",
+    1832082
+  ],
+  [
+    "_RINvMs6_NtCs3BTM885nGDo_9hashbrown3rawINtB6_8RawTableTTjjENtNtNtCs1NOnh40uSXV_9squad_tui8markdown9highlight5FenceEE14reserve_rehashNCINvNtB8_3map11make_hasherBQ_BU_NtNtNtCs8ZKwes1zzDd_3std4hash6random11RandomStateE0EB10_ (raw.rs)",
+    1300320
+  ],
+  [
+    "_RNvMs4_NtCsgFX3jaOk65H_5alloc7raw_vecINtB5_6RawVecNtNtNtCs1NOnh40uSXV_9squad_tui7widgets10transcript13CachedMessageE8grow_oneBS_ (mod.rs)",
+    1114112
+  ],
+  [
+    "_RNvMs5_NtCs1NOnh40uSXV_9squad_tui7sessionNtB5_7Session6record (session.rs)",
+    623112
+  ],
+  [
+    "_RNvMs1_NtCs1NOnh40uSXV_9squad_tui7sessionNtB5_8RoomFeed8try_recv (session.rs)",
+    559820
+  ],
+  [
+    "_RNCINvMs0_NtNtCs8ZKwes1zzDd_3std4sync4onceNtB8_4Once15call_once_forceNCINvMNtBa_9once_lockINtB1b_8OnceLockTNtNtNtCs4mQwkZHF5TM_7syntect7parsing10syntax_set9SyntaxSetNtNtNtB1N_12highlighting5theme5ThemeEE10initializeNCINvB1a_11get_or_initNCNvNtNtCs1NOnh40uSXV_9squad_tui8markdown9highlight6assets0E0zE0E0B3V_ (once.rs)",
+    441135
+  ],
+  [
+    "_RINvMsN_NtNtNtCsgFX3jaOk65H_5alloc11collections5btree4nodeINtB6_6HandleINtB6_7NodeRefNtNtB6_6marker3MutNtNtCsfDuDxdpvT4C_14squad_protocol10identities9MessageIdNtNtCs1NOnh40uSXV_9squad_tui10transcript9ReplyCardNtB1n_4LeafENtB1n_4EdgeE16insert_recursingNtNtBc_5alloc6GlobalNCNvMs4_NtNtB8_3map5entryINtB4t_11VacantEntryB1D_B2x_E12insert_entry0EB2B_ (node.rs)",
+    289872
+  ],
+  [
+    "_RNvMNtCs1NOnh40uSXV_9squad_tui7startupNtB2_13StartupScreen6render (startup.rs)",
+    161413
+  ],
+  [
+    "_RNvMNtNtCs1NOnh40uSXV_9squad_tui8markdown9highlightNtB2_16FenceHighlighter6render (highlight.rs)",
+    113400
+  ],
+  [
+    "_RNvMs0_NtCs1NOnh40uSXV_9squad_tui10transcriptNtB5_10Transcript13pending_delta (transcript.rs)",
+    55624
+  ],
+  [
+    "_RNvMs3_NtNtCs1NOnh40uSXV_9squad_tui2fx7managerNtB5_9FxManager3newB9_ (manager.rs)",
+    54912
+  ],
+  [
+    "_RNvMs0_NtNtCs1NOnh40uSXV_9squad_tui7widgets10transcriptNtB5_14TranscriptView6upsert (transcript.rs)",
+    51216
+  ],
+  [
+    "_RNvMs0_NtCs1NOnh40uSXV_9squad_tui10transcriptNtB5_10Transcript5flush (transcript.rs)",
+    41288
+  ],
+  [
+    "_RNCNCNCINvNtCs1NOnh40uSXV_9squad_tui10event_loop8run_withINtCs1zUeNc4Wa5_17ratatui_crossterm16CrosstermBackendNtNtNtCs8ZKwes1zzDd_3std2io5stdio6StdoutEB1K_NCNvMB8_NtB8_11ExitSignals4wait0E000Cse01hLmQK7oS_5squad (event_loop.rs)",
+    32992
+  ],
+  [
+    "_RINvXs7_NtCsgFX3jaOk65H_5alloc6stringNtB6_6StringINtNtNtNtCskADBYZwJmSU_4core4iter6traits7collect12FromIteratorReE9from_iterINtNtNtBS_8adapters10filter_map9FilterMapINtNtNtBU_5slice4iter4IterNtCs3qhXWmVd4IN_14pulldown_cmark5EventENCNvNtCs1NOnh40uSXV_9squad_tui8markdown12parse_blocks0EEB3M_ (string.rs)",
+    29160
+  ],
+  [
+    "_RNvMNtCs1NOnh40uSXV_9squad_tui8terminalNtB2_13TerminalGuard20stand_by_for_signals (terminal.rs)",
+    24112
+  ],
+  [
+    "_RNCNvMs0_NtCs9VZbW6CnM8O_9squad_cli7adapterNtB7_7Runtime19interactive_started0Cse01hLmQK7oS_5squad (adapter.rs)",
+    15220
+  ],
+  [
+    "_RNCNvXNtCs1NOnh40uSXV_9squad_tui12room_adapterNtNtCs3BqjhbUN2IV_10squad_core4room10RoomHandleNtNtB6_7session8RoomPort5state0B6_ (room_adapter.rs)",
+    14964
+  ],
+  [
+    "_RNvMs0_NtCs1NOnh40uSXV_9squad_tui10transcriptNtB5_10Transcript8complete (transcript.rs)",
+    11312
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui12room_adapter8snapshot (room_adapter.rs)",
+    10876
+  ],
+  [
+    "_RNvMs0_NtNtCs1NOnh40uSXV_9squad_tui7widgets10transcriptNtB5_14TranscriptView7reindex (transcript.rs)",
+    9368
+  ],
+  [
+    "_RNvMs_NtNtCs1NOnh40uSXV_9squad_tui7widgets5inputNtB4_10InputState7replace (input.rs)",
+    8604
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui5ui_fx6attach (ui_fx.rs)",
+    6080
+  ],
+  [
+    "_RNvMs_NtNtCs1NOnh40uSXV_9squad_tui7widgets5inputNtB4_10InputState17accept_submission (input.rs)",
+    3072
+  ],
+  [
+    "_RINvNtNtNtCs9bAKXF6tbXC_5tokio4sync4mpsc4chan7channelNtNtCs1NOnh40uSXV_9squad_tui7startup12SeatProgressNtNtB4_9unbounded9SemaphoreECse01hLmQK7oS_5squad (chan.rs)",
+    2336
+  ],
+  [
+    "_RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceNCNCINvNtCs1NOnh40uSXV_9squad_tui12room_adapter11run_startedINtNtCsgFX3jaOk65H_5alloc4sync3ArcNtNtCs3BqjhbUN2IV_10squad_core4room10RoomHandleEE00uECse01hLmQK7oS_5squad (backtrace.rs)",
+    1704
+  ],
+  [
+    "_RNvMs4_NtNtNtNtCsgFX3jaOk65H_5alloc11collections5btree3map5entryINtB5_11VacantEntryNtNtCsfDuDxdpvT4C_14squad_protocol10identities9MessageIdNtNtCs1NOnh40uSXV_9squad_tui10transcript9ReplyCardE12insert_entryB2h_ (entry.rs)",
+    1512
+  ],
+  [
+    "_RNvXsh_NtCs1NOnh40uSXV_9squad_tui7sessionNtB5_12RoomSnapshotNtNtCskADBYZwJmSU_4core5clone5Clone5clone (session.rs)",
+    1182
+  ],
+  [
+    "_RNvXNtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB4_3VecTlNtNtNtCs9bAKXF6tbXC_5tokio6signal4unix6SignalEEINtB2_18SpecFromIterNestedB11_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters10filter_map9FilterMapINtNtNtB2r_5array4iter8IntoIterTlNtB15_10SignalKindEKj4_ENCNvMNtCs1NOnh40uSXV_9squad_tui10event_loopNtB4k_11ExitSignals7install0EE9from_iterB4m_ (spec_from_iter_nested.rs)",
+    944
+  ],
+  [
+    "_RNvMs3_NtNtCs1NOnh40uSXV_9squad_tui2fx7managerNtB5_9FxManager3preB9_ (manager.rs)",
+    832
+  ],
+  [
+    "_RINvMs2_NtCs5CWjNBF8OBg_12tracing_core10dispatcherNtB6_8Dispatch3newINtNtNtCsgerW4dFHI2r_18tracing_subscriber5layer7layered7LayeredINtNtNtB1b_6filter13layer_filters8FilteredNtNtCse01hLmQK7oS_5squad7logging13JsonFileLayerNtNtB8_8metadata11LevelFilterIB15_INtNtCskADBYZwJmSU_4core6option6OptionIB26_NtNtCs9VZbW6CnM8O_9squad_cli6buslog8BusLayerB3w_NtNtNtB1b_8registry7sharded8RegistryEEB5x_EEB3Z_EEB2P_ (dispatcher.rs)",
+    768
+  ],
+  [
+    "_RINvNtNtCs8ZKwes1zzDd_3std6thread9lifecycle15spawn_uncheckedNCNCINvNtCs1NOnh40uSXV_9squad_tui12room_adapter11run_startedINtNtCsgFX3jaOk65H_5alloc4sync3ArcNtNtCs3BqjhbUN2IV_10squad_core4room10RoomHandleEE00uECse01hLmQK7oS_5squad (lifecycle.rs)",
+    504
+  ],
+  [
+    "_RINvNtNtCs8ZKwes1zzDd_3std6thread9lifecycle15spawn_uncheckedNCNvMNtCs1NOnh40uSXV_9squad_tui8terminalNtB11_13TerminalGuard20stand_by_for_signals0uEB13_ (lifecycle.rs)",
+    352
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui10validation8validate (validation.rs)",
+    315
+  ],
+  [
+    "_RNvXs0_NtNtCskADBYZwJmSU_4core6future7poll_fnINtB5_6PollFnNCNCNvMs0_NtCs9VZbW6CnM8O_9squad_cli7adapterNtB14_7Runtime19interactive_started0s0_0ENtNtB7_6future6Future4pollCse01hLmQK7oS_5squad (poll_fn.rs)",
+    160
+  ],
+  [
+    "_RNvMNtCs9VZbW6CnM8O_9squad_cli8sessionsNtB2_17StartupAllocation3new (sessions.rs)",
+    146
+  ],
+  [
+    "_RNvNtCs9VZbW6CnM8O_9squad_cli8sessions8allocate (sessions.rs)",
+    118
+  ],
+  [
+    "_RINvXs4_NtNtCsgFX3jaOk65H_5alloc3vec9into_iterINtB6_8IntoIterNtNtCsfDuDxdpvT4C_14squad_protocol6config4NickENtNtNtNtCskADBYZwJmSU_4core4iter6traits8iterator8Iterator8try_foldINtNtB8_13in_place_drop11InPlaceDropNtNtBa_6string6StringENCINvNtNtB1O_8adapters3map12map_try_foldBX_B3m_B2M_INtNtB1Q_6result6ResultB2M_zENCNvNtCs1NOnh40uSXV_9squad_tui10validation8validate0NCINvNtB8_16in_place_collect24write_in_place_with_dropB3m_E0E0B4x_EB56_ (into_iter.rs)",
+    98
+  ],
+  [
+    "_RINvMNtCskADBYZwJmSU_4core6optionINtB3_6OptionRNtNtCs9VZbW6CnM8O_9squad_cli8sessions7SessionE3mapNtNtCsgFX3jaOk65H_5alloc6string6StringNCNCNvCse01hLmQK7oS_5squad3runsp_00EB2f_ (option.rs)",
+    36
+  ],
+  [
+    "_RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceNCNCNCINvNtNtB6_6thread9lifecycle15spawn_uncheckedNCNCINvNtCs1NOnh40uSXV_9squad_tui12room_adapter11run_startedINtNtCsgFX3jaOk65H_5alloc4sync3ArcNtNtCs3BqjhbUN2IV_10squad_core4room10RoomHandleEE00uEs_000uECse01hLmQK7oS_5squad (backtrace.rs)",
+    32
+  ],
+  [
+    "_RNvYINtNtNtCsgerW4dFHI2r_18tracing_subscriber5layer7layered7LayeredINtNtNtB9_6filter13layer_filters8FilteredNtNtCse01hLmQK7oS_5squad7logging13JsonFileLayerNtNtCs5CWjNBF8OBg_12tracing_core8metadata11LevelFilterIB3_INtNtCskADBYZwJmSU_4core6option6OptionIB14_NtNtCs9VZbW6CnM8O_9squad_cli6buslog8BusLayerB2t_NtNtNtB9_8registry7sharded8RegistryEEB4S_EEB3l_ENtNtB9_4util17SubscriberInitExt8try_initB1M_ (util.rs)",
+    16
+  ],
+  [
+    "_RNCINvMs0_NtNtCs8ZKwes1zzDd_3std4sync4onceNtB8_4Once9call_onceNCINvMNtCs1NOnh40uSXV_9squad_tui8terminalNtB14_13TerminalGuard11enter_innerFNtNtCskADBYZwJmSU_4core4time8DurationEINtNtB2g_6result6ResultINtNtB2g_6option6OptionINtNtCsgFX3jaOk65H_5alloc3vec3VechEENtNtNtB2g_2io5error5ErrorEEs_0E0B16_ (once.rs)",
+    16
+  ],
+  [
+    "_RNvXs5_NtCs9VZbW6CnM8O_9squad_cli4argsNtB5_3CliNtNtCs412duj6KRE6_12clap_builder6derive14FromArgMatches20from_arg_matches_mut (args.rs)",
+    9
+  ],
+  [
+    "_RNvMs3_NtCs9VZbW6CnM8O_9squad_cli4argsNtB5_3Cli9validated (args.rs)",
+    0
+  ],
+  [
+    "_RINvXs_NtCs9VZbW6CnM8O_9squad_cli4argsNtB5_3CliNtNtCs412duj6KRE6_12clap_builder6derive6Parser14try_parse_fromNtNtCs8ZKwes1zzDd_3std3env6ArgsOsNtNtNtB1N_3ffi6os_str8OsStringEB7_ (args.rs)",
+    0
+  ],
+  [
+    "_RNvXs6_NtCs9VZbW6CnM8O_9squad_cli4argsNtB5_3CliNtNtCs412duj6KRE6_12clap_builder6derive4Args12augment_args (args.rs)",
+    0
+  ],
+  [
+    "_RNvXsc_NtCs9VZbW6CnM8O_9squad_cli4argsNtB5_3McpNtNtCs412duj6KRE6_12clap_builder6derive4Args12augment_args (args.rs)",
+    0
+  ],
+  [
+    "_RNvXs9_NtCs9VZbW6CnM8O_9squad_cli4argsNtB5_7CommandNtNtCs412duj6KRE6_12clap_builder6derive10Subcommand19augment_subcommands (args.rs)",
+    0
+  ],
+  [
+    "_RNvXsf_NtCs9VZbW6CnM8O_9squad_cli4argsNtB5_4SendNtNtCs412duj6KRE6_12clap_builder6derive4Args12augment_args (args.rs)",
+    0
+  ],
+  [
+    "_RNvXs1_NtCs9VZbW6CnM8O_9squad_cli4argsNtB5_6ExportNtNtCs412duj6KRE6_12clap_builder6derive4Args12augment_args (args.rs)",
+    0
+  ],
+  [
+    "_RNCNvMs0_NtCs9VZbW6CnM8O_9squad_cli4argsNtB7_6Export6scopes0B9_ (args.rs)",
+    0
+  ],
+  [
+    "_RNvNtCs9VZbW6CnM8O_9squad_cli8sessions6select (sessions.rs)",
+    0
+  ],
+  [
+    "_RNCNvNtCs9VZbW6CnM8O_9squad_cli8sessions10open_indexs_0B5_ (sessions.rs)",
+    0
+  ],
+  [
+    "_RINvMNtCseXzKjdGKLOk_8rusqlite9statementNtB3_9Statement9query_rowNtNtCsgFX3jaOk65H_5alloc6string6StringARDNtNtNtB5_5types6to_sql5ToSqlNtNtCskADBYZwJmSU_4core6marker4SendNtB2a_4SyncEL_j0_NCNCNvNtCs9VZbW6CnM8O_9squad_cli8sessions10open_indexs_00EB36_ (statement.rs)",
+    0
+  ],
+  [
+    "_RNvNtCs9VZbW6CnM8O_9squad_cli8sessions15session_folders (sessions.rs)",
+    0
+  ],
+  [
+    "_RNvXNtNtCskADBYZwJmSU_4core4iter8adaptersINtB2_12GenericShuntINtNtCseXzKjdGKLOk_8rusqlite3row10MappedRowsNCNvNtCs9VZbW6CnM8O_9squad_cli8sessions6selects1_0EINtNtB6_6result6ResultNtNtB6_7convert10InfallibleNtNtB12_5error5ErrorEENtNtNtB4_6traits8iterator8Iterator4nextB1L_ (mod.rs)",
+    0
+  ],
+  [
+    "_RNvNtCs9VZbW6CnM8O_9squad_cli8sessions8metadata (sessions.rs)",
+    0
+  ],
+  [
+    "_RNCNvNtCs9VZbW6CnM8O_9squad_cli8sessions6selects6_0B5_ (sessions.rs)",
+    0
+  ],
+  [
+    "_RNvXs_NtCse01hLmQK7oS_5squad7loggingNtB4_13JsonFileLayerINtNtCsgerW4dFHI2r_18tracing_subscriber5layer5LayerINtNtBV_7layered7LayeredINtNtCskADBYZwJmSU_4core6option6OptionINtNtNtBX_6filter13layer_filters8FilteredNtNtCs9VZbW6CnM8O_9squad_cli6buslog8BusLayerNtNtCs5CWjNBF8OBg_12tracing_core8metadata11LevelFilterNtNtNtBX_8registry7sharded8RegistryEEB4W_EE8on_eventB6_ (logging.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtCs1NOnh40uSXV_9squad_tui7startupNtB4_14StartupSession17begin_with_notice (startup.rs)",
+    0
+  ],
+  [
+    "_RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceNCNCNCINvNtNtB6_6thread9lifecycle15spawn_uncheckedNCNvMNtCs1NOnh40uSXV_9squad_tui8terminalNtB20_13TerminalGuard20stand_by_for_signals0uEs_000uEB22_ (backtrace.rs)",
+    0
+  ],
+  [
+    "_RINvMNtNtCs9bAKXF6tbXC_5tokio7runtime7runtimeNtB3_7Runtime8block_onNCNvNvMNtCs1NOnh40uSXV_9squad_tui8terminalNtB1a_13TerminalGuard20stand_by_for_signals8stand_by0EB1c_ (runtime.rs)",
+    0
+  ],
+  [
+    "_RNvMNtCs1NOnh40uSXV_9squad_tui7startupNtB2_13StartupScreen3new (startup.rs)",
+    0
+  ],
+  [
+    "_RNvXs_NtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB6_3VecNtNtCs1NOnh40uSXV_9squad_tui7startup11StartupSeatEINtB4_18SpecFromIterNestedB13_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters5chain5ChainINtNtB2q_3map3MapINtNtNtB2u_5slice4iter4IterNtNtCsfDuDxdpvT4C_14squad_protocol6config11AgentConfigENCNvMB15_NtB15_13StartupScreen3new0EINtNtNtB2s_7sources4once4OnceB13_EEE9from_iterB17_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RNvXNtNtCsgFX3jaOk65H_5alloc3vec14spec_from_iterINtB4_3VecINtNtCskADBYZwJmSU_4core3pin3PinINtNtB6_5boxed3BoxNCNCNCNvMNtCs1NOnh40uSXV_9squad_tui10event_loopNtB1R_11ExitSignals4wait000EEEINtB2_12SpecFromIterBU_INtNtNtNtBZ_4iter8adapters3map3MapINtNtNtBZ_5slice4iter7IterMutTlNtNtNtCs9bAKXF6tbXC_5tokio6signal4unix6SignalEENCB1M_0EE9from_iterB1T_ (spec_from_iter.rs)",
+    0
+  ],
+  [
+    "_RINvXs0_NtNtNtCskADBYZwJmSU_4core4iter8adapters3mapINtB6_3MapINtNtNtBc_5slice4iter4IterNtNtCsfDuDxdpvT4C_14squad_protocol6config11AgentConfigENCNvMNtCs1NOnh40uSXV_9squad_tui7startupNtB2l_13StartupScreen3new0ENtNtNtBa_6traits8iterator8Iterator4folduQNCINvNvB3k_8for_each4callNtB2l_11StartupSeatNCINvMsk_NtCsgFX3jaOk65H_5alloc3vecINtB4Q_3VecB4o_E14extend_trustedINtNtB8_5chain5ChainBN_INtNtNtBa_7sources4once4OnceB4o_EEE0E0EB2n_ (map.rs)",
+    0
+  ],
+  [
+    "_RINvMNtNtCsfYHO2YpOF9y_12ratatui_core8terminal6renderINtB5_8TerminalINtCs1zUeNc4Wa5_17ratatui_crossterm16CrosstermBackendNtNtNtCs8ZKwes1zzDd_3std2io5stdio6StdoutEE8try_drawNCINvB2_4drawNCNvMs_NtCs1NOnh40uSXV_9squad_tui7startupNtB34_14StartupSession17begin_with_notice0E0NtNtNtCskADBYZwJmSU_4core2io5error5ErrorEB36_ (render.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtNtCs1NOnh40uSXV_9squad_tui2fx4capsNtB4_12TerminalCaps6detect (caps.rs)",
+    0
+  ],
+  [
+    "_RINvMNtNtCsfYHO2YpOF9y_12ratatui_core8terminal6renderINtB5_8TerminalINtCs1zUeNc4Wa5_17ratatui_crossterm16CrosstermBackendNtNtNtCs8ZKwes1zzDd_3std2io5stdio6StdoutEE4drawNCNCINvNtCs1NOnh40uSXV_9squad_tui7startup4waitINtNtCskADBYZwJmSU_4core6result6ResultNtNtCs3BqjhbUN2IV_10squad_core4room10RoomHandleNtB44_9RoomErrorENCNvMs5_B44_B42_18open_with_progress0E0s0_0ECse01hLmQK7oS_5squad (render.rs)",
+    0
+  ],
+  [
+    "_RNCNCNvMs0_NtCs9VZbW6CnM8O_9squad_cli7adapterNtB9_7Runtime19interactive_started00Cse01hLmQK7oS_5squad (adapter.rs)",
+    0
+  ],
+  [
+    "_RNvXs_NtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB6_3VecdEINtB4_18SpecFromIterNesteddINtNtNtNtCskADBYZwJmSU_4core4iter8adapters3map3MapINtNtNtB1F_5slice4iter4IterNtNtNtCsfYHO2YpOF9y_12ratatui_core5style5color5ColorENCNvMs0_NtNtCs1NOnh40uSXV_9squad_tui2fx7paletteNtB3K_7Palette9with_mode0EE9from_iterB3O_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RNvMs0_NtNtCs1NOnh40uSXV_9squad_tui2fx7paletteNtB5_7Palette9with_mode (palette.rs)",
+    0
+  ],
+  [
+    "_RNCNCINvNtCs1NOnh40uSXV_9squad_tui10event_loop3runINtCs1zUeNc4Wa5_17ratatui_crossterm16CrosstermBackendNtNtNtCs8ZKwes1zzDd_3std2io5stdio6StdoutEE00Cse01hLmQK7oS_5squad (event_loop.rs)",
+    0
+  ],
+  [
+    "_RNvXNtCs1NOnh40uSXV_9squad_tui12room_adapterNtNtCs3BqjhbUN2IV_10squad_core4room10RoomHandleNtNtB4_7session8RoomPort5state (room_adapter.rs)",
+    0
+  ],
+  [
+    "_RNvXs_NtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB6_3VecNtNtCsfDuDxdpvT4C_14squad_protocol6config4NickEINtB4_18SpecFromIterNestedB13_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters3map3MapINtNtNtB2r_5slice4iter4IterNtNtB17_7contest13ContestAnswerENCNCNvMs5_NtCs1NOnh40uSXV_9squad_tui7sessionNtB4d_7Session15restore_contests0_00EE9from_iterB4f_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RNvMs5_NtCs1NOnh40uSXV_9squad_tui7sessionNtB5_7Session7restore (session.rs)",
+    0
+  ],
+  [
+    "_RNvXNtNtCsgFX3jaOk65H_5alloc3vec14spec_from_iterINtB4_3VecINtNtCskADBYZwJmSU_4core3pin3PinINtNtB6_5boxed3BoxNCNCNCNvMNtCs1NOnh40uSXV_9squad_tui10event_loopNtB1R_11ExitSignals4wait000EEEINtB2_12SpecFromIterBU_INtNtNtNtBZ_4iter8adapters3map3MapINtNtNtBZ_5slice4iter7IterMutTlNtNtNtCs9bAKXF6tbXC_5tokio6signal4unix6SignalEENCB1M_0EE9from_iterCse01hLmQK7oS_5squad (spec_from_iter.rs)",
+    0
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui4text4wrap (text.rs)",
+    0
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui4help11next_action (mod.rs)",
+    0
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui2ui6render (ui.rs)",
+    0
+  ],
+  [
+    "_RNvNtNtCs1NOnh40uSXV_9squad_tui7widgets6budget5money (budget.rs)",
+    0
+  ],
+  [
+    "_RNvNtNtCs1NOnh40uSXV_9squad_tui7widgets6budget13render_effect (budget.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtNtCs1NOnh40uSXV_9squad_tui7widgets6budgetNtB4_14DailySpendView5spend (budget.rs)",
+    0
+  ],
+  [
+    "_RNvXs_NtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB6_3VecNtNtNtCs1NOnh40uSXV_9squad_tui7widgets12participants15ParticipantViewEINtB4_18SpecFromIterNestedB13_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters3map3MapINtNtB2K_9enumerate9EnumerateINtNtNtB2O_5slice4iter4IterNtNtCsfDuDxdpvT4C_14squad_protocol6config4NickEENCNvNtB19_2ui18participant_models0EE9from_iterB19_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RINvXs0_NtNtNtCskADBYZwJmSU_4core4iter8adapters3mapINtB6_3MapINtNtB8_9enumerate9EnumerateINtNtNtBc_5slice4iter4IterNtNtCsfDuDxdpvT4C_14squad_protocol6config4NickEENCNvNtCs1NOnh40uSXV_9squad_tui2ui18participant_models0ENtNtNtBa_6traits8iterator8Iterator4folduNCINvNvB3u_8for_each4callNtNtNtB2H_7widgets12participants15ParticipantViewNCINvMsk_NtCsgFX3jaOk65H_5alloc3vecINtB5t_3VecB4x_E14extend_trustedBN_E0E0EB2H_ (map.rs)",
+    0
+  ],
+  [
+    "_RNvNtNtCs1NOnh40uSXV_9squad_tui7widgets12participants13short_version (participants.rs)",
+    0
+  ],
+  [
+    "_RNvMNtNtCs1NOnh40uSXV_9squad_tui7widgets12participantsNtB2_15ParticipantView12compact_rows (participants.rs)",
+    0
+  ],
+  [
+    "_RNvNtNtCs1NOnh40uSXV_9squad_tui7widgets12participants6render (participants.rs)",
+    0
+  ],
+  [
+    "_RNvMs4_NtCsgFX3jaOk65H_5alloc7raw_vecINtB5_6RawVecNtNtNtCs1NOnh40uSXV_9squad_tui7widgets5grill11PlanVersionE8grow_oneBS_ (mod.rs)",
+    0
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui9typeahead8examples (typeahead.rs)",
+    0
+  ],
+  [
+    "_RNCINvMs_NtCsgFX3jaOk65H_5alloc3vecINtB7_3VecNtNtB9_6string6StringE6retainNCNvNtCs1NOnh40uSXV_9squad_tui9typeahead8examples0E0B1g_ (mod.rs)",
+    0
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui9typeahead3tip (typeahead.rs)",
+    0
+  ],
+  [
+    "_RNvXs0_NtNtNtCskADBYZwJmSU_4core4iter8adapters3mapINtB5_3MapNtNtNtBb_3str4iter5LinesNCNvNtCs1NOnh40uSXV_9squad_tui2ui6renders8_0ENtNtNtB9_6traits8iterator8Iterator4nextB1q_ (map.rs)",
+    0
+  ],
+  [
+    "_RNvXNtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB4_3VecNtNtNtCsfYHO2YpOF9y_12ratatui_core4text4line4LineEINtB2_18SpecFromIterNestedB11_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters3map3MapNtNtNtB2s_3str4iter5LinesNCNvNtCs1NOnh40uSXV_9squad_tui2ui6renders8_0EE9from_iterB3C_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RNvMNtCs1NOnh40uSXV_9squad_tui5themeNtB2_5Theme6framed (theme.rs)",
+    0
+  ],
+  [
+    "_RNvMs4_NtCsgFX3jaOk65H_5alloc7raw_vecINtB5_6RawVecNtNtCs1NOnh40uSXV_9squad_tui4text12CellGraphemeE8grow_oneBQ_ (mod.rs)",
+    0
+  ],
+  [
+    "_RNvXs1_NtNtNtCskADBYZwJmSU_4core4iter8adapters7flattenINtB5_7FlatMapINtNtNtCsgFX3jaOk65H_5alloc3vec9into_iter8IntoIterNtNtNtCsfYHO2YpOF9y_12ratatui_core6layout4rect4RectEINtB19_3VecB1S_ENCNvNtCs1NOnh40uSXV_9squad_tui2ui6rendersc_0ENtNtNtB9_6traits8iterator8Iterator4nextB34_ (flatten.rs)",
+    0
+  ],
+  [
+    "_RNvXs1_NtNtNtCskADBYZwJmSU_4core4iter8adapters7flattenINtB5_7FlatMapINtNtNtCsgFX3jaOk65H_5alloc3vec9into_iter8IntoIterNtNtNtCsfYHO2YpOF9y_12ratatui_core6layout4rect4RectEINtB19_3VecB1S_ENCNvNtCs1NOnh40uSXV_9squad_tui2ui17subtract_graphics0ENtNtNtB9_6traits8iterator8Iterator4nextB34_ (flatten.rs)",
+    0
+  ],
+  [
+    "_RNvXNtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB4_3VecNtNtNtCsfYHO2YpOF9y_12ratatui_core6layout4rect4RectEINtB2_18SpecFromIterNestedB11_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters7flatten7FlatMapINtNtB4_9into_iter8IntoIterB11_EBR_NCNvNtCs1NOnh40uSXV_9squad_tui2ui17subtract_graphics0EE9from_iterB3W_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RNvXNtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB4_3VecNtNtNtCsfYHO2YpOF9y_12ratatui_core6layout4rect4RectEINtB2_18SpecFromIterNestedB11_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters7flatten7FlatMapINtNtB4_9into_iter8IntoIterB11_EBR_NCNvNtCs1NOnh40uSXV_9squad_tui2ui6rendersc_0EE9from_iterB3W_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtNtCs1NOnh40uSXV_9squad_tui2fx7managerNtNtB6_3cue5FxCue3key (manager.rs)",
+    0
+  ],
+  [
+    "_RNvMs4_NtNtNtNtCsgFX3jaOk65H_5alloc11collections5btree3map5entryINtB5_11VacantEntryNtNtNtCs1NOnh40uSXV_9squad_tui2fx7manager5FxKeydE12insert_entryB1p_ (entry.rs)",
+    0
+  ],
+  [
+    "_RINvXs_NtNtNtCskADBYZwJmSU_4core4iter8adapters6clonedINtB5_6ClonedINtNtNtBb_5slice4iter4IterNtNtNtCs1NOnh40uSXV_9squad_tui2fx3cue8TimedCueEENtNtNtB9_6traits8iterator8Iterator4folduNCINvNvB2e_8for_each4callB1s_NCINvMsk_NtCsgFX3jaOk65H_5alloc3vecINtB3u_3VecB1s_E14extend_trustedBP_E0E0EB1y_ (cloned.rs)",
+    0
+  ],
+  [
+    "_RNvXsb_NtCsgFX3jaOk65H_5alloc3vecINtB5_3VecNtNtNtCs1NOnh40uSXV_9squad_tui2fx3cue8TimedCueENtNtCskADBYZwJmSU_4core5clone5Clone5cloneBL_ (mod.rs)",
+    0
+  ],
+  [
+    "_RNvMNtNtCs1NOnh40uSXV_9squad_tui2fx3cueNtB2_8TimedCue8rng_seed (cue.rs)",
+    0
+  ],
+  [
+    "_RINvMs_NtNtCs1NOnh40uSXV_9squad_tui2fx4passNtB5_4Pass9catalogueNCNvNtB9_5ui_fx6attachs_0EB9_ (pass.rs)",
+    0
+  ],
+  [
+    "_RNvXs5_NtNtCs1NOnh40uSXV_9squad_tui2fx7managerNtB5_5FxKeyNtNtCskADBYZwJmSU_4core3fmt5Debug3fmt (manager.rs)",
+    0
+  ],
+  [
+    "_RNvXs0_NtNtCs1NOnh40uSXV_9squad_tui7widgets5inputNtB5_11InputWidgetNtNtNtCsfYHO2YpOF9y_12ratatui_core7widgets15stateful_widget14StatefulWidget6render (input.rs)",
+    0
+  ],
+  [
+    "_RNvNtNtCs1NOnh40uSXV_9squad_tui4help8bindings9key_strip (bindings.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtNtCs1NOnh40uSXV_9squad_tui2fx4passNtB4_4Pass19process_with_policy (pass.rs)",
+    0
+  ],
+  [
+    "_RNvMNtNtCs1NOnh40uSXV_9squad_tui2fx6chromeNtB2_6Chrome6roster (chrome.rs)",
+    0
+  ],
+  [
+    "_RINvXs0_NtNtNtCskADBYZwJmSU_4core4iter8adapters3mapINtB6_3MapINtNtB8_9enumerate9EnumerateNtNtNtBc_3str4iter5CharsENCNvMNtNtCs1NOnh40uSXV_9squad_tui2fx6chromeNtB1T_6Chrome6roster0ENtNtNtBa_6traits8iterator8Iterator4folduNCINvNvB2R_8for_each4callcNCINvXsd_NtCsgFX3jaOk65H_5alloc6stringNtB44_6StringINtNtB2V_7collect6ExtendcE6extendBN_E0E0EB1X_ (map.rs)",
+    0
+  ],
+  [
+    "_RNCNvMs0_NtNtCs1NOnh40uSXV_9squad_tui2fx7paletteNtB7_7Palette13finish_buffer0Bb_ (palette.rs)",
+    0
+  ],
+  [
+    "_RNvMs2_NtCs1NOnh40uSXV_9squad_tui8terminalNtB5_17BackgroundReplies7push_at (terminal.rs)",
+    0
+  ],
+  [
+    "_RNvMNtCs1NOnh40uSXV_9squad_tui12input_eventsNtB2_11InputEvents9translate (input_events.rs)",
+    0
+  ],
+  [
+    "_RNvXNtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB4_3VecjEINtB2_18SpecFromIterNestedjINtNtNtNtCskADBYZwJmSU_4core4iter8adapters5chain5ChainINtNtB1z_3map3MapNtNtCs9uONizvTHgj_20unicode_segmentation8grapheme15GraphemeIndicesNCNvMNtCs1NOnh40uSXV_9squad_tui6searchNtB3M_11SearchState7refreshs0_0EINtNtNtB1B_7sources4once4OncejEEE9from_iterB3O_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RNvMNtNtCs1NOnh40uSXV_9squad_tui7widgets10completionNtB2_15CompletionState13with_starters (completion.rs)",
+    0
+  ],
+  [
+    "_RINvMsk_NtCsgFX3jaOk65H_5alloc3vecINtB6_3VecNtNtB8_6string6StringE14extend_trustedINtNtNtNtCskADBYZwJmSU_4core4iter8adapters3map3MapINtNtNtB1r_5slice4iter4IterNtNtCsfDuDxdpvT4C_14squad_protocol6config4NickENCNvMNtNtCs1NOnh40uSXV_9squad_tui7widgets10completionNtB3n_15CompletionState13with_starterssd_0EEB3r_ (mod.rs)",
+    0
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui9typeahead4rank (typeahead.rs)",
+    0
+  ],
+  [
+    "_RNvXs_NtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB6_3VecNtNtB8_6string6StringEINtB4_18SpecFromIterNestedB13_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters3map3MapINtNtNtB22_5slice4iter4IterB13_ENCNvMs_NtCs1NOnh40uSXV_9squad_tui3appNtB3k_3App32refresh_completion_with_starters0EE9from_iterB3m_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RNvNtCs1NOnh40uSXV_9squad_tui9typeahead8describe (typeahead.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtCs1NOnh40uSXV_9squad_tui3appNtB4_3App6submit (app.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtCs1NOnh40uSXV_9squad_tui3appNtB4_3App13sending_label (app.rs)",
+    0
+  ],
+  [
+    "_RNvMs0_NtNtNtCs9bAKXF6tbXC_5tokio7runtime4task4coreINtB5_4CellNCNCNCINvNtCs1NOnh40uSXV_9squad_tui10event_loop8run_withINtCs1zUeNc4Wa5_17ratatui_crossterm16CrosstermBackendNtNtNtCs8ZKwes1zzDd_3std2io5stdio6StdoutEB2J_NCNvMB17_NtB17_11ExitSignals4wait0E000INtNtCsgFX3jaOk65H_5alloc4sync3ArcNtNtNtNtB9_9scheduler12multi_thread6handle6HandleEE3newCse01hLmQK7oS_5squad (core.rs)",
+    0
+  ],
+  [
+    "_RNvXNtCs1NOnh40uSXV_9squad_tui12room_adapterNtNtCs3BqjhbUN2IV_10squad_core4room10RoomHandleNtNtB4_7session8RoomPort6submit (room_adapter.rs)",
+    0
+  ],
+  [
+    "_RNvXNtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB4_3VecNtNtCsfDuDxdpvT4C_14squad_protocol10identities9MessageIdEINtB2_18SpecFromIterNestedB11_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters3map3MapINtNtNtNtB6_11collections5btree3map5RangeyB11_ENCNvMs0_NtCs1NOnh40uSXV_9squad_tui10transcriptNtB47_10Transcript13changed_since0EE9from_iterB49_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RNvMs4_NtCsgFX3jaOk65H_5alloc7raw_vecINtB5_6RawVecNtNtNtCs1NOnh40uSXV_9squad_tui7widgets10transcript17TranscriptMessageE8grow_oneBS_ (mod.rs)",
+    0
+  ],
+  [
+    "_RNCNvNtCs1NOnh40uSXV_9squad_tui8markdown12parse_blockss_0B5_ (markdown.rs)",
+    0
+  ],
+  [
+    "_RNvMs4_NtCsgFX3jaOk65H_5alloc7raw_vecINtB5_6RawVecNtNtCs1NOnh40uSXV_9squad_tui8markdown13MarkdownBlockE8grow_oneBQ_ (mod.rs)",
+    0
+  ],
+  [
+    "_RNvNtNtCs1NOnh40uSXV_9squad_tui7widgets10transcript6render (transcript.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtCs1NOnh40uSXV_9squad_tui8markdownNtB4_16MarkdownRenderer12visible_rows (markdown.rs)",
+    0
+  ],
+  [
+    "_RNvXs_NtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB6_3VecNtNtNtCs1NOnh40uSXV_9squad_tui2fx8dispatch6TargetEINtB4_18SpecFromIterNestedB13_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters3map3MapINtNtB2q_9enumerate9EnumerateINtNtNtB2u_5slice4iter4IterTNtNtB8_6string6StringNtNtNtCsfYHO2YpOF9y_12ratatui_core6layout4rect4RectEEENCNvNtB19_5ui_fx6attachs0_0EE9from_iterB19_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RINvMs_NtNtCs1NOnh40uSXV_9squad_tui2fx4passNtB5_4Pass9catalogueNCNvNtB9_5ui_fx6attachs1_0EB9_ (pass.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtCs1NOnh40uSXV_9squad_tui3appNtB4_3App11acknowledge (app.rs)",
+    0
+  ],
+  [
+    "_RINvMs_NtNtCs1NOnh40uSXV_9squad_tui2fx4passNtB5_4Pass9catalogueNCNvNtB9_5ui_fx6attachsU_0EB9_ (pass.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtNtCs1NOnh40uSXV_9squad_tui2fx4passNtB4_4Pass3new (pass.rs)",
+    0
+  ],
+  [
+    "_RINvMsN_NtNtNtCsgFX3jaOk65H_5alloc11collections5btree4nodeINtB6_6HandleINtB6_7NodeRefNtNtB6_6marker3MutNtNtNtCs1NOnh40uSXV_9squad_tui2fx7manager5FxKeydNtB1n_4LeafENtB1n_4EdgeE16insert_recursingNtNtBc_5alloc6GlobalNCNvMs4_NtNtB8_3map5entryINtB3x_11VacantEntryB1D_dE12insert_entry0EB1J_ (node.rs)",
+    0
+  ],
+  [
+    "_RINvMs_NtNtCs1NOnh40uSXV_9squad_tui2fx4passNtB5_4Pass9catalogueNCNvNtB9_5ui_fx6attachsF_0EB9_ (pass.rs)",
+    0
+  ],
+  [
+    "_RNvNtNtCs1NOnh40uSXV_9squad_tui8markdown9highlight9highlight (highlight.rs)",
+    0
+  ],
+  [
+    "_RNvXs_NtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB6_3VecNtNtCsfDuDxdpvT4C_14squad_protocol10identities9MessageIdEINtB4_18SpecFromIterNestedB13_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters6copied6CopiedINtNtNtNtB8_11collections5btree3map4KeysB13_NtNtCs1NOnh40uSXV_9squad_tui10transcript9ReplyCardEEE9from_iterB48_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RINvNtNtNtCskADBYZwJmSU_4core5slice4sort6stable14driftsort_mainNtNtNtCs1NOnh40uSXV_9squad_tui7widgets10transcript17TranscriptMessageNCINvMNtCsgFX3jaOk65H_5alloc5sliceSBZ_11sort_by_keyTbNtNtCsfDuDxdpvT4C_14squad_protocol10identities9MessageIdENCNvMNtB15_8composedNtB3X_8Composed7prepares18_0E0INtNtB2e_3vec3VecBZ_EEB15_ (mod.rs)",
+    0
+  ],
+  [
+    "_RNvXs_NtNtCsgFX3jaOk65H_5alloc3vec21spec_from_iter_nestedINtB6_3VecNtNtCs1NOnh40uSXV_9squad_tui6search14SearchDocumentEINtB4_18SpecFromIterNestedB13_INtNtNtNtCskADBYZwJmSU_4core4iter8adapters3map3MapINtNtNtNtB8_11collections5btree3map6ValuesNtNtCsfDuDxdpvT4C_14squad_protocol10identities9MessageIdNtNtB17_10transcript9ReplyCardENCNvMs_NtB17_3appNtB5n_3App14refresh_search0EE9from_iterB17_ (spec_from_iter_nested.rs)",
+    0
+  ],
+  [
+    "_RNvMs_NtCs1NOnh40uSXV_9squad_tui3appNtB4_3App10search_key (app.rs)",
+    0
+  ],
+  [
+    "_RNvMNtCs1NOnh40uSXV_9squad_tui6searchNtB2_11SearchState6status (search.rs)",
+    0
+  ],
+  [
+    "_RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceNCNvMNtCs1NOnh40uSXV_9squad_tui8terminalNtB1c_13TerminalGuard20stand_by_for_signals0uEB1e_ (backtrace.rs)",
+    0
+  ]
+]

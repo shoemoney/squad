@@ -1,0 +1,81 @@
+{
+  "head": "354ea7c937d9c5468baa5677b8b2a70e1a161f47",
+  "checks": [
+    {
+      "name": "fmt",
+      "command": [
+        "/tmp/squad-d-cargo-guard",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit": 0,
+      "seconds": 4.02
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "/tmp/squad-d-cargo-guard",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "seconds": 8.71
+    },
+    {
+      "name": "crate-tests",
+      "command": [
+        "/tmp/squad-d-cargo-guard",
+        "test",
+        "-p",
+        "squad-cli",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit": 0,
+      "seconds": 699.61
+    },
+    {
+      "name": "release-build",
+      "command": [
+        "/tmp/squad-d-cargo-guard",
+        "build",
+        "--release",
+        "-p",
+        "squad-cli",
+        "--bin",
+        "squad",
+        "--example",
+        "mock_openrouter"
+      ],
+      "exit": 0,
+      "seconds": 154.97
+    },
+    {
+      "name": "cli-suite",
+      "command": [
+        "python3",
+        "scripts/e2e/suite.py",
+        "--output",
+        "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/docs/reports/v1.0.0-cli-mode-consistency/cli-suite.json"
+      ],
+      "exit": 0,
+      "seconds": 76.05
+    }
+  ],
+  "cliRows": {
+    "PASS": 388,
+    "FAIL": 0,
+    "NOT_APPLICABLE": 2
+  },
+  "crateTests": {
+    "PASS": 797,
+    "FAIL": 0,
+    "ignored": 1
+  }
+}

@@ -1,0 +1,36 @@
+reliable-delivery-1.md
+               Negotiate: Reliable delivery -- Supplier needs cash
+               A rehearsal across 2 tables against modelled counterparts; the playbook
+               opens: Ask about priorities. These are hypothetical counterparts, not
+               facts.
+               Full result
+               Rehearsal with modelled counterparts. Hypothetical counterpart, not a fact.
+               Strategy sheet
+               strategy only protect fallback
+               Public scenario
+               Public supplier delivery negotiation
+               Assumptions to confirm
+               • Cash pressure is inferred
+               PLAYBOOK
+               Opening
+               Ask about priorities
+               Walk-away line
+               Prefer fallback
+               Anchors
+               • Predictable delivery
+               Concession ladder — give only for
+               • Item 1:
+                 • give: Earlier payment
+                 • only for: Delivery guarantee
+               Objections and responses
+               • Item 1:
+                 • objection: Too low
+                 • response: trade timing
+               ZOPA map — modelled limits
+               • Item 1:
+                 • issue: price
+                 • our limit: private limit 17
+                 • overlap: unknown
+                 • their modelled limit: $100.00
+Result · 46%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

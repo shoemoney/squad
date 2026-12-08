@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md
+  Phase 1 of milestone 2 — Notify
+  • [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page
+    available; after: Task 1; done: Done item 2; risk: Delivery failure)
+  Validation checks
+  Checks
+  • Every line maps to DoD: true
+  • Every DoD item served: false
+  • No missing dependency: true
+  • No dependency cycle: true
+  • Uncovered DoD: Done item 3
+  Provenance
+  • Foundation: member1 — From member tree
+  • Alerts: member1 — From member tree
+  Run details
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0004
+  • Date: 2026-12-03
+  • Session: not recorded
+  • Contest ID: 01a23a79-0bed-779b-9137-ec602c6ff4ba
+  • Complete transcript and evidence: in the original room, run /export
+    bass_ackwards_prd 01a23a79-0bed-779b-9137-ec602c6ff4ba.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

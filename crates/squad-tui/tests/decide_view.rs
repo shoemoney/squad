@@ -75,10 +75,12 @@ fn replay_does_not_duplicate_artifacts_or_regress_state() {
     view.apply(event, &EnvelopePayload::DecideState(s));
     assert_eq!(view.state.as_ref().unwrap().state, DecideStatus::Scoring);
     let lines = render(&view);
-    for label in ["DECIDE", "OPTIONS", "RUBRIC", "SCORES", "WHAT FLIPS IT"] {
-        assert!(lines.iter().any(|l| l == label));
+    assert!(lines.iter().any(|l| l == "DECIDE"));
+    for absent in ["OPTIONS", "RUBRIC", "SCORES", "WHAT FLIPS IT"] {
+        assert!(!lines.iter().any(|l| l == absent));
     }
     view.toggle();
+    assert_eq!(render(&view), lines);
     assert!(view.leave_one_out);
 }
 #[test]
@@ -119,6 +121,6 @@ fn committed_matrix_marks_contested_cells_and_toggle_selects_leave_out() {
     assert!(rendered.contains("8.00*"));
     view.toggle();
     let toggled = render(&view).join("\n");
-    assert!(toggled.contains("b (9.0000) > a (3.0000)"));
+    assert!(toggled.contains("b (9.00 points) > a (3.00 points)"));
     assert!(!toggled.contains("Winner: a"));
 }

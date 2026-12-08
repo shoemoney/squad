@@ -1,0 +1,18 @@
+╶─[1]─Status───────╴╭─[0]─Unstaged changes─────────────────╮
+╭─[2]─Files - Work─╮│                                      │
+│╭─Keybindings───────────────────────(Type to filter)─────╮│
+││              ─── Local                                 ▐│
+││     <ctrl+o> Copy path to clipboard                    ││
+││      <space> Stage                                     ││
+││     <ctrl+b> Filter files by status                    ││
+││            y Copy to clipboard...                      ││
+││            c Commit                                    ││
+│╰───────────────────────────────────────────────14 of 66─╯│
+│╭────────────────────────────────────────────────────────╮│
+││Stash all changes. For other variations of stashing, use││
+││the view stash options keybinding.                      ││
+╰╰────────────────────────────────────────────────────────╯╯
+╶─[3]─Local1 of 64─╴╭─Command log──────────────────────────╮
+╶─[4]─Comm1 of 300─╴│embarking on an ambitious change!     │
+╶─[5]─Stash─0 of 0─╴╰──────────────────────────────────────╯
+Execute: <enter> | …              Donate Ask Question 0.66.3

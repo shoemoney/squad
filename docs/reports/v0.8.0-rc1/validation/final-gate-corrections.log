@@ -1,0 +1,128 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.40s
+     Running tests/negative_nancy_view.rs (/data/cache/targets/v080-rc1/debug/deps/negative_nancy_view-cda86abdc2b76e31)
+
+running 3 tests
+test saved_report_preserves_canonical_path_and_shows_human_locator ... ok
+test registered_result_wraps_every_row_at_80_columns ... ok
+test result_screen_80x24_and_140x42 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/polish_d.rs (/data/cache/targets/v080-rc1/debug/deps/polish_d-68747b3140f209c1)
+
+running 8 tests
+test session_identity_is_a_detail_in_the_picker_and_f7 ... ok
+test model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width ... ok
+test theme_preview_restore_and_keep_request_a_full_clear_and_paint_in_one_draw ... ok
+test human_titles_and_saved_followups_keep_raw_material_private ... ok
+test attached_saved_material_scrolls_to_the_last_section_and_home ... ok
+test guided_action_rows_keep_only_keys_labels_prices_and_wrapped_selected_details ... ok
+test theme_switch_recolours_retained_report_rows_like_a_fresh_frame ... ok
+test every_result_strip_keeps_all_keys_on_one_row_at_supported_widths ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+
+     Running tests/ui_composed.rs (/data/cache/targets/v080-rc1/debug/deps/ui_composed-5376c6227897830b)
+
+running 3 tests
+test startup_identities_and_focused_details_are_available_before_replies ... ok
+test duplicate_finals_replay_and_inline_turns ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui/tests/snapshots/ui_composed__composed_verdict_80x24.snap
+test composed_screens ... FAILED
+
+failures:
+
+---- composed_screens stdout ----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Snapshot Summary ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Snapshot file: crates/squad-tui/tests/snapshots/ui_composed__composed_verdict_80x24.snap
+Snapshot: composed_verdict_80x24
+Source: crates/squad-tui/tests/ui_composed.rs:112
+────────────────────────────────────────────────────────────────────────────────
+Expression: output
+────────────────────────────────────────────────────────────────────────────────
+-old snapshot
++new results
+────────────┬───────────────────────────────────────────────────────────────────
+    1     1 │  SQUAD / How should we build a reliable · Resumed: 10 messages
+    2     2 │ $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
+    3       │-claude · claude- │  /save · /export debate · F7 details
+    4       │-ready
+    5       │-1 win, 0 losses  │╭────────────────────────────────────────────────────────────╮
+    6       │-fable · claude-f ││VERDICT                                                     │
+    7       │-ready            ││Winner: @claude                                             │
+    8       │-openai · gpt-sol ││Weighted score                                              │
+    9       │-ready            ││claude 8.00 : 7.00 openai                                   │
+   10       │-0 wins, 1 loss   ││Round tally 24 : 21 · Judge: judge                          │
+   11       │-gemini · 4-neon  ││Decision                                                    │
+   12       │-ready            ││Durability wins the foundation; take bounded, input-first   │
+   13       │-grok · grok-late ││scheduling from the other proposal. Together they make a    │
+   14       │-ready            ││responsive room that survives restarts.                     │
+   15       │-muse · muse-wond ││Takeaway · What to steal from the loser                     │
+   16       │-ready            ││• Bounded input-first scheduling                            │
+   17       │-perplexity · son ││F7 Expand scores & reasons · Follow up with @judge          │
+   18       │-ready            │╰────────────────────────────────────────────────────────────╯
+          3 │+claude · claude- │  input immediate, and let a deterministic demo prove the
+          4 │+ready            │  product before a real provider is connected.
+          5 │+1 win, 0 losses
+          6 │+fable · claude-f │╭────────────────────────────────────────────────────────────╮
+          7 │+ready            ││VERDICT                                                     │
+          8 │+openai · gpt-sol ││Winner: @claude                                             │
+          9 │+ready            ││Weighted score                                              │
+         10 │+0 wins, 1 loss   ││claude 8.00 : 7.00 openai                                   │
+         11 │+gemini · 4-neon  ││Round tally 24 : 21 · Judge: judge                          │
+         12 │+ready            ││Decision                                                    │
+         13 │+grok · grok-late ││Durability wins the foundation; take bounded, input-first   │
+         14 │+ready            ││scheduling from the other proposal. Together they make a    │
+         15 │+muse · muse-wond ││responsive room that survives restarts.                     │
+         16 │+ready            ││Takeaway · What to steal from the loser                     │
+         17 │+perplexity · son ││• Bounded input-first scheduling                            │
+         18 │+ready            ││F7 Expand scores & reasons · Follow up with @judge          │
+         19 │+                 │╰────────────────────────────────────────────────────────────╯
+   19    20 │ 
+   20    21 │ debate · Complete · Winner: @claude
+   21       │-/save · /export debate · F7 details · Esc dismiss
+   22    22 │ ─ Input · To squad ─────────────────────────────────────────────────────────────
+   23    23 │ > @all your question…  ·  F1 help
+   24       │-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+         24 │+/save · /export · F7 details · Esc dismiss · Ctrl+G guidance · Ctrl+C quit
+────────────┴───────────────────────────────────────────────────────────────────
+
+thread 'composed_screens' (2755391) panicked at crates/squad-tui/tests/ui_composed.rs:133:17:
+assertion failed: expanded.contains("End: back to live")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    composed_screens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+error: test failed, to rerun pass `-p squad-tui --test ui_composed`
+     Running tests/ux_r4_outcomes.rs (/data/cache/targets/v080-rc1/debug/deps/ux_r4_outcomes-5fa2e263e7259a07)
+
+running 19 tests
+test shared_reports_remove_each_modes_redundant_title ... ok
+test report_presentation_removes_repeated_topic_headings_and_negative_zero ... ok
+test decide_report_does_not_repeat_the_matrix_and_winner ... ok
+test report_titles_do_not_erase_another_modes_name_inside_the_evidence ... ok
+test rank_details_have_one_mode_heading_and_readable_score_precision ... ok
+test older_mode_result_actions_include_the_owning_id ... ok
+test cached_older_card_refreshes_export_target_without_resize_or_details_toggle ... ok
+test leftover_terminal_tournament_keeps_champion_and_placements_in_card_and_export ... ok
+test report_shaped_private_and_malformed_artifacts_cannot_claim_a_result ... ok
+test trace_counts_supported_ledger_entries_not_topic_or_empty_headings ... ok
+test typed_legacy_reports_do_not_require_optional_kind_metadata ... ok
+test leftover_f7_admission_and_hints_match_capabilities_for_all_nineteen_modes ... ok
+test leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card ... ok
+test terminal_debug_uses_final_differential_once ... ok
+test partial_debug_keeps_only_the_latest_accepted_differential ... ok
+test stopped_forecast_reports_partial_probability_without_duplicate_pool ... ok
+test rank_requires_fitted_order_and_names_winner_or_tie ... ok
+test accepted_interim_results_survive_interruptions_without_a_final_report ... ok
+test every_mode_without_accepted_results_is_explicit_in_all_terminal_states ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+error: 1 target failed:
+    `-p squad-tui --test ui_composed`

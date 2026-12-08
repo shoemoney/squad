@@ -1,0 +1,24 @@
+ SQUAD   / Resumed session 01a22bb0-3ffc-72b1-ac6e-49e11c8bbfdd · 1 messages
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │me · complete
+idle W0 L0       │  background write interruption
+member1 · 1
+idle W0 L0       │member0 · complete
+member2 · 2      │  FIRST_TOKEN completion after release.
+idle W0 L0
+member3 · 3
+idle W0 L0
+member4 · 4
+idle W0 L0
+member5 · 5
+idle W0 L0
+perplexity · son
+idle W0 L0
+
+
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

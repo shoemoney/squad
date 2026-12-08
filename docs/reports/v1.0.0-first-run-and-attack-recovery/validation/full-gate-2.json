@@ -1,0 +1,26 @@
+{
+  "source": "cc90c0395d053ee26516f2034340fdd2dedb9ef7",
+  "releaseBase": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "target": "/data/cache/targets/first-run-attack-recovery",
+  "jobs": 6,
+  "queuedAt": "2026-12-03T20:30:04.482300+00:00",
+  "status": "failed",
+  "log": "/tmp/first-run-full-gate.log",
+  "startedAt": "2026-12-03T20:30:04.577495+00:00",
+  "exitCode": 101,
+  "finishedAt": "2026-12-03T20:59:32.874798+00:00",
+  "headAfter": "cc90c0395d053ee26516f2034340fdd2dedb9ef7",
+  "filteredLines": 0,
+  "failedTestNames": [
+    "default_roster_upgrade_notice_stays_visible_before_any_provider_call",
+    "dumb_terminal_refuses_fullscreen_before_configuration",
+    "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+    "paid_mid_price_default_never_promotes_ready_but_unproven_models",
+    "provider_start_failure_in_real_terminal_leaves_no_session"
+  ],
+  "rawTestSummaries": 434,
+  "retainedLog": "full-gate-2.log.gz",
+  "logSha256": "e6b2b1106595cb484dd181dbaefb1c5748524b4f10ee0ae263f3ac84d52a0855",
+  "sourceUnchangedDuringGate": true
+}

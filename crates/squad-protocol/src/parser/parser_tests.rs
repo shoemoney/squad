@@ -130,7 +130,8 @@ fn every_spec_example() {
         let ctx = example_context(i);
         let before = format!("{ctx:?}");
         let input = case["input"].as_str().unwrap();
-        // Keep the original seven-mode contract and its 166-row snapshot frozen.
+        // Keep the original seven-mode inventory and 166-row snapshot; recovery
+        // diagnostics deliberately include current numeric next steps.
         // Current activation and export discovery are covered by new-mode tests.
         let result = with_mode_activation(false, || parse(input, &ctx));
         if let Some(error) = case.get("error") {
@@ -330,13 +331,42 @@ fn precedence_table() {
     );
 }
 #[test]
+fn debate_repair_fits_one_two_and_three_selected_members() {
+    for count in 1..=3 {
+        let mut ctx = context();
+        ctx.roster.truncate(count);
+        let error = parse("$debate Question", &ctx).unwrap_err().to_string();
+        assert!(
+            error.contains("Name exactly two existing members before $debate"),
+            "{error}"
+        );
+        assert!(
+            error.contains("only if the room has fewer than two"),
+            "{error}"
+        );
+        if count >= 2 {
+            assert!(matches!(
+                parse("@claude @fable $debate Question", &ctx),
+                Ok(ParsedInput::Debate { .. })
+            ));
+        }
+    }
+    // Naming three candidates deliberately invokes the existing question-first
+    // selection workflow; the bare command's refusal must not remove that path.
+    assert!(matches!(
+        parse("@claude @fable @openai $debate Question", &context()),
+        Ok(ParsedInput::QuestionFirst { candidates, .. }) if candidates.len() == 3
+    ));
+}
+
+#[test]
 fn decision_table_boundaries() {
     let mut ctx = context();
     ctx.roster = vec![nick("grok")];
     for (raw, expected) in [
         (
             "@all $debate Question",
-            "$debate needs at least two candidates.",
+            "$debate needs at least two candidates. Use /models to add members; a judged debate also needs a separate judge.",
         ),
         (
             "@all $grill Question",
@@ -349,7 +379,7 @@ fn decision_table_boundaries() {
         ("@grok $grill", "$grill needs at least one griller."),
         (
             "@grok @grok $debate",
-            "$debate requires exactly two distinct debaters.",
+            "$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.",
         ),
         (
             "$survey Question",
@@ -484,4 +514,53 @@ fn same_category_errors_are_leftmost() {
     ] {
         assert_eq!(parse(raw, &ctx).unwrap_err().to_string(), expected, "{raw}");
     }
+}
+
+#[test]
+fn tournament_default_field_uses_active_roster_order() {
+    let mut roster = ["zeta", "alpha", "retired", "delta", "beta", "gamma"]
+        .map(|name| name.parse::<crate::MemberNick>().unwrap())
+        .to_vec();
+    roster.remove(2);
+    let context = |roster: &[_]| crate::parser::ParseContext {
+        roster: roster.to_vec(),
+        ..Default::default()
+    };
+    let entrants = |raw, context: &crate::parser::ParseContext| match crate::parse(
+        raw,
+        &Default::default(),
+        context,
+    )
+    .unwrap()
+    {
+        crate::ParsedInput::Tournament { entrants, .. } => entrants,
+        _ => panic!("expected a Tournament"),
+    };
+    assert_eq!(
+        entrants("$tournament Design a bridge", &context(&roster)),
+        roster[..4]
+    );
+    assert_eq!(
+        entrants("@all $tournament Design a bridge", &context(&roster)),
+        roster
+    );
+    assert_eq!(
+        entrants("$tournament Design a bridge", &context(&roster[..3])),
+        roster[..3]
+    );
+    assert_eq!(
+        entrants(
+            "@gamma @zeta $tournament Design a bridge",
+            &context(&roster)
+        ),
+        [roster[4].clone(), roster[0].clone()]
+    );
+    assert!(
+        crate::parse(
+            "$tournament Design a bridge",
+            &Default::default(),
+            &context(&roster[..1])
+        )
+        .is_err()
+    );
 }

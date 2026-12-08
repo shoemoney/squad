@@ -1,0 +1,1 @@
+$ /bin/bash /repo/.release-sandboxes/squad-release-qpepnybv/source-tui/scripts/e2e/run-tui.sh --output /proofs/baseline/tui --workers 2

@@ -4,7 +4,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
     match payload {
         EnvelopePayload::ProbeSetup(s) => {
             banner(out, Banner::Probe);
-            heading(out, &format!("Probe {}", s.contest_id));
+            heading(out, "Probe");
             block(out, "Diagnostic brief", s.brief.observation.as_str());
             block(out, "Ruled out", &s.brief.ruled_out);
             block(out, "Inspectable resources", s.brief.inspectable.as_str());
@@ -36,13 +36,17 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 &format!("Probe · {}", squad_protocol::human::label(&s.state)),
             );
             if let Some(reason) = &s.terminal_reason {
-                paragraph(out, reason.as_str());
+                paragraph(out, &squad_protocol::human::label(reason));
+                super::terminal_reason_archive(out, reason);
             }
             for n in &s.skipped_members {
                 block(out, "Skipped member", n.as_str());
             }
-            for id in &s.skipped_work_ids {
-                paragraph(out, &format!("Skipped work: {id}"));
+            if !s.skipped_work_ids.is_empty() {
+                paragraph(
+                    out,
+                    &format!("Unavailable work assignments: {}", s.skipped_work_ids.len()),
+                );
             }
         }
         EnvelopePayload::ProbeExplanation(s) => {
@@ -103,9 +107,26 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 }
             }
             heading(out, "Decision tree");
-            paragraph(out, &format!("Start at {}", s.data.decision_tree.root));
+            let steps: BTreeMap<_, _> = s
+                .data
+                .decision_tree
+                .nodes
+                .keys()
+                .enumerate()
+                .map(|(i, id)| (id.as_str(), format!("Step {}", i + 1)))
+                .collect();
+            let step = |id: &str| {
+                steps
+                    .get(id)
+                    .map(String::as_str)
+                    .unwrap_or("Reassess the brief")
+            };
+            paragraph(
+                out,
+                &format!("Start at {}", step(s.data.decision_tree.root.as_str())),
+            );
             for (id, node) in &s.data.decision_tree.nodes {
-                heading(out, &format!("Node {id}"));
+                heading(out, &format!("Node {}", step(id)));
                 match node {
                     ProbeNode::Check {
                         check_id,
@@ -115,12 +136,13 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                     } => {
                         paragraph(out, &format!("Check {check_id}: measure {measurement}"));
                         for (result, next) in branches {
-                            paragraph(out, &format!("{result} → {next}"));
+                            paragraph(out, &format!("{result} → {}", step(next.as_str())));
                         }
                         paragraph(
                             out,
                             &format!(
-                                "Unexpected result → {unexpected}; reopen the diagnostic brief."
+                                "Unexpected result → {}; reopen the diagnostic brief.",
+                                step(unexpected.as_str())
                             ),
                         );
                     }
@@ -132,12 +154,12 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                         paragraph(
                             out,
                             &format!(
-                                "Remaining possibilities: {}",
+                                "Remaining possibilities:\n{}",
                                 remaining
                                     .iter()
-                                    .map(ToString::to_string)
+                                    .map(|id| format!("- {id}"))
                                     .collect::<Vec<_>>()
-                                    .join(", ")
+                                    .join("\n")
                             ),
                         );
                         paragraph(out, next_action.as_str());

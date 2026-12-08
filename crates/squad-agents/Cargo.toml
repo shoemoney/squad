@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+tempfile = { workspace = true }
 chrono = { version = "0.4", features = ["clock"] }
 squad-protocol = { workspace = true }
 serde = { workspace = true }
@@ -23,6 +24,8 @@ httpdate = "1"
 tracing.workspace = true
 
 [dev-dependencies]
+proptest.workspace = true
+squad-test-support.workspace = true
 trybuild = "1"
 wiremock = "0.6"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "test-util"] }

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b87-5ae6-7751-baaf-48b0bc23ff5a
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $7.86 · remaining $192.13 · 1 unknown
+member0 · 0          │CONTEST
+idle W0 L0           │  FORECAST
+n/a tok · n/a        │  FRAME
+member1 · 1          │  framing
+idle W0 L0
+n/a tok · n/a
+member2 · 2
+idle W0 L0
+n/a tok · n/a
+member3 · 3
+idle W0 L0
+n/a tok · n/a
+member4 · 4
+idle W0 L0
+n/a tok · n/a
+member5 · 5
+idle W0 L0
+n/a tok · n/a
+perplexity · sonar-p
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+
+
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls
+without a final cost. Open F8 for budget details before another run.
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

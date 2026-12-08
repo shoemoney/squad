@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;5;173mmember0 · 0         [0m [38;5;173m│[38;5;8m| H2 | Server unavailable | eliminated | 0 | round 1 predicted O2, observed O1 |[39m
+[2midle W0 L0[0m           [38;5;173m│[39m
+[2mn/a tok · n/a       [0m [38;5;173m│[39m## ROUND 1
+[1m[38;5;141mmember1 · 1         [0m [38;5;173m│[39m
+[2midle W0 L0[0m           [38;5;173m│[39mRUN THE TEST: Read the resolver response
+[2mn/a tok · n/a       [0m [38;5;173m│[39m
+[1m[38;5;36mmember2 · 2         [0m [38;5;173m│[39m- O1: DNS fails
+[2midle W0 L0[0m           [38;5;173m│[39m- O2: DNS works
+[2mn/a tok · n/a       [0m [38;5;173m│[39m
+[1m[38;5;69mmember3 · 3         [0m [38;5;173m│[39mRESULT: O1
+[2midle W0 L0[0m           [38;5;173m│[39m
+[2mn/a tok · n/a       [0m [38;5;173m│[39mresolver returned no address
+[1m[38;5;189mmember4 · 4         [0m [38;5;173m│[39mNot selected Proposer 2:test: Similar test
+[2midle W0 L0[0m           [38;5;173m│[39mNot selected Proposer 3:test: Similar test
+[2mn/a tok · n/a       [0m [38;5;173m│[39mNot selected Proposer 4:test: Similar test
+[1m[38;5;205mmember5 · 5         [0m [38;5;173m│[39mNot selected Proposer 5:test: Similar test
+[2midle W0 L0[0m           [38;5;173m│[39mNot selected Proposer 6:test: Similar test
+[2mn/a tok · n/a       [0m [38;5;173m│[39m
+                     [38;5;173m│[39m## Report
+                     [38;5;173m│[39m
+                     [38;5;173m│[39mInvestigated the failure
+                     [38;5;173m│[39m
+                     [38;5;173m│[39mNext test: Check again
+                     [38;5;173m│[39m
+                     [38;5;173m│[39m## Suggested patch
+                     [38;5;173m│[39m
+                     [38;5;173m│[39mCorrect the DNS configuration
+                     [38;5;173m│[39m
+                     [38;5;173m│[39mAddresses DNS
+                     [38;5;173m│[39m/save · /export debug · F7 details
+                     [38;5;173m [39m
+[1m[38;5;221mdebug · Complete · Next test: Check again[0m
+[38;5;221m/save · /export debug · F7 details · Esc dismiss[39m
+F7 expands scores and reports · complete a Debate, Probe, Survey or Decide first
+
+
+[38;5;221mEsc close
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

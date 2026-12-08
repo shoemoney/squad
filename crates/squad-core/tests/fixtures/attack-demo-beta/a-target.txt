@@ -1,0 +1,329 @@
+Original question:
+Design a public status page for a model-routing API: what it shows, how incidents are declared and how customers are notified.
+
+Current best version:
+# Public Status Page Design for Model-Routing API
+
+---
+
+## 1. What the Status Page Shows
+
+### 1.1 System Overview (Top Section)
+| Element | Description |
+|---------|-------------|
+| **Overall Status** | Single badge: `Operational` / `Degraded Performance` / `Partial Outage` / `Major Outage` / `Maintenance` |
+| **Last Updated** | ISO-8601 timestamp with timezone; auto-refreshes every 30s |
+| **Uptime Metrics** | 24h / 7d / 30d / 90d availability percentages (rolling windows) |
+| **Current Latency** | p50, p95, p99 latency for the last 5 minutes (ms) |
+| **Error Rate** | 5-min rolling error rate (%) with sparkline |
+
+### 1.2 Component-Level Status Grid
+Each logical component gets a row with:
+- **Component Name** (e.g., `Router Core`, `Model: gpt-4o`, `Model: claude-3-opus`, `Auth Gateway`, `Rate Limiter`, `Cache Layer`, `Telemetry Pipeline`)
+- **Status Badge** (same 5-state enum as overall)
+- **Latency** (p50/p95, ms)
+- **Error Rate** (%)
+- **Throughput** (req/s, last 5 min)
+- **Last Incident** (link to most recent incident affecting this component)
+
+Components grouped: **Control Plane**, **Model Endpoints**, **Infrastructure**, **Dependencies**.
+
+### 1.3 Incident Timeline (Reverse Chronological)
+- **Active Incidents** (pinned): title, severity, start time, current status (`Investigating` / `Identified` / `Monitoring` / `Resolved`), affected components, latest update timestamp
+- **Resolved Incidents (30 days)**: same fields + resolution time, root cause category, postmortem link
+- **Scheduled Maintenance**: window, affected components, expected impact, status (`Planned` / `In Progress` / `Completed` / `Cancelled`)
+
+Detail page per incident:
+- Full description & impact statement
+- Timeline of updates (timestamp, author, message)
+- Affected components & regions
+- Metrics charts during incident (latency, errors, throughput)
+- Root cause analysis (post-resolution)
+- Action items / follow-ups
+
+### 1.4 Historical Metrics Dashboard
+Interactive charts (default 24h, selectable 1h–90d):
+- **Availability** (stacked area: operational / degraded / outage)
+- **Latency** (p50, p95, p99 lines)
+- **Error Rate** (by HTTP status class: 4xx, 5xx, timeout)
+- **Throughput** (req/s, colored by status)
+- **Model-Specific** tabs: per-model latency, error rate, token throughput
+- **Region-Specific** tabs (if multi-region)
+
+Export: CSV, PNG, Grafana/JSON snapshot link.
+
+### 1.5 Subscription & Notification Preferences (Authenticated View)
+- **Channels**: Email, Webhook, Slack, PagerDuty, Opsgenie
+- **Severity filters**: `All` / `Degraded+` / `Partial Outage+` / `Major Outage Only`
+- **Component filters**: subscribe to specific models or infrastructure
+- **Maintenance notifications**: opt-in/out
+- **Digest options**: real-time, hourly digest, daily summary
+- **Test notification** button per channel
+
+### 1.6 API & Machine-Readable Endpoints
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/v1/status` | Current overall + component status (JSON) |
+| `GET /api/v1/status/summary` | Lightweight: overall status + timestamp only |
+| `GET /api/v1/incidents` | List incidents (query: status, since, component, severity) |
+| `GET /api/v1/incidents/{id}` | Full incident detail |
+| `GET /api/v1/metrics/availability` | Availability time-series |
+| `GET /api/v1/metrics/latency` | Latency percentiles time-series |
+| `GET /api/v1/maintenance` | Scheduled maintenance windows |
+| `GET /api/v1/subscriptions` | Manage notification subscriptions (auth required) |
+| `WebSocket /api/v1/stream` | Real-time status push |
+
+All endpoints: rate-limited, versioned, OpenAPI-documented, CORS-enabled.
+
+### 1.7 Embeddable Status Badge
+- `https://status.api.example.com/badge.svg` → shields.io-style badge
+- Query params: `?style=flat&label=Model%20Router&color=auto`
+- Updates within 30s of status change
+
+### 1.8 Accessibility & Localization
+- WCAG 2.1 AA compliant
+- Reduced-motion toggle, high-contrast mode
+- i18n: EN default; ES, FR, DE, JA, ZH, KO, PT
+- RTL support
+
+---
+
+## 2. How Incidents Are Declared
+
+### 2.1 Incident Severity Definitions
+| Severity | Label | Customer Impact | SLA Breach | Response Target |
+|----------|-------|-----------------|------------|-----------------|
+| **SEV-1** | Major Outage | >50% traffic failing or >500ms p99 latency | Yes | 5 min acknowledgment |
+| **SEV-2** | Partial Outage | 5–50% traffic failing or specific model/region down | Maybe | 10 min acknowledgment |
+| **SEV-3** | Degraded Performance | Elevated latency/error rate but <5% failure | No | 30 min acknowledgment |
+| **SEV-4** | Minor Issue | Non-customer-facing degradation, cosmetic | No | 2h acknowledgment |
+| **MAINT** | Scheduled Maintenance | Planned impact, communicated in advance | N/A | 72h advance notice |
+
+### 2.2 Declaration Triggers
+**Automatic (monitoring-driven):**
+- Alertmanager / PagerDuty / Datadog / custom watcher fires on:
+  - Error rate > threshold (configurable per component)
+  - Latency p99 > threshold
+  - Availability < threshold (rolling 5m)
+  - Dependency health check failure (upstream model API, auth provider, DNS)
+  - Capacity saturation (queue depth, connection pool exhaustion)
+- Auto-creates incident draft with: severity guess, affected components (from alert labels), symptom summary, firing alert links
+
+**Manual (human-driven):**
+- On-call engineer uses `/incident declare` CLI or dashboard button
+- Customer support escalation (via internal tool)
+- Post-deployment regression detected
+- Security event
+
+### 2.3 Declaration Workflow
+```
+1. Trigger fires (auto or manual)
+       │
+       ▼
+2. Incident Draft Created (status: DRAFT)
+   - Auto-populated fields from alert / manual form
+   - Assigned to on-call (via PagerDuty/Opsgenie rotation)
+       │
+       ▼
+3. On-call Acknowledges (target: per severity SLA)
+   - Sets actual severity (may upgrade/downgrade)
+   - Confirms/edits affected components
+   - Writes initial impact statement
+   - Status → INVESTIGATING
+       │
+       ▼
+4. Public Status Page Updates (within 2 min of ack)
+   - Overall status recalculated from component rollup
+   - Incident appears in Active Incidents
+   - Notifications fan out (see §3)
+       │
+       ▼
+5. Investigation & Updates
+   - Updates every ≤15 min (SEV-1), ≤30 min (SEV-2), ≤60 min (SEV-3)
+   - Each update: timestamp, author, status, message
+   - Status transitions: INVESTIGATING → IDENTIFIED → MONITORING → RESOLVED
+       │
+       ▼
+6. Resolution
+   - On-call marks RESOLVED with resolution summary
+   - Components revert to OPERATIONAL (auto after 5m healthy)
+   - Overall status recalculates
+   - Final notification sent
+       │
+       ▼
+7. Postmortem Process (SEV-1, SEV-2, repeat SEV-3)
+   - Blameless postmortem template auto-created
+   - Due: 5 business days (SEV-1), 10 business days (SEV-2)
+   - Published to status page (link from incident) after review
+```
+
+### 2.4 Component Rollup Logic
+- **Overall Status** = worst component status, with hysteresis:
+  - Any SEV-1 component → Major Outage
+  - Any SEV-2, no SEV-1 → Partial Outage
+  - Any SEV-3, no SEV-1/2 → Degraded Performance
+  - Maintenance window active → Maintenance (overrides unless SEV-1)
+  - All OPERATIONAL → Operational
+- **Component Status** = worst active incident affecting it, or OPERATIONAL if none
+- **Hysteresis**: component must be healthy for 5 consecutive minutes before auto-clearing
+
+### 2.5 Incident Fields (Required)
+| Field | Source |
+|-------|--------|
+| `id` | ULID (sortable, time-encoded) |
+| `title` | Human (max 120 chars) |
+| `severity` | SEV-1..4, MAINT |
+| `status` | DRAFT, INVESTIGATING, IDENTIFIED, MONITORING, RESOLVED, CLOSED |
+| `components[]` | Component IDs (validated against registry) |
+| `regions[]` | Region codes (if multi-region) |
+| `started_at` | Auto (trigger time) or manual override |
+| `acknowledged_at` | Auto on ack |
+| `resolved_at` | Auto on resolve |
+| `impact_statement` | Human (markdown, customer-facing) |
+| `root_cause_category` | Enum: `code_deploy`, `config_change`, `capacity`, `dependency`, `infra`, `network`, `security`, `unknown` |
+| `postmortem_url` | Set after publication |
+
+---
+
+## 3. How Customers Are Notified
+
+### 3.1 Notification Channels
+| Channel | Delivery Mechanism | Latency | Retry Policy |
+|---------|-------------------|---------|--------------|
+| **Email** | Transactional (SendGrid/SES) | <30s | 3× exponential backoff (1m, 5m, 15m) |
+| **Webhook** | HTTPS POST to customer URL | <5s | 5× (10s, 30s, 1m, 5m, 15m); signature verification |
+| **Slack** | Incoming webhook / Bot API | <5s | 3× (10s, 30s, 1m) |
+| **PagerDuty** | Events API v2 | <5s | Native retry |
+| **Opsgenie** | Alert API | <5s | Native retry |
+| **SMS** | Twilio (SEV-1 only, opt-in) | <30s | 2× (1m, 5m) |
+| **RSS/Atom** | Public feed | Poll-based | N/A |
+| **Statuspage.io / Atlassian** | Webhook sync | <10s | 3× |
+
+### 3.2 Notification Events
+| Event | Channels (Default) | Template Variables |
+|-------|-------------------|-------------------|
+| **Incident Created** | Email, Webhook, Slack, PagerDuty, Opsgenie, RSS | `incident.id`, `title`, `severity`, `components`, `impact`, `started_at`, `status_page_url` |
+| **Incident Update** | Same (configurable: updates vs. only status changes) | + `update.message`, `update.author`, `update.timestamp`, `new_status` |
+| **Incident Resolved** | Same + SMS (SEV-1) | + `resolved_at`, `duration`, `resolution_summary`, `postmortem_url` (when ready) |
+| **Maintenance Scheduled** | Email, Webhook, Slack, RSS (72h, 24h, 1h before) | `maintenance.id`, `title`, `window_start`, `window_end`, `components`, `expected_impact` |
+| **Maintenance Started** | Same | + `actual_start` |
+| **Maintenance Completed** | Same | + `actual_end`, `notes` |
+| **Component Status Change** | Webhook only (high-volume) | `component`, `old_status`, `new_status`, `timestamp` |
+| **Daily Digest** | Email (opt-in) | Summary of all incidents/maintenance in last 24h |
+
+### 3.3 Subscription Model
+- **Organization-level**: Admin configures default channels & severity filters for all members
+- **User-level**: Override org defaults per channel
+- **Per-component**: Subscribe to `model:gpt-4o`, `region:eu-west-1`, etc.
+- **API-managed**: `POST /api/v1/subscriptions` with JWT auth
+- **Unsubscribe**: One-click in email/footer; `DELETE /api/v1/subscriptions/{id}`
+
+### 3.4 Notification Content Standards
+- **Subject lines**: `[SEV-1] Model Router: Major Outage — Router Core (2025-01-15 14:23 UTC)`
+- **Body**: Plain text + HTML (email); JSON (webhook); Block Kit (Slack)
+- **No secrets**: Never include API keys, internal IPs, stack traces
+- **Actionable**: Link to status page incident, runbook (if public), support contact
+- **Localization**: Respect user/org locale preference
+
+### 3.5 Delivery Guarantees & Observability
+- **Idempotency keys**: `incident-{id}-{event}-{attempt}` for deduplication
+- **Delivery logs**: Retained 90 days; queryable via API (`GET /api/v1/notification-logs`)
+- **Metrics**: Delivery success rate, latency (p50/p99), retry count per channel
+- **Dead letter queue**: Failed after max retries → alert on-call, manual replay UI
+- **Webhook verification**: `X-Signature: sha256=HMAC(secret, payload)` header
+
+### 3.6 Customer Communication During Active Incidents
+- **Status page banner**: Persistent top banner on all docs/dashboard pages during SEV-1/2
+- **In-API headers**: `X-Status-Incident: inc_abc123` on 5xx responses during incidents
+- **Support team**: Internal Slack channel auto-created per incident; support sees same updates as customers
+- **Stakeholder briefings**: SEV-1 → 30-min executive summary email to designated contacts
+
+---
+
+## 4. Operational Tooling (Internal)
+
+### 4.1 Incident CLI (`incident`)
+```bash
+incident declare --sev 2 --component router-core --title "Elevated 5xx on /v1/chat"
+incident update inc_abc123 --status identified --msg "Traced to config push #4421"
+incident resolve inc_abc123 --summary "Rolled back config; monitoring"
+incident postmortem inc_abc123 --assign @alice --due 5d
+```
+
+### 4.2 Component Registry (Source of Truth)
+- YAML/JSON in git: `components/{control-plane,models,infra,deps}/*.yaml`
+- Fields: `id`, `name`, `type`, `region[]`, `dependencies[]`, `slo_latency_p99_ms`, `slo_availability`, `oncall_rotation`
+- CI validates: no cycles, all dependencies exist, SLOs defined
+- Status page & API auto-generate from registry
+
+### 4.3 Runbook Links
+- Each component has `runbook_url` (internal Confluence/Notion/GitBook)
+- Incident detail page shows relevant runbooks for on-call
+- Postmortem links back to runbook updates
+
+---
+
+## 5. Edge Cases & Advanced Scenarios
+
+### 5.1 Partial Model Degradation
+- Single model endpoint fails → component status = Partial Outage
+- Router falls back to alternative models automatically
+- Status page shows: "Model X unavailable; traffic routed to Model Y (latency +15%)"
+- Customers subscribed to Model X get notified; others see Degraded Performance
+
+### 5.2 Cascading Dependency Failure
+- Upstream provider (e.g., Anthropic API) degrades
+- Component registry tracks `dependencies: ["anthropic-api"]`
+- Auto-declare incident with `root_cause_category: dependency`
+- Impact statement: "Upstream provider degradation; we have escalated to their support"
+- Separate tracking of our SLA vs. provider SLA
+
+### 5.3 Multi-Region Incidents
+- Region-specific component entries: `router-core:us-east-1`, `router-core:eu-west-1`
+- Rollup: overall status = worst region unless `global: true` component fails
+- Customers can subscribe per-region
+- Failover events logged as updates: "Traffic shifted from us-east-1 to us-west-2"
+
+### 5.4 Security Incidents
+- Separate `SECURITY` severity track (not visible on public page until assessed)
+- Internal-only incident until `public_disclosure_approved: true`
+- Coordination with security team via dedicated Slack channel
+- Postmortem includes CVE references if applicable
+
+---
+
+## 6. Testing & Drills
+
+| Activity | Frequency | Scope |
+|----------|-----------|-------|
+| **Notification fire drill** | Monthly | Send test alerts to all channels; verify delivery, formatting, unsubscribe |
+| **Incident response game day** | Quarterly | Simulate SEV-1; practice declaration, updates, resolution, postmortem |
+| **Status page failover** | Semi-annual | Verify page serves from secondary region/CDN during primary outage |
+| **Webhook contract test** | Per release | Validate payload schema against OpenAPI spec |
+| **Postmortem quality review** | Per postmortem | Checklist: timeline complete, root cause identified, action items tracked |
+
+---
+
+## 7. Implementation Checklist (MVP → V1 → V2)
+
+| Phase | Scope |
+|-------|-------|
+| **MVP (Week 1-2)** | Status page (static + API), component registry, manual incident declare, email/webhook/Slack notifications, badge, RSS |
+| **V1 (Week 3-5)** | Auto-declare from alerts, severity SLA timers, component rollup, maintenance scheduling, subscriptions UI, webhook retries/signatures, daily digest, postmortem template |
+| **V2 (Week 6-8)** | Multi-region, per-model metrics tabs, SMS/PagerDuty/Opsgenie, WebSocket stream, embeddable widget, i18n, historical metric exports, dead-letter replay UI, stakeholder briefings |
+
+---
+
+## 8. Key Design Principles
+
+1. **Customer-first language**: Impact statements describe *what the customer experiences*, not internal topology
+2. **Speed over precision**: Acknowledge within SLA; correct severity in update #2
+3. **Machine-readable parity**: Every human-visible fact available via API within 2s
+4. **No silent failures**: Notification delivery is observable and alerted
+5. **Single source of truth**: Component registry drives status page, API, alerts, runbooks
+6. **Blameless by default**: Postmortem process separates *what happened* from *who did it*
+7. **Progressive disclosure**: Summary → detail → metrics → postmortem → runbook
+
+---
+
+This design balances operational rigor with customer transparency, scales from startup to enterprise, and keeps both humans and automation well-informed.

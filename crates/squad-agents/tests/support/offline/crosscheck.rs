@@ -21,7 +21,7 @@ impl Respond for Answers {
                 json!({"goal":"Keep the service available","constraints":[],"uncertainties":[]})
             }
             "inventory" => {
-                json!({"items":(0..3).map(|i|json!({"localId":format!("local{i}"),"item":format!("{} case {i}",data["lens"]),"rationale":"An explicit obligation"})).collect::<Vec<_>>()})
+                json!({"items":(0..3).map(|i|json!({"localId":format!("local{i}"),"item":format!("{} case {}", squad_protocol::human::humanize(data["lens"].as_str().unwrap_or("coverage")), i + 1),"rationale":"An explicit obligation"})).collect::<Vec<_>>()})
             }
             "normalize_inventory" => {
                 let items=data["inventories"].as_array().unwrap().iter().enumerate().flat_map(|(i,inv)|inv[2]["items"].as_array().unwrap().iter().enumerate().map(move |(j,item)|json!({"id":format!("n{i}-{j}"),"lens":inv[1],"item":item["item"],"sourceItemIds":[{"inventoryEventId":inv[0],"localId":item["localId"]}]}))).collect::<Vec<_>>();

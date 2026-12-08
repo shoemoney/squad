@@ -1,0 +1,304 @@
+[
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": null,
+      "caseIds": [],
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "PREPARING",
+      "stateVersion": 3,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": null,
+      "caseIds": [],
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "AWAITING_CONFIRMATION",
+      "stateVersion": 4,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": null,
+      "caseIds": [],
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "WAITING_FOR_DEBATERS",
+      "stateVersion": 5,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": "01a23bd1-6659-7444-83d5-f5fe2be868de",
+      "caseIds": [
+        "01a23bd1-6659-7444-83d5-f5fe2be868de"
+      ],
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "WAITING_FOR_DEBATERS",
+      "stateVersion": 6,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": "01a23bd1-6659-7444-83d5-f5fe2be868de",
+      "caseIds": [
+        "01a23bd1-6659-7444-83d5-f5fe2be868de"
+      ],
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "ROUND_RUNNING",
+      "stateVersion": 7,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.turn",
+    "payload": {
+      "attempt": 1,
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "messageId": "01a23bd1-665d-7204-b2db-b6a5d5771154",
+      "outcome": {
+        "content": "**Critique of nano**\n\nRecovery: Nano overstates SQLite\u2019s journaling. Rollback journals/WAL protect against incomplete transactions (an app crash mid-write), not filesystem corruption, bit rot, or deletion of the single `.db` file. If that binary database is damaged, many notes are exposed; Markdown loses at most one note per file. Nano assumes typical filesystem reliability and shared storage. Hypothesis: journaling yields better note-level recovery than per-file Markdown plus ordinary backups\u2014untested in this scenario. Resolution: failure-mode testing comparing corrupted SQLite vs. corrupted individual Markdown files, plus backup/restore timing.\n\nSearch: Conceded\u2014SQLite FTS beats scanning Markdown files for thousands of notes or filtered metadata queries. But nano implies Markdown search always requires heavy external tooling. ripgrep over hundreds of notes is fast enough for a five-person app. Meanwhile, maintaining an FTS index, schema migrations, and connection handling is itself maintenance overhead. Nano never quantifies when SQLite\u2019s search advantage actually materializes.\n\nMaintenance/concurrency: Nano asserts SQLite lets five users edit simultaneously without file-lock conflicts. That holds on a single well-behaved filesystem, but on synced offline storage (Syncthing, Dropbox, network shares) SQLite\u2019s binary file is a known sync hazard; writers serialize and WAL files can proliferate. Per-note Markdown scopes a conflict to one note, and atomic rename is simple. Hypothesis: SQLite\u2019s concurrency advantage survives on shared local disk but not necessarily on synced folders\u2014untested.\n\n**Objection to my own solution**\n\nThe obvious weakness: Markdown has no built-in search index or atomic multi-note transactions. Users wanting instant full-text search, tags, or cross-note relations must build or ship an indexer, and simultaneous edits to the same note risk last-write-wins. I concede nano is right that native SQLite FTS and transactions are simpler if those features are required from day one. My hybrid\u2014Markdown store plus SQLite FTS index\u2014inherits drift risk: the index must update on every save and can fall out of sync.\n\n**Closing statement**\n\nStrongest surviving case: store notes as individual Markdown files for recovery granularity, backup simplicity, sync friendliness, and readability; add SQLite FTS only as a search index if grep proves too slow. Most important comparison: recovery granularity favors Markdown; raw search throughput favors SQLite at scale. Remaining uncertainty: note volume, storage medium (single disk vs. synced folder), and edit concurrency. One element worth borrowing: nano\u2019s point that SQLite WAL/journaling offers crash atomicity worth adopting\u2014or using as the index layer. Material revision: I now frame SQLite as an optional index rather than a primary rival, and concede SQLite wins for relational metadata and large corpora.",
+        "finishReason": "stop",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": "completed",
+        "usage": {
+          "costUsd": 0.0,
+          "inputTokens": 2744,
+          "outputTokens": 2382
+        }
+      },
+      "round": 1,
+      "speaker": "super",
+      "triggerEventId": "01a23bd1-665b-77ad-a038-0b89d966701b",
+      "workId": "01a23bd1-665d-7204-b2db-b6a479d9f6fb"
+    }
+  },
+  {
+    "kind": "debate.turn",
+    "payload": {
+      "attempt": 1,
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "messageId": "01a23bd1-665c-72ba-87df-51d21c2921d6",
+      "outcome": {
+        "content": "Super argues that plain Markdown files are the default for a five\u2011person offline notes app, with SQLite only needed for a search index. While this highlights simplicity, several substantive objections arise.\n\nFirst, recovery. Super claims that losing a single Markdown file means losing only that note, whereas a corrupted SQLite database could affect many notes. This assumes SQLite\u2019s journaling fully protects the file; in practice a power loss during a write can still corrupt the entire database, especially if WAL mode is not configured. The hypothesis is that SQLite\u2019s built\u2011in transaction handling guarantees zero data loss, which is not proven for all failure modes.\n\nSecond, backup and synchronization. Copying a binary .db file is straightforward, but sync tools may lock the file mid\u2011write, leading to inconsistent backups. Super\u2019s statement that backups are trivial ignores the risk of divergent versions when multiple devices write concurrently. In contrast, Markdown files can be copied safely at any time, though ensuring consistency across many files requires extra scripting.\n\nThird, human readability. Markdown remains readable with any text editor, while SQLite stores data in a binary format that requires the app or a viewer to interpret. Super correctly notes that readability aids recovery when the app disappears, but this advantage can be mitigated by providing an export function from SQLite.\n\nFourth, schema evolution and maintenance. Super assumes no schema changes, yet adding tags, dates, or custom fields to Markdown files is simply a matter of editing front\u2011matter. SQLite requires ALTER TABLE statements and versioned migration scripts, introducing operational overhead. However, SQLite\u2019s concurrency model safely handles simultaneous reads and writes, eliminating file\u2011level lock conflicts that Markdown would need to manage manually.\n\nConceding these points, the strongest surviving case for SQLite is its reliable crash recovery combined with atomic multi\u2011note transactions and native full\u2011text search, which directly supports the app\u2019s need for five concurrent editors and instant search without external indexing tools. The most important comparison is therefore recovery versus simplicity: SQLite offers stronger guarantees of data integrity at the cost of reduced human\u2011readability and a single\u2011file failure domain, while Markdown provides per\u2011note recoverability and easy backup but demands careful concurrency handling.\n\nRemaining uncertainty concerns the frequency of schema changes and the durability of the storage medium (e.g., flash wear\u2011leveling). If schema evolution is minimal, SQLite\u2019s migration burden may be unnecessary.\n\nOne element worth borrowing from Super is the hybrid approach: store each note as a separate Markdown file for readability and per\u2011note backup, and maintain a lightweight SQLite FTS index that references file paths and content, updating the index on each save. This preserves Super\u2019s strengths while retaining our core advantage of robust transactional storage.\n\nClosing statement\nThe decisive advantage of SQLite is its guaranteed atomic writes and built\u2011in indexing, which ensure reliable recovery and fast search for a multi\u2011user offline app. The main trade\u2011off is reduced human\u2011readability and a single point of failure, which can be mitigated by periodic exports and proper journaling. Super\u2019s suggestion to layer a search index on Markdown files is valuable and can be integrated into the SQLite\u2011primary design.",
+        "finishReason": "stop",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "status": "completed",
+        "usage": {
+          "costUsd": 0.0,
+          "inputTokens": 2765,
+          "outputTokens": 4741
+        }
+      },
+      "round": 1,
+      "speaker": "nano",
+      "triggerEventId": "01a23bd1-665b-77ad-a038-0b89d966701b",
+      "workId": "01a23bd1-665c-72ba-87df-51d1674962a7"
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": "01a23bd1-6659-7444-83d5-f5fe2be868de",
+      "caseIds": [
+        "01a23bd1-6659-7444-83d5-f5fe2be868de"
+      ],
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "ROUND_COMMITTING",
+      "stateVersion": 8,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": "01a23bd1-6659-7444-83d5-f5fe2be868de",
+      "caseIds": [
+        "01a23bd1-6659-7444-83d5-f5fe2be868de"
+      ],
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "JUDGING",
+      "stateVersion": 9,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "verdict",
+    "payload": {
+      "attempt": 1,
+      "caseId": "01a23bd1-6659-7444-83d5-f5fe2be868de",
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "finishReason": "stop",
+      "judgeInvocationId": "01a23bd1-6659-7444-83d5-f5ff38c88509",
+      "messageId": "01a23bd2-9bdd-7773-b7d9-dc5659f9d1c9",
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "reasoning": "Super wins on the weighted criteria. It better fits the ask by comparing recovery, search, and maintenance and giving a clear default, while its Markdown-plus-optional-SQLite-FTS design is feasible and distinctive. Nano covers the same ground but overstates SQLite guarantees and handles the recovery objection poorly. The application round tally also favors Super 8 to 5, so no override is needed.",
+      "roundTally": {
+        "nano": 5,
+        "super": 8
+      },
+      "rubricVersion": "v1",
+      "scores": [
+        {
+          "criteria": [
+            {
+              "criterionId": "fit",
+              "reasoning": "Directly answers the SQLite-vs-Markdown ask for a five-person offline app and compares recovery, search, and maintenance, then gives a clear Markdown-default recommendation with SQLite FTS as an optional index.",
+              "score": 9
+            },
+            {
+              "criterionId": "feasibility",
+              "reasoning": "The Markdown-plus-optional-SQLite-index design is implementable and operationally plausible; it flags sync conflicts, index drift, and update-on-save complexity rather than hiding them.",
+              "score": 8
+            },
+            {
+              "criterionId": "originality",
+              "reasoning": "The distinctive hybrid mechanism\u2014Markdown as the source of truth with a rebuildable SQLite FTS index\u2014adds practical value beyond a simple either/or answer.",
+              "score": 8
+            },
+            {
+              "criterionId": "survivedAttacks",
+              "reasoning": "Super concedes SQLite's search and transaction strengths, identifies its own hybrid's drift risk, and revises to a defensible default; the round score of 8 supports this assessment.",
+              "score": 8
+            }
+          ],
+          "nick": "super"
+        },
+        {
+          "criteria": [
+            {
+              "criterionId": "fit",
+              "reasoning": "Covers all three requested dimensions and reaches a conditional SQLite recommendation, but is less decisive about the five-person offline context and gives weaker guidance on when Markdown is preferable.",
+              "score": 7
+            },
+            {
+              "criterionId": "feasibility",
+              "reasoning": "SQLite is implementable, but the proposal overstates crash safety and underplays synced-folder and single-file failure risks; the suggested safeguards are not fully worked out.",
+              "score": 6
+            },
+            {
+              "criterionId": "originality",
+              "reasoning": "The SQLite-primary comparison is competent but less distinctive; its best original element is borrowed from Super's hybrid index idea.",
+              "score": 6
+            },
+            {
+              "criterionId": "survivedAttacks",
+              "reasoning": "Nano misstates journaling, calls atomic writes guaranteed, and contradicts itself on crash recovery; concessions are muddled, matching the round score of 5 and leaving material unresolved defects.",
+              "score": 4
+            }
+          ],
+          "nick": "nano"
+        }
+      ],
+      "tallyOverrideReason": null,
+      "triggerEventId": "01a23bd2-2917-72f6-8ca1-6d5d81567a66",
+      "usage": {
+        "costUsd": 0.0,
+        "inputTokens": 8758,
+        "outputTokens": 1165
+      },
+      "weightedTotals": [
+        {
+          "nick": "super",
+          "total": 8.3
+        },
+        {
+          "nick": "nano",
+          "total": 5.8
+        }
+      ],
+      "whatToStealFromLoser": [
+        "Adopt SQLite WAL/journaling as a crash-atomicity safeguard for the Markdown-plus-index design, without overstating it as protection against file corruption.",
+        "Use native SQLite FTS and transactions as the fallback if instant cross-note search or atomic multi-note edits become mandatory.",
+        "Add a SQLite export path to mitigate the binary-readability concern."
+      ],
+      "winner": "super",
+      "workId": "01a23bd2-9bdd-7773-b7d9-dc559f83e689"
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": "01a23bd1-6659-7444-83d5-f5fe2be868de",
+      "caseIds": [
+        "01a23bd1-6659-7444-83d5-f5fe2be868de"
+      ],
+      "debateId": "01a23bd0-b4ef-7438-aec8-e4647ccdcad8",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "COMPLETED",
+      "stateVersion": 10,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  }
+]

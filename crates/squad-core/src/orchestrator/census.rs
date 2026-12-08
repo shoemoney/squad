@@ -71,7 +71,10 @@ pub fn lenses(participants: &[MemberNick]) -> BTreeMap<MemberNick, usize> {
         .collect()
 }
 pub fn lens(index: usize, pass: u8) -> &'static str {
-    CENSUS_LENSES[(index + usize::from(pass) - 1) % CENSUS_LENSES.len()]
+    // Reduce before adding, so even hostile usize indices cannot overflow.
+    let n = CENSUS_LENSES.len();
+    let offset = usize::from(pass).saturating_sub(1) % n;
+    CENSUS_LENSES[(index % n + offset) % n]
 }
 /// Deterministic removal of attribution in blind text, retaining human originals.
 pub fn blind_text(text: &str, setup: &CensusSetup) -> String {
@@ -104,8 +107,7 @@ pub fn blind_text(text: &str, setup: &CensusSetup) -> String {
         .collect::<Vec<_>>()
         .join("|");
     let pattern = format!(r"(?i)\b(?:{alternatives})\b");
-    regex::Regex::new(&pattern)
-        .expect("escaped redaction tokens")
+    crate::orchestrator::blind::identity_pattern(&pattern)
         .replace_all(text, "[redacted]")
         .into_owned()
 }
@@ -137,13 +139,17 @@ pub fn outcomes(
             let covered = votes
                 .iter()
                 .filter(|r| r.rating == CensusVote::Covered)
-                .count() as u32;
+                .count()
+                .try_into()
+                .unwrap_or(u32::MAX);
             let trivial = votes
                 .iter()
                 .filter(|r| r.rating == CensusVote::Trivial)
-                .count() as u32;
-            let v = votes.len() as u32;
-            let disposition = if (covered + trivial) * 2 > v {
+                .count()
+                .try_into()
+                .unwrap_or(u32::MAX);
+            let v = u32::try_from(votes.len()).unwrap_or(u32::MAX);
+            let disposition = if (u64::from(covered) + u64::from(trivial)) * 2 > u64::from(v) {
                 if covered >= trivial {
                     CensusDisposition::Covered
                 } else {
@@ -163,7 +169,7 @@ pub fn outcomes(
                 votes: v,
                 covered,
                 trivial,
-                finder_count: members.len() as u32,
+                finder_count: u32::try_from(members.len()).unwrap_or(u32::MAX),
                 priority: None,
                 finders: members,
                 citations: votes.iter().filter_map(|r| r.citation.clone()).collect(),
@@ -184,8 +190,18 @@ pub fn report(
         .iter()
         .filter(|g| g.disposition == CensusDisposition::Confirmed && !g.finders.is_empty())
         .collect::<Vec<_>>();
-    let f1 = inputs.iter().filter(|g| g.finders.len() == 1).count() as u32;
-    let f2 = inputs.iter().filter(|g| g.finders.len() == 2).count() as u32;
+    let f1 = inputs
+        .iter()
+        .filter(|g| g.finders.len() == 1)
+        .count()
+        .try_into()
+        .unwrap_or(u32::MAX);
+    let f2 = inputs
+        .iter()
+        .filter(|g| g.finders.len() == 2)
+        .count()
+        .try_into()
+        .unwrap_or(u32::MAX);
     let (unseen, branch) = census_chao1(f1, f2);
     let input_gap_ids = inputs.iter().map(|g| g.gap.id.clone()).collect();
     let identity = |s: &str| {
@@ -225,15 +241,17 @@ pub fn report(
     discovery.push(CensusDiscovery {
         pass,
         plan_version: version,
-        new_confirmed: (known.len() - before) as u32,
-        cumulative_confirmed: known.len() as u32,
+        new_confirmed: u32::try_from(known.len().saturating_sub(before)).unwrap_or(u32::MAX),
+        cumulative_confirmed: u32::try_from(known.len()).unwrap_or(u32::MAX),
         singletons: f1,
     });
-    let found = gaps
-        .iter()
-        .filter(|g| g.disposition == CensusDisposition::Confirmed)
-        .count() as u32
-        + additions.len() as u32;
+    let found = u32::try_from(
+        gaps.iter()
+            .filter(|g| g.disposition == CensusDisposition::Confirmed)
+            .count(),
+    )
+    .unwrap_or(u32::MAX)
+    .saturating_add(u32::try_from(additions.len()).unwrap_or(u32::MAX));
     let range = census_range(f1, f2, found);
     CensusReport {
         contest_id: id,
@@ -341,7 +359,7 @@ impl Router {
                                 state.status = CensusStatus::Failed;
                                 state.terminal_reason =
                                     Some(Text::new("invalid_step").expect("reason"));
-                                state.state_version += 1;
+                                state.state_version = state.state_version.saturating_add(1);
                                 save(tx, group, id, &state, Some(version))?;
                                 Ok(group.accepted(id))
                             },

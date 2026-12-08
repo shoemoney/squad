@@ -1,0 +1,42 @@
+ SQUAD   / Resumed session 01a22a6c-c736-7062-bc52-ef1e49a87755 · 598 messages
+$0.04 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.95
+member0 · 0          │  • first item 89.3
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 89.3.
+member1 · 1          │  ```text
+idle W0 L0           │  soak block
+28 tok · $0.000      │    indented line
+member10 · 10
+idle W0 L0           │member9 · complete
+28 tok · $0.000      │  SOAK reply 89 from fixture/member9
+member11 · 11        │  Point 0. Soak marker SOAK-89-0: the fixture answers at length so the transcript has real wrapping, paging and
+idle W0 L0           │  search work to do. Latency budgets are only honest when each message carries enough words to fill several screen
+28 tok · $0.000      │  rows, with inline code, a list and a quote.
+member2 · 2          │  • first item 89.0
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 89.0.
+member3 · 3          │  Point 1. Soak marker SOAK-89-1: the fixture answers at length so the transcript has real wrapping, paging and
+idle W0 L0           │  search work to do. Latency budgets are only honest when each message carries enough words to fill several screen
+28 tok · $0.000      │  rows, with inline code, a list and a quote.
+member4 · 4          │  • first item 89.1
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 89.1.
+member5 · 5          │  Point 2. Soak marker SOAK-89-2: the fixture answers at length so the transcript has real wrapping, paging and
+idle W0 L0           │  search work to do. Latency budgets are only honest when each message carries enough words to fill several screen
+28 tok · $0.000      │  rows, with inline code, a list and a quote.
+member6 · 6          │  • first item 89.2
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 89.2.
+member7 · 7          │  Point 3. Soak marker SOAK-89-3: the fixture answers at length so the transcript has real wrapping, paging and
+idle W0 L0           │  search work to do. Latency budgets are only honest when each message carries enough words to fill several screen
+28 tok · $0.000      │  rows, with inline code, a list and a quote.
+member8 · 8          │  • first item 89.3
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 89.3.
+member9 · 9          │  ```text
+idle W0 L0           │  soak block
+28 tok · $0.000      │    indented line
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

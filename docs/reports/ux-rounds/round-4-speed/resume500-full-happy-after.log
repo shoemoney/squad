@@ -1,0 +1,25 @@
+mode=resume run=1 seed=/tmp/r4h-profile-vzr4zq19/data scenario=happy
+ 20:59:47 up 11 days,  6:07,  1 user,  load average: 3.20, 7.60, 16.18
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=37.138
+resume_history_visible_upper_bound_ms=103.717
+mode=resume run=2 seed=/tmp/r4h-profile-vzr4zq19/data scenario=happy
+ 20:59:49 up 11 days,  6:07,  1 user,  load average: 3.20, 7.60, 16.18
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=37.267
+resume_history_visible_upper_bound_ms=106.533
+mode=resume run=3 seed=/tmp/r4h-profile-vzr4zq19/data scenario=happy
+ 20:59:52 up 11 days,  6:07,  1 user,  load average: 3.11, 7.50, 16.10
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=33.515
+resume_history_visible_upper_bound_ms=100.112
+mode=resume run=4 seed=/tmp/r4h-profile-vzr4zq19/data scenario=happy
+ 20:59:54 up 11 days,  6:07,  1 user,  load average: 3.11, 7.50, 16.10
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=34.649
+resume_history_visible_upper_bound_ms=108.520
+mode=resume run=5 seed=/tmp/r4h-profile-vzr4zq19/data scenario=happy
+ 20:59:56 up 11 days,  6:08,  1 user,  load average: 3.10, 7.43, 16.03
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=33.611
+resume_history_visible_upper_bound_ms=101.136

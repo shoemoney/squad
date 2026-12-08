@@ -1,0 +1,28 @@
+---
+source: crates/squad-cli/src/wizard/unavailable.rs
+expression: screen
+---
+No usable models right now                                                      
+No models passed the approved availability and readiness checks. No model       
+selections were saved.                                                          
+Your validated key is only in memory. Nothing is saved unless you choose to     
+save.                                                                           
+                                                                                
+> 1. [s] Save my key and try again later (recommended)                          
+  2. [p] Choose paid models                                                     
+  3. [q] Quit without saving the key                                            
+                                                                                
+    Save only the key privately, leave model settings unchanged, and exit. Run  
+    squad again to retry.                                                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+↑/↓ choose · Enter selected action · Esc/q quit · F1/? help

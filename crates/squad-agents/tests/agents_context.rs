@@ -63,6 +63,7 @@ fn grant(kind: &str, replacement_of: Option<MessageId>) -> ExecutionGrant {
         work["inReplyToMessageId"] = serde_json::json!(MessageId::new());
     }
     ExecutionGrant {
+        price_ceiling: None,
         binding: ExecutorBinding {
             model: Text::new("fixture/m").unwrap(),
             effort: ReasoningEffort::Low,

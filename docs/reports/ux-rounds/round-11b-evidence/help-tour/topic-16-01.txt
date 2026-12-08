@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Reading model information                                                                        ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Squad is reading model descriptions or prices. Keep waiting is the default. These requests do    ┃
+          ┃ not generate model replies or approve a paid scan. The current operation and its result appear   ┃
+          ┃ above. Esc, q or Ctrl+C outside help cancels the lookup. Setup returns to key entry or keeps the ┃
+          ┃ model picker; no settings are saved.                                                             ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If the catalog is unreachable, the next step explains whether an included list or missing price  ┃
+          ┃ estimate was used. Close help to continue. Never assume a failed price lookup makes a paid model ┃
+          ┃ free.                                                                                            ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help scan-approval: Approve a model scan                                                        ┃
+          ┃ /help models: Choose models                                                                      ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Reading model information · / search · Tab index                                         ┃
+          ┃ 1-17 of 17 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

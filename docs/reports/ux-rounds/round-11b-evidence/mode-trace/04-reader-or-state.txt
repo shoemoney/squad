@@ -1,0 +1,36 @@
+retention-1.md
+               Trace: Retention
+               Trace complete: 1 claim checked against the source packet. Records are
+               retained for thirty days. [Claim 1]
+               Full result
+               BRIEF
+               Source findings
+               Records are retained for thirty days. [Claim 1]
+               Claim-to-source ledger
+               [Claim 1] Records are retained for thirty days.
+               Status: supported; independent sources: 1; contributing members: 2
+               • Quote Source 1 bytes 0..37: > Records are retained for thirty days.
+               • @member2: supported, ok: Exact scope retained
+               • @perplexity: supported, ok: Exact scope retained
+               Supporting evidence
+               Numbered source packet
+               Source 1
+               Records are retained for thirty days.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Result · 100% · End of document
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

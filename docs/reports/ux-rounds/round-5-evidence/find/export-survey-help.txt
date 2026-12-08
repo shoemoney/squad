@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b85-9a9a-70c2-9d2c-e7faa193c56f
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Export destination                                                                                │───────────────────╮
+idle W0 L0          │Choose a new filename with Tab if the path exists; for a path that is not writable, edit it to a  │                   │
+28 tok · $0.000     │writable directory. Enter writes; Esc cancels.                                                    │                   │
+member1 · 1         │/help: Open contextual help                                                                       │                   │
+idle W0 L0          │Tip: Target problem: no such contest or wrong mode? Esc to the composer, run the intended mode or │                   │
+28 tok · $0.000     │correct its target, then retry. Targets are checked before the destination opens.                 │                   │
+member2 · 2         │Tip: Bare /export debate targets the latest debate in this room; an explicit ID after the mode    │                   │
+idle W0 L0          │still works. No such contest means no destination editor.                                         │                   │
+28 tok · $0.000     │Tip: Destination problem: path exists or not writable? Keep this editor open and change the path; │                   │
+member3 · 3         │Tab offers an unused filename after a collision. Existing files are never overwritten.            │                   │
+idle W0 L0          │Tip: /export room exports the room transcript and evidence; /save saves a result artifact.        │                   │
+28 tok · $0.000     │Local keys                                                                                        │                   │
+member4 · 4         │Enter: Open / submit                                                                              │                   │
+idle W0 L0          │Esc: Close / stop / dismiss outcome                                                               │                   │
+28 tok · $0.000     │g: Global keys                                                                                    │                   │
+member5 · 5         │                                                                                                  │                   │
+idle W0 L0          │                                                                                                  │                   │
+28 tok · $0.000     │                                                                                                  │                   │
+perplexity · sonar-p│                                                                                                  │                   │
+idle W0 L0          │                                                                                                  │                   │
+28 tok · $0.000     │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │                   │
+                    │                                                                                                  │───────────────────╯
+survey · Complete · │                                                                                                  │
+/save · /export surv│Topics: Export destination · / search · Tab index                                                 │
+> squad-export.md   │1-15 of 15 · end                                                                                  │
+                    └ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

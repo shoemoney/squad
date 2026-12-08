@@ -1,0 +1,24 @@
+ SQUAD / Check this release plan.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Transcript · Members · member0 · member1 · member2 · perplexity
+
+ member2 · complete
+   SOURCE_fixture/member2
+
+ perplexity · complete
+   SOURCE_perplexity/sonar-pro-search
+   Sources
+   • https://example.com/fixture-source
+
+ member0 · incomplete · failed
+   Error: The model could not finish this step (HTTP 503): Synthetic fixture
+   failure. No provider is available for this model and routing policy. Retry
+   later or choose another model
+   Temporary provider problem. From Input: F6, then ↑/↓ to this reply, then t
+   to retry, or ask another @member.
+   — Output stopped: this reply did not finish.
+
+@member0 failed: The model could not finish this step … · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

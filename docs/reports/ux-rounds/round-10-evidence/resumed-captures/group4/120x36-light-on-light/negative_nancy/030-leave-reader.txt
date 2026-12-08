@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│     You provide: a goal or question, then choose models.                                                             │
+│     You get: a plan you can test, improve and save as a PRD.                                                         │
+│     Cost: priced when you start.                                                                                     │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt                                                 │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+                        • @member0, after revision round 3: The supplied plan does not bound demand or prove its
+                          release checks under load.
+                        • @member2, after revision round 3: The supplied plan does not bound demand or prove its
+                          release checks under load.
+                        • @member1, after revision round 3: The supplied plan does not bound demand or prove its
+                          release checks under load.
+                        REVISED PLAN
+                        Require authenticated requests, staged rollout, capacity checks and a named operator before
+                        release.
+                        What the revision fixed
+                        • Finding 1 · addressed: The full revision now requires an explicit release check.
+                        1 failure reason remains. Review the findings before using the revised plan.
+                        Saved report: session folder
+                        Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
+                        /save · /export negative_nancy · F7 details
+
+negative_nancy · Complete · 1 failure reason remains. Review the findings before using the revised plan.
+/save · /export negative_nancy · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

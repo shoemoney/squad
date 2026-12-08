@@ -1,0 +1,20 @@
+Recorded Docker PID: 20
+ * Starting Docker: docker
+   ...done.
+
+Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+20927 /usr/bin/dockerd -p /var/run/docker.pid
+
+Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+time="2026-12-02T11:09:12.370668951Z" level=info msg="Starting up"
+time="2026-12-02T11:09:12.384864206Z" level=info msg="containerd not running, starting managed containerd"
+time="2026-12-02T11:09:12.395581868Z" level=info msg="containerd is still running" binary=/bin/containerd module=supervisor pid=41
+time="2026-12-02T11:09:27.390808516Z" level=info msg="stopping containerd healthcheck following graceful shutdown" binary=/bin/containerd module=supervisor pid=41
+time="2026-12-02T11:09:27.390817293Z" level=info msg="Daemon shutdown complete" error="failed to start containerd: timeout waiting for containerd to start"
+failed to start containerd: timeout waiting for containerd to start
+Removed stale daemon PID markers after verifying both daemons absent
+squad-ci-linux
+squad-ci-linux
+20 /usr/bin/dockerd -p /var/run/docker.pid
+1.57
+1.57

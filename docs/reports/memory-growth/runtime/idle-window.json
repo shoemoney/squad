@@ -1,0 +1,11 @@
+{
+  "first_rss_kib": 86200,
+  "last_rss_kib": 86200,
+  "sample_span_seconds": 298.02,
+  "idle_wait_seconds": 300,
+  "idle_wall_span_seconds": 1330.4,
+  "excluded_compiler_seconds": 509.51287649781443,
+  "threads": [
+    9
+  ]
+}

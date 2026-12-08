@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / New room
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mErrors and recovery[0m                                                          [1m[38;2;255;210;63m┃
+┃[0m Choose a computed smaller-roster or shorter-plan option when offered;        [1m[38;2;255;210;63m┃
+┃[0m /models changes the models. Esc cancels and keeps your draft.                [1m[38;2;255;210;63m┃
+┃[0m Contest requests exceed these model contexts (conservative UTF-8 byte bound, [1m[38;2;255;210;63m┃
+┃[0m not a tokenizer count):                                                      [1m[38;2;255;210;63m┃
+┃[0m judge / judge.tournament (fixture/judge): context 1024; needs up to 141391   [1m[38;2;255;210;63m┃
+┃[0m including output and safety; over by 140367.                                 [1m[38;2;255;210;63m┃
+┃[0m member0 / reply (fixture/member0): context 1024; needs up to 174702          [1m[38;2;255;210;63m┃
+┃[0m including output and safety; over by 173678.                                 [1m[38;2;255;210;63m┃
+┃[0m member1 / reply (fixture/member1): context 1024; needs up to 174702          [1m[38;2;255;210;63m┃
+┃[0m including output and safety; over by 173678.                                 [1m[38;2;255;210;63m┃
+┃[0m member2 / reply (fixture/member2): context 1024; needs up to 174702          [1m[38;2;255;210;63m┃
+┃[0m including output and safety; over by 173678.                                 [1m[38;2;255;210;63m┃
+┃[0m perplexity / reply (fixture/member3): context 1024; needs up to 174702       [1m[38;2;255;210;63m┃
+┃[0m including output and safety; over by 173678.                                 [1m[38;2;255;210;63m┃
+┃[0m /help: Open contextual help                                                  [1m[38;2;255;210;63m┃
+┃[0m Read the diagnostic before retrying. Only failed ordinary replies that have  [1m[38;2;255;210;63m┃
+┃[0m not been retried offer t; cancelled replies: send again (Up recalls it);     [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Errors and recovery · / search · Tab index                          [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 40 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

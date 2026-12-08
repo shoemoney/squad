@@ -1,0 +1,24 @@
+┏ Squad setup · 2 of 3 · Scan models before choosing ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Squad asks each model for a short reply, so you only choose ones that work.  ┃
+┃                                                                              ┃
+┃ f  Check the free models (no charge)                                         ┃
+┃ a  Check paid models too (billed)                                            ┃
+┃ Scan: about $0.10 at most for 7 models. Daily budget: $150.00.               ┃
+┃ Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).         ┃
+┃                                                                              ┃
+┃ No paid model is called unless you choose a.                                 ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Enter/f Check free models · a Include paid models · Esc Back to key · q Quit ┃
+┃ ? Help                                                                       ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

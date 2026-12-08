@@ -106,7 +106,11 @@ async fn recovered_admitted_debate_accounts_scores_once_with_low_reasoning_ceili
     assert_eq!(scores[0]["max_tokens"], 1536);
     room.shutdown().await.unwrap();
     let room = f.open(OpenMode::Interactive).await;
-    assert_eq!(room.state().await.daily_spend.spent_usd, 0.000270);
+    // Attempts can straddle local midnight. The room projects the current
+    // day, while the exactly-once recovery assertion covers all six attempts.
+    let state = room.state().await;
+    f.assert_daily_projection(&state);
+    assert_eq!(f.scalar("SELECT SUM(spent_micros) FROM spend_daily"), 270);
     assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 6);
     room.shutdown().await.unwrap();
 }

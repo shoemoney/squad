@@ -1,0 +1,25 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-prd-quality-b67ecda722bf6111/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.83s
+     Running tests/bass_ackwards_prd_workflows.rs (/Users/shoemoney/squad-targets/prd-quality/debug/build/squad-core/3339fc4e053bdfdc/out/bass_ackwards_prd_workflows-3339fc4e053bdfdc)
+
+running 5 tests
+test captured_c_merge_requests_the_actual_frozen_word_and_token_limits ... ok
+test captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_them ... ok
+test captured_c_changed_judge_reuses_admitted_material_and_trees_after_legacy_restart ... ok
+test captured_prd_quality_exhaustion_discloses_remaining_request_gaps ... ok
+test captured_task_tracker_merge_replays_offline_through_quality_repair ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 11.17s
+

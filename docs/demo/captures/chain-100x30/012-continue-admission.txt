@@ -1,0 +1,30 @@
+ SQUAD / Design a public status page for
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.11 · remaining $199.88 · 1 unknown
+member0 · 0           me · complete
+thinking                Design a public status page for a model-routing API
+member1 · 1
+thinking              TOURNAMENT
+member2 · 2             Complete
+thinking                The contest has finished.
+member3 · 3             Save the result: /save
+thinking                Champion: @member3
+                        Champion's final answer: CHAOS_PREFERRED_PLAN: use bounded queues,
+                        authenticated requests and measurable recovery checks.
+                        Final placements
+                        1. @member3
+                        2. @member1
+                        3. @member0
+                        4. @member2
+                        /save · /export tournament · F7 details
+
+                      me · complete
+                        Blow it up: using the saved plan and original question
+                        Saved plan · F7 to view
+
+                      BLOW IT UP
+                      attacking
+
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

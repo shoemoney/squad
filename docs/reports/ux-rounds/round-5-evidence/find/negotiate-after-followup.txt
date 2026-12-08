@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b81-8b1d-706e-bbd9-7648a06d5e66
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │TABLE 1 · unfinished
+idle W0 L0           │R1 negotiator: TABLE_1_ONLY round 1
+n/a tok · n/a        │R1 counterpart: Discuss delivery
+member1 · 1          │R2 negotiator: TABLE_1_ONLY round 2
+idle W0 L0           │R2 counterpart: Discuss delivery
+n/a tok · n/a        │R3 negotiator: TABLE_1_ONLY round 3
+member2 · 2          │R3 counterpart: Discuss delivery
+idle W0 L0           │TABLE 2 · unfinished
+n/a tok · n/a        │R1 negotiator: TABLE_2_ONLY round 1
+member3 · 3          │R1 counterpart: Discuss delivery
+idle W0 L0           │R2 negotiator: TABLE_2_ONLY round 2
+n/a tok · n/a        │R2 counterpart: Discuss delivery
+member4 · 4          │R3 negotiator: TABLE_2_ONLY round 3
+idle W0 L0           │R3 counterpart: Discuss delivery
+n/a tok · n/a        │TABLE 3 · unfinished
+member5 · 5          │R1 negotiator: TABLE_3_ONLY round 1
+idle W0 L0           │R1 counterpart: Discuss delivery
+n/a tok · n/a        │R2 negotiator: TABLE_3_ONLY round 2
+perplexity · sonar-p │R2 counterpart: Discuss delivery
+idle W0 L0           │R3 negotiator: TABLE_3_ONLY round 3
+n/a tok · n/a        │R3 counterpart: Discuss delivery
+                     │PLAYBOOK
+                     │Opening: Ask about priorities
+                     │Anchor: Predictable delivery
+                     │Give Earlier payment only for Delivery guarantee
+                     │Objection: Too low → Trade timing
+                     │Walk away: Prefer fallback
+                     │ZOPA price: our limit PRIVATE_LIMIT_17; modelled counterpart 100; overlap unknown
+                     │Ask: What timing helps?
+                     │TABLE 1 left on table: Timing
+                     │TABLE 2 left on table: Timing
+                     │TABLE 3 left on table: Timing
+                     │Depends on assumption: Cash pressure is inferred
+                     │/save · /export negotiate
+
+negotiate · Complete · Opening: Ask about priorities
+/save · /export negotiate · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

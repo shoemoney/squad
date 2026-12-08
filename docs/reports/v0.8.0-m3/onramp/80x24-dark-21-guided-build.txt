@@ -1,0 +1,24 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+Free models: no charge
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan · FREE                                                          │
+│ > 1/[a] tournament: Compete to choose the best plan · FREE                   │
+│   2/[b] forge: Merge drafts into one strong result · FREE                    │
+│   3/[c] debate: Compare opposing arguments · FREE                            │
+│   4/[d] decide: Score options against a rubric · FREE                        │
+│   5/[e] forecast: Estimate probability and key risks · FREE                  │
+│   6/[f] bass ackwards prd: Work backwards into a build spec · FREE           │
+│   7/[g] negotiate: Prepare and rehearse a negotiation · FREE                 │
+│   8/[h] rank: Put a list in priority order · FREE                            │
+│   9/[i] survey: Compare independent answers · FREE                           │
+│   -/[l] census: Collect and refine independent plans · FREE                  │
+│   0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                       │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,30 @@
+design-a-public-stat-1.md
+     Supporting evidence
+     Accepted ranking · round 1 · replay 0
+     1. member3 · 10/10 · Strong proposal; add measurable validation.
+     2. member0 · 8/10 · Strong proposal; add measurable validation.
+     3. member1 · 8/10 · Strong proposal; add measurable validation.
+     4. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+     Accepted ranking · round 2 · replay 0
+     1. member3 · 10/10 · Strong proposal; add measurable validation.
+     2. member1 · 8/10 · Strong proposal; add measurable validation.
+     3. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+     Accepted ranking · round 3 · replay 0
+     1. member3 · 10/10 · Strong proposal; add measurable validation.
+     2. member1 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+     Run details
+     How this was produced
+     • Members: member0, member1, member2, member3
+     • Planned elimination rounds: 3; replays do not add an elimination round.
+     • Cost: $0.0011
+     • Date: 2026-12-03
+     • Session: 01a23a41-a53e-7314-8ed7-40b5a3703afe
+     • Contest ID: 01a23a41-b62e-7524-b6ca-ea505489c0a5
+     • Complete transcript and evidence: in the original room, run /export tournament 01a23a41-
+       b62e-7524-b6ca-ea505489c0a5.
+     Verbatim source
+     •
+     │ CHAOS_PREFERRED_PLAN: use bounded queues, authenticated requests and measurable recovery
+     checks.
+     • CHAOS_PREFERRED_PLAN: use bounded queues, authenticated requests and
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

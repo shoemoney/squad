@@ -1,0 +1,73 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running tests/pty.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/pty-55a56b308ca5848f)
+
+running 1 test
+test session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config ... FAILED
+
+failures:
+
+---- session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config stdout ----
+
+thread 'session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config' (3540323) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config' (3540328) panicked at crates/squad-cli/tests/pty.rs:2962:5:
+proof sorting must not replace C's five members with a mixed old default: ┏ Choose models · 9 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                                       ┃
+┃   [ ] super          FREE ✓ proven           reads images and video                                                  ┃
+┃   [ ] ultra          FREE ✓ proven           large open model                                                        ┃
+┃   [ ] nano           FREE ✓ proven           small open model                                                        ┃
+┃   [ ] flint          FREE ✓ proven           built for coding                                                        ┃
+┃   [ ] ernie          FREE ✓ ready            general chat and reasoning                                              ┃
+┃   [ ] lightning      FREE ✓ ready            open model for chat                                                     ┃
+┃   [ ] gemma          FREE ✓ ready            Google open model for chat                                              ┃
+┃   [ ] particle       FREE ✓ ready            general chat; lightly tested                                            ┃
+┃   [ ] gemma_26b      FREE ✓ ready            open model for chat                                                     ┃
+┃ PAID  each message is charged to your OpenRouter credits                                                             ┃
+┃ > [x] claude         PAID ✓ proven           under $0.001 per reply                                                  ┃
+┃   [ ] fable          PAID ✓ ready            about $0.002 per reply                                                  ┃
+┃   [x] openai         PAID ✓ proven           about $0.006 per reply                                                  ┃
+┃   [x] grok           PAID ✓ ready            about $0.002 per reply                                                  ┃
+┃   [x] haiku          PAID ✓ proven           under $0.001 per reply                                                  ┃
+┃   [ ] muse           PAID ✓ ready            about $0.002 per reply                                                  ┃
+┃   [x] flash          PAID ✓ proven           under $0.001 per reply                                                  ┃
+┃   [ ] perplexity     PAID ✓ ready            about $0.027 per reply                                                  ┃
+┃   [x] neon           PAID ✓ proven           about $0.002 per reply                                                  ┃
+┃   [x] sol            PAID ✓ proven           about $0.006 per reply                                                  ┃
+┃   [ ] mini           PAID ✓ proven           under $0.001 per reply                                                  ┃
+┃                                                                                                                      ┃
+┃ claude  OpenRouter ID: anthropic/claude-haiku-5.5                                                                    ┃
+┃ Strict ballot JSON and labels passed                                                                                 ┃
+┃ Paid preset: Custom · cheapest / middle / highest three proven models                                                ┃
+┃ 7 ticked. You can tick up to 12.                                                                                     ┃
+┃ Debate judge: claude (PAID)                                                                                          ┃
+┃ 0 free + 7 paid models (includes paid judge): each message costs money.                                              ┃
+┃ Working models from this saved room are selected. Space changes a tick; f selects free models; Enter saves; Esc      ┃
+┃ returns.                                                                                                             ┃
+┃ Ticked replies: about $0.016; 500 input + 500 output tokens each.                                                    ┃
+┃                                                                                                                      ┃
+┃ Space Tick · 1 Cheap · 2 Mid-price · 3 Premium · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config ... FAILED
+
+failures:
+
+failures:
+    session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 60 filtered out; finished in 1.61s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 60 filtered out; finished in 1.65s
+
+error: test failed, to rerun pass `-p squad-cli --test pty`

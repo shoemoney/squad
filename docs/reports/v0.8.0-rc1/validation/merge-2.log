@@ -1,0 +1,84 @@
+   Compiling squad-tui v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.21s
+     Running tests/now_what.rs (/data/cache/targets/v080-rc1/debug/deps/now_what-0ef31d8b12d11a1c)
+
+running 32 tests
+test menu_keys_preselection_and_escape_exit ... ok
+test free_rooms_label_followups_free_and_patch_requires_findings ... ok
+test leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact ... ok
+test expert_paid_confirmation_names_the_approval_and_keeps_its_price ... ok
+test cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out ... ok
+test failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle ... ok
+test expert_offer_waits_until_the_result_menu_is_dismissed ... ok
+test failed_champion_reply_has_failure_wording_and_retries_the_same_action ... ok
+test background_save_keeps_the_start_menu_open_after_leaving_the_result ... ok
+test forging_a_new_plan_retires_findings_about_the_old_plan ... ok
+test nancy_is_live_in_both_result_menu_and_break_door ... ok
+test one_to_one_actions_use_only_their_recipient_for_context_and_price ... ok
+test followups_have_only_the_saved_material_and_original_question ... ok
+test restored_result_keeps_startup_choices_from_covering_its_keys ... ok
+test saving_menus_keep_options_visible_but_wait_until_followups_are_ready ... ok
+test read_result_is_local_scrollable_and_returns_without_losing_choices ... ok
+test reusable_input_step_has_visible_continue_and_back_controls ... ok
+test typing_a_command_cancels_deferred_return_and_its_waiting_notice ... ok
+test failed_reply_and_revision_preselect_and_name_retry_in_both_forms ... ok
+test shared_guidance_setting_controls_result_menus_and_leave_destination ... ok
+test a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen ... ok
+test help_coverage_commands_and_palette_leave_the_menu_without_losing_result ... ok
+test a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore ... ok
+test suggested_path_follows_findings_then_patch_nancy_and_build_spec ... ok
+test scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work ... ok
+test nancy_patch_targets_revised_plan_and_remains_listed_without_findings ... ok
+test selected_details_do_not_move_action_rows_and_icons_are_single_code_points ... ok
+test icons_and_expert_choices_preserve_unavailable_style_and_reason ... ok
+test startup_shows_catalog_price_before_enter_and_keeps_normal_admission ... ok
+test oversized_plan_keeps_choices_and_recovery_changes_input_before_retry ... ok
+test menu_snapshots_all_themes_sizes_and_end_states ... ok
+test every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+     Running tests/round6_status.rs (/data/cache/targets/v080-rc1/debug/deps/round6_status-2ae6fe9aa12cac3c)
+
+running 4 tests
+test readable_quiet_text_never_uses_terminal_dim ... ok
+test voting_row_uses_committed_ballot_counts_and_current_attempt_clock ... ok
+test transport_failures_keep_their_cause_after_restore ... ok
+test status_details_scroll_to_last_wrapped_line_and_back ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/terminal_states.rs (/data/cache/targets/v080-rc1/debug/deps/terminal_states-7ab3454e6071617c)
+
+running 28 tests
+test compact_styled_reports_preserve_severity_and_split_identifiers ... ok
+test compact_report_hides_diagnostics_but_preserves_answer ... ok
+test a_debate_with_no_judge_outside_it_says_so_in_plain_words ... ok
+test help_lifecycle_accessor_distinguishes_running_from_latest_result ... ok
+test failed_rank_report_explains_insufficient_comparisons ... ok
+test accepted_verdict_case_offers_followup_without_waiting ... ok
+test readback_reports_complete_with_open_questions ... ok
+test lifecycle_summaries_use_actual_cell_width_and_rounded_numbers ... ok
+test unjudged_debate_is_complete_and_offers_save ... ok
+test lifecycle_waits_for_real_human_step_and_terminal_wins ... ok
+test pinned_bar_uses_room_width_instead_of_sidebar_transcript_width ... ok
+test partial_result_action_is_shared_with_recovery_help ... ok
+test running_contests_never_recommend_rerunning_after_a_member_failure ... ok
+test outcome_bar_dismisses_and_clears_on_new_request_and_clear ... ok
+test outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight ... ok
+test dead_end_unjudged_rejected_and_expired_debates_have_the_menu ... ok
+test refused_local_save_clears_draft_keeps_history_and_recipient_label ... ok
+test outcome_bar_survives_scroll_and_notice_at_80x24 ... ok
+test footer_uses_the_running_attempts_published_limits_and_retry_status ... ok
+test accepted_case_title_uses_owning_debate_live_and_resume ... ok
+test queued_human_command_dismissal_does_not_hide_terminal_transition ... ok
+test terminal_tournament_ignores_stale_provider_clock ... ok
+test terminal_debate_preserves_committed_arguments ... ok
+test terminal_rank_keeps_report_without_comparison_phase ... ok
+test terminal_cleanup_preserves_explicit_judge_conversations ... ok
+test dead_end_every_contest_terminal_outcome_opens_now_what ... ok
+test lifecycle_all_modes_commands_replay_and_resume ... ok
+test all_modes_terminal_cards_live_restore_and_replay ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.47s
+

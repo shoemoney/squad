@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0mkeep-jobs-in-a-bound-1.md
+  [1mServes:[0m[38;2;255;255;255m[48;2;0;0;0m Done item 1
+  [1;3mPhase 1 of milestone 1 — Build[0m[38;2;255;255;255m[48;2;0;0;0m
+  • [ ] Task 1 — Deploy the public status page (owner: Developer; needs: Host
+    available; after: ; done: Done item 1; risk: Host outage)
+  [1;3mMilestone 2 — Alerts[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1mGoal:[0m[38;2;255;255;255m[48;2;0;0;0m Notify operators
+  [1mServes:[0m[38;2;255;255;255m[48;2;0;0;0m Done item 2
+  [1;3mPhase 1 of milestone 2 — Notify[0m[38;2;255;255;255m[48;2;0;0;0m
+  • [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page
+    available; after: Task 1; done: Done item 2; risk: Delivery failure)
+  [1mValidation checks[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1;3mChecks[0m[38;2;255;255;255m[48;2;0;0;0m
+  • Every line maps to DoD: true
+  • Every DoD item served: false
+  • No missing dependency: true
+  • No dependency cycle: true
+  • Uncovered DoD: Done item 3
+  [1;3mProvenance[0m[38;2;255;255;255m[48;2;0;0;0m
+  • Foundation: member1 — From member tree
+  • Alerts: member1 — From member tree
+  [1mRun details[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1;3mHow this was produced[0m[38;2;255;255;255m[48;2;0;0;0m
+86% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

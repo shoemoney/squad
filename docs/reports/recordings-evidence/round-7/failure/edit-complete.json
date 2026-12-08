@@ -1,0 +1,75 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "9a7c4a06b01f54846a20efa2742222e5db333868da9b1f6187e386e42b65dd8a",
+    "mp4": "8b73ff65b74fc8799ccef7422caedebdec0c2d15660b6cfec574728a364caf1f"
+  },
+  "plan": {
+    "payoff": "cause-and-options",
+    "payoff_description": "Clear rejection cause and labelled repair control",
+    "shots": [
+      {
+        "moment": "cause-and-options",
+        "source": "cause-and-options",
+        "panels": [
+          {
+            "anchor": "cause-and-options",
+            "box": [
+              60,
+              365,
+              800,
+              54
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "paste",
+        "source": "paste",
+        "panels": [
+          {
+            "anchor": "paste",
+            "box": [
+              100,
+              287,
+              350,
+              20
+            ]
+          },
+          {
+            "anchor": "paste",
+            "box": [
+              60,
+              371,
+              920,
+              36
+            ]
+          }
+        ],
+        "badge": "Paste"
+      },
+      {
+        "moment": "repair",
+        "source": "repair",
+        "panels": [
+          {
+            "anchor": "repair",
+            "box": [
+              60,
+              132,
+              650,
+              32
+            ]
+          }
+        ]
+      }
+    ],
+    "canvas_height": 300
+  },
+  "scripts": {
+    "spotlight-camera-r7.py": "78b2f74379ee5fd472606341a5ebeab878febcfc3393e3a51f6c1944b5367f19",
+    "evidence.py": "f6a5504153f43f68bc55aacbc97fd2ffd716f715ecac2ac166d6230f35a73414",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}

@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a02-8fd6-75c1-8455-5eb2532aec6a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+idle W1 L0       │╭────────────────────────────────────────────────────────────╮
+member1 · 1      ││VERDICT                                                     │
+idle W0 L1       ││Winner: @member0                                            │
+member2 · 2      ││Weighted score                                              │
+idle W0 L0       ││member0 5.00 : 5.00 member1                                 │
+member3 · 3      ││Round tally 7 : 7 · Judge fixture/judge                     │
+idle W0 L0       ││Decision                                                    │
+member4 · 4      ││Tie breaker                                                 │
+idle W0 L0       ││Takeaway · What to steal from the loser                     │
+member5 · 5      ││F7 Expand scores & reasons · Follow up with @judge          │
+idle W0 L0       │╰────────────────────────────────────────────────────────────╯
+
+debate · Complete · Winner: @member0
+/save · /export debate · F7 details · Esc dismiss
+Nothing is waiting; /answer responds to human review prompts.
+Try: @all $debug Describe the failure
+Next: Correct the input using the error details, then press Enter.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> /answer O1 resolver returned no address/save
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

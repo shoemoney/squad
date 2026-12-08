@@ -1,0 +1,43 @@
+{
+  "application": "baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43",
+  "groups": {
+    "1": "18 Enter-only chain reader completions. 8K initial members refused, default repair uses larger free members. Budget fixture PRD-stage refusal repairs to free roster. PRD reader end visibly exposes UUID/export code.",
+    "2": "36 setup/text-field journeys reached. Native key entry and help show masked values; all-failed picker offers retry/change-key. Both light profiles remain readable. No material first-run clarity issue observed.",
+    "3": "42 completed retained failure journeys. Dropped connection, 504/no answers and cancellation preserve drafts; retry recovers. Network quit/resume reaches completed reader. Context/budget refusals explicitly explain limits. Native examples show readable recovery options across themes; technical ids/env variables remain on refusal screens.",
+    "4": "Mode journeys cover the start and Build/Break menus, material and participants, ordinary letters, normal running help, human pauses, finished results and saved-reader pages to their end. Six saved files were read completely with retained native pages: Forge, Decide, Forecast, PRD, Negotiate and Rank. The observations below concern UI presentation and interaction; synthetic answer quality is not scored.",
+    "5": "Supplemental journeys inspect partial-member failures, operator text fields, room and confirmation help, overlays, quit/approval safety, guided fenced input, setup progress, inspectors, hostile text, NO_COLOR, plain output, TERM=dumb and tiny-window resize/quit. The complete group coverage table records any missing journey; all evidence and progress stay in the durable home directory.",
+    "6": "Targeted follow-up captures Enter and Esc from preflight confirmation, the cancelled result, the returning composer, default Enter and history recall. This checks the draft-kept promise after the initial cancelled-result view showed an empty brief. Interpretation is reserved for the final report.",
+    "7": "Ctrl+G expert task bar, its default Enter into Build, contextual help, finished result and compact next-stage admission were reached.",
+    "8": "Build-menu probe selects Census with Down, shows the selected row and follows Enter to Census input at all six combinations.",
+    "9": "Fresh --ping and delayed loopback fixtures keep Opening your room visible. F1 and ? show Checking the models help with current members, wait/default guidance and Ctrl+C exit. The ready guided room is reached in all six combinations. Earlier cached/overlapping attempts are excluded and archived."
+  },
+  "observations": {
+    "F4": "Fresh Debate and Census empty-Enter captures show unrelated unsupported-command repair; both recover with names or /continue. Census status says Choose participants during Waiting for plan; F1 specifically says Enter waits yet Enter opens failure.",
+    "F1": "Fresh full-menu Crosscheck result says 0 findings remain, saved-reader start says 66 gaps and concrete fixes. Census repeats the mismatch: result 0 findings remain; reader Found 1 gap with a confirmed No backup process finding. Its independent-mode result also highlights Tournament in generic breadcrumbs.",
+    "F2": "Fresh Tune native reader visibly prints triple-backtick diff fence. Forecast references unmapped F2/F3. Debate says ruled by fixture/judge. UUID/export commands visible at every read-through end. Hostile native reader summary prints # Field notes literally while the full result below styles the same heading correctly.",
+    "F7": "Fresh Tournament reader summary ends before launc\u2026; full answer below says launch. Stored summary truncation, not viewport limit.",
+    "F6": "F1 during initial ordinary Debate/Grill replies opens Errors and recovery, four repeated 300-second timeout descriptions fill first page. Before frame is normal contest.running and error false. Confirmed native 80 dark and light-on-dark; other modes open their mode topic.",
+    "F8": "One-member rate-limit/malformed-reply Tournament still has unqualified Congratulations champion result menu and default Blow it up. Saved reader explicitly says member0 did not contribute. The participation warning is discoverable, but absent before the user follows the default next stage.",
+    "F3": "Fresh quit-confirmation F1 native capture has the bright discard dialog above its dimmed help, hiding middle lines. Pressing y while help is open does not discard; after closing help Enter keeps editing.",
+    "F5": "Fresh Blow it up input F1 says paste inside triple backticks. Pasting a correctly fenced plan and pressing Enter at participants stays there with Close the inline code with a backtick. The same plan without fences runs and saves correctly.",
+    "F9": "Explicit --plain entry recommends squad send; normal human send without --json then prints event DTO JSON (messageId, workId, PROVIDER_LIMITS, work.state, budget.state and usage.record) between four human replies. TERM=dumb repeats the flood. Both owned synthetic sends exit 0; this is output presentation, not provider failure.",
+    "F10": "At 30x10 the minimum-size guard renders > Resize to continue as a selected row, but Enter has no effect. Manual resize works and Ctrl+C exits 0. F1 is hidden by the guard; after resizing the Terminal too small help becomes visible, then can be closed to reach Build. This is an inert affordance, not a failure of resize/quit recovery.",
+    "F11": "Preflight Enter or Esc cancellation creates a Cancelled result with empty brief, unavailable Retry and a misleading export/no-partial-result detour, before any contest began. Returning to composer is blank despite Esc keeps your draft help. Up recalls the original request; this is not permanent data loss. Reproduced in all six size/theme/profile combinations.",
+    "F12": "Setup chooser advertises e Expert, but e leaves the stable chooser visually unchanged in all six combinations; save opens the guided room. Ctrl+G in the room visibly enables the expert task bar and compact admission. No separate editable Expert setup screen could be reached through e."
+  },
+  "read_throughs_completed": [
+    "forge",
+    "decide",
+    "forecast",
+    "bass_ackwards_prd",
+    "negotiate",
+    "rank"
+  ],
+  "pending_probes": [],
+  "capture_caveats": [
+    "Text and native PNG are captured sequentially, not atomically. The initial F8 text frame in the 80x24 dark overlays case still showed the previous composer; stable next-member/Enter frames show the model-details panel and were used for review.",
+    "No external window interference or geometry disturbance has been observed. Native captures remain serialized by owned Terminal window ID.",
+    "A replacement startup-help probe was started before the first probe had exited. The affected group9 attempts are excluded from scoring and were fully rerun after both processes exited, under an exclusive capture lock. No other group was affected."
+  ],
+  "menu_probe": "Census becomes visible when selected with Down at 80x24, and Enter opens its material screen. No invisible-selection defect is reported. Initial menu is shorter without a continuation marker; this was treated as a minor presentation observation rather than a material finding."
+}

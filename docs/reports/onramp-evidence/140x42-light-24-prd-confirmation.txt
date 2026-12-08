@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
+ernie · FREE         │  or prove its release checks under load.","member":"particle","round":2},{"afterRevision":true,"evidence":"The
+ready                │  supplied plan does not bound demand or prove its release checks under load.","member":"super","round":2},{"
+super · FREE         │  afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","
+ready                │  member":"gemma_26b","round":2},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove
+28 tok · $0.000      │  its release checks under load.","member":"nano","round":2},{"afterRevision":true,"evidence":"The supplied plan
+ultra · FREE         │  does not bound demand or prove its release checks under load.","member":"lightning","round":2},{"afterRevision":
+ready                │  true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","member":"flint"
+lightning · FREE     │  ,"round":2},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks
+ready                │  under load.","member":"ultra","round":2},{"afterRevision":true,"evidence":"The supplied plan does not bound demand
+gemma · FREE         │  or prove its release checks under load.","member":"ernie","round":2},{"afterRevision":true,"evidence":"The
+ready                │  supplied plan does not bound demand or prove its release checks under load.","member":"gemma","round":3},{"
+particle · FREE      │  afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","
+ready                │  member":"particle","round":3},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove
+flint · FREE         │  its release checks under load.","member":"super","round":3},{"afterRevision":true,"evidence":"The supplied plan
+ready                │  does not bound demand or prove its release checks under load.","member":"ultra","round":3},{"afterRevision":true,"
+nano · FREE          │  evidence":"The supplied plan does not bound demand or prove its release checks under load.","member":"ernie","
+ready                │  round":3},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks
+gemma_26b · FREE     │  under load.","member":"lightning","round":3},{"afterRevision":true,"evidence":"The supplied plan does not bound
+ready                │  demand or prove its release checks under load.","member":"nano","round":3},{"afterRevision":true,"evidence":"The
+                     │  supplied plan does not bound demand or prove its release checks under load.","member":"flint","round":3},{"
+                     │  afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","
+                     │  member":"gemma_26b","round":3}],"reasonId":"R2","severity":"high","status":"new_after_revision","title":"Capacity
+                     │  can still fail under bursts"},"handling":"Raised after revision; not yet handled.","id":"F3","source":"01a23443-
+                     │  55f1-71e9-952b-783dc1e66767","status":"surviving"}
+                     │  Preserve fixed changes and accepted-risk rationales. Retain unresolved risks as open requirements with
+                     │  verification steps.
+
+                     │super · complete
+                     │  PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.
+                     │  [F1] fixed: requests now require authorization.
+                     │  [F2] accepted: deploy behind a capacity gate with a named operator.
+                     │  [F3] accepted: monitor residual capacity during staged rollout.
+
+Expert mode on · Ctrl+G restores guidance
+
+Using: the patched plan, 33 words, 1 surviving finding, 2 fixed
+Follow-up estimate: free
+Normal budget admission still applies.
+>[y]Continue to admission  [q]back
+free · Enter choose · Esc leave · $/@/F1 prompt

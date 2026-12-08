@@ -1,0 +1,30 @@
+[48;2;59;34;76m  [38;2;219;191;239m  1[39m  [7m[38;2;90;89;119m [0m[48;2;59;34;76m                                   [48;2;40;23;51m┌Space──────────────────────────────────────────────────┐
+[48;2;59;34;76m  [38;2;90;89;119m  ~[39m  [38;2;90;89;119m [39m                                   [48;2;40;23;51m│ [38;2;164;160;232mf    Open file picker                                [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mF    Open file picker at current working directory   [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232me    Open file explorer in workspace root            [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mE    Open file explorer at current buffer's directory[39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mb    Open buffer picker                              [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mj    Open jumplist picker                            [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232ms    Open symbol picker                              [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mS    Open workspace symbol picker                    [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232md    Open diagnostic picker                          [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mD    Open workspace diagnostic picker                [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mg    Open changed file picker                        [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232ma    Perform code action                             [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232m'    Open last picker                                [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mG    Debug (experimental)                            [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mw    Window                                          [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232my    Yank selections to clipboard                    [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mY    Yank main selection to clipboard                [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mp    Paste clipboard after selections                [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mP    Paste clipboard before selections               [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mR    Replace selections by clipboard content         [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232m/    Global search in workspace folder               [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mk    Show docs for item under cursor                 [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mr    Rename symbol                                   [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mh    Select symbol references                        [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mc    Comment/uncomment selections                    [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mC    Block comment/uncomment selections              [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m│ [38;2;164;160;232mA-c  Line comment/uncomment selections               [39m │
+[38;2;219;191;239m NOR   [scratch]                           [39m│ [38;2;164;160;232m?    Open command palette                            [39m │
+[48;2;59;34;76m                                           [48;2;40;23;51m└─────────────────────────────────────────[38;2;164;160;232m<space>[39m───────┘

@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Crosscheck grid report                                                                           ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ The grid records audited gaps, rulings and accepted risks. F5 expands cells; search the          ┃
+          ┃ transcript to locate a cell.                                                                     ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export crosscheck: Export latest contest transcript and evidence for this mode                  ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Ctrl+F searches loaded report text; End returns to live activity.                                ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help reports: Reports                                                                           ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Crosscheck grid report · / search · Tab index                                            ┃
+          ┃ 1-14 of 14 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

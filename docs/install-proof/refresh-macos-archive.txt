@@ -1,0 +1,70 @@
+Fresh HOME: /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-44tv0udk
+Working directory: /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-download-yywq9iod
++ curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+
+100 14.9M  100 14.9M    0     0  33.4M      0 --:--:-- --:--:-- --:--:-- 33.4M
++ curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+
+100   105  100   105    0     0    495      0 --:--:-- --:--:-- --:--:--   495
++ shasum -a 256 -c squad-cli-aarch64-apple-darwin.tar.xz.sha256
+squad-cli-aarch64-apple-darwin.tar.xz: OK
+shasum: WARNING: 1 line is improperly formatted
++ tar -xJf squad-cli-aarch64-apple-darwin.tar.xz
++ mkdir -p /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-44tv0udk/.local/bin
++ install -m 0755 squad-cli-aarch64-apple-darwin/squad /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-44tv0udk/.local/bin/squad
++ /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-44tv0udk/.local/bin/squad --version
+squad 0.8.0
++ /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-44tv0udk/.local/bin/squad --help
+Start a new session and run the TUI
+
+Usage: squad [OPTIONS] [COMMAND]
+
+Commands:
+  theme     List themes or create a custom TOML theme
+  setup     Set up an OpenRouter key and choose a roster interactively
+  mcp       Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+  send      Open the room headless and submit one message through RoomHandle
+  export    Export saved conversation or contest results without starting model calls
+  catalog   List free tool-capable models; public OpenRouter/repo GETs send no user data
+  models    Print the resolved roster in roster order
+  sessions  List your sessions, newest first, with the id to resume each one
+  doctor    Run independent checks and print one labeled result per check
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+      --theme <THEME>          Colour theme (squad theme list shows available names)
+      --expert                 Use compact decision menus (preference persists when toggled in the room)
+      --guided                 Show guided decision menus
+      --no-ping                Skip startup reachability requests
+      --ping                   Check every model even if it passed recently
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+      --mcp-http <ADDR>        Serve MCP over authenticated Streamable HTTP (shortcut for mcp --http ADDR)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad                     Start a new interactive session
+  squad -r                  Resume the newest session
+  squad -r <session-id>     Resume a selected session
+  squad sessions            List sessions and their ids
+  squad send '@all hello'   Send to the newest session
+  squad doctor              Check setup without opening a room
+
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 130 interrupted
+
+Exit: 0

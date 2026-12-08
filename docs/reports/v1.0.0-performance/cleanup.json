@@ -1,0 +1,11 @@
+{
+  "observed_at": "2026-12-03T01:31:33.246276-06:00",
+  "removed": [
+    "/Users/shoemoney/squad-targets/perf",
+    "/tmp/squad-perf-final-bin",
+    "/tmp/squad-perf-latest-bin",
+    "/tmp/squad-perf-palette-bin"
+  ],
+  "dedicated_target_exists": false,
+  "owned_binary_processes_running": false
+}

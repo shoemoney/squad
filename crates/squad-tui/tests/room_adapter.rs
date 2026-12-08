@@ -66,6 +66,7 @@ fn core_snapshot_and_feed_use_the_same_reducer() {
         },
         content: EnvelopePayload::UserMessage(UserMessage {
             input: UserMessageInput {
+                tournament_entry_tokens: None,
                 message_id,
                 text: Text::new("@a fixture").unwrap(),
                 quote: None,
@@ -94,4 +95,21 @@ fn core_snapshot_and_feed_use_the_same_reducer() {
     ));
     assert_eq!(session.transcript.cards[&message_id].text, "fixture");
     assert_eq!(session.seen.len(), 1);
+    assert_eq!(session.snapshot.daily_spend.day, "2026-11-24");
+    let mut next_day = state;
+    next_day.daily_spend.day = "2026-11-25".into();
+    next_day.daily_spend.spent_usd = 0.42;
+    next_day.daily_spend.reserved_usd = 0.12;
+    session.restore(snapshot(&next_day, vec![]));
+    let spend = &session.snapshot.daily_spend;
+    assert_eq!(spend.day, "2026-11-25");
+    let label = spend.label();
+    assert!(
+        label.contains("$0.42") && label.contains("pending $0.12"),
+        "{label}"
+    );
+    assert!(
+        !label.contains("Today") && !label.contains("$0.25"),
+        "{label}"
+    );
 }

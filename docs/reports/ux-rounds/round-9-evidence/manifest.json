@@ -1,0 +1,17 @@
+{
+  "source_commit": "03885b3ea905879b390faa1fba4a21f9ec32167e",
+  "branch": "docs/ux-round-9",
+  "binary_sha256": "0739d167a46f3aa471bd6e7763bcd83b86e68e1410013d10b5c2a8f6fd37fbd7",
+  "fixture_sha256": "2c13252d32865613419f9e218254e28a91de7ff17157ef18434b3f68e2e1af8c",
+  "capture": "native Terminal.app; Menlo 12; owned TTY checked; stabilized final frames foregrounded with a 300 ms redraw pause",
+  "themes": {
+    "dark": "Squad dark with existing dark Terminal profile",
+    "light-matched": "Squad light with light Terminal normal foreground/background; inherited bold color deliberately retained in the main stress matrix",
+    "full-light-profile": "Squad light; normal/background plus bold/cursor colors matched; Forge rechecked at both sizes",
+    "light-on-dark": "Squad light on unchanged dark Terminal profile, retained as a finding"
+  },
+  "build": "CARGO_TARGET_DIR=\"$HOME/squad-targets/review9\" CARGO_BUILD_JOBS=8 cargo build --release -p squad-cli --features review-state --bin squad --example mock_openrouter",
+  "credentials": "Synthetic fixture credentials only; private HOME and explicit settings path; no private state, credential settings, provider exports, launch wrappers or raw casts are packaged",
+  "png_count": 3960,
+  "paired_native_frames": 3958
+}

@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22baf-8e27-74f3-8baa-32069433deb4
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;5;173mmember0 · 0     [0m [38;5;173m│[39m- item · gap: Missing handling
+[2midle W0 L0[0m       [38;5;173m│[39m  Proposed fix: Add a concrete control
+[1m[38;5;141mmember1 · 1     [0m [38;5;173m│[39mMissing inventories: —
+[2midle W0 L0[0m       [38;5;173m│[39m
+[1m[38;5;36mmember10 · 10   [0m [38;5;173m│[39m
+[2midle W0 L0[0m       [38;5;173m│[39mFailed reviewers: —
+[1m[38;5;69mmember11 · 11   [0m [38;5;173m│[39m
+[2midle W0 L0[0m       [38;5;173m│[39mFailed auditors: —
+[1m[38;5;189mmember2 · 2     [0m [38;5;173m│[39m
+[2midle W0 L0[0m       [38;5;173m│[39mCap omissions: 376
+[1m[38;5;205mmember3 · 3     [0m [38;5;173m│[39m
+[2midle W0 L0[0m       [38;5;173m│[39mClean audit: true
+[1m[38;5;149mmember4 · 4     [0m [38;5;173m│[39m
+[2midle W0 L0[0m       [38;5;173m│[39mBounded stop: false. COMPLETE means script execution finished.
+[1m[38;5;38mmember5 · 5     [0m [38;5;173m│[39mThis is not proof of completeness.
+[2midle W0 L0[0m       [38;5;173m│[39m/save · /export crosscheck
+[38;5;221m+4 more · scroll[39m [38;5;173m [39m
+[1m[38;5;221mcrosscheck · Complete · Coverage: 200 cases[0m
+[38;5;221m/save · /export crosscheck · Esc dismiss[39m
+[1m[38;5;221m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -2,27 +2,27 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
- SQUAD   /   main   ·   six minds, one room
-$0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
-claude · claude- claude vs openai · Round 3 of 3 · total 24 : 21
-idle W0 L0       │▌  Closing: start with one source of truth. Commit receipts,
-fable · claude-f │▌  usage, and final outcomes atomically. Replay reconstructs
-idle W0 L0       │▌  the room without replaying celebrations. I accept the
-openai · gpt-sol │▌  input-first scheduler as part of the delivery contract:
-idle W0 L0       │▌  durability is the foundation, and latency is how people
-gemini · 4-neon  │▌  experience it.
-idle W0 L0       │▌  @openai
-grok · grok-late │▌  Closing: make both promises observable. Track commit
-idle W0 L0       │▌  receipts and p99 draw time in the same rehearsal. Fail
-muse · muse-wond │▌  the release if either regresses. Keep the writer small,
-idle W0 L0       │▌  keep input immediate, and let a deterministic demo prove
-                 │▌  the product before a real provider is connected.
-                 │Round 3 · claude 8 : 7 openai · tally 24 : 21
-                 │Round tally
-                 │claude 24 [━━━━━━━━━━━━━━━━━━━━━━━━] 21 openai
+ SQUAD / How should we build a reliable · Resumed: 10 messages
+Session limit: $0.42 / $2.00 · pending $0.16 · remaining $1.42 ▰▒▱▱▱▱▱▱
+Members · claude · fable · openai · gemini · grok · muse · perplexity
+claude vs openai · Round 3 of 3 · total 24 : 21
+ Round 2 · claude  8 :  7 openai · tally 16 : 14
+ Round 3 / 3 · Closing ─────────────────────────────────────────────────────────
+ ▌  @claude
+ ▌  Closing: start with one source of truth. Commit receipts, usage, and final
+ ▌  outcomes atomically. Replay reconstructs the room without replaying
+ ▌  celebrations. I accept the input-first scheduler as part of the delivery
+ ▌  contract: durability is the foundation, and latency is how people
+ ▌  experience it.
+ ▌  @openai
+ ▌  Closing: make both promises observable. Track commit receipts and p99 draw
+ ▌  time in the same rehearsal. Fail the release if either regresses. Keep the
+ ▌  writer small, keep input immediate, and let a deterministic demo prove the
+ ▌  product before a real provider is connected.
+ Round 3 · claude  8 :  7 openai · tally 24 : 21
+ Round tally
+ claude 24 [━━━━━━━━━━━━━━━━━━━━━━━━] 21 openai
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-
-
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

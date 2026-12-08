@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, free8, free9, judge
+Free models · no spend · request limits apply
+ernie · FREE         │  Round 7 · @super
+idle W1 L0           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+28 tok · $0.000      │  Round 8 · @super
+super · FREE         │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+idle W0 L1           │  Round 8 · @ernie
+28 tok · $0.000      │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+ultra · FREE         │  Round 9 · @ernie
+idle W0 L0           │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+28 tok · $0.000      │  Round 9 · @super
+lightning · FREE     │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+idle W0 L0           │  Round 10 · @super
+28 tok · $0.000      │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+gemma · FREE         │  Round 10 · @ernie
+idle W0 L0           │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+28 tok · $0.000      │  /save · /export debate · F7 details
+particle · FREE
+idle W0 L0           │▾ Accepted verdict · @judge · nvidia/nemotron-3-ultra-550b-a55b:free
+28 tok · $0.000      │Follow-up to accepted verdict
+flint · FREE         │Debate · Compare designs @judge
+idle W0 L0           │Ask a follow-up with @judge
+28 tok · $0.000      │[Follow up] · quotes this verdict to @judge only
+free8 · FREE
+idle W0 L0           │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+28 tok · $0.000      ││VERDICT                                                                                                             │
+free9 · FREE         ││Tie on score · judge picked @ernie                                                                                  │
+idle W0 L0           ││Weighted score                                                                                                      │
+28 tok · $0.000      ││ernie 5.00 : 5.00 super                                                                                             │
+                     ││Round tally 70 : 70 · Judge nvidia/nemotron-3-ultra-550b-a55b:free                                                  │
+                     ││Judge model changed to nvidia/nemotron-3-ultra-550b-a55b:free because @ernie is debating.                           │
+                     ││Decision                                                                                                            │
+                     ││Tie breaker                                                                                                         │
+                     ││Takeaway · What to steal from the loser                                                                             │
+                     ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
+                     │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @ernie
+/save · /export debate · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

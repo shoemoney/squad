@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b86-6519-7052-90c3-8d5bd84068c5
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Terminal too small                                                                                │
+idle W0 L0          │Resize to at least 80 columns and 24 rows. Your draft and room activity are preserved.            │
+n/a tok · n/a       │Local keys                                                                                        │
+member1 · 1         │Ctrl+C: Exit                                                                                      │
+idle W0 L0          │g: Global keys                                                                                    │
+n/a tok · n/a       │                                                                                                  │
+member2 · 2         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+member3 · 3         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+member4 · 4         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+member5 · 5         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Terminal too small · / search · Tab index                                                 │
+─ Input · To squad ·│1-5 of 5 · end                                                                                    │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

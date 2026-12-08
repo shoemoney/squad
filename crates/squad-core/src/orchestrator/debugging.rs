@@ -20,7 +20,8 @@ pub fn prepare(p: &ParsedInput) -> std::result::Result<(), crate::prompts::Promp
     }
 }
 pub fn call_bounds(m: u32, r: u32) -> (u32, u32) {
-    ((r + 1) * (m + 1) + 1, 2 * m * (r + 1) + 3 * r + 6)
+    let (m, r) = (u128::from(m), u128::from(r));
+    super::bounded_calls((r + 1) * (m + 1) + 1, 2 * m * (r + 1) + 3 * r + 6)
 }
 pub fn patch_allowed(rows: &[DebuggingLiveHypothesis]) -> bool {
     let live = rows
@@ -117,7 +118,7 @@ pub fn blind(text: &str, tokens: &[String]) -> (String, Vec<std::ops::Range<usiz
             .collect::<Vec<_>>()
             .join("|")
     );
-    let regex = regex::Regex::new(&pattern).expect("escaped tokens");
+    let regex = crate::orchestrator::blind::identity_pattern(&pattern);
     let mut out = String::new();
     let mut spans = vec![];
     let mut end = 0;

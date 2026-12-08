@@ -8,6 +8,7 @@ pub struct ProbeView {
     pub banner_mode: Option<squad_core::banner::BannerMode>,
     pub banner_art: Option<std::sync::Arc<squad_core::banner::RenderedBanner>>,
     pub matrix_collapsed: bool,
+    pub seen_events: std::collections::BTreeSet<EventId>,
     pub setup: Option<ProbeSetup>,
     pub state: Option<ProbeState>,
     pub explanations: Vec<(String, ProbeExplanation)>,
@@ -21,7 +22,9 @@ impl ProbeView {
         self.matrix_collapsed = !self.matrix_collapsed;
     }
     pub fn apply(&mut self, event: &CommittedEnvelope) {
-        self.apply_payload(&event.content, &event.base.sender);
+        if self.seen_events.insert(event.base.id) {
+            self.apply_payload(&event.content, &event.base.sender);
+        }
     }
     pub fn apply_payload(&mut self, payload: &EnvelopePayload, actor: &Actor) {
         let author = actor.to_string();
@@ -43,6 +46,28 @@ impl ProbeView {
         }
     }
 }
+/// Resolve retained anonymous evidence by identity, including duplicate names.
+fn evidence_name(view: &ProbeView, id: &CellId) -> String {
+    if let Some(material) = &view.material {
+        if let Some((index, item)) = material
+            .explanations
+            .iter()
+            .enumerate()
+            .find(|(_, item)| item.id == *id)
+        {
+            return format!("Explanation {}: {}", index + 1, item.data.explanation);
+        }
+        if let Some((index, item)) = material
+            .checks
+            .iter()
+            .enumerate()
+            .find(|(_, item)| item.id == *id)
+        {
+            return format!("Check {}: {}", index + 1, item.data.check);
+        }
+    }
+    "Unavailable evidence".into()
+}
 #[derive(Default)]
 pub struct ProbeRects {
     pub banner: Rect,
@@ -58,7 +83,7 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
     let art = if let Some(art) = &view.banner_art {
         art.as_ref()
     } else {
-        fallback = squad_core::banner::render(
+        fallback = crate::fx::banner::heading(
             "PROBE",
             usize::from(area.width),
             view.banner_mode
@@ -94,11 +119,14 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
         for n in &s.skipped_members {
             p.line(&format!("Skipped member: @{n}"), body);
         }
-        for w in &s.skipped_work_ids {
-            p.line(&format!("Skipped work: {w}"), body);
+        if !s.skipped_work_ids.is_empty() {
+            p.line(
+                &format!("Skipped work items: {}", s.skipped_work_ids.len()),
+                body,
+            );
         }
         if let Some(reason) = &s.terminal_reason {
-            p.line(reason.as_str(), body);
+            p.line(&squad_protocol::human::humanize(reason.as_str()), body);
         }
     }
     for (author, e) in &view.explanations {
@@ -130,7 +158,7 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
             p.line(
                 &format!(
                     "{}: {} · {}",
-                    cell.check_id,
+                    evidence_name(view, &cell.check_id),
                     cell.expected_observation
                         .as_ref()
                         .map(Text::as_str)
@@ -146,8 +174,9 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
         for e in &m.explanations {
             p.line(
                 &format!(
-                    "{}: {} · assumption: {}",
-                    e.id, e.data.explanation, e.data.key_assumption
+                    "{} · assumption: {}",
+                    evidence_name(view, &e.id),
+                    e.data.key_assumption
                 ),
                 body,
             );
@@ -156,8 +185,10 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
         for c in &m.checks {
             p.line(
                 &format!(
-                    "{}: {} · procedure: {} · measure: {}",
-                    c.id, c.data.check, c.data.procedure, c.data.measurement
+                    "{} · procedure: {} · measure: {}",
+                    evidence_name(view, &c.id),
+                    c.data.procedure,
+                    c.data.measurement
                 ),
                 body,
             );
@@ -167,7 +198,10 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
         }
         for id in &m.missing_rows {
             p.line(
-                &format!("Missing prediction row: {id}; no elimination evidence"),
+                &format!(
+                    "Missing prediction row: {}; no elimination evidence",
+                    evidence_name(view, id)
+                ),
                 body,
             );
         }
@@ -186,13 +220,16 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
         );
         if !view.matrix_collapsed {
             for (explanation, row) in &r.prediction_matrix {
-                p.line(&format!("Explanation {explanation}"), gold);
+                p.line(
+                    &format!("Explanation: {}", evidence_name(view, explanation)),
+                    gold,
+                );
                 if let Some(row) = row {
                     for cell in &row.predictions {
                         p.line(
                             &format!(
                                 "{}: {} · {}",
-                                cell.check_id,
+                                evidence_name(view, &cell.check_id),
                                 cell.expected_observation
                                     .as_ref()
                                     .map(Text::as_str)
@@ -215,6 +252,10 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
                 continue;
             }
             let Some(node) = r.decision_tree.nodes.get(&id) else {
+                p.line(
+                    &format!("Decision tree incomplete: missing node {id}"),
+                    body,
+                );
                 continue;
             };
             let line = match node {
@@ -224,12 +265,25 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
                     branches,
                     unexpected,
                 } => {
+                    let check = evidence_name(view, check_id);
+                    let check = check
+                        .strip_prefix("Check ")
+                        .unwrap_or("details unavailable");
+                    let rect = p.line(
+                        &format!("├── {id}: check {check}; measure {measurement}"),
+                        body,
+                    );
+                    if !rect.is_empty() {
+                        for x in rect.x..rect.x + 3.min(rect.width) {
+                            out.connectors.push((x, rect.y));
+                        }
+                    }
                     pending.push((unexpected.to_string(), true));
                     for (outcome, next) in branches.iter().rev() {
                         pending.push((next.to_string(), false));
                         p.line(&format!("Result {outcome} → {next}"), body);
                     }
-                    format!("├── {id}: check {check_id}; measure {measurement}")
+                    continue;
                 }
                 ProbeNode::Leaf {
                     remaining,
@@ -244,7 +298,7 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
                     },
                     remaining
                         .iter()
-                        .map(ToString::to_string)
+                        .map(|id| evidence_name(view, id))
                         .collect::<Vec<_>>()
                         .join(", "),
                     if *reassess {
@@ -262,7 +316,14 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
             }
         }
         for d in &r.discarded_checks {
-            p.line(&format!("Dropped check {}: {}", d.check_id, d.reason), body);
+            p.line(
+                &format!(
+                    "Dropped check {}: {}",
+                    evidence_name(view, &d.check_id),
+                    d.reason
+                ),
+                body,
+            );
         }
         for g in &r.inseparable_groups {
             p.line(
@@ -270,7 +331,7 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
                     "Inseparable: {} · {}",
                     g.explanations
                         .iter()
-                        .map(ToString::to_string)
+                        .map(|id| evidence_name(view, id))
                         .collect::<Vec<_>>()
                         .join(", "),
                     g.reason

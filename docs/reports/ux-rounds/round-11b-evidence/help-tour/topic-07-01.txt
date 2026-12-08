@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ The contest has ended. More actions expands in place with Enter; Tab expands or folds it. Hidden ┃
+          ┃ action keys still work directly and are listed below. Review its result and choose an offered    ┃
+          ┃ follow-up, save recovery when offered, or the labelled leave option. Arrows move the preselected ┃
+          ┃ option; Enter chooses it. Unavailable options explain why and how to repair them. Esc goes back. ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If a choice is refused, keep the material and follow its repair text before retrying. Esc closes ┃
+          ┃ help and returns to this step with your selection and material kept.                             ┃
+          ┃ Possible result options (only offered choices work in your menu):                                ┃
+          ┃ Read the result                                                                                  ┃
+          ┃ Read the full error and recovery instructions                                                    ┃
+          ┃ Attack the plan                                                                                  ┃
+          ┃ Run Negative Nancy                                                                               ┃
+          ┃ Cross-examine the plan                                                                           ┃
+          ┃ Patch the surviving findings                                                                     ┃
+          ┃ Combine the final plans                                                                          ┃
+          ┃ Write or revise the PRD                                                                          ┃
+          ┃ Run a rematch                                                                                    ┃
+          ┃ Ask the champion                                                                                 ┃
+          ┃ Choose different models                                                                          ┃
+          ┃ Check or replace the key                                                                         ┃
+          ┃ Save the result                                                                                  ┃
+          ┃ Leave the result                                                                                 ┃
+          ┃ Topics: Choose the next step · / search · Tab index                                              ┃
+          ┃ 1-30 of 41 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

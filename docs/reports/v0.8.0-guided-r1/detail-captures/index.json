@@ -1,0 +1,2598 @@
+[
+  {
+    "case": "21-guided-start",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-start.txt",
+      "80x24-dark-21-guided-start.png",
+      "80x24-dark-21-guided-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-1/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-build",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-build.txt",
+      "80x24-dark-21-guided-build.png",
+      "80x24-dark-21-guided-build.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-1/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-input",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-input.txt",
+      "80x24-dark-21-guided-input.png",
+      "80x24-dark-21-guided-input.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-1/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-participants",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-participants.txt",
+      "80x24-dark-21-guided-participants.png",
+      "80x24-dark-21-guided-participants.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-1/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-break",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-break.txt",
+      "80x24-dark-21-guided-break.png",
+      "80x24-dark-21-guided-break.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-1/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-expert",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-expert.txt",
+      "80x24-dark-21-guided-expert.png",
+      "80x24-dark-21-guided-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-1/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-offer",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-offer.txt",
+      "80x24-dark-21-guided-offer.png",
+      "80x24-dark-21-guided-offer.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g",
+      "C-g",
+      "Escape",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 1"
+      },
+      "Enter",
+      "q",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 2"
+      },
+      "Enter",
+      "q",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 3"
+      },
+      "Enter",
+      "q"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-1/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-guided-tournament-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-23-guided-tournament-result.txt",
+      "80x24-dark-23-guided-tournament-result.png",
+      "80x24-dark-23-guided-tournament-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-expert-tournament-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-23-expert-tournament-result.txt",
+      "80x24-dark-23-expert-tournament-result.png",
+      "80x24-dark-23-expert-tournament-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-guided-attack-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-23-guided-attack-result.txt",
+      "80x24-dark-23-guided-attack-result.png",
+      "80x24-dark-23-guided-attack-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-expert-attack-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-23-expert-attack-result.txt",
+      "80x24-dark-23-expert-attack-result.png",
+      "80x24-dark-23-expert-attack-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-expert-nancy-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-23-expert-nancy-result.txt",
+      "80x24-dark-23-expert-nancy-result.png",
+      "80x24-dark-23-expert-nancy-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-guided-nancy-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-23-guided-nancy-result.txt",
+      "80x24-dark-23-guided-nancy-result.png",
+      "80x24-dark-23-guided-nancy-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "r1-read-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-r1-read-result.txt",
+      "80x24-dark-r1-read-result.png",
+      "80x24-dark-r1-read-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "24-guided-patch-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-24-guided-patch-result.txt",
+      "80x24-dark-24-guided-patch-result.png",
+      "80x24-dark-24-guided-patch-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "24-expert-patch-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-24-expert-patch-result.txt",
+      "80x24-dark-24-expert-patch-result.png",
+      "80x24-dark-24-expert-patch-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "24-prd-confirmation",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-24-prd-confirmation.txt",
+      "80x24-dark-24-prd-confirmation.png",
+      "80x24-dark-24-prd-confirmation.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "24-expert-prd-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-24-expert-prd-result.txt",
+      "80x24-dark-24-expert-prd-result.png",
+      "80x24-dark-24-expert-prd-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w",
+      "y"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "24-guided-prd-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-24-guided-prd-result.txt",
+      "80x24-dark-24-guided-prd-result.png",
+      "80x24-dark-24-guided-prd-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w",
+      "y",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "26-guided-grill-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-26-guided-grill-result.txt",
+      "80x24-dark-26-guided-grill-result.png",
+      "80x24-dark-26-guided-grill-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w",
+      "y",
+      "C-g",
+      "g",
+      "y"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "26-expert-grill-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-26-expert-grill-result.txt",
+      "80x24-dark-26-expert-grill-result.png",
+      "80x24-dark-26-expert-grill-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w",
+      "y",
+      "C-g",
+      "g",
+      "y",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "26-grill-prd-confirmation",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-26-grill-prd-confirmation.txt",
+      "80x24-dark-26-grill-prd-confirmation.png",
+      "80x24-dark-26-grill-prd-confirmation.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w",
+      "y",
+      "C-g",
+      "g",
+      "y",
+      "C-g",
+      "C-g",
+      "w"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-2/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-start",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-start.txt",
+      "80x24-light-21-guided-start.png",
+      "80x24-light-21-guided-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-3/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-build",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-build.txt",
+      "80x24-light-21-guided-build.png",
+      "80x24-light-21-guided-build.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-3/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-input",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-input.txt",
+      "80x24-light-21-guided-input.png",
+      "80x24-light-21-guided-input.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-3/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-participants",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-participants.txt",
+      "80x24-light-21-guided-participants.png",
+      "80x24-light-21-guided-participants.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-3/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-break",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-break.txt",
+      "80x24-light-21-guided-break.png",
+      "80x24-light-21-guided-break.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-3/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-expert",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-expert.txt",
+      "80x24-light-21-guided-expert.png",
+      "80x24-light-21-guided-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-3/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-offer",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-offer.txt",
+      "80x24-light-21-guided-offer.png",
+      "80x24-light-21-guided-offer.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g",
+      "C-g",
+      "Escape",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 1"
+      },
+      "Enter",
+      "q",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 2"
+      },
+      "Enter",
+      "q",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 3"
+      },
+      "Enter",
+      "q"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-3/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-guided-tournament-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-23-guided-tournament-result.txt",
+      "80x24-light-23-guided-tournament-result.png",
+      "80x24-light-23-guided-tournament-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-expert-tournament-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-23-expert-tournament-result.txt",
+      "80x24-light-23-expert-tournament-result.png",
+      "80x24-light-23-expert-tournament-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-guided-attack-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-23-guided-attack-result.txt",
+      "80x24-light-23-guided-attack-result.png",
+      "80x24-light-23-guided-attack-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-expert-attack-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-23-expert-attack-result.txt",
+      "80x24-light-23-expert-attack-result.png",
+      "80x24-light-23-expert-attack-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-expert-nancy-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-23-expert-nancy-result.txt",
+      "80x24-light-23-expert-nancy-result.png",
+      "80x24-light-23-expert-nancy-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "23-guided-nancy-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-23-guided-nancy-result.txt",
+      "80x24-light-23-guided-nancy-result.png",
+      "80x24-light-23-guided-nancy-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "r1-read-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-r1-read-result.txt",
+      "80x24-light-r1-read-result.png",
+      "80x24-light-r1-read-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "24-guided-patch-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-24-guided-patch-result.txt",
+      "80x24-light-24-guided-patch-result.png",
+      "80x24-light-24-guided-patch-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "24-expert-patch-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-24-expert-patch-result.txt",
+      "80x24-light-24-expert-patch-result.png",
+      "80x24-light-24-expert-patch-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "24-prd-confirmation",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-24-prd-confirmation.txt",
+      "80x24-light-24-prd-confirmation.png",
+      "80x24-light-24-prd-confirmation.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "24-expert-prd-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-24-expert-prd-result.txt",
+      "80x24-light-24-expert-prd-result.png",
+      "80x24-light-24-expert-prd-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w",
+      "y"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "24-guided-prd-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-24-guided-prd-result.txt",
+      "80x24-light-24-guided-prd-result.png",
+      "80x24-light-24-guided-prd-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w",
+      "y",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "26-guided-grill-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-26-guided-grill-result.txt",
+      "80x24-light-26-guided-grill-result.png",
+      "80x24-light-26-guided-grill-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w",
+      "y",
+      "C-g",
+      "g",
+      "y"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "26-expert-grill-result",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-26-expert-grill-result.txt",
+      "80x24-light-26-expert-grill-result.png",
+      "80x24-light-26-expert-grill-result.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w",
+      "y",
+      "C-g",
+      "g",
+      "y",
+      "C-g"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "26-grill-prd-confirmation",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-26-grill-prd-confirmation.txt",
+      "80x24-light-26-grill-prd-confirmation.png",
+      "80x24-light-26-grill-prd-confirmation.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline shoe marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-g",
+      "C-g",
+      "b",
+      "y",
+      "C-g",
+      "n",
+      "y",
+      "C-g",
+      "v",
+      "Escape",
+      "p",
+      "y",
+      "C-g",
+      "w",
+      "y",
+      "C-g",
+      "g",
+      "y",
+      "C-g",
+      "C-g",
+      "w"
+    ],
+    "commit": "b4296a2764ba46ea032c32fcc6c5eb683ae38572",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/guided-detail-tsqk0udv/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/guided-detail-tsqk0udv/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:40183/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:40183/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:40183/test-catalog/catalog.json",
+        "/data/cache/targets/guided-r1/debug/squad",
+        "--env-file",
+        "/tmp/guided-detail-tsqk0udv/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/guided-detail-tsqk0udv/case-4/data"
+      ],
+      "working_directory": "/tmp/guided-detail-tsqk0udv/case-4/home",
+      "fixture": "free"
+    }
+  }
+]

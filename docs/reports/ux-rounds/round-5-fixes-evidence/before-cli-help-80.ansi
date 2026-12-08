@@ -1,0 +1,24 @@
+[1m[31merror:[0m unrecognized subcommand '[33m--help[39m'
+
+[1;4mUsage:[0m [1mr5-before-squad[0m [OPTIONS] [COMMAND]
+
+For more information, try '[1m--help[0m'.
+Fix: run squad --help, or squad <command> --help for one command.
+EXIT 2
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

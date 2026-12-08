@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b7e-7b65-71d9-9f04-55d66d40d056
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Commands                                                                                          │
+idle W0 L0          │Supported room commands and their syntax                                                          │
+n/a tok · n/a       │Local keys                                                                                        │
+member1 · 1         │F1: Help                                                                                          │
+idle W0 L0          │Ctrl+C: Exit                                                                                      │
+n/a tok · n/a       │/set [NAME VALUE] (omit to list settings)                                                         │
+member2 · 2         │/answer <literal text>                                                                            │
+idle W0 L0          │/stop [@nick]                                                                                     │
+n/a tok · n/a       │/judge [debateId]                                                                                 │
+member3 · 3         │/regen [messageId]                                                                                │
+idle W0 L0          │/clear                                                                                            │
+n/a tok · n/a       │/who                                                                                              │
+member4 · 4         │/help Open context help [topic]                                                                   │
+idle W0 L0          │/export <scope> [contestId] (see scopes below)                                                    │
+n/a tok · n/a       │/save [path]                                                                                      │
+member5 · 5         │/continue ["<plan>"]                                                                              │
+idle W0 L0          │/accept <cellId…> -- <reason>                                                                     │
+n/a tok · n/a       │g: Global keys                                                                                    │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Commands · / search · Tab index                                                           │
+─ Input · To squad ·│1-18 of 18 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

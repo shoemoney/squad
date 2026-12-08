@@ -12,7 +12,7 @@ pub fn invalid() -> StoreError {
 }
 pub fn state(db: &Connection, id: ContestId) -> Result<BassAckwardsPrdState> {
     let raw:String=db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='bass_ackwards_prd' AND epoch=(SELECT epoch FROM room_meta)",[id.to_string()],|r|r.get(0))?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, BassAckwardsPrdState::validate)
 }
 pub fn put<T: Serialize>(db: &Connection, id: ContestId, key: &str, value: &T) -> Result<()> {
     db.execute("INSERT INTO bass_ackwards_prd_records VALUES(?,?,?) ON CONFLICT(contest_id,record_key) DO UPDATE SET body=excluded.body",params![id.to_string(),key,serde_json::to_string(value)?])?;
@@ -57,9 +57,9 @@ pub fn save(
             |r| r.get(0),
         )
         .optional()?;
-    if old != expected.map(|n| n as i64) {
+    if old != expected.map(crate::error::sqlite_integer).transpose()? {
         return Err(invalid());
     }
-    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES(?,'bass_ackwards_prd',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![s.contest_id.to_string(),s.state_version as i64,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get()])?;
+    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES(?,'bass_ackwards_prd',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![s.contest_id.to_string(),crate::error::sqlite_integer(s.state_version)?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get()])?;
     crate::contests::associate(db, s.contest_id, ContestKind::BassAckwardsPrd, seq)
 }

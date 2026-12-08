@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 478" width="1280" height="478" role="img" aria-labelledby="t d">
-<title id="t">Squad: six minds, one room</title>
-<desc id="d">Animated banner. The word SQUAD is drawn in glowing terminal pixels that shimmer through the six default seat colours. Below it, six model seats pulse and a prompt line types an @grok @gemini debate command.</desc>
+<title id="t">Squad: many minds, one room</title>
+<desc id="d">Animated banner. The word SQUAD is drawn in glowing terminal pixels that shimmer through model seat colours. Below it, six illustrative model seats pulse and a prompt line types an @grok @gemini debate command.</desc>
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1a2b"/><stop offset="1" stop-color="#11111b"/></linearGradient>
 <radialGradient id="halo" cx="50%" cy="38%" r="55%"><stop offset="0" stop-color="#8b9cf0" stop-opacity=".22"/><stop offset="1" stop-color="#8b9cf0" stop-opacity="0"/></radialGradient>
@@ -12,7 +12,7 @@
 </defs>
 <g clip-path="url(#frame)"><rect width="1280" height="478" fill="url(#bg)"/><rect width="1280" height="478" fill="url(#halo)"/>
 <g><circle cx="34" cy="30" r="7" fill="#f38ba8"/><circle cx="58" cy="30" r="7" fill="#f9e2af"/><circle cx="82" cy="30" r="7" fill="#a6e3a1"/>
-<text x="112" y="36" font-family="'JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="18" fill="#6c7086">SQUAD  /  main  ·  six minds, one room</text></g>
+<text x="112" y="36" font-family="'JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="18" fill="#6c7086">SQUAD  /  main  ·  many minds, one room</text></g>
 <g filter="url(#glow)" opacity=".85">
 <rect x="237" y="94" width="25" height="25" rx="6" fill="#d19386"><animate attributeName="opacity" values="1;.25;1" dur="3.3s" begin="0.11s" repeatCount="indefinite"/></rect>
 <rect x="267" y="94" width="25" height="25" rx="6" fill="#c2959d"><animate attributeName="opacity" values="1;.25;1" dur="3.3s" begin="0.22s" repeatCount="indefinite"/></rect>

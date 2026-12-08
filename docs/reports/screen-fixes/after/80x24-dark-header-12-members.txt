@@ -1,0 +1,24 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +6 more
+Free models · no spend · request limits apply
+ernie · FREE     ╭ Start here ─────────────────────────────────────────────────╮
+idle W0 L0       │ Ask everyone: @all <question>                               │
+super · FREE     │ Ask one: @ernie …                                           │
+idle W0 L0       │ Run a contest: type $ to see 18 modes                       │
+ultra · FREE     │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
+idle W0 L0       │ TIP: @all what's the most underrated Unix command?          │
+lightning · FREE ╰─────────────────────────────────────────────────────────────╯
+idle W0 L0
+gemma · FREE
+idle W0 L0
+particle · FREE
+idle W0 L0
+flint · FREE
+idle W0 L0
++5 more · scroll
+Next: Write @all and a question, then press Enter.
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,35 @@
+{
+  "source_before_repairs": "9f4a0e38150c42ebd848333e653d0b4602bb056d",
+  "incoming": "c73d0b06",
+  "repair_cherry_pick": "9f4a0e38",
+  "focused": {
+    "passed": 225,
+    "failed": 0,
+    "ignored": 4,
+    "harnesses": 11,
+    "exit_code": 0
+  },
+  "ignored": "Existing manual benchmark tests; no domains, deadlines, seeds or assertions removed.",
+  "repairs": [
+    "Cross-span escape/CRLF sanitization with style provenance",
+    "Ratatui grapheme-cell width and ellipsis metadata",
+    "Independent safety oracle; historical oracle unchanged",
+    "Grouped and expert menus use shared grapheme-safe wrapping",
+    "NO_COLOR waits for database completion and idle footer; colored run checks exit/restoration",
+    "Bare CR paste normalization preserves guided sections",
+    "Help credential detection ignores invisible separators without changing ordinary Unicode searches"
+  ],
+  "initial_failures": "Initial focused union exposed menu clipping/overflow and a test fixture that discarded CRLF. Additional ingress/privacy probes failed before production fixes. Logs retained.",
+  "clippy": {
+    "package": "squad-tui",
+    "all_targets": true,
+    "warnings": "denied",
+    "exit_code": 0
+  },
+  "no_color_pty": {
+    "passed": 1,
+    "failed": 0,
+    "exit_code": 0
+  },
+  "distinct_focused_passed": 226
+}

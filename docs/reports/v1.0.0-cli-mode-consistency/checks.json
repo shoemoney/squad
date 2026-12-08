@@ -1,0 +1,109 @@
+[
+  {
+    "name": "fmt",
+    "command": [
+      "/tmp/squad-d-cargo-guard",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "exit": 0,
+    "seconds": 4.11
+  },
+  {
+    "name": "clippy",
+    "command": [
+      "/tmp/squad-d-cargo-guard",
+      "clippy",
+      "--workspace",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit": 0,
+    "seconds": 4.39
+  },
+  {
+    "name": "workspace-tests-probe",
+    "command": [
+      "/tmp/squad-d-cargo-guard",
+      "test",
+      "--workspace",
+      "--",
+      "--test-threads=4"
+    ],
+    "exit": 101,
+    "seconds": 299.91
+  },
+  {
+    "name": "release-build",
+    "command": [
+      "/tmp/squad-d-cargo-guard",
+      "build",
+      "--release",
+      "-p",
+      "squad-cli",
+      "--bin",
+      "squad",
+      "--example",
+      "mock_openrouter"
+    ],
+    "exit": 0,
+    "seconds": 197.36
+  },
+  {
+    "name": "cli-suite",
+    "command": [
+      "python3",
+      "scripts/e2e/suite.py",
+      "--output",
+      "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/docs/reports/v1.0.0-cli-mode-consistency/cli-suite.json"
+    ],
+    "exit": 1,
+    "seconds": 71.89
+  },
+  {
+    "name": "release-build",
+    "command": [
+      "/tmp/squad-d-cargo-guard",
+      "build",
+      "--release",
+      "-p",
+      "squad-cli",
+      "--bin",
+      "squad",
+      "--example",
+      "mock_openrouter"
+    ],
+    "exit": 0,
+    "seconds": 48.02
+  },
+  {
+    "name": "cli-suite",
+    "command": [
+      "python3",
+      "scripts/e2e/suite.py",
+      "--output",
+      "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/docs/reports/v1.0.0-cli-mode-consistency/cli-suite.json"
+    ],
+    "exit": 0,
+    "seconds": 81.63
+  },
+  {
+    "name": "remaining-workspace-tests",
+    "command": [
+      "/tmp/squad-d-cargo-guard",
+      "test",
+      "--workspace",
+      "--exclude",
+      "squad-agents",
+      "--no-fail-fast",
+      "--",
+      "--test-threads=4"
+    ],
+    "exit": 101,
+    "seconds": 2286.69
+  }
+]

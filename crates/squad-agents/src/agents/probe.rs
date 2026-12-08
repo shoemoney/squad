@@ -27,9 +27,7 @@ pub async fn execute(
             .await;
         }
     };
-    let parsed = serde_json::from_str::<serde_json::Value>(
-        squad_protocol::validation::strip_code_fence(&output.content),
-    );
+    let parsed = complete_json(&output);
     let mut reason = String::from(
         "Invalid schema, references, locked predictions or unexpected-result branches",
     );
@@ -65,8 +63,10 @@ pub async fn execute(
         if grant.work.kind == WorkKind::ProbeReport && grant.work.attempt < 3 && !repair_used {
             let mut error = ErrorPayload {
                 code: ErrorCode::JUDGE_INVALID_VERDICT,
-                text: Text::new("Probe report failed schema or semantic validation")
-                    .expect("literal"),
+                text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                    format: squad_protocol::OutputFormat::Probe,
+                    cut_off: false,
+                }),
                 retryable: false,
                 related_event_id: Some(grant.work.trigger_event_id),
                 work_id: Some(grant.work.work_id),
@@ -76,6 +76,7 @@ pub async fn execute(
                 retry_action: None,
                 contest_id: grant.work.contest_id,
                 provider_status: None,
+                recovery: None,
                 provider_message: None,
             };
             error.retryable = false;

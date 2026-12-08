@@ -1,0 +1,24 @@
+ SQUAD   / Resumed session 01a22a20-6ba6-7694-b057-2044eaf21cca · 2 messages
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      ┌Export───────────────────────────────────────────────────────┐
+idle W1 L0       │Save Markdown export                                         │
+member1 · 1      │                                                             │
+idle W0 L1       │Enter a destination path below. Existing files are preserved.│
+member2 · 2      │Enter Save · Esc Cancel                                      │
+idle W0 L0       │                                                             │
+member3 · 3      │                                                             │
+idle W0 L0       │                                                             │
+member4 · 4      │                                                             │
+idle W0 L0       │                                                             │
+member5 · 5      │                                                             │
+idle W0 L0       │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 └─────────────────────────────────────────────────────────────┘
+debate · Complete · Winner: @member0
+/save · /export debate · F7 details · Esc dismiss
+> squad-export.md
+
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

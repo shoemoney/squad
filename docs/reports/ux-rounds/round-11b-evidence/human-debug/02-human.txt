@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $6.64 · remaining $193.35
+member0 · 0           DEBUG
+ready                   DEBUG
+56 tok · $0.000         RUN THE TEST
+member1 · 1             Read the resolver response
+ready                   Effort: minutes · Safety: read only
+56 tok · $0.000         /answer O1
+member2 · 2             0 of 2 answered
+ready                   1. O1: DNS fails
+56 tok · $0.000         2. O2: DNS works
+perplexity · sonar-…    │ [Enter] Continue with /continue · /stop cancels
+ready                   │ /answer O1
+56 tok · $0.000
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+debug · waiting for you · RUN THE TEST Read the resolver response Effort: minutes · Safety: read only /answer O1
+│ [Enter] Continue with an unknown test result · or type /continue · /stop cancels · F1 help
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

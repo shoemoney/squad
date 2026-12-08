@@ -1,0 +1,15 @@
+
+
+
+
+
+
+    Terminal too small: needs 80×24, has 60×15. Resize to
+              continue, or Ctrl+C: Cancel work.
+                    > Ctrl+C: Cancel work
+
+
+
+
+
+

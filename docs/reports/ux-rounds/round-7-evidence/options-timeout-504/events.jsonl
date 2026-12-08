@@ -1,0 +1,36 @@
+{"t": 0.1165095409960486, "type": "manifest", "clock": "CLOCK_MONOTONIC (Python time.monotonic)", "origin_seconds": 327946.3149605, "cast_origin": "same origin_seconds; times are relative seconds", "scenario": "timeout-504", "size": "80x24", "theme": "dark", "binary": "/Users/shoemoney/squad-targets/ux7/release/squad", "binary_sha256": "8983d3f7a1281b14c2bc74b4700c5a09ff25ddbc15cc61e02e312e158a8b20a3", "source_commit": "d1deb9724ee650fc9590dabdd060270226bfa27d", "provider_sha256": "5c654cc41e272196612511bb12afa23240be0a8a184933be8af19ca0a1e662bf", "network": "loopback fixture URLs, clean environment; NO OS network sandbox on macOS", "capture": "private tmux real PTY text/ANSI; pyte/Pillow Menlo rasterized PNG, not native screenshot", "settle": "identical tmux text+SGR for 0.4s; poll 25ms; cap 2s; ignore numeric latency estimate when settled=false", "display": null, "font": "Menlo 14; 9x19 cells"}
+{"t": 0.9595902499859221, "type": "step", "key": null, "label": "start", "sent_t": 0.47856654098723084, "settled": true, "key_to_settled_seconds": 0.4168352920445614, "frame": "001-start", "capture_t": 0.9595795409986749}
+{"t": 1.1051280000247061, "type": "input", "key": "c", "sent_t": 1.1051107079838403}
+{"t": 1.6114622500026599, "type": "step", "key": "c", "label": "chat", "sent_t": 1.1051107079838403, "settled": true, "key_to_settled_seconds": 0.41808354200329634, "frame": "002-chat", "capture_t": 1.611452332988847}
+{"t": 1.6192519580363296, "type": "input", "key": {"paste": "@all $tournament Design a synthetic bounded offline queue"}, "sent_t": 1.6192385830217972}
+{"t": 2.093354290991556, "type": "step", "key": {"paste": "@all $tournament Design a synthetic bounded offline queue"}, "label": "command", "sent_t": 1.6192385830217972, "settled": true, "key_to_settled_seconds": 0.41525549998041245, "frame": "003-command", "capture_t": 2.0933450830052607}
+{"t": 2.0934050410287455, "type": "input", "key": "Enter", "sent_t": 2.093404041021131}
+{"t": 3.359899665985722, "type": "step", "key": "Enter", "label": "submit", "sent_t": 2.093404041021131, "settled": true, "key_to_settled_seconds": 1.1985696669784374, "frame": "004-submit", "capture_t": 3.3598875000025146}
+{"t": 3.9846099159913138, "type": "step", "key": null, "label": "result", "sent_t": 3.4857296249829233, "settled": true, "key_to_settled_seconds": 0.40787929102079945, "frame": "005-result", "capture_t": 3.9845973750343546}
+{"t": 4.47271170798922, "type": "step", "key": null, "label": "decision", "sent_t": 3.9846570410300046, "settled": true, "key_to_settled_seconds": 0.40728149997303265, "frame": "006-decision", "capture_t": 4.472700499987695}
+{"t": 4.472760875010863, "type": "input", "key": "Down", "sent_t": 4.472757957992144}
+{"t": 4.954954374989029, "type": "step", "key": "Down", "label": "option-0", "sent_t": 4.472757957992144, "settled": true, "key_to_settled_seconds": 0.4154223330318928, "frame": "007-option-0", "capture_t": 4.954939416027628}
+{"t": 4.9550063330098055, "type": "input", "key": "Down", "sent_t": 4.955002875009086}
+{"t": 5.43793487502262, "type": "step", "key": "Down", "label": "option-1", "sent_t": 4.955002875009086, "settled": true, "key_to_settled_seconds": 0.41545175001956525, "frame": "008-option-1", "capture_t": 5.43792170798406}
+{"t": 5.437984040996525, "type": "input", "key": "Down", "sent_t": 5.437981625029352}
+{"t": 5.9142138750175945, "type": "step", "key": "Down", "label": "option-2", "sent_t": 5.437981625029352, "settled": true, "key_to_settled_seconds": 0.41488437497755515, "frame": "009-option-2", "capture_t": 5.914199791033752}
+{"t": 5.914258875011001, "type": "input", "key": "Down", "sent_t": 5.914255916024558}
+{"t": 6.394981541030575, "type": "step", "key": "Down", "label": "option-3", "sent_t": 5.914255916024558, "settled": true, "key_to_settled_seconds": 0.4156849589548074, "frame": "010-option-3", "capture_t": 6.394971415982582}
+{"t": 6.395031416031998, "type": "input", "key": "Down", "sent_t": 6.39502833300503}
+{"t": 6.902323707996402, "type": "step", "key": "Down", "label": "option-4", "sent_t": 6.39502833300503, "settled": true, "key_to_settled_seconds": 0.41495400001294913, "frame": "011-option-4", "capture_t": 6.9023144579841755}
+{"t": 6.902366249996703, "type": "input", "key": "Down", "sent_t": 6.902364249981474}
+{"t": 7.389602666022256, "type": "step", "key": "Down", "label": "option-5", "sent_t": 6.902364249981474, "settled": true, "key_to_settled_seconds": 0.4123874580021948, "frame": "012-option-5", "capture_t": 7.389594250009395}
+{"t": 7.389641000016127, "type": "input", "key": "Down", "sent_t": 7.389638958033174}
+{"t": 7.911367500026245, "type": "step", "key": "Down", "label": "option-6", "sent_t": 7.389638958033174, "settled": true, "key_to_settled_seconds": 0.4135413329699077, "frame": "013-option-6", "capture_t": 7.911355916003231}
+{"t": 7.911410208034795, "type": "input", "key": "Down", "sent_t": 7.911408041021787}
+{"t": 8.384456790983677, "type": "step", "key": "Down", "label": "option-7", "sent_t": 7.911408041021787, "settled": true, "key_to_settled_seconds": 0.4140145840123296, "frame": "014-option-7", "capture_t": 8.384447415999603}
+{"t": 8.384505458001513, "type": "input", "key": "Down", "sent_t": 8.38450158300111}
+{"t": 8.875671082991175, "type": "step", "key": "Down", "label": "option-8", "sent_t": 8.38450158300111, "settled": true, "key_to_settled_seconds": 0.414402125030756, "frame": "015-option-8", "capture_t": 8.875659416022245}
+{"t": 8.875713750021532, "type": "input", "key": "Down", "sent_t": 8.875711375032552}
+{"t": 9.37660895800218, "type": "step", "key": "Down", "label": "option-9", "sent_t": 8.875711375032552, "settled": true, "key_to_settled_seconds": 0.4149537909892388, "frame": "016-option-9", "capture_t": 9.376592790998984}
+{"t": 9.376690125034656, "type": "input", "key": "Down", "sent_t": 9.376686915988103}
+{"t": 9.866338666004594, "type": "step", "key": "Down", "label": "option-10", "sent_t": 9.376686915988103, "settled": true, "key_to_settled_seconds": 0.41600100001087414, "frame": "017-option-10", "capture_t": 9.866329125012271}
+{"t": 9.866378790989984, "type": "input", "key": "F1", "sent_t": 9.866376416001003}
+{"t": 10.346489750023466, "type": "step", "key": "F1", "label": "decision-help", "sent_t": 9.866376416001003, "settled": true, "key_to_settled_seconds": 0.41574474998051303, "frame": "018-decision-help", "capture_t": 10.34647962503368}
+{"t": 10.34653087501647, "type": "input", "key": "C-c", "sent_t": 10.346528750029393}
+{"t": 11.154096040991135, "type": "step", "key": "C-c", "label": "quit", "sent_t": 10.346528750029393, "settled": true, "key_to_settled_seconds": 0.732963207969442, "frame": "019-quit", "capture_t": 11.154086458031088}

@@ -1,0 +1,102 @@
+Squad v0.7.0-rc3: third first-run wording and layout pass
+
+Scope: wizard, scan, model picker, later-run recovery, catalog status and debate
+judge/refusal presentation. No real provider or paid calls. The capture driver uses
+isolated homes, synthetic credentials and loopback HTTP fixtures only.
+
+1. Fixed. Failures group member names under each reason, shortening a long name
+   list with "and N more". The later-run options are:
+   > Enter/r  Retry the check
+     m        Choose different models
+     c        Continue without the failed ones (only when the report permits it)
+     a        Add credits (show link) (only for a credits failure)
+     q/Esc    Quit
+   m opens setup in this process. Quitting that setup exits directly. a shows https://openrouter.ai/credits with
+   Enter/Esc Back to options and q Quit. HTTP 402 now selects the credits reason.
+   Seven-reason reports compact the reason/name groups so the actions survive.
+
+2. Fixed, using the actual mode rules:
+   "One model can chat. Tournaments need three entrants."
+   "Debates need two speakers and a separate judge. Tick another,"
+   "or press Enter to continue with one."
+   No judge promise appears for a single selected member.
+
+3. Fixed:
+   "No free model answered. Paid models cost money."
+   "> Space Tick a paid model · r Retry the check · q Quit"
+   The first usable paid row is highlighted, but remains unticked. A merely busy
+   free model does not trigger this paid-only advice.
+
+4. Fixed. Catalog notices use independent plain sentences that fit one 80-column
+   status line. Examples:
+   "Downloaded the latest model list and descriptions."
+   "Model list is up to date."
+   "Could not read descriptions. Using included ones. Model list is current."
+   "Could not download models. Using this version's list. It may be out of date."
+   Saved-list, model-only, descriptions-only, oversized and disabled results use
+   the same voice and still distinguish the actual source failure.
+
+5. Fixed. Verdicts and their accepted-verdict source headers say "Judge: ultra" or "Judge: ernie" and substitute
+   the same name in the replacement warning. Expanded verdict details retain
+   the model ID. Startup rows say "answered" instead of a resolved model ID. Unknown provider
+   errors use "error" instead of echoing provider text that could contain an ID.
+
+6. Fixed. One payment line describes the selected mix, for example:
+   "9 free + 1 paid model ticked: each message costs money."
+   Selecting a paid model removes the invitation to tick paid models. A free
+   selection retains the existing free-model reliability notice. Scans use
+   "Free models cost nothing. They may be busy or unavailable." while checking.
+
+7. Fixed. Every picker status cell reserves 18 display columns. Descriptions
+   align across free and paid rows, with padding computed by display width.
+
+8. Fixed. The 80-column full-sentence test now covers dark, light and mono,
+   grouped later-run reports, complete available controls and model-ID exclusion
+   outside the selected picker detail. Additional regressions cover seven
+   simultaneous reasons, credits/continue availability, a single member,
+   aligned columns and a named replacement judge. Refused debates now show
+   "Draft kept for editing." plus labelled Chat, Models and Credits choices,
+   a selected Chat marker, Esc Dismiss and Ctrl+C Quit.
+
+Evidence fixture note: ordinary chat replies and plain-text debate arguments use
+member names instead of SOURCE or CURRENT_TURN routing markers. This changes synthetic provider response
+content, never captured terminal output. Structured mode JSON responses are unchanged.
+
+Verification and final capture review (2026-12-01)
+
+Validated source: 45d9d991447c3c41a60d5617dd1abe507cde4802
+Gate: explicit exit 0. cargo fmt --all --check passed. Workspace/all-target
+Clippy with -D warnings passed. Default-parallel workspace tests: 2,582 reported
+passes, zero failures, 14 ignored across 366 summaries. CARGO_BUILD_JOBS=6.
+NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG were unset. No test thread override,
+timeout increase, ignored-test addition or budget/mode relaxation was used.
+
+Exact gate:
+env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+
+The final gate ran in an isolated private tmux server with an explicit exit-code
+file, avoiding the foreground harness's SIGTERM behavior. Full log:
+/tmp/onramp-r3-gate-final.log
+SHA-256: 1bbaf43af790cbae03624d71e6b948957244f287ea130e205286b23dd8f64c03
+
+Evidence: explicit exit 0, 312/312 indexed cases, 318 PNGs including six frame
+strips. Every size/theme combination contains 52 cases: 80x24 and 140x42 in dark,
+light and mono. The driver reused this checkout's separately built binaries.
+New captures cover in-place replacement setup and its Quit result, credits
+failure/link/back, and scan errors while another model is still waiting.
+
+All 156 individual 80x24 PNGs were visually reviewed. Key 140x42 verdicts were
+also inspected in all three themes. The accepted-verdict source header, ruling
+rows, verdict card and substitution warning now use names. No remaining layout
+or action-discovery defect was found in the owned captures. Selected picker
+model details, expanded verdict details and explicit doctor diagnostics retain
+identifiers intentionally. No real provider or paid call was made.
+
+The first complete gate found stale copy assertions in catalog, PTY and recovery
+tests and expected verdict snapshots. Their expectations were updated to require
+the new complete wording, named models, selected Retry and actual exit controls.
+The final complete gate passed without weakening those checks.
+
+Evidence cleanup confirms the private tmux session is gone, the fixture process
+has exited and the xterm was reaped. Cargo cleanup is performed after validation.
+

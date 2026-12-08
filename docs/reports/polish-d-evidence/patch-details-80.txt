@@ -1,0 +1,24 @@
+ SQUAD / Design a reliable job queue for · Resumed: 1 message                   
+Free · paid requests disabled · request limits apply                            
+alice            ┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━┓
+ready            ┃   Saved material                                            ┃
+bob              ┃   Patch the holes: fixing 1 surviving finding from Blow     ┃
+ready            ┃   it up                                                     ┃
+                 ┃   • Queue drops work · high · raised by alice · surviving   ┃
+                 ┃   Original question: Design a reliable job queue for        ┃
+                 ┃   overnight imports                                         ┃
+                 ┃   Saved plan:                                               ┃
+                 ┃   Use a bounded queue                                       ┃
+                 ┃   Session: 01a235b4-b43a-7748-941e-83940c74e0f0             ┃
+                 ┃   Esc: return to room · Ctrl+C: exit                        ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

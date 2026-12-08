@@ -1,0 +1,42 @@
+Using: Fable's final plan, 5 words
+Follow-up estimate: ~$0.19
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · ~$0.19
+  2. [q] Back to my result · free
+
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

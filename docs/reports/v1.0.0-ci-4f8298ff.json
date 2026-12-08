@@ -1,0 +1,99 @@
+{
+  "source": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+  "url": "https://github.com/shoemoney/squad/actions/runs/47193513601",
+  "final_conclusion": "success",
+  "linux": {
+    "passed": 3898,
+    "failed": 0,
+    "skipped": 17,
+    "nextest_seconds": 5307.69,
+    "doctests": "passed"
+  },
+  "macos": {
+    "passed": 3896,
+    "failed": 0,
+    "skipped": 15,
+    "doctests": "passed"
+  },
+  "attempt1": {
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "name": "setup (macos-latest)",
+        "databaseId": 144565170184,
+        "conclusion": "success"
+      },
+      {
+        "name": "rust (macos-latest)",
+        "databaseId": 144565170745,
+        "conclusion": "success"
+      },
+      {
+        "name": "setup-containers (fedora:latest)",
+        "databaseId": 144565170776,
+        "conclusion": "success"
+      },
+      {
+        "name": "rust (ubuntu-latest)",
+        "databaseId": 144565170834,
+        "conclusion": "success"
+      },
+      {
+        "name": "setup (ubuntu-latest)",
+        "databaseId": 144565170948,
+        "conclusion": "success"
+      },
+      {
+        "name": "setup-containers (debian:stable-slim)",
+        "databaseId": 144565170972,
+        "conclusion": "failure"
+      },
+      {
+        "name": "shellcheck",
+        "databaseId": 144565171098,
+        "conclusion": "success"
+      }
+    ]
+  },
+  "attempt2": {
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "setup-containers (debian:stable-slim)",
+        "databaseId": 144634631947,
+        "conclusion": "success"
+      },
+      {
+        "name": "setup-containers (fedora:latest)",
+        "databaseId": 144634634629,
+        "conclusion": "success"
+      },
+      {
+        "name": "shellcheck",
+        "databaseId": 144634634936,
+        "conclusion": "success"
+      },
+      {
+        "name": "setup (macos-latest)",
+        "databaseId": 144634635970,
+        "conclusion": "success"
+      },
+      {
+        "name": "rust (ubuntu-latest)",
+        "databaseId": 144634701599,
+        "conclusion": "success"
+      },
+      {
+        "name": "setup (ubuntu-latest)",
+        "databaseId": 144634703215,
+        "conclusion": "success"
+      },
+      {
+        "name": "rust (macos-latest)",
+        "databaseId": 144634719260,
+        "conclusion": "success"
+      }
+    ]
+  },
+  "rerun_reason": "Owner-confirmed host-network dockerd removed docker0 at20:25:53UTC; Debian DNS failed20:26:10 and bridge restored20:30. Only Debian job144565170972 rerun as144634631947; no code changed or Rust rerun."
+}

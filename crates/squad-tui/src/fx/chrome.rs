@@ -8,29 +8,29 @@ use std::time::Duration;
 
 pub use crate::fx::FxLevel as Level;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Chrome {
     pub level: Level,
     pub no_color: bool,
     pub ansi16: bool,
     pub gold: Color,
     /// Palette-owned rainbow samples; never interpolated in RGB here.
-    pub rainbow: &'static [Color],
+    pub rainbow: Vec<Color>,
     pub seed: u64,
 }
 impl Chrome {
-    pub fn logo_duration(self) -> Duration {
+    pub fn logo_duration(&self) -> Duration {
         Duration::from_millis(match (self.level, self.no_color || self.ansi16) {
             (Level::Off, _) | (_, true) => 0,
             (Level::Lite, _) => 150,
             _ => 1100,
         })
     }
-    pub fn logo_done(self, elapsed: Duration) -> bool {
+    pub fn logo_done(&self, elapsed: Duration) -> bool {
         elapsed >= self.logo_duration()
     }
     /// The caller supplies the already centred FIGlet (or narrow one-line) logo.
-    pub fn logo(self, buf: &mut Buffer, rect: Rect, elapsed: Duration, protected: &[Rect]) {
+    pub fn logo(&self, buf: &mut Buffer, rect: Rect, elapsed: Duration, protected: &[Rect]) {
         if self.logo_done(elapsed) {
             return;
         }
@@ -62,7 +62,7 @@ impl Chrome {
     }
     /// Row text is presentation-only. Failed resolution is explicit, including without colour.
     pub fn roster(
-        self,
+        &self,
         buf: &mut Buffer,
         rect: Rect,
         nick: &str,
@@ -87,7 +87,11 @@ impl Chrome {
         let text = if failed { format!("× {text}") } else { text };
         let mut style = ratatui::style::Style::default();
         if !self.no_color {
-            style = style.fg(if failed { Color::Red } else { hue });
+            style = style.fg(if failed {
+                crate::theme::legacy::ERROR
+            } else {
+                hue
+            });
         }
         if !done && self.no_color {
             style = style.add_modifier(Modifier::BOLD);
@@ -106,14 +110,14 @@ impl Chrome {
             buf.set_stringn(clipped.x, clipped.y, text, clipped.width as usize, style);
         }
     }
-    pub fn breath_done(self, elapsed: Duration) -> bool {
+    pub fn breath_done(&self, elapsed: Duration) -> bool {
         self.level != Level::Full
             || self.no_color
             || self.ansi16
             || elapsed >= Duration::from_secs(20)
     }
     /// Three dim cells advance at 4 Hz, one lap in eight seconds. Geometry stays fixed.
-    pub fn breath(self, buf: &mut Buffer, rect: Rect, elapsed: Duration, protected: &[Rect]) {
+    pub fn breath(&self, buf: &mut Buffer, rect: Rect, elapsed: Duration, protected: &[Rect]) {
         if self.breath_done(elapsed) || rect.width < 2 || rect.height < 2 {
             return;
         }
@@ -139,7 +143,7 @@ impl Chrome {
             }
         });
     }
-    pub fn quit_duration(self) -> Duration {
+    pub fn quit_duration(&self) -> Duration {
         Duration::from_millis(
             if self.level == Level::Full && !self.no_color && !self.ansi16 {
                 250
@@ -148,11 +152,11 @@ impl Chrome {
             },
         )
     }
-    pub fn quit_done(self, elapsed: Duration) -> bool {
+    pub fn quit_done(&self, elapsed: Duration) -> bool {
         elapsed >= self.quit_duration()
     }
     /// Full-buffer collapse is allowed only by the caller's capability gate. Protected text is spared.
-    pub fn power_down(self, buf: &mut Buffer, rect: Rect, elapsed: Duration, protected: &[Rect]) {
+    pub fn power_down(&self, buf: &mut Buffer, rect: Rect, elapsed: Duration, protected: &[Rect]) {
         let ms = if self.quit_done(elapsed) {
             250
         } else {
@@ -174,7 +178,7 @@ impl Chrome {
         });
     }
     /// Resize discards all previous effect instances at the manager boundary. This is the new border flash only.
-    pub fn resize(self, buf: &mut Buffer, rect: Rect, elapsed: Duration, protected: &[Rect]) {
+    pub fn resize(&self, buf: &mut Buffer, rect: Rect, elapsed: Duration, protected: &[Rect]) {
         if self.level == Level::Off || self.no_color || elapsed >= Duration::from_millis(120) {
             return;
         }

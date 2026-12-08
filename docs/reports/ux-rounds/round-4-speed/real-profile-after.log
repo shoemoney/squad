@@ -1,0 +1,5 @@
+/tmp/r4h-profile-3_jdvnzw
+squad_pid 2792164
+[ perf record: Woken up 1 times to write data ]
+[ perf record: Captured and wrote 0.202 MB /tmp/r4h-real.data (696 samples) ]
+real_tmux_key_samples=160 p99_upper_bound_ms=40.575 max_ms=54.117

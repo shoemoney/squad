@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b80-9963-72f6-a2b7-fed209a15754
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $9.27 · remaining $190.72
+member0 · 0          │Survey state: collecting
+idle W0 L0           │
+28 tok · $0.000      │Report in progress
+member1 · 1          │Step 1 · collect · 7 assignments
+live W0 L0           │member0 · done
+rate n/a · q0        │member1 · done
+member2 · 2          │member2 · done
+idle W0 L0           │member3 · done
+28 tok · $0.000      │member4 · queued
+member3 · 3          │member5 · queued
+live W0 L0           │perplexity · queued
+rate n/a · q0
+member4 · 4          │member0 · complete
+live W0 L0           │  SOURCE_fixture/member0
+rate n/a · q0
+member5 · 5          │member1 · complete
+live W0 L0           │  SOURCE_fixture/member1
+rate n/a · q0
+perplexity · sonar-p │member2 · complete
+live W0 L0           │  SOURCE_fixture/member2
+rate n/a · q0
+                     │member3 · complete
+                     │  SOURCE_fixture/member3
+
+                     │member4 · streaming
+                     ▌  SOURCE_fixture/member4
+
+                     │member5 · streaming
+                     ▌  SOURCE_fixture/member5
+
+                     │perplexity · streaming
+                     ▌  SOURCE_perplexity/sonar-pro-search
+
+Your terminal did not report its background colour, so the dark theme is in use. If text is hard to read, restart with SQUAD_THEME=light (or
+SQUAD_THEME=mono).
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

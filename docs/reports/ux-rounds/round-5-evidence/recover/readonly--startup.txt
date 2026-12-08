@@ -1,0 +1,24 @@
+Data directory is not writable: /var/tmp/ux5-recover-n26zu4d2/data. Please grant
+ write access to this directory for the intended user, or choose a writable dire
+ctory with --data-dir. Cause: Permission denied
+Fix: choose a writable folder with squad --data-dir <writable-directory>, or fix
+ the folder's owner and permissions.
+
+EXIT 4
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

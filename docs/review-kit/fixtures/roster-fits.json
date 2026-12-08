@@ -1,0 +1,79 @@
+{
+  "data": [
+    {
+      "id": "fixture/member0",
+      "name": "Synthetic member 0",
+      "context_length": 1000000,
+      "top_provider": {
+        "max_completion_tokens": 65536
+      },
+      "supported_parameters": [
+        "response_format"
+      ],
+      "pricing": {
+        "prompt": "0.000001",
+        "completion": "0.000002"
+      }
+    },
+    {
+      "id": "fixture/member1",
+      "name": "Synthetic member 1",
+      "context_length": 1000000,
+      "top_provider": {
+        "max_completion_tokens": 65536
+      },
+      "supported_parameters": [
+        "response_format"
+      ],
+      "pricing": {
+        "prompt": "0.000001",
+        "completion": "0.000002"
+      }
+    },
+    {
+      "id": "fixture/member2",
+      "name": "Synthetic member 2",
+      "context_length": 1000000,
+      "top_provider": {
+        "max_completion_tokens": 65536
+      },
+      "supported_parameters": [
+        "response_format"
+      ],
+      "pricing": {
+        "prompt": "0.000001",
+        "completion": "0.000002"
+      }
+    },
+    {
+      "id": "fixture/judge",
+      "name": "Synthetic judge",
+      "context_length": 1000000,
+      "top_provider": {
+        "max_completion_tokens": 65536
+      },
+      "supported_parameters": [
+        "response_format"
+      ],
+      "pricing": {
+        "prompt": "0.000001",
+        "completion": "0.000002"
+      }
+    },
+    {
+      "id": "fixture/member3",
+      "name": "Synthetic fourth member",
+      "context_length": 1000000,
+      "top_provider": {
+        "max_completion_tokens": 65536
+      },
+      "supported_parameters": [
+        "response_format"
+      ],
+      "pricing": {
+        "prompt": "0.000001",
+        "completion": "0.000002"
+      }
+    }
+  ]
+}

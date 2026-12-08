@@ -1,0 +1,42 @@
+    1  //! A tiny inventory library.
+    2  use std::collections::HashMap;
+    3
+    4  #[derive(Debug, Clone)]
+    5  pub struct Item {
+    6      pub name: String,
+    7      pub qty: u32,
+    8  }
+    9
+   10  pub struct Inventory {
+   11      items: HashMap<String, Item>,
+   12  }
+   13
+   14  impl Inventory {
+   15      pub fn new() -> Self {
+   16          Self { items: HashMap::new() }
+   17      }
+   18
+   19      /// Add `qty` of `name`, creating the entry if needed.
+   20      pub fn add(&mut self, name: &str, qty: u32) {
+   21          let entry = self.items.entry(name.to_string()).or_insert(Item {
+   22              name: name.to_string(),
+   23              qty: 0,
+   24          });
+   25          entry.qty += qty;
+   26      }
+   27
+   28      pub fn remove(&mut self, name: &str, qty: u32) -> Result<(), String> {
+   29          match self.items.get_mut(name) {
+   30              Some(item) if item.qty >= qty => {
+   31                  item.qty -= qty;
+   32                  Ok(())
+   33              }
+   34              Some(_) => Err(format!("not enough {name}")),
+   35              None => Err(format!("unknown item {name}")),
+   36          }
+   37      }
+   38  }
+   39
+   40  fn main() {
+ NOR   src/main.rs                                                                                                               1 sel  1:1
+Loaded 1 file.

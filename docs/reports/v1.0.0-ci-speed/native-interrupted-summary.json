@@ -1,0 +1,44 @@
+{
+  "run_id": 47136370555,
+  "head_sha": "a37f93bf9e71a061b9806df5bf37d3c88994ea84",
+  "valid": false,
+  "reason": "Cancelled by priority guard for release-1.0.0 CI 47136804749",
+  "wall_seconds": 197.0,
+  "partial_jobs": [
+    {
+      "job": "rust (ubuntu-latest, 2/2)",
+      "result_counts": {},
+      "summaries": []
+    },
+    {
+      "job": "rust (macos-latest, 2/2)",
+      "result_counts": {
+        "PASS": 285
+      },
+      "summaries": []
+    },
+    {
+      "job": "rust (ubuntu-latest, 1/2)",
+      "result_counts": {
+        "PASS": 299,
+        "FAIL": 18
+      },
+      "summaries": []
+    },
+    {
+      "job": "rust (macos-latest, 1/2)",
+      "result_counts": {},
+      "summaries": []
+    }
+  ],
+  "storage_probe": {
+    "fixture-storage.json": {
+      "commits": 100,
+      "disk_seconds": 0.13235760014504194,
+      "tmpfs_seconds": 0.0017007819842547178,
+      "tmpfs_capacity_bytes": 4294967296,
+      "test_threads": "4"
+    }
+  },
+  "limitation": "Cancellation detached TMPDIR while test children exited; post-cancellation missing-path failures are diagnostic, not a qualifying test result."
+}

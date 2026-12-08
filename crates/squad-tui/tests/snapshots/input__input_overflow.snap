@@ -5,14 +5,14 @@ expression: terminal.backend().buffer()
 Buffer {
     area: Rect { x: 0, y: 0, width: 20, height: 4 },
     content: [
-        "          more above",
+        "  row 13           ▲",
+        "  row 14            ",
         "  row 15            ",
-        "                    ",
         "                    ",
     ],
     styles: [
         x: 0, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
-        x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: DIM,
+        x: 19, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: DIM,
         x: 0, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
     ]
 }

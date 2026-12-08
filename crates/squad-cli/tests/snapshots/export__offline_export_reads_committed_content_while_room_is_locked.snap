@@ -1,9 +1,24 @@
 ---
 source: crates/squad-cli/tests/export.rs
+assertion_line: 22
 expression: text
 ---
 # Squad transcript
 
-## alpha · 01900000-0000-7000-8000-000000000001
+Accepted replies and the available outcome are recorded below. Review
+the evidence before acting on this run.
 
+## Complete record
+
+# Squad transcript
+
+## alpha
+
+````markdown
 Keep the answer.
+````
+
+
+## Run details
+
+> Squad /export · complete transcript and evidence. For the shareable result, open Squad’s terminal UI and choose Save (/save).

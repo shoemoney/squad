@@ -1,0 +1,10 @@
+{
+  "count_as_complete": false,
+  "reason": "Operator interruption after remaining whole-workflow guards expired despite committed progress; apply shared event-based completion guards",
+  "interrupted_tests": [
+    "squad-cli::offline_fixture$happy_crosscheck",
+    "squad-core::readback_workflows$direct_runtime_partial_rewrite_and_convergence",
+    "squad-core::squad_core$router::failover::coverage::every_isolated_single_seat_preserves_material_and_replaces_each_failure_class",
+    "squad-tui::now_what_workflows$standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup"
+  ]
+}

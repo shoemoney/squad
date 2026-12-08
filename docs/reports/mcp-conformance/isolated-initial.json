@@ -1,0 +1,125 @@
+{
+  "unchanged_compiled_tests": true,
+  "results": [
+    {
+      "name": "review_cancelled_paid_scan_releases_inflight_holds",
+      "target": "onramp",
+      "exit_code": 0,
+      "seconds": 0.29,
+      "command": [
+        "/Users/shoemoney/squad-targets/mcp/debug/build/squad-cli/1de9d79d2b56cf48/out/onramp-1de9d79d2b56cf48",
+        "--exact",
+        "review_cancelled_paid_scan_releases_inflight_holds"
+      ],
+      "log": "isolated-1.log.gz"
+    },
+    {
+      "name": "peer_below_quorum_is_labelled_as_judge_fallback",
+      "target": "tournament_workflows",
+      "exit_code": 0,
+      "seconds": 2.224,
+      "command": [
+        "/Users/shoemoney/squad-targets/mcp/debug/build/squad-core/cc1fe9271349d144/out/tournament_workflows-cc1fe9271349d144",
+        "--exact",
+        "peer_below_quorum_is_labelled_as_judge_fallback"
+      ],
+      "log": "isolated-2.log.gz"
+    },
+    {
+      "name": "missing_case_is_dropped_consistently_without_discarding_the_pass",
+      "target": "tune_workflows",
+      "exit_code": 0,
+      "seconds": 3.003,
+      "command": [
+        "/Users/shoemoney/squad-targets/mcp/debug/build/squad-core/9dc572801138cdb3/out/tune_workflows-9dc572801138cdb3",
+        "--exact",
+        "missing_case_is_dropped_consistently_without_discarding_the_pass"
+      ],
+      "log": "isolated-3.log.gz"
+    },
+    {
+      "name": "one_shot_default_launcher_drives_tune_to_report",
+      "target": "tune_workflows",
+      "exit_code": 0,
+      "seconds": 1.546,
+      "command": [
+        "/Users/shoemoney/squad-targets/mcp/debug/build/squad-core/9dc572801138cdb3/out/tune_workflows-9dc572801138cdb3",
+        "--exact",
+        "one_shot_default_launcher_drives_tune_to_report"
+      ],
+      "log": "isolated-4.log.gz"
+    },
+    {
+      "name": "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+      "target": "tune_workflows",
+      "exit_code": 0,
+      "seconds": 2.774,
+      "command": [
+        "/Users/shoemoney/squad-targets/mcp/debug/build/squad-core/9dc572801138cdb3/out/tune_workflows-9dc572801138cdb3",
+        "--exact",
+        "invalid_notes_repair_once_and_skipped_member_keeps_quorum"
+      ],
+      "log": "isolated-5.log.gz"
+    },
+    {
+      "name": "complete_blind_tune_reuses_outputs_and_balances_ledger",
+      "target": "tune_workflows",
+      "exit_code": 0,
+      "seconds": 1.442,
+      "command": [
+        "/Users/shoemoney/squad-targets/mcp/debug/build/squad-core/9dc572801138cdb3/out/tune_workflows-9dc572801138cdb3",
+        "--exact",
+        "complete_blind_tune_reuses_outputs_and_balances_ledger"
+      ],
+      "log": "isolated-6.log.gz"
+    },
+    {
+      "name": "named_executor_completes_without_proposing_or_mutating",
+      "target": "tune_workflows",
+      "exit_code": 0,
+      "seconds": 1.275,
+      "command": [
+        "/Users/shoemoney/squad-targets/mcp/debug/build/squad-core/9dc572801138cdb3/out/tune_workflows-9dc572801138cdb3",
+        "--exact",
+        "named_executor_completes_without_proposing_or_mutating"
+      ],
+      "log": "isolated-7.log.gz"
+    },
+    {
+      "name": "report_commit_is_atomic_and_terminal_restart_makes_no_provider_call",
+      "target": "tune_workflows",
+      "exit_code": 0,
+      "seconds": 1.568,
+      "command": [
+        "/Users/shoemoney/squad-targets/mcp/debug/build/squad-core/9dc572801138cdb3/out/tune_workflows-9dc572801138cdb3",
+        "--exact",
+        "report_commit_is_atomic_and_terminal_restart_makes_no_provider_call"
+      ],
+      "log": "isolated-8.log.gz"
+    },
+    {
+      "name": "restart_keeps_seed_suite_and_accepted_execution_pairs",
+      "target": "tune_workflows",
+      "exit_code": 0,
+      "seconds": 20.068,
+      "command": [
+        "/Users/shoemoney/squad-targets/mcp/debug/build/squad-core/9dc572801138cdb3/out/tune_workflows-9dc572801138cdb3",
+        "--exact",
+        "restart_keeps_seed_suite_and_accepted_execution_pairs"
+      ],
+      "log": "isolated-9.log.gz"
+    },
+    {
+      "name": "checked_in_audit_covers_the_runtime_help_inventory",
+      "target": "help_coverage",
+      "exit_code": 101,
+      "seconds": 0.093,
+      "command": [
+        "/Users/shoemoney/squad-targets/mcp/debug/build/squad-tui/261850bfdff400ce/out/help_coverage-261850bfdff400ce",
+        "--exact",
+        "checked_in_audit_covers_the_runtime_help_inventory"
+      ],
+      "log": "isolated-10.log.gz"
+    }
+  ]
+}

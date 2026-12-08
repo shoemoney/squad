@@ -1,0 +1,11 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID 947c6a56-9e0e-45d7-a3ed-72ad6127930d with nextest profile: ci
+    Starting 5 tests across 407 binaries (3744 tests skipped)
+        PASS [   0.609s] (1/5) squad-core::room_state contest_activity_counts_durable_starts_and_ledger_settlements_after_reopen
+        PASS [   0.714s] (2/5) squad-core::dispatch_reservations terminal_failure_releases_unused_reserve_and_publishes_balance
+        PASS [   0.826s] (3/5) squad-core::room_state collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimate
+        PASS [   1.322s] (4/5) squad-cli::release doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero
+        PASS [   5.002s] (5/5) squad-cli::pty canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+────────────
+     Summary [   6.317s] 5 tests run: 5 passed, 3744 skipped

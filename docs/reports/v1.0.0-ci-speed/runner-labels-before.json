@@ -1,0 +1,24 @@
+[
+  {
+    "id": 21,
+    "name": "squad-ci-linux",
+    "labels": [
+      "self-hosted",
+      "Linux",
+      "X64",
+      "squad-ci"
+    ],
+    "added_label": "squad-ci-release-build"
+  },
+  {
+    "id": 23,
+    "name": "squad-ci-linux-2",
+    "labels": [
+      "self-hosted",
+      "Linux",
+      "X64",
+      "squad-ci"
+    ],
+    "added_label": "squad-ci-test-build"
+  }
+]

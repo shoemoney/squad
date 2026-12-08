@@ -2,45 +2,45 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
- SQUAD   /   main   ·   six minds, one room
-$0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
-claude · claude-opus
-idle W0 L0           │claude · complete
-n/a tok · n/a        │  Trust starts with a receipt. Give one writer ownership of the durable log. A token is a preview; a committed
-fable · claude-fable │  answer is a promise.
-idle W0 L0           │  ```rust
-n/a tok · n/a        │  commit(outcome).await?;
-openai · gpt-sol-lat │  acknowledge(receipt);
-idle W0 L0           │  Recovery should replay facts, never repeat side effects.
-n/a tok · n/a
-gemini · 4-neon      │fable · complete
-idle W0 L0           │  I picture a quiet control room: six coloured rails, one clear draft, and room to think. Let the models disagree
-n/a tok · n/a        │  without making the person fight the interface. Motion should explain a change, then get out of the way.
-grok · grok-latest
-idle W0 L0           │openai · complete
-n/a tok · n/a        │  Make the contract executable. Typed requests enter one validated parser; a bounded scheduler prioritizes keyboard
-muse · muse-wonder   │  input. Keep provisional tokens separate from final outcomes.
-idle W0 L0           │  • Preserve rejected drafts
-n/a tok · n/a        │  • Deduplicate by message and attempt
-                     │  • Measure latency during twelve simultaneous streams
+ SQUAD / How should we build a reliable · Resumed: 10 messages
+Session limit: $0.42 / $2.00 · pending $0.16 · remaining $1.42 ▰▒▱▱▱▱▱▱
+claude · 5.5
+ready                 fable · complete
+fable · 5.2               Models: anthropic/claude-fable-5.2 · tier: unknown · Cross-check: unknown (independent verification unknown).
+ready                   I picture a quiet control room: the coloured rails, one clear draft, and room to think. Let the models disagree
+openai · 6.2-sol        without making the person fight the interface. Motion should explain a change, then get out of the way.
+ready
+gemini · 4-neon       openai · complete
+ready                     Models: openai/gpt-6.2-sol · tier: unknown · Cross-check: unknown (independent verification unknown).
+grok · 4.7              Make the contract executable. Typed requests enter one validated parser; a bounded scheduler prioritizes keyboard
+ready                   input. Keep provisional tokens separate from final outcomes.
+muse · muse-wonder      • Preserve rejected drafts
+ready                   • Deduplicate by message and attempt
+perplexity · sonar-…    • Measure latency during twelve simultaneous streams
+ready
+                      gemini · complete
+                          Models: google/gemini-4-neon · tier: unknown · Cross-check: unknown (independent verification unknown).
+                        The interesting failure is a restart between commit and acknowledgement. Give each operation an identity and
+                        return its original receipt on retry. Then test the same history at every interruption point. A reliable room
+                        makes recovery boring, even when its models are surprising.
 
-                     │gemini · complete
-                     │  The interesting failure is a restart between commit and acknowledgement. Give each operation an identity and
-                     │  return its original receipt on retry. Then test the same history at every interruption point. A reliable room
-                     │  makes recovery boring, even when its models are surprising.
+                      grok · complete
+                          Models: x-ai/grok-4.7 · tier: unknown · Cross-check: unknown (independent verification unknown).
+                        Twelve models talking at once? Excellent way to discover your supposedly asynchronous UI is a slideshow. Set a
+                        frame budget, bound the queues, and inject a slow judge. If typing stutters, the benchmark fails. Pretty pixels do
+                        not get an exemption.
 
-                     │grok · complete
-                     │  Twelve models talking at once? Excellent way to discover your supposedly asynchronous UI is a slideshow. Set a
-                     │  frame budget, bound the queues, and inject a slow judge. If typing stutters, the benchmark fails. Pretty pixels do
-                     │  not get an exemption.
+                      muse · complete
+                          Models: meta/muse-wonder · tier: unknown · Cross-check: unknown (independent verification unknown).
+                        Ship a rehearsal before asking for credentials. Let someone watch an idea grow, survive a challenge, and become a
+                        better plan. The first minute should show the whole journey: question, disagreement, evidence, and a verdict that
+                        keeps the best part of both answers.
 
-                     │muse · complete
-                     │  Ship a rehearsal before asking for credentials. Let someone watch an idea grow, survive a challenge, and become a
-                     │  better plan. The first minute should show the whole journey: question, disagreement, evidence, and a verdict that
-                     │  keeps the best part of both answers.
+                      perplexity · complete
+                          Models: perplexity/sonar-pro-search · tier: unknown · Cross-check: unknown (independent verification unknown).
+                        Check time-sensitive claims against primary sources. Keep source URLs beside the answer so the reader can inspect
+                        the evidence and its date.
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-
-
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

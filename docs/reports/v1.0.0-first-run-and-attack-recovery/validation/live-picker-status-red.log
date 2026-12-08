@@ -1,0 +1,91 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.77s
+     Running tests/picker_current_status.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/picker_current_status-8afedc41577f0856)
+
+running 2 tests
+test current_not_found_overrides_historical_proof_and_stale_ready_status ... FAILED
+test paid_model_not_called_in_free_scan_is_not_presented_as_currently_proven ... FAILED
+
+failures:
+
+---- current_not_found_overrides_historical_proof_and_stale_ready_status stdout ----
+
+thread 'current_not_found_overrides_historical_proof_and_stale_ready_status' (195298) panicked at crates/squad-tui/tests/picker_current_status.rs:95:5:
+┏ Choose models · 4 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                                       ┃
+┃   [x] free0          FREE ✓ proven           fixture                                                                 ┃
+┃   [x] free1          FREE ✓ proven           fixture                                                                 ┃
+┃   [x] free2          FREE ✓ proven           fixture                                                                 ┃
+┃ PAID  need credits on your OpenRouter account                                                                        ┃
+┃ > [ ] dropped        PAID ✓ proven           price unavailable; retry scan                                           ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ dropped  OpenRouter ID: fixture/dropped                                                                              ┃
+┃ Earlier ballot passed                                                                                                ┃
+┃ 3 ticked. You can tick up to 12.                                                                                     ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                                                  ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).                                              ┃
+┃                                                                                                                      ┃
+┃ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- paid_model_not_called_in_free_scan_is_not_presented_as_currently_proven stdout ----
+
+thread 'paid_model_not_called_in_free_scan_is_not_presented_as_currently_proven' (195299) panicked at crates/squad-tui/tests/picker_current_status.rs:139:5:
+┏ Choose models · 4 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                                       ┃
+┃   [x] free0          FREE ✓ proven           fixture                                                                 ┃
+┃   [x] free1          FREE ✓ proven           fixture                                                                 ┃
+┃   [x] free2          FREE ✓ proven           fixture                                                                 ┃
+┃ PAID  need credits on your OpenRouter account                                                                        ┃
+┃ > [ ] dropped        PAID ✓ proven           price unavailable; retry scan                                           ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ dropped  OpenRouter ID: fixture/dropped                                                                              ┃
+┃ Earlier ballot passed                                                                                                ┃
+┃ 3 ticked. You can tick up to 12.                                                                                     ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                                                  ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).                                              ┃
+┃                                                                                                                      ┃
+┃ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+failures:
+    current_not_found_overrides_historical_proof_and_stale_ready_status
+    paid_model_not_called_in_free_scan_is_not_presented_as_currently_proven
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test picker_current_status`

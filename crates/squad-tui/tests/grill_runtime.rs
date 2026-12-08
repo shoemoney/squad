@@ -41,18 +41,22 @@ async fn events(room: &RoomHandle) -> Vec<CommittedEnvelope> {
     room.page_events(None, 500).await.unwrap()
 }
 async fn wait_for(room: &RoomHandle, kind: &str) {
-    tokio::time::timeout(Duration::from_secs(10), async {
-        loop {
-            if events(room)
-                .await
-                .iter()
-                .any(|e| serde_json::to_value(&e.content).unwrap()["kind"] == kind)
-            {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(10),
+        "grill_runtime.rs::wait_for",
+        async {
+            loop {
+                if events(room)
+                    .await
+                    .iter()
+                    .any(|e| serde_json::to_value(&e.content).unwrap()["kind"] == kind)
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
             }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
 }
@@ -139,8 +143,8 @@ async fn real_runtime_preflight_actions_committed_snapshots_and_export() {
             "More source evidence\n".repeat(100)
         ));
     }
-    for width in [80, 120] {
-        let mut buffer = Buffer::empty(Rect::new(0, 0, width, 14));
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut buffer = Buffer::empty(Rect::new(0, 0, width, height));
         squad_tui::widgets::preflight::render(
             &squad_tui::widgets::preflight::PreflightView {
                 plan: long_plan.clone(),
@@ -151,7 +155,10 @@ async fn real_runtime_preflight_actions_committed_snapshots_and_export() {
         );
         let output: String = buffer.content.iter().map(|c| c.symbol()).collect();
         assert!(output.contains("Initial plan: one writer."), "{output}");
-        assert!(output.contains("Y Confirm · N Cancel"), "{output}");
+        assert!(
+            output.contains("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"),
+            "{output}"
+        );
     }
     let scoreboard = room.state().await.scoreboard;
     let mut session = Session::default();

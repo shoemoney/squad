@@ -1,0 +1,172 @@
+Accepted (cursor 1).
+me [user.message] {
+  "body": "hello",
+  "messageId": "01a23722-ba07-7770-9485-951bf61e9304",
+  "resolvedQuotes": [],
+  "text": "@all hello"
+}
+system [system.notice] {
+  "code": "PROVIDER_LIMITS",
+  "text": "each model has up to 5 min\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.",
+  "workId": "01a23722-ba08-7129-9ff8-c4aa68cd146d"
+}
+system [system.notice] {
+  "code": "PROVIDER_LIMITS",
+  "text": "each model has up to 5 min\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.",
+  "workId": "01a23722-ba08-7129-9ff8-c4acb93c53bd"
+}
+system [system.notice] {
+  "code": "PROVIDER_LIMITS",
+  "text": "each model has up to 5 min\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.",
+  "workId": "01a23722-ba08-7129-9ff8-c4aee9eb5f18"
+}
+system [system.notice] {
+  "code": "PROVIDER_LIMITS",
+  "text": "each model has up to 5 min\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.",
+  "workId": "01a23722-ba09-71ff-b324-e9def2bb495a"
+}
+member0: SOURCE_fixture/member0
+system [work.state] {
+  "attempt": 1,
+  "contextId": "member0",
+  "status": "completed",
+  "target": "member0",
+  "triggerEventId": "01a23722-ba07-7770-9485-951bf61e9304",
+  "workId": "01a23722-ba08-7129-9ff8-c4aa68cd146d"
+}
+system [budget.state] {
+  "day": "2026-12-02",
+  "estimatedUsd": 0.0,
+  "limitUsd": 200.0,
+  "reservedUsd": 0.030032,
+  "spentUsd": 0.00036,
+  "unknownCalls": 1,
+  "unresolvedAttempts": 1
+}
+member1: SOURCE_fixture/member1
+system [work.state] {
+  "attempt": 1,
+  "contextId": "member1",
+  "status": "completed",
+  "target": "member1",
+  "triggerEventId": "01a23722-ba07-7770-9485-951bf61e9304",
+  "workId": "01a23722-ba08-7129-9ff8-c4acb93c53bd"
+}
+system [budget.state] {
+  "day": "2026-12-02",
+  "estimatedUsd": 0.0,
+  "limitUsd": 200.0,
+  "reservedUsd": 0.022527,
+  "spentUsd": 0.00036,
+  "unknownCalls": 1,
+  "unresolvedAttempts": 1
+}
+member2: SOURCE_fixture/member2
+system [work.state] {
+  "attempt": 1,
+  "contextId": "member2",
+  "status": "completed",
+  "target": "member2",
+  "triggerEventId": "01a23722-ba07-7770-9485-951bf61e9304",
+  "workId": "01a23722-ba08-7129-9ff8-c4aee9eb5f18"
+}
+system [budget.state] {
+  "day": "2026-12-02",
+  "estimatedUsd": 0.0,
+  "limitUsd": 200.0,
+  "reservedUsd": 0.007511,
+  "spentUsd": 0.000405,
+  "unknownCalls": 0,
+  "unresolvedAttempts": 0
+}
+perplexity: SOURCE_fixture/member3
+system [work.state] {
+  "attempt": 1,
+  "contextId": "perplexity",
+  "status": "completed",
+  "target": "perplexity",
+  "triggerEventId": "01a23722-ba07-7770-9485-951bf61e9304",
+  "workId": "01a23722-ba09-71ff-b324-e9def2bb495a"
+}
+system [budget.state] {
+  "day": "2026-12-02",
+  "estimatedUsd": 0.0,
+  "limitUsd": 200.0,
+  "reservedUsd": 0.0,
+  "spentUsd": 0.000405,
+  "unknownCalls": 0,
+  "unresolvedAttempts": 0
+}
+system [usage.record] {
+  "attempt": 1,
+  "contextId": "member0",
+  "day": "2026-12-02",
+  "endedAt": "2026-12-02T14:22:32.473538Z",
+  "model": "fixture/member0",
+  "outcome": "completed",
+  "providerRequestId": "gen-fixture-1",
+  "responseModel": "fixture/member0",
+  "startedAt": "2026-12-02T14:22:32.460801Z",
+  "target": "member0",
+  "usage": {
+    "costUsd": 0.000045,
+    "inputTokens": 11,
+    "outputTokens": 17
+  },
+  "workId": "01a23722-ba08-7129-9ff8-c4aa68cd146d"
+}
+system [usage.record] {
+  "attempt": 1,
+  "contextId": "member1",
+  "day": "2026-12-02",
+  "endedAt": "2026-12-02T14:22:32.475408Z",
+  "model": "fixture/member1",
+  "outcome": "completed",
+  "providerRequestId": "gen-fixture-1",
+  "responseModel": "fixture/member1",
+  "startedAt": "2026-12-02T14:22:32.459927Z",
+  "target": "member1",
+  "usage": {
+    "costUsd": 0.000045,
+    "inputTokens": 11,
+    "outputTokens": 17
+  },
+  "workId": "01a23722-ba08-7129-9ff8-c4acb93c53bd"
+}
+system [usage.record] {
+  "attempt": 1,
+  "contextId": "member2",
+  "day": "2026-12-02",
+  "endedAt": "2026-12-02T14:22:32.477890Z",
+  "model": "fixture/member2",
+  "outcome": "completed",
+  "providerRequestId": "gen-fixture-1",
+  "responseModel": "fixture/member2",
+  "startedAt": "2026-12-02T14:22:32.460348Z",
+  "target": "member2",
+  "usage": {
+    "costUsd": 0.000045,
+    "inputTokens": 11,
+    "outputTokens": 17
+  },
+  "workId": "01a23722-ba08-7129-9ff8-c4aee9eb5f18"
+}
+system [usage.record] {
+  "attempt": 1,
+  "contextId": "perplexity",
+  "day": "2026-12-02",
+  "endedAt": "2026-12-02T14:22:32.479595Z",
+  "model": "fixture/member3",
+  "outcome": "completed",
+  "providerRequestId": "gen-fixture-1",
+  "responseModel": "fixture/member3",
+  "startedAt": "2026-12-02T14:22:32.459484Z",
+  "target": "perplexity",
+  "usage": {
+    "costUsd": 0.000045,
+    "inputTokens": 11,
+    "outputTokens": 17
+  },
+  "workId": "01a23722-ba09-71ff-b324-e9def2bb495a"
+}
+Usage: 4 calls; known cost $0.000180; unknown-cost calls: 0

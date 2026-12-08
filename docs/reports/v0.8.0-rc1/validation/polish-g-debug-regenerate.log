@@ -1,0 +1,34 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.29s
+     Running tests/debugging_view.rs (/data/cache/targets/v080-rc1/debug/deps/debugging_view-174c4a6c012f707e)
+
+running 3 tests
+test discovery_uses_the_enabled_switch ... ok
+test committed_state_is_idempotent_and_pending_shape_is_visible ... ok
+test composed_differential_greys_only_eliminated_rows ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/m4a_audit.rs (/data/cache/targets/v080-rc1/debug/deps/m4a_audit-4e9b5832e87806a8)
+
+running 5 tests
+test four_mode_completion_protected_text_and_rejected_drafts_use_the_parser ... ok
+test census_pass_assignment_and_lookup_use_authoritative_parser ... ok
+test source_references_and_shared_script_progress_reach_the_ui ... ok
+test census_report_search_reveals_copy_and_quote_without_delivering ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui/tests/snapshots/m4a_audit__debug_120.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui/tests/snapshots/m4a_audit__debug_80.snap
+test expanded_input_and_f12_redacted_diagnostics_snapshot_at_both_viewports ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/polish_g.rs (/data/cache/targets/v080-rc1/debug/deps/polish_g-eaec7b69f1fbc393)
+
+running 4 tests
+test report_markdown_keeps_semantic_colours_on_wrapped_rows_and_table_cells ... ok
+test overlays_clear_complete_underlying_lines ... ok
+test populated_theme_preview_leaves_complete_status_lines_visible ... ok
+test shared_markdown_layout_removes_syntax_wraps_wide_text_and_reuses_cache ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+

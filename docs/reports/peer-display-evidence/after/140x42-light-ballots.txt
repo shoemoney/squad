@@ -1,0 +1,42 @@
+ SQUAD   /   01a22ea3-80fb-726e-b2d4-f3088d02c253
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.72 · remaining $199.27 · 1 unknown
+claude · 0           │me · complete
+idle W0 L0           │  Pitch a tool that ends "works on my machine". Two sentences.
+n/a tok · n/a
+fable · 1            │▾ TOURNAMENT · PEER VOTING
+idle W0 L0           │Pitch a tool that ends "works on my machine". Two sentences.
+n/a tok · n/a        │Peer voting · entrants score each other blind · round 3 · survivors claude, fable, gemini
+gemini · 2           │▸ ROUND 1 · 5 REMAIN
+idle W0 L0           │Peer vote · 5/5 ballots received · complete · F7 details
+n/a tok · n/a        │Entrants voted: 5 valid ballots. Each entry received 4 scores; voters never score themselves. Scores use mean.
+grok · 3             │Round 1 · @claude · score 8.0/10
+idle W0 L0 out       │Round 1 · @fable · score 7.0/10
+n/a tok · n/a        │Round 1 · @gemini · score 6.0/10
+muse · 4             │Round 1 · @grok · score 4.0/10
+idle W0 L0 out       │Round 1 · @muse · score 2.0/10 · ELIMINATED
+n/a tok · n/a        │Eliminated: @muse · lowest mean
+                     │▸ ROUND 2 · 4 REMAIN
+                     │Peer vote · 5/5 ballots received · complete · F7 details
+                     │Entrants voted: 5 valid ballots. Each entry received 4 scores; voters never score themselves. Scores use mean.
+                     │Round 2 · @claude · score 9.0/10
+                     │Round 2 · @fable · score 8.0/10
+                     │Round 2 · @gemini · score 7.0/10
+                     │Round 2 · @grok · score 4.0/10 · ELIMINATED
+                     │Eliminated: @grok · lowest mean
+                     │▸ ROUND 3 · 3 REMAIN
+                     │Peer vote · 0/5 ballots received · awaiting ballot from Voter 1 · F7 details
+
+
+
+
+
+
+
+Provider work: 1s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls ≤300s/try, up to 3 tries.
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls
+without a final cost. Use /help participants for the budget terms before another run.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

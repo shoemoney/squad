@@ -1,0 +1,2197 @@
+﻿2026-12-02T11:48:46.4945998Z Current runner version: '2.338.2'
+2026-12-02T11:48:46.4949570Z Runner name: 'squad-ci-linux-2'
+2026-12-02T11:48:46.4950112Z Runner group name: 'Default'
+2026-12-02T11:48:46.4950671Z Machine name: '963648b65bb3'
+2026-12-02T11:48:46.4952236Z ##[group]GITHUB_TOKEN Permissions
+2026-12-02T11:48:46.4953564Z Contents: read
+2026-12-02T11:48:46.4953941Z Metadata: read
+2026-12-02T11:48:46.4954292Z ##[endgroup]
+2026-12-02T11:48:46.4955610Z Secret source: Actions
+2026-12-02T11:48:46.4956210Z Cache mode: write
+2026-12-02T11:48:46.4956670Z Prepare workflow directory
+2026-12-02T11:48:46.5327829Z Prepare all required actions
+2026-12-02T11:48:46.5357272Z Getting action download info
+2026-12-02T11:48:46.9141873Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-02T11:48:47.4059651Z Complete job name: setup-containers (debian:stable-slim)
+2026-12-02T11:48:47.4373703Z A job started hook has been configured by the self-hosted runner administrator
+2026-12-02T11:48:47.4447895Z ##[group]Run '/usr/local/bin/squad-ci-job-start.sh'
+2026-12-02T11:48:47.4455478Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-02T11:48:47.4456553Z ##[endgroup]
+2026-12-02T11:48:47.5103819Z ##[group]Checking docker version
+2026-12-02T11:48:47.5112184Z ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+2026-12-02T11:48:47.5702608Z '1.57'
+2026-12-02T11:48:47.5718572Z Docker daemon API version: '1.57'
+2026-12-02T11:48:47.5719958Z ##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+2026-12-02T11:48:47.5901769Z '1.57'
+2026-12-02T11:48:47.5905410Z Docker client API version: '1.57'
+2026-12-02T11:48:47.5910899Z ##[endgroup]
+2026-12-02T11:48:47.5914052Z ##[group]Clean up resources from previous jobs
+2026-12-02T11:48:47.5919650Z ##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=9fd2f7"
+2026-12-02T11:48:47.6054601Z ##[command]/usr/bin/docker network prune --force --filter "label=9fd2f7"
+2026-12-02T11:48:47.6234681Z ##[endgroup]
+2026-12-02T11:48:47.6235655Z ##[group]Create local container network
+2026-12-02T11:48:47.6245766Z ##[command]/usr/bin/docker network create --label 9fd2f7 github_network_2580aa102f2c4ee98c8ee1235a9106f6
+2026-12-02T11:48:47.6747695Z 75329faabca1e1d75618de7702b49ee2a1acfd932e6e503d89999029ec526461
+2026-12-02T11:48:47.6762601Z ##[endgroup]
+2026-12-02T11:48:47.6784162Z ##[group]Starting job container
+2026-12-02T11:48:47.6803772Z ##[command]/usr/bin/docker pull debian:stable-slim
+2026-12-02T11:48:48.0685952Z stable-slim: Pulling from library/debian
+2026-12-02T11:48:48.1801697Z Digest: sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab
+2026-12-02T11:48:48.1802980Z Status: Image is up to date for debian:stable-slim
+2026-12-02T11:48:48.1814640Z docker.io/library/debian:stable-slim
+2026-12-02T11:48:48.1878462Z ##[command]/usr/bin/docker create --name 332b260bc6b64aa58776b37a37969d5f_debianstableslim_c1c474 --label 9fd2f7 --workdir /__w/squad/squad --network github_network_2580aa102f2c4ee98c8ee1235a9106f6  -e "HOME=/github/home" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/runner/work":"/__w" -v "/actions-runner/externals":"/__e":ro -v "/home/runner/work/_temp":"/__w/_temp" -v "/home/runner/work/_actions":"/__w/_actions" -v "/opt/hostedtoolcache":"/__t" -v "/home/runner/work/_temp/_github_home":"/github/home" -v "/home/runner/work/_temp/_github_workflow":"/github/workflow" --entrypoint "tail" debian:stable-slim "-f" "/dev/null"
+2026-12-02T11:48:48.2439980Z fe39ed233af94d4f0da6bdc2b1ae6adfe5e8f7a9f6d4a7b515c780ba6a976b85
+2026-12-02T11:48:48.2458835Z ##[command]/usr/bin/docker start fe39ed233af94d4f0da6bdc2b1ae6adfe5e8f7a9f6d4a7b515c780ba6a976b85
+2026-12-02T11:48:48.3964227Z fe39ed233af94d4f0da6bdc2b1ae6adfe5e8f7a9f6d4a7b515c780ba6a976b85
+2026-12-02T11:48:48.3981635Z ##[command]/usr/bin/docker ps --all --filter id=fe39ed233af94d4f0da6bdc2b1ae6adfe5e8f7a9f6d4a7b515c780ba6a976b85 --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+2026-12-02T11:48:48.4178046Z fe39ed233af94d4f0da6bdc2b1ae6adfe5e8f7a9f6d4a7b515c780ba6a976b85 Up Less than a second
+2026-12-02T11:48:48.4190311Z ##[command]/usr/bin/docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" fe39ed233af94d4f0da6bdc2b1ae6adfe5e8f7a9f6d4a7b515c780ba6a976b85
+2026-12-02T11:48:48.4352623Z HOME=/github/home
+2026-12-02T11:48:48.4353688Z GITHUB_ACTIONS=true
+2026-12-02T11:48:48.4354484Z CI=true
+2026-12-02T11:48:48.4355449Z PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+2026-12-02T11:48:48.4363840Z ##[endgroup]
+2026-12-02T11:48:48.4372768Z ##[group]Waiting for all services to be ready
+2026-12-02T11:48:48.4374826Z ##[endgroup]
+2026-12-02T11:48:48.4476023Z ##[group]Run if command -v apt-get >/dev/null; then
+2026-12-02T11:48:48.4477398Z [36;1mif command -v apt-get >/dev/null; then[0m
+2026-12-02T11:48:48.4478514Z [36;1m  apt-get update[0m
+2026-12-02T11:48:48.4479671Z [36;1m  apt-get install -y sudo git curl ca-certificates python3[0m
+2026-12-02T11:48:48.4480950Z [36;1melse[0m
+2026-12-02T11:48:48.4482200Z [36;1m  dnf install -y sudo git curl-minimal ca-certificates shadow-utils python3[0m
+2026-12-02T11:48:48.4483661Z [36;1mfi[0m
+2026-12-02T11:48:48.4484608Z [36;1museradd --create-home --shell /bin/bash installer[0m
+2026-12-02T11:48:48.4486556Z [36;1mprintf 'installer ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/installer[0m
+2026-12-02T11:48:48.4488118Z [36;1mchmod 440 /etc/sudoers.d/installer[0m
+2026-12-02T11:48:48.4489398Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-02T11:48:48.4490493Z env:
+2026-12-02T11:48:48.4491203Z   CARGO_TERM_COLOR: always
+2026-12-02T11:48:48.4492077Z   OPENROUTER_API_KEY: 
+2026-12-02T11:48:48.4492958Z   CARGO_BUILD_JOBS: 4
+2026-12-02T11:48:48.4493801Z   RUST_TEST_THREADS: 1
+2026-12-02T11:48:48.4494620Z   NEXTEST_TEST_THREADS: 1
+2026-12-02T11:48:48.4495458Z ##[endgroup]
+2026-12-02T11:48:48.5612076Z Get:1 http://deb.debian.org/debian stable InRelease [140 kB]
+2026-12-02T11:48:48.5898268Z Get:2 http://deb.debian.org/debian stable-updates InRelease [47.3 kB]
+2026-12-02T11:48:48.6002307Z Get:3 http://deb.debian.org/debian-security stable-security InRelease [43.4 kB]
+2026-12-02T11:48:48.6298990Z Get:4 http://deb.debian.org/debian stable/main amd64 Packages [9679 kB]
+2026-12-02T11:48:48.7628208Z Get:5 http://deb.debian.org/debian stable-updates/main amd64 Packages [1108 B]
+2026-12-02T11:48:48.7670428Z Get:6 http://deb.debian.org/debian-security stable-security/main amd64 Packages [313 kB]
+2026-12-02T11:48:49.2393465Z Fetched 10.2 MB in 1s (14.6 MB/s)
+2026-12-02T11:48:49.5698000Z Reading package lists...
+2026-12-02T11:48:49.9513560Z Reading package lists...
+2026-12-02T11:48:50.0268421Z Building dependency tree...
+2026-12-02T11:48:50.0280362Z Reading state information...
+2026-12-02T11:48:50.1247184Z The following additional packages will be installed:
+2026-12-02T11:48:50.1247582Z   adduser bash-completion git-man krb5-locales less libapparmor1 libbrotli1
+2026-12-02T11:48:50.1248052Z   libcbor0.10 libcom-err2 libcurl3t64-gnutls libcurl4t64 libedit2
+2026-12-02T11:48:50.1248430Z   liberror-perl libexpat1 libffi8 libfido2-1 libgdbm-compat4t64 libgdbm6t64
+2026-12-02T11:48:50.1248809Z   libgnutls30t64 libgpm2 libgssapi-krb5-2 libidn2-0 libk5crypto3 libkeyutils1
+2026-12-02T11:48:50.1249190Z   libkrb5-3 libkrb5support0 libldap-common libldap2 libncursesw6 libnghttp2-14
+2026-12-02T11:48:50.1249552Z   libnghttp3-9 libngtcp2-16 libngtcp2-crypto-gnutls8 libp11-kit0 libperl5.40
+2026-12-02T11:48:50.1249940Z   libpsl5t64 libpython3-stdlib libpython3.13-minimal libpython3.13-stdlib
+2026-12-02T11:48:50.1250296Z   libreadline8t64 librtmp1 libsasl2-2 libsasl2-modules libsasl2-modules-db
+2026-12-02T11:48:50.1250662Z   libssh2-1t64 libtasn1-6 libunistring5 libx11-6 libx11-data libxau6 libxcb1
+2026-12-02T11:48:50.1251024Z   libxdmcp6 libxext6 libxmuu1 media-types netbase openssh-client openssl patch
+2026-12-02T11:48:50.1251420Z   perl perl-modules-5.40 publicsuffix python3-minimal python3.13
+2026-12-02T11:48:50.1251729Z   python3.13-minimal readline-common xauth
+2026-12-02T11:48:50.1254417Z Suggested packages:
+2026-12-02T11:48:50.1254672Z   liblocale-gettext-perl cron quota gettext-base git-doc git-email git-gui
+2026-12-02T11:48:50.1255158Z   gitk gitweb git-cvs git-mediawiki git-svn gdbm-l10n gnutls-bin gpm krb5-doc
+2026-12-02T11:48:50.1255581Z   krb5-user sensible-utils libsasl2-modules-gssapi-mit
+2026-12-02T11:48:50.1255910Z   | libsasl2-modules-gssapi-heimdal libsasl2-modules-ldap libsasl2-modules-otp
+2026-12-02T11:48:50.1256268Z   libsasl2-modules-sql keychain libpam-ssh monkeysphere ssh-askpass ed
+2026-12-02T11:48:50.1256590Z   diffutils-doc perl-doc libterm-readline-gnu-perl
+2026-12-02T11:48:50.1257043Z   | libterm-readline-perl-perl make libtap-harness-archive-perl python3-doc
+2026-12-02T11:48:50.1257383Z   python3-tk python3-venv python3.13-venv python3.13-doc binutils
+2026-12-02T11:48:50.1257661Z   binfmt-support readline-doc
+2026-12-02T11:48:50.3783984Z The following NEW packages will be installed:
+2026-12-02T11:48:50.3784328Z   adduser bash-completion ca-certificates curl git git-man krb5-locales less
+2026-12-02T11:48:50.3784651Z   libapparmor1 libbrotli1 libcbor0.10 libcom-err2 libcurl3t64-gnutls
+2026-12-02T11:48:50.3784933Z   libcurl4t64 libedit2 liberror-perl libexpat1 libffi8 libfido2-1
+2026-12-02T11:48:50.3785216Z   libgdbm-compat4t64 libgdbm6t64 libgnutls30t64 libgpm2 libgssapi-krb5-2
+2026-12-02T11:48:50.3785493Z   libidn2-0 libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0 libldap-common
+2026-12-02T11:48:50.3785794Z   libldap2 libncursesw6 libnghttp2-14 libnghttp3-9 libngtcp2-16
+2026-12-02T11:48:50.3786032Z   libngtcp2-crypto-gnutls8 libp11-kit0 libperl5.40 libpsl5t64
+2026-12-02T11:48:50.3786304Z   libpython3-stdlib libpython3.13-minimal libpython3.13-stdlib libreadline8t64
+2026-12-02T11:48:50.3786605Z   librtmp1 libsasl2-2 libsasl2-modules libsasl2-modules-db libssh2-1t64
+2026-12-02T11:48:50.3786869Z   libtasn1-6 libunistring5 libx11-6 libx11-data libxau6 libxcb1 libxdmcp6
+2026-12-02T11:48:50.3787133Z   libxext6 libxmuu1 media-types netbase openssh-client openssl patch perl
+2026-12-02T11:48:50.3787395Z   perl-modules-5.40 publicsuffix python3 python3-minimal python3.13
+2026-12-02T11:48:50.3787612Z   python3.13-minimal readline-common sudo xauth
+2026-12-02T11:48:50.4130014Z 0 upgraded, 72 newly installed, 0 to remove and 3 not upgraded.
+2026-12-02T11:48:50.4130255Z Need to get 38.5 MB of archives.
+2026-12-02T11:48:50.4130456Z After this operation, 169 MB of additional disk space will be used.
+2026-12-02T11:48:50.4130802Z Get:1 http://deb.debian.org/debian stable/main amd64 libexpat1 amd64 2.9.0-1~deb13u1 [126 kB]
+2026-12-02T11:48:50.4353888Z Get:2 http://deb.debian.org/debian stable/main amd64 libpython3.13-minimal amd64 3.13.5-2+deb13u5 [863 kB]
+2026-12-02T11:48:50.4570245Z Get:3 http://deb.debian.org/debian stable/main amd64 python3.13-minimal amd64 3.13.5-2+deb13u5 [2225 kB]
+2026-12-02T11:48:50.4792977Z Get:4 http://deb.debian.org/debian stable/main amd64 python3-minimal amd64 3.13.5-1 [27.2 kB]
+2026-12-02T11:48:50.4795735Z Get:5 http://deb.debian.org/debian stable/main amd64 media-types all 13.0.0 [29.3 kB]
+2026-12-02T11:48:50.4797977Z Get:6 http://deb.debian.org/debian stable/main amd64 netbase all 6.5 [12.4 kB]
+2026-12-02T11:48:50.4798316Z Get:7 http://deb.debian.org/debian stable/main amd64 libffi8 amd64 3.4.8-2 [24.1 kB]
+2026-12-02T11:48:50.4800640Z Get:8 http://deb.debian.org/debian stable/main amd64 libncursesw6 amd64 6.5+20250216-2 [135 kB]
+2026-12-02T11:48:50.4810545Z Get:9 http://deb.debian.org/debian stable/main amd64 readline-common all 8.2-6 [69.4 kB]
+2026-12-02T11:48:50.4815558Z Get:10 http://deb.debian.org/debian stable/main amd64 libreadline8t64 amd64 8.2-6 [169 kB]
+2026-12-02T11:48:50.4831354Z Get:11 http://deb.debian.org/debian stable/main amd64 libpython3.13-stdlib amd64 3.13.5-2+deb13u5 [1959 kB]
+2026-12-02T11:48:50.5183811Z Get:12 http://deb.debian.org/debian stable/main amd64 python3.13 amd64 3.13.5-2+deb13u5 [757 kB]
+2026-12-02T11:48:50.5200470Z Get:13 http://deb.debian.org/debian stable/main amd64 libpython3-stdlib amd64 3.13.5-1 [10.2 kB]
+2026-12-02T11:48:50.5201060Z Get:14 http://deb.debian.org/debian stable/main amd64 python3 amd64 3.13.5-1 [28.2 kB]
+2026-12-02T11:48:50.5202281Z Get:15 http://deb.debian.org/debian stable/main amd64 libapparmor1 amd64 4.1.0-1 [43.7 kB]
+2026-12-02T11:48:50.5203496Z Get:16 http://deb.debian.org/debian stable/main amd64 sudo amd64 1.9.16p2-3+deb13u5 [2087 kB]
+2026-12-02T11:48:50.5275949Z Get:17 http://deb.debian.org/debian stable/main amd64 adduser all 3.152 [191 kB]
+2026-12-02T11:48:50.5289309Z Get:18 http://deb.debian.org/debian stable/main amd64 less amd64 668-1 [161 kB]
+2026-12-02T11:48:50.5512385Z Get:19 http://deb.debian.org/debian stable/main amd64 bash-completion all 1:2.16.0-7 [319 kB]
+2026-12-02T11:48:50.5520722Z Get:20 http://deb.debian.org/debian stable/main amd64 openssl amd64 3.5.9-1~deb13u1 [1518 kB]
+2026-12-02T11:48:50.5556263Z Get:21 http://deb.debian.org/debian stable/main amd64 ca-certificates all 20250419+deb13u1 [161 kB]
+2026-12-02T11:48:50.5560878Z Get:22 http://deb.debian.org/debian-security stable-security/main amd64 krb5-locales all 1.21.3-5+deb13u2 [102 kB]
+2026-12-02T11:48:50.5563099Z Get:23 http://deb.debian.org/debian stable/main amd64 libedit2 amd64 3.1-20250104-1 [93.8 kB]
+2026-12-02T11:48:50.5565793Z Get:24 http://deb.debian.org/debian stable/main amd64 libcbor0.10 amd64 0.10.2-2 [28.3 kB]
+2026-12-02T11:48:50.5568611Z Get:25 http://deb.debian.org/debian stable/main amd64 libfido2-1 amd64 1.15.0-1+b1 [78.7 kB]
+2026-12-02T11:48:50.5570824Z Get:26 http://deb.debian.org/debian-security stable-security/main amd64 libkrb5support0 amd64 1.21.3-5+deb13u2 [34.0 kB]
+2026-12-02T11:48:50.5572073Z Get:27 http://deb.debian.org/debian stable/main amd64 libcom-err2 amd64 1.47.2-3+b12 [25.0 kB]
+2026-12-02T11:48:50.5609594Z Get:28 http://deb.debian.org/debian-security stable-security/main amd64 libk5crypto3 amd64 1.21.3-5+deb13u2 [82.0 kB]
+2026-12-02T11:48:50.5646539Z Get:29 http://deb.debian.org/debian stable/main amd64 libkeyutils1 amd64 1.6.3-6 [9456 B]
+2026-12-02T11:48:50.5649288Z Get:30 http://deb.debian.org/debian-security stable-security/main amd64 libkrb5-3 amd64 1.21.3-5+deb13u2 [328 kB]
+2026-12-02T11:48:50.5680519Z Get:31 http://deb.debian.org/debian-security stable-security/main amd64 libgssapi-krb5-2 amd64 1.21.3-5+deb13u2 [139 kB]
+2026-12-02T11:48:50.5691611Z Get:32 http://deb.debian.org/debian stable/main amd64 openssh-client amd64 1:10.0p1-7+deb13u4 [990 kB]
+2026-12-02T11:48:50.5776941Z Get:33 http://deb.debian.org/debian stable/main amd64 perl-modules-5.40 all 5.40.1-6+deb13u1 [3014 kB]
+2026-12-02T11:48:50.6037673Z Get:34 http://deb.debian.org/debian stable/main amd64 libgdbm6t64 amd64 1.24-2 [75.2 kB]
+2026-12-02T11:48:50.6040764Z Get:35 http://deb.debian.org/debian stable/main amd64 libgdbm-compat4t64 amd64 1.24-2 [50.3 kB]
+2026-12-02T11:48:50.6045183Z Get:36 http://deb.debian.org/debian stable/main amd64 libperl5.40 amd64 5.40.1-6+deb13u1 [4326 kB]
+2026-12-02T11:48:50.6422818Z Get:37 http://deb.debian.org/debian stable/main amd64 perl amd64 5.40.1-6+deb13u1 [268 kB]
+2026-12-02T11:48:50.6441348Z Get:38 http://deb.debian.org/debian stable/main amd64 libbrotli1 amd64 1.1.0-2+deb13u1 [304 kB]
+2026-12-02T11:48:50.6467931Z Get:39 http://deb.debian.org/debian stable/main amd64 libunistring5 amd64 1.3-2 [477 kB]
+2026-12-02T11:48:50.6508194Z Get:40 http://deb.debian.org/debian stable/main amd64 libidn2-0 amd64 2.3.8-2 [109 kB]
+2026-12-02T11:48:50.6517183Z Get:41 http://deb.debian.org/debian stable/main amd64 libsasl2-modules-db amd64 2.1.28+dfsg1-9 [19.8 kB]
+2026-12-02T11:48:50.6517948Z Get:42 http://deb.debian.org/debian stable/main amd64 libsasl2-2 amd64 2.1.28+dfsg1-9 [57.5 kB]
+2026-12-02T11:48:50.6523004Z Get:43 http://deb.debian.org/debian stable/main amd64 libldap2 amd64 2.6.10+dfsg-1 [194 kB]
+2026-12-02T11:48:50.6540017Z Get:44 http://deb.debian.org/debian stable/main amd64 libnghttp2-14 amd64 1.64.0-1.1+deb13u2 [75.4 kB]
+2026-12-02T11:48:50.6546064Z Get:45 http://deb.debian.org/debian stable/main amd64 libnghttp3-9 amd64 1.8.0-1 [67.7 kB]
+2026-12-02T11:48:50.6552036Z Get:46 http://deb.debian.org/debian stable/main amd64 libpsl5t64 amd64 0.21.2-1.1+b1 [57.2 kB]
+2026-12-02T11:48:50.6584331Z Get:47 http://deb.debian.org/debian stable/main amd64 libp11-kit0 amd64 0.25.5-3 [425 kB]
+2026-12-02T11:48:50.6621691Z Get:48 http://deb.debian.org/debian stable/main amd64 libtasn1-6 amd64 4.20.0-2+deb13u1 [50.1 kB]
+2026-12-02T11:48:50.6624759Z Get:49 http://deb.debian.org/debian stable/main amd64 libgnutls30t64 amd64 3.8.9-3+deb13u4 [1469 kB]
+2026-12-02T11:48:50.6752329Z Get:50 http://deb.debian.org/debian stable/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2+b5 [58.8 kB]
+2026-12-02T11:48:50.6755330Z Get:51 http://deb.debian.org/debian stable/main amd64 libssh2-1t64 amd64 1.11.1-1+deb13u2 [245 kB]
+2026-12-02T11:48:50.6774990Z Get:52 http://deb.debian.org/debian stable/main amd64 libcurl4t64 amd64 8.14.1-2+deb13u7 [392 kB]
+2026-12-02T11:48:50.6809092Z Get:53 http://deb.debian.org/debian stable/main amd64 curl amd64 8.14.1-2+deb13u7 [270 kB]
+2026-12-02T11:48:50.6832650Z Get:54 http://deb.debian.org/debian stable/main amd64 libngtcp2-16 amd64 1.11.0-1+deb13u1 [132 kB]
+2026-12-02T11:48:50.6845030Z Get:55 http://deb.debian.org/debian stable/main amd64 libngtcp2-crypto-gnutls8 amd64 1.11.0-1+deb13u1 [29.5 kB]
+2026-12-02T11:48:50.6846363Z Get:56 http://deb.debian.org/debian stable/main amd64 libcurl3t64-gnutls amd64 8.14.1-2+deb13u7 [385 kB]
+2026-12-02T11:48:50.6890338Z Get:57 http://deb.debian.org/debian stable/main amd64 liberror-perl all 0.17030-1 [26.9 kB]
+2026-12-02T11:48:50.6892393Z Get:58 http://deb.debian.org/debian stable/main amd64 git-man all 1:2.47.3-0+deb13u1 [2205 kB]
+2026-12-02T11:48:50.7103817Z Get:59 http://deb.debian.org/debian stable/main amd64 git amd64 1:2.47.3-0+deb13u1 [8862 kB]
+2026-12-02T11:48:50.7948491Z Get:60 http://deb.debian.org/debian stable/main amd64 libgpm2 amd64 1.20.7-11+b2 [14.4 kB]
+2026-12-02T11:48:50.7948958Z Get:61 http://deb.debian.org/debian stable/main amd64 libldap-common all 2.6.10+dfsg-1 [35.1 kB]
+2026-12-02T11:48:50.7949334Z Get:62 http://deb.debian.org/debian stable/main amd64 libsasl2-modules amd64 2.1.28+dfsg1-9 [66.7 kB]
+2026-12-02T11:48:50.7955365Z Get:63 http://deb.debian.org/debian stable/main amd64 libxau6 amd64 1:1.0.11-1 [20.4 kB]
+2026-12-02T11:48:50.7957654Z Get:64 http://deb.debian.org/debian stable/main amd64 libxdmcp6 amd64 1:1.1.5-1 [27.8 kB]
+2026-12-02T11:48:50.7960113Z Get:65 http://deb.debian.org/debian stable/main amd64 libxcb1 amd64 1.17.0-2+b1 [144 kB]
+2026-12-02T11:48:50.7987486Z Get:66 http://deb.debian.org/debian stable/main amd64 libx11-data all 2:1.8.12-1 [343 kB]
+2026-12-02T11:48:50.8021512Z Get:67 http://deb.debian.org/debian stable/main amd64 libx11-6 amd64 2:1.8.12-1 [815 kB]
+2026-12-02T11:48:50.8137916Z Get:68 http://deb.debian.org/debian stable/main amd64 libxext6 amd64 2:1.3.4-1+b3 [50.4 kB]
+2026-12-02T11:48:50.8141256Z Get:69 http://deb.debian.org/debian stable/main amd64 libxmuu1 amd64 2:1.1.3-3+b4 [21.9 kB]
+2026-12-02T11:48:50.8142303Z Get:70 http://deb.debian.org/debian stable/main amd64 patch amd64 2.8-2+deb13u1 [134 kB]
+2026-12-02T11:48:50.8172494Z Get:71 http://deb.debian.org/debian stable/main amd64 publicsuffix all 20250328.1952-0.1 [296 kB]
+2026-12-02T11:48:50.8277757Z Get:72 http://deb.debian.org/debian stable/main amd64 xauth amd64 1:1.1.2-1.1 [35.9 kB]
+2026-12-02T11:48:50.9351565Z debconf: unable to initialize frontend: Dialog
+2026-12-02T11:48:50.9352025Z debconf: (TERM is not set, so the dialog frontend is not usable.)
+2026-12-02T11:48:50.9352424Z debconf: falling back to frontend: Readline
+2026-12-02T11:48:50.9352766Z debconf: unable to initialize frontend: Readline
+2026-12-02T11:48:50.9366647Z debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 72.)
+2026-12-02T11:48:50.9368614Z debconf: falling back to frontend: Teletype
+2026-12-02T11:48:50.9385633Z debconf: unable to initialize frontend: Teletype
+2026-12-02T11:48:50.9386035Z debconf: (This frontend requires a controlling tty.)
+2026-12-02T11:48:50.9386409Z debconf: falling back to frontend: Noninteractive
+2026-12-02T11:48:51.9456619Z Preconfiguring packages ...
+2026-12-02T11:48:51.9842703Z Fetched 38.5 MB in 0s (85.6 MB/s)
+2026-12-02T11:48:51.9992772Z Selecting previously unselected package libexpat1:amd64.
+2026-12-02T11:48:51.9997552Z (Reading database ... 
+2026-12-02T11:48:51.9997703Z (Reading database ... 5%
+2026-12-02T11:48:51.9997956Z (Reading database ... 10%
+2026-12-02T11:48:51.9998102Z (Reading database ... 15%
+2026-12-02T11:48:51.9998242Z (Reading database ... 20%
+2026-12-02T11:48:51.9998382Z (Reading database ... 25%
+2026-12-02T11:48:51.9998521Z (Reading database ... 30%
+2026-12-02T11:48:51.9998657Z (Reading database ... 35%
+2026-12-02T11:48:51.9998796Z (Reading database ... 40%
+2026-12-02T11:48:51.9998939Z (Reading database ... 45%
+2026-12-02T11:48:51.9999075Z (Reading database ... 50%
+2026-12-02T11:48:51.9999212Z (Reading database ... 55%
+2026-12-02T11:48:51.9999350Z (Reading database ... 60%
+2026-12-02T11:48:51.9999496Z (Reading database ... 65%
+2026-12-02T11:48:52.0014356Z (Reading database ... 70%
+2026-12-02T11:48:52.0025043Z (Reading database ... 75%
+2026-12-02T11:48:52.0037650Z (Reading database ... 80%
+2026-12-02T11:48:52.0046817Z (Reading database ... 85%
+2026-12-02T11:48:52.0065029Z (Reading database ... 90%
+2026-12-02T11:48:52.0077744Z (Reading database ... 95%
+2026-12-02T11:48:52.0077914Z (Reading database ... 100%
+2026-12-02T11:48:52.0078127Z (Reading database ... 4950 files and directories currently installed.)
+2026-12-02T11:48:52.0079052Z Preparing to unpack .../libexpat1_2.9.0-1~deb13u1_amd64.deb ...
+2026-12-02T11:48:52.0128398Z Unpacking libexpat1:amd64 (2.9.0-1~deb13u1) ...
+2026-12-02T11:48:52.0396792Z Selecting previously unselected package libpython3.13-minimal:amd64.
+2026-12-02T11:48:52.0402227Z Preparing to unpack .../libpython3.13-minimal_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-02T11:48:52.0427219Z Unpacking libpython3.13-minimal:amd64 (3.13.5-2+deb13u5) ...
+2026-12-02T11:48:52.0961691Z Selecting previously unselected package python3.13-minimal.
+2026-12-02T11:48:52.0964942Z Preparing to unpack .../python3.13-minimal_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-02T11:48:52.1020991Z Unpacking python3.13-minimal (3.13.5-2+deb13u5) ...
+2026-12-02T11:48:52.1983863Z Setting up libpython3.13-minimal:amd64 (3.13.5-2+deb13u5) ...
+2026-12-02T11:48:52.2090351Z Setting up libexpat1:amd64 (2.9.0-1~deb13u1) ...
+2026-12-02T11:48:52.2164026Z Setting up python3.13-minimal (3.13.5-2+deb13u5) ...
+2026-12-02T11:48:52.6632830Z Selecting previously unselected package python3-minimal.
+2026-12-02T11:48:52.6635988Z (Reading database ... 
+2026-12-02T11:48:52.6636238Z (Reading database ... 5%
+2026-12-02T11:48:52.6636501Z (Reading database ... 10%
+2026-12-02T11:48:52.6636752Z (Reading database ... 15%
+2026-12-02T11:48:52.6637031Z (Reading database ... 20%
+2026-12-02T11:48:52.6637275Z (Reading database ... 25%
+2026-12-02T11:48:52.6637513Z (Reading database ... 30%
+2026-12-02T11:48:52.6637752Z (Reading database ... 35%
+2026-12-02T11:48:52.6637991Z (Reading database ... 40%
+2026-12-02T11:48:52.6638231Z (Reading database ... 45%
+2026-12-02T11:48:52.6638474Z (Reading database ... 50%
+2026-12-02T11:48:52.6638716Z (Reading database ... 55%
+2026-12-02T11:48:52.6638954Z (Reading database ... 60%
+2026-12-02T11:48:52.6639194Z (Reading database ... 65%
+2026-12-02T11:48:52.6645972Z (Reading database ... 70%
+2026-12-02T11:48:52.6647087Z (Reading database ... 75%
+2026-12-02T11:48:52.6649568Z (Reading database ... 80%
+2026-12-02T11:48:52.6651925Z (Reading database ... 85%
+2026-12-02T11:48:52.6657357Z (Reading database ... 90%
+2026-12-02T11:48:52.6659631Z (Reading database ... 95%
+2026-12-02T11:48:52.6659874Z (Reading database ... 100%
+2026-12-02T11:48:52.6660244Z (Reading database ... 5284 files and directories currently installed.)
+2026-12-02T11:48:52.6662753Z Preparing to unpack .../0-python3-minimal_3.13.5-1_amd64.deb ...
+2026-12-02T11:48:52.6689440Z Unpacking python3-minimal (3.13.5-1) ...
+2026-12-02T11:48:52.6920641Z Selecting previously unselected package media-types.
+2026-12-02T11:48:52.6926790Z Preparing to unpack .../1-media-types_13.0.0_all.deb ...
+2026-12-02T11:48:52.6952608Z Unpacking media-types (13.0.0) ...
+2026-12-02T11:48:52.7177559Z Selecting previously unselected package netbase.
+2026-12-02T11:48:52.7183366Z Preparing to unpack .../2-netbase_6.5_all.deb ...
+2026-12-02T11:48:52.7212366Z Unpacking netbase (6.5) ...
+2026-12-02T11:48:52.7432328Z Selecting previously unselected package libffi8:amd64.
+2026-12-02T11:48:52.7438675Z Preparing to unpack .../3-libffi8_3.4.8-2_amd64.deb ...
+2026-12-02T11:48:52.7465508Z Unpacking libffi8:amd64 (3.4.8-2) ...
+2026-12-02T11:48:52.7687713Z Selecting previously unselected package libncursesw6:amd64.
+2026-12-02T11:48:52.7693631Z Preparing to unpack .../4-libncursesw6_6.5+20250216-2_amd64.deb ...
+2026-12-02T11:48:52.7719059Z Unpacking libncursesw6:amd64 (6.5+20250216-2) ...
+2026-12-02T11:48:52.7973709Z Selecting previously unselected package readline-common.
+2026-12-02T11:48:52.7979449Z Preparing to unpack .../5-readline-common_8.2-6_all.deb ...
+2026-12-02T11:48:52.8005554Z Unpacking readline-common (8.2-6) ...
+2026-12-02T11:48:52.8253744Z Selecting previously unselected package libreadline8t64:amd64.
+2026-12-02T11:48:52.8259486Z Preparing to unpack .../6-libreadline8t64_8.2-6_amd64.deb ...
+2026-12-02T11:48:52.8313675Z Adding 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8 to /lib/x86_64-linux-gnu/libhistory.so.8.usr-is-merged by libreadline8t64'
+2026-12-02T11:48:52.8363694Z Adding 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8.2 to /lib/x86_64-linux-gnu/libhistory.so.8.2.usr-is-merged by libreadline8t64'
+2026-12-02T11:48:52.8394241Z Adding 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8 to /lib/x86_64-linux-gnu/libreadline.so.8.usr-is-merged by libreadline8t64'
+2026-12-02T11:48:52.8424965Z Adding 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8.2 to /lib/x86_64-linux-gnu/libreadline.so.8.2.usr-is-merged by libreadline8t64'
+2026-12-02T11:48:52.8444379Z Unpacking libreadline8t64:amd64 (8.2-6) ...
+2026-12-02T11:48:52.8675429Z Selecting previously unselected package libpython3.13-stdlib:amd64.
+2026-12-02T11:48:52.8680509Z Preparing to unpack .../7-libpython3.13-stdlib_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-02T11:48:52.8706475Z Unpacking libpython3.13-stdlib:amd64 (3.13.5-2+deb13u5) ...
+2026-12-02T11:48:52.9577217Z Selecting previously unselected package python3.13.
+2026-12-02T11:48:52.9580355Z Preparing to unpack .../8-python3.13_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-02T11:48:52.9606162Z Unpacking python3.13 (3.13.5-2+deb13u5) ...
+2026-12-02T11:48:52.9832842Z Selecting previously unselected package libpython3-stdlib:amd64.
+2026-12-02T11:48:52.9838642Z Preparing to unpack .../9-libpython3-stdlib_3.13.5-1_amd64.deb ...
+2026-12-02T11:48:52.9863963Z Unpacking libpython3-stdlib:amd64 (3.13.5-1) ...
+2026-12-02T11:48:53.0091605Z Setting up python3-minimal (3.13.5-1) ...
+2026-12-02T11:48:53.1214725Z Selecting previously unselected package python3.
+2026-12-02T11:48:53.1215123Z (Reading database ... 
+2026-12-02T11:48:53.1215353Z (Reading database ... 5%
+2026-12-02T11:48:53.1215633Z (Reading database ... 10%
+2026-12-02T11:48:53.1215894Z (Reading database ... 15%
+2026-12-02T11:48:53.1216141Z (Reading database ... 20%
+2026-12-02T11:48:53.1216355Z (Reading database ... 25%
+2026-12-02T11:48:53.1216567Z (Reading database ... 30%
+2026-12-02T11:48:53.1216772Z (Reading database ... 35%
+2026-12-02T11:48:53.1217019Z (Reading database ... 40%
+2026-12-02T11:48:53.1217269Z (Reading database ... 45%
+2026-12-02T11:48:53.1217498Z (Reading database ... 50%
+2026-12-02T11:48:53.1217740Z (Reading database ... 55%
+2026-12-02T11:48:53.1217958Z (Reading database ... 60%
+2026-12-02T11:48:53.1218173Z (Reading database ... 65%
+2026-12-02T11:48:53.1218393Z (Reading database ... 70%
+2026-12-02T11:48:53.1218625Z (Reading database ... 75%
+2026-12-02T11:48:53.1219138Z (Reading database ... 80%
+2026-12-02T11:48:53.1219379Z (Reading database ... 85%
+2026-12-02T11:48:53.1219613Z (Reading database ... 90%
+2026-12-02T11:48:53.1219839Z (Reading database ... 95%
+2026-12-02T11:48:53.1220071Z (Reading database ... 100%
+2026-12-02T11:48:53.1220411Z (Reading database ... 5792 files and directories currently installed.)
+2026-12-02T11:48:53.1220823Z Preparing to unpack .../python3_3.13.5-1_amd64.deb ...
+2026-12-02T11:48:53.1221137Z Unpacking python3 (3.13.5-1) ...
+2026-12-02T11:48:53.1430692Z Selecting previously unselected package libapparmor1:amd64.
+2026-12-02T11:48:53.1436569Z Preparing to unpack .../libapparmor1_4.1.0-1_amd64.deb ...
+2026-12-02T11:48:53.1460907Z Unpacking libapparmor1:amd64 (4.1.0-1) ...
+2026-12-02T11:48:53.1727931Z Selecting previously unselected package sudo.
+2026-12-02T11:48:53.1731133Z Preparing to unpack .../sudo_1.9.16p2-3+deb13u5_amd64.deb ...
+2026-12-02T11:48:53.1765557Z Unpacking sudo (1.9.16p2-3+deb13u5) ...
+2026-12-02T11:48:53.2551359Z Selecting previously unselected package adduser.
+2026-12-02T11:48:53.2558827Z Preparing to unpack .../archives/adduser_3.152_all.deb ...
+2026-12-02T11:48:53.2592976Z Unpacking adduser (3.152) ...
+2026-12-02T11:48:53.2851084Z Setting up adduser (3.152) ...
+2026-12-02T11:48:53.3147524Z Selecting previously unselected package less.
+2026-12-02T11:48:53.3149486Z (Reading database ... 
+2026-12-02T11:48:53.3149773Z (Reading database ... 5%
+2026-12-02T11:48:53.3150022Z (Reading database ... 10%
+2026-12-02T11:48:53.3150264Z (Reading database ... 15%
+2026-12-02T11:48:53.3150496Z (Reading database ... 20%
+2026-12-02T11:48:53.3150745Z (Reading database ... 25%
+2026-12-02T11:48:53.3150973Z (Reading database ... 30%
+2026-12-02T11:48:53.3151189Z (Reading database ... 35%
+2026-12-02T11:48:53.3151406Z (Reading database ... 40%
+2026-12-02T11:48:53.3151619Z (Reading database ... 45%
+2026-12-02T11:48:53.3151836Z (Reading database ... 50%
+2026-12-02T11:48:53.3152049Z (Reading database ... 55%
+2026-12-02T11:48:53.3152292Z (Reading database ... 60%
+2026-12-02T11:48:53.3152508Z (Reading database ... 65%
+2026-12-02T11:48:53.3156002Z (Reading database ... 70%
+2026-12-02T11:48:53.3157141Z (Reading database ... 75%
+2026-12-02T11:48:53.3158325Z (Reading database ... 80%
+2026-12-02T11:48:53.3158900Z (Reading database ... 85%
+2026-12-02T11:48:53.3162304Z (Reading database ... 90%
+2026-12-02T11:48:53.3163994Z (Reading database ... 95%
+2026-12-02T11:48:53.3164225Z (Reading database ... 100%
+2026-12-02T11:48:53.3164571Z (Reading database ... 6051 files and directories currently installed.)
+2026-12-02T11:48:53.3165829Z Preparing to unpack .../00-less_668-1_amd64.deb ...
+2026-12-02T11:48:53.3196591Z Unpacking less (668-1) ...
+2026-12-02T11:48:53.3433766Z Selecting previously unselected package bash-completion.
+2026-12-02T11:48:53.3439502Z Preparing to unpack .../01-bash-completion_1%3a2.16.0-7_all.deb ...
+2026-12-02T11:48:53.3464662Z Unpacking bash-completion (1:2.16.0-7) ...
+2026-12-02T11:48:53.4184944Z Selecting previously unselected package openssl.
+2026-12-02T11:48:53.4192203Z Preparing to unpack .../02-openssl_3.5.9-1~deb13u1_amd64.deb ...
+2026-12-02T11:48:53.4220307Z Unpacking openssl (3.5.9-1~deb13u1) ...
+2026-12-02T11:48:53.4812158Z Selecting previously unselected package ca-certificates.
+2026-12-02T11:48:53.4820311Z Preparing to unpack .../03-ca-certificates_20250419+deb13u1_all.deb ...
+2026-12-02T11:48:53.4846305Z Unpacking ca-certificates (20250419+deb13u1) ...
+2026-12-02T11:48:53.5158141Z Selecting previously unselected package krb5-locales.
+2026-12-02T11:48:53.5161713Z Preparing to unpack .../04-krb5-locales_1.21.3-5+deb13u2_all.deb ...
+2026-12-02T11:48:53.5186645Z Unpacking krb5-locales (1.21.3-5+deb13u2) ...
+2026-12-02T11:48:53.5435157Z Selecting previously unselected package libedit2:amd64.
+2026-12-02T11:48:53.5439282Z Preparing to unpack .../05-libedit2_3.1-20250104-1_amd64.deb ...
+2026-12-02T11:48:53.5465344Z Unpacking libedit2:amd64 (3.1-20250104-1) ...
+2026-12-02T11:48:53.5693610Z Selecting previously unselected package libcbor0.10:amd64.
+2026-12-02T11:48:53.5700060Z Preparing to unpack .../06-libcbor0.10_0.10.2-2_amd64.deb ...
+2026-12-02T11:48:53.5726377Z Unpacking libcbor0.10:amd64 (0.10.2-2) ...
+2026-12-02T11:48:53.5936620Z Selecting previously unselected package libfido2-1:amd64.
+2026-12-02T11:48:53.5940683Z Preparing to unpack .../07-libfido2-1_1.15.0-1+b1_amd64.deb ...
+2026-12-02T11:48:53.5968112Z Unpacking libfido2-1:amd64 (1.15.0-1+b1) ...
+2026-12-02T11:48:53.6206005Z Selecting previously unselected package libkrb5support0:amd64.
+2026-12-02T11:48:53.6211529Z Preparing to unpack .../08-libkrb5support0_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-02T11:48:53.6237502Z Unpacking libkrb5support0:amd64 (1.21.3-5+deb13u2) ...
+2026-12-02T11:48:53.6463105Z Selecting previously unselected package libcom-err2:amd64.
+2026-12-02T11:48:53.6469075Z Preparing to unpack .../09-libcom-err2_1.47.2-3+b12_amd64.deb ...
+2026-12-02T11:48:53.6494960Z Unpacking libcom-err2:amd64 (1.47.2-3+b12) ...
+2026-12-02T11:48:53.6712775Z Selecting previously unselected package libk5crypto3:amd64.
+2026-12-02T11:48:53.6719741Z Preparing to unpack .../10-libk5crypto3_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-02T11:48:53.6743621Z Unpacking libk5crypto3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-02T11:48:53.6976582Z Selecting previously unselected package libkeyutils1:amd64.
+2026-12-02T11:48:53.6979664Z Preparing to unpack .../11-libkeyutils1_1.6.3-6_amd64.deb ...
+2026-12-02T11:48:53.7004824Z Unpacking libkeyutils1:amd64 (1.6.3-6) ...
+2026-12-02T11:48:53.7211482Z Selecting previously unselected package libkrb5-3:amd64.
+2026-12-02T11:48:53.7217792Z Preparing to unpack .../12-libkrb5-3_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-02T11:48:53.7242808Z Unpacking libkrb5-3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-02T11:48:53.7584107Z Selecting previously unselected package libgssapi-krb5-2:amd64.
+2026-12-02T11:48:53.7589681Z Preparing to unpack .../13-libgssapi-krb5-2_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-02T11:48:53.7614452Z Unpacking libgssapi-krb5-2:amd64 (1.21.3-5+deb13u2) ...
+2026-12-02T11:48:53.7890616Z Selecting previously unselected package openssh-client.
+2026-12-02T11:48:53.7896107Z Preparing to unpack .../14-openssh-client_1%3a10.0p1-7+deb13u4_amd64.deb ...
+2026-12-02T11:48:53.7961534Z Unpacking openssh-client (1:10.0p1-7+deb13u4) ...
+2026-12-02T11:48:53.8472642Z Selecting previously unselected package perl-modules-5.40.
+2026-12-02T11:48:53.8480780Z Preparing to unpack .../15-perl-modules-5.40_5.40.1-6+deb13u1_all.deb ...
+2026-12-02T11:48:53.8506008Z Unpacking perl-modules-5.40 (5.40.1-6+deb13u1) ...
+2026-12-02T11:48:53.9935345Z Selecting previously unselected package libgdbm6t64:amd64.
+2026-12-02T11:48:53.9941846Z Preparing to unpack .../16-libgdbm6t64_1.24-2_amd64.deb ...
+2026-12-02T11:48:53.9966562Z Unpacking libgdbm6t64:amd64 (1.24-2) ...
+2026-12-02T11:48:54.0206927Z Selecting previously unselected package libgdbm-compat4t64:amd64.
+2026-12-02T11:48:54.0216094Z Preparing to unpack .../17-libgdbm-compat4t64_1.24-2_amd64.deb ...
+2026-12-02T11:48:54.0242626Z Unpacking libgdbm-compat4t64:amd64 (1.24-2) ...
+2026-12-02T11:48:54.0462747Z Selecting previously unselected package libperl5.40:amd64.
+2026-12-02T11:48:54.0467805Z Preparing to unpack .../18-libperl5.40_5.40.1-6+deb13u1_amd64.deb ...
+2026-12-02T11:48:54.0490731Z Unpacking libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+2026-12-02T11:48:54.2067053Z Selecting previously unselected package perl.
+2026-12-02T11:48:54.2077955Z Preparing to unpack .../19-perl_5.40.1-6+deb13u1_amd64.deb ...
+2026-12-02T11:48:54.2103950Z Unpacking perl (5.40.1-6+deb13u1) ...
+2026-12-02T11:48:54.2412111Z Selecting previously unselected package libbrotli1:amd64.
+2026-12-02T11:48:54.2423571Z Preparing to unpack .../20-libbrotli1_1.1.0-2+deb13u1_amd64.deb ...
+2026-12-02T11:48:54.2447828Z Unpacking libbrotli1:amd64 (1.1.0-2+deb13u1) ...
+2026-12-02T11:48:54.2776848Z Selecting previously unselected package libunistring5:amd64.
+2026-12-02T11:48:54.2787101Z Preparing to unpack .../21-libunistring5_1.3-2_amd64.deb ...
+2026-12-02T11:48:54.2810808Z Unpacking libunistring5:amd64 (1.3-2) ...
+2026-12-02T11:48:54.3264935Z Selecting previously unselected package libidn2-0:amd64.
+2026-12-02T11:48:54.3270233Z Preparing to unpack .../22-libidn2-0_2.3.8-2_amd64.deb ...
+2026-12-02T11:48:54.3296760Z Unpacking libidn2-0:amd64 (2.3.8-2) ...
+2026-12-02T11:48:54.3514585Z Selecting previously unselected package libsasl2-modules-db:amd64.
+2026-12-02T11:48:54.3522142Z Preparing to unpack .../23-libsasl2-modules-db_2.1.28+dfsg1-9_amd64.deb ...
+2026-12-02T11:48:54.3547844Z Unpacking libsasl2-modules-db:amd64 (2.1.28+dfsg1-9) ...
+2026-12-02T11:48:54.3745336Z Selecting previously unselected package libsasl2-2:amd64.
+2026-12-02T11:48:54.3751223Z Preparing to unpack .../24-libsasl2-2_2.1.28+dfsg1-9_amd64.deb ...
+2026-12-02T11:48:54.3777793Z Unpacking libsasl2-2:amd64 (2.1.28+dfsg1-9) ...
+2026-12-02T11:48:54.4004659Z Selecting previously unselected package libldap2:amd64.
+2026-12-02T11:48:54.4011632Z Preparing to unpack .../25-libldap2_2.6.10+dfsg-1_amd64.deb ...
+2026-12-02T11:48:54.4037104Z Unpacking libldap2:amd64 (2.6.10+dfsg-1) ...
+2026-12-02T11:48:54.4319745Z Selecting previously unselected package libnghttp2-14:amd64.
+2026-12-02T11:48:54.4325654Z Preparing to unpack .../26-libnghttp2-14_1.64.0-1.1+deb13u2_amd64.deb ...
+2026-12-02T11:48:54.4350516Z Unpacking libnghttp2-14:amd64 (1.64.0-1.1+deb13u2) ...
+2026-12-02T11:48:54.4585271Z Selecting previously unselected package libnghttp3-9:amd64.
+2026-12-02T11:48:54.4592921Z Preparing to unpack .../27-libnghttp3-9_1.8.0-1_amd64.deb ...
+2026-12-02T11:48:54.4618280Z Unpacking libnghttp3-9:amd64 (1.8.0-1) ...
+2026-12-02T11:48:54.4847369Z Selecting previously unselected package libpsl5t64:amd64.
+2026-12-02T11:48:54.4854456Z Preparing to unpack .../28-libpsl5t64_0.21.2-1.1+b1_amd64.deb ...
+2026-12-02T11:48:54.4879727Z Unpacking libpsl5t64:amd64 (0.21.2-1.1+b1) ...
+2026-12-02T11:48:54.5105318Z Selecting previously unselected package libp11-kit0:amd64.
+2026-12-02T11:48:54.5112705Z Preparing to unpack .../29-libp11-kit0_0.25.5-3_amd64.deb ...
+2026-12-02T11:48:54.5138549Z Unpacking libp11-kit0:amd64 (0.25.5-3) ...
+2026-12-02T11:48:54.5494239Z Selecting previously unselected package libtasn1-6:amd64.
+2026-12-02T11:48:54.5501757Z Preparing to unpack .../30-libtasn1-6_4.20.0-2+deb13u1_amd64.deb ...
+2026-12-02T11:48:54.5527436Z Unpacking libtasn1-6:amd64 (4.20.0-2+deb13u1) ...
+2026-12-02T11:48:54.5763285Z Selecting previously unselected package libgnutls30t64:amd64.
+2026-12-02T11:48:54.5770702Z Preparing to unpack .../31-libgnutls30t64_3.8.9-3+deb13u4_amd64.deb ...
+2026-12-02T11:48:54.5797027Z Unpacking libgnutls30t64:amd64 (3.8.9-3+deb13u4) ...
+2026-12-02T11:48:54.6329152Z Selecting previously unselected package librtmp1:amd64.
+2026-12-02T11:48:54.6333753Z Preparing to unpack .../32-librtmp1_2.4+20151223.gitfa8646d.1-2+b5_amd64.deb ...
+2026-12-02T11:48:54.6357398Z Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b5) ...
+2026-12-02T11:48:54.6586926Z Selecting previously unselected package libssh2-1t64:amd64.
+2026-12-02T11:48:54.6595891Z Preparing to unpack .../33-libssh2-1t64_1.11.1-1+deb13u2_amd64.deb ...
+2026-12-02T11:48:54.6623063Z Unpacking libssh2-1t64:amd64 (1.11.1-1+deb13u2) ...
+2026-12-02T11:48:54.6886526Z Selecting previously unselected package libcurl4t64:amd64.
+2026-12-02T11:48:54.6893751Z Preparing to unpack .../34-libcurl4t64_8.14.1-2+deb13u7_amd64.deb ...
+2026-12-02T11:48:54.6918814Z Unpacking libcurl4t64:amd64 (8.14.1-2+deb13u7) ...
+2026-12-02T11:48:54.7227922Z Selecting previously unselected package curl.
+2026-12-02T11:48:54.7235486Z Preparing to unpack .../35-curl_8.14.1-2+deb13u7_amd64.deb ...
+2026-12-02T11:48:54.7260615Z Unpacking curl (8.14.1-2+deb13u7) ...
+2026-12-02T11:48:54.7547031Z Selecting previously unselected package libngtcp2-16:amd64.
+2026-12-02T11:48:54.7555079Z Preparing to unpack .../36-libngtcp2-16_1.11.0-1+deb13u1_amd64.deb ...
+2026-12-02T11:48:54.7580918Z Unpacking libngtcp2-16:amd64 (1.11.0-1+deb13u1) ...
+2026-12-02T11:48:54.7830729Z Selecting previously unselected package libngtcp2-crypto-gnutls8:amd64.
+2026-12-02T11:48:54.7837972Z Preparing to unpack .../37-libngtcp2-crypto-gnutls8_1.11.0-1+deb13u1_amd64.deb ...
+2026-12-02T11:48:54.7864317Z Unpacking libngtcp2-crypto-gnutls8:amd64 (1.11.0-1+deb13u1) ...
+2026-12-02T11:48:54.8081822Z Selecting previously unselected package libcurl3t64-gnutls:amd64.
+2026-12-02T11:48:54.8087660Z Preparing to unpack .../38-libcurl3t64-gnutls_8.14.1-2+deb13u7_amd64.deb ...
+2026-12-02T11:48:54.8112693Z Unpacking libcurl3t64-gnutls:amd64 (8.14.1-2+deb13u7) ...
+2026-12-02T11:48:54.8407325Z Selecting previously unselected package liberror-perl.
+2026-12-02T11:48:54.8414272Z Preparing to unpack .../39-liberror-perl_0.17030-1_all.deb ...
+2026-12-02T11:48:54.8439066Z Unpacking liberror-perl (0.17030-1) ...
+2026-12-02T11:48:54.8619584Z Selecting previously unselected package git-man.
+2026-12-02T11:48:54.8625930Z Preparing to unpack .../40-git-man_1%3a2.47.3-0+deb13u1_all.deb ...
+2026-12-02T11:48:54.8652430Z Unpacking git-man (1:2.47.3-0+deb13u1) ...
+2026-12-02T11:48:54.9204302Z Selecting previously unselected package git.
+2026-12-02T11:48:54.9209196Z Preparing to unpack .../41-git_1%3a2.47.3-0+deb13u1_amd64.deb ...
+2026-12-02T11:48:54.9269209Z Unpacking git (1:2.47.3-0+deb13u1) ...
+2026-12-02T11:48:55.1156660Z Selecting previously unselected package libgpm2:amd64.
+2026-12-02T11:48:55.1163134Z Preparing to unpack .../42-libgpm2_1.20.7-11+b2_amd64.deb ...
+2026-12-02T11:48:55.1189184Z Unpacking libgpm2:amd64 (1.20.7-11+b2) ...
+2026-12-02T11:48:55.1382981Z Selecting previously unselected package libldap-common.
+2026-12-02T11:48:55.1392247Z Preparing to unpack .../43-libldap-common_2.6.10+dfsg-1_all.deb ...
+2026-12-02T11:48:55.1418848Z Unpacking libldap-common (2.6.10+dfsg-1) ...
+2026-12-02T11:48:55.1648993Z Selecting previously unselected package libsasl2-modules:amd64.
+2026-12-02T11:48:55.1658164Z Preparing to unpack .../44-libsasl2-modules_2.1.28+dfsg1-9_amd64.deb ...
+2026-12-02T11:48:55.1718898Z Unpacking libsasl2-modules:amd64 (2.1.28+dfsg1-9) ...
+2026-12-02T11:48:55.1948473Z Selecting previously unselected package libxau6:amd64.
+2026-12-02T11:48:55.1953856Z Preparing to unpack .../45-libxau6_1%3a1.0.11-1_amd64.deb ...
+2026-12-02T11:48:55.1978226Z Unpacking libxau6:amd64 (1:1.0.11-1) ...
+2026-12-02T11:48:55.2189726Z Selecting previously unselected package libxdmcp6:amd64.
+2026-12-02T11:48:55.2198960Z Preparing to unpack .../46-libxdmcp6_1%3a1.1.5-1_amd64.deb ...
+2026-12-02T11:48:55.2223760Z Unpacking libxdmcp6:amd64 (1:1.1.5-1) ...
+2026-12-02T11:48:55.2447845Z Selecting previously unselected package libxcb1:amd64.
+2026-12-02T11:48:55.2456206Z Preparing to unpack .../47-libxcb1_1.17.0-2+b1_amd64.deb ...
+2026-12-02T11:48:55.2481475Z Unpacking libxcb1:amd64 (1.17.0-2+b1) ...
+2026-12-02T11:48:55.2677426Z Selecting previously unselected package libx11-data.
+2026-12-02T11:48:55.2685981Z Preparing to unpack .../48-libx11-data_2%3a1.8.12-1_all.deb ...
+2026-12-02T11:48:55.2710968Z Unpacking libx11-data (2:1.8.12-1) ...
+2026-12-02T11:48:55.3029455Z Selecting previously unselected package libx11-6:amd64.
+2026-12-02T11:48:55.3035157Z Preparing to unpack .../49-libx11-6_2%3a1.8.12-1_amd64.deb ...
+2026-12-02T11:48:55.3059448Z Unpacking libx11-6:amd64 (2:1.8.12-1) ...
+2026-12-02T11:48:55.3509581Z Selecting previously unselected package libxext6:amd64.
+2026-12-02T11:48:55.3516157Z Preparing to unpack .../50-libxext6_2%3a1.3.4-1+b3_amd64.deb ...
+2026-12-02T11:48:55.3540728Z Unpacking libxext6:amd64 (2:1.3.4-1+b3) ...
+2026-12-02T11:48:55.3749082Z Selecting previously unselected package libxmuu1:amd64.
+2026-12-02T11:48:55.3754110Z Preparing to unpack .../51-libxmuu1_2%3a1.1.3-3+b4_amd64.deb ...
+2026-12-02T11:48:55.3777997Z Unpacking libxmuu1:amd64 (2:1.1.3-3+b4) ...
+2026-12-02T11:48:55.3942896Z Selecting previously unselected package patch.
+2026-12-02T11:48:55.3947697Z Preparing to unpack .../52-patch_2.8-2+deb13u1_amd64.deb ...
+2026-12-02T11:48:55.3972478Z Unpacking patch (2.8-2+deb13u1) ...
+2026-12-02T11:48:55.4195315Z Selecting previously unselected package publicsuffix.
+2026-12-02T11:48:55.4200381Z Preparing to unpack .../53-publicsuffix_20250328.1952-0.1_all.deb ...
+2026-12-02T11:48:55.4224899Z Unpacking publicsuffix (20250328.1952-0.1) ...
+2026-12-02T11:48:55.4465941Z Selecting previously unselected package xauth.
+2026-12-02T11:48:55.4470689Z Preparing to unpack .../54-xauth_1%3a1.1.2-1.1_amd64.deb ...
+2026-12-02T11:48:55.4495894Z Unpacking xauth (1:1.1.2-1.1) ...
+2026-12-02T11:48:55.4754056Z Setting up media-types (13.0.0) ...
+2026-12-02T11:48:55.4853142Z Setting up libxau6:amd64 (1:1.0.11-1) ...
+2026-12-02T11:48:55.4927569Z Setting up libxdmcp6:amd64 (1:1.1.5-1) ...
+2026-12-02T11:48:55.5000958Z Setting up libkeyutils1:amd64 (1.6.3-6) ...
+2026-12-02T11:48:55.5076384Z Setting up libapparmor1:amd64 (4.1.0-1) ...
+2026-12-02T11:48:55.5146233Z Setting up libxcb1:amd64 (1.17.0-2+b1) ...
+2026-12-02T11:48:55.5217671Z Setting up libgpm2:amd64 (1.20.7-11+b2) ...
+2026-12-02T11:48:55.5288415Z Setting up libgdbm6t64:amd64 (1.24-2) ...
+2026-12-02T11:48:55.5358969Z Setting up libgdbm-compat4t64:amd64 (1.24-2) ...
+2026-12-02T11:48:55.5429508Z Setting up libcbor0.10:amd64 (0.10.2-2) ...
+2026-12-02T11:48:55.5501880Z Setting up libbrotli1:amd64 (1.1.0-2+deb13u1) ...
+2026-12-02T11:48:55.5575835Z Setting up libedit2:amd64 (3.1-20250104-1) ...
+2026-12-02T11:48:55.5645585Z Setting up libsasl2-modules:amd64 (2.1.28+dfsg1-9) ...
+2026-12-02T11:48:55.5752568Z Setting up libnghttp2-14:amd64 (1.64.0-1.1+deb13u2) ...
+2026-12-02T11:48:55.5823097Z Setting up less (668-1) ...
+2026-12-02T11:48:55.5936455Z Setting up krb5-locales (1.21.3-5+deb13u2) ...
+2026-12-02T11:48:55.6006777Z Setting up libcom-err2:amd64 (1.47.2-3+b12) ...
+2026-12-02T11:48:55.6078946Z Setting up libldap-common (2.6.10+dfsg-1) ...
+2026-12-02T11:48:55.6176977Z Setting up libkrb5support0:amd64 (1.21.3-5+deb13u2) ...
+2026-12-02T11:48:55.6250751Z Setting up libsasl2-modules-db:amd64 (2.1.28+dfsg1-9) ...
+2026-12-02T11:48:55.6324298Z Setting up libx11-data (2:1.8.12-1) ...
+2026-12-02T11:48:55.6397199Z Setting up bash-completion (1:2.16.0-7) ...
+2026-12-02T11:48:55.6544236Z Setting up libunistring5:amd64 (1.3-2) ...
+2026-12-02T11:48:55.6619316Z Setting up patch (2.8-2+deb13u1) ...
+2026-12-02T11:48:55.6719185Z Setting up sudo (1.9.16p2-3+deb13u5) ...
+2026-12-02T11:48:55.7050787Z invoke-rc.d: could not determine current runlevel
+2026-12-02T11:48:55.7074363Z invoke-rc.d: policy-rc.d denied execution of start.
+2026-12-02T11:48:55.7103140Z Setting up libncursesw6:amd64 (6.5+20250216-2) ...
+2026-12-02T11:48:55.7178223Z Setting up libk5crypto3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-02T11:48:55.7277859Z Setting up libsasl2-2:amd64 (2.1.28+dfsg1-9) ...
+2026-12-02T11:48:55.7350494Z Setting up libnghttp3-9:amd64 (1.8.0-1) ...
+2026-12-02T11:48:55.7420602Z Setting up libffi8:amd64 (3.4.8-2) ...
+2026-12-02T11:48:55.7495764Z Setting up perl-modules-5.40 (5.40.1-6+deb13u1) ...
+2026-12-02T11:48:55.7570906Z Setting up libtasn1-6:amd64 (4.20.0-2+deb13u1) ...
+2026-12-02T11:48:55.7644649Z Setting up git-man (1:2.47.3-0+deb13u1) ...
+2026-12-02T11:48:55.7716811Z Setting up libx11-6:amd64 (2:1.8.12-1) ...
+2026-12-02T11:48:55.7788771Z Setting up netbase (6.5) ...
+2026-12-02T11:48:55.7986577Z Setting up libngtcp2-16:amd64 (1.11.0-1+deb13u1) ...
+2026-12-02T11:48:55.8056040Z Setting up libkrb5-3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-02T11:48:55.8125965Z Setting up libssh2-1t64:amd64 (1.11.1-1+deb13u2) ...
+2026-12-02T11:48:55.8196006Z Setting up libfido2-1:amd64 (1.15.0-1+b1) ...
+2026-12-02T11:48:55.8268321Z Setting up openssl (3.5.9-1~deb13u1) ...
+2026-12-02T11:48:55.8372287Z Setting up readline-common (8.2-6) ...
+2026-12-02T11:48:55.8478042Z Setting up publicsuffix (20250328.1952-0.1) ...
+2026-12-02T11:48:55.8551308Z Setting up libldap2:amd64 (2.6.10+dfsg-1) ...
+2026-12-02T11:48:55.8625129Z Setting up libxmuu1:amd64 (2:1.1.3-3+b4) ...
+2026-12-02T11:48:55.8700771Z Setting up libxext6:amd64 (2:1.3.4-1+b3) ...
+2026-12-02T11:48:55.8776004Z Setting up libidn2-0:amd64 (2.3.8-2) ...
+2026-12-02T11:48:55.8847813Z Setting up libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+2026-12-02T11:48:55.8923122Z Setting up ca-certificates (20250419+deb13u1) ...
+2026-12-02T11:48:55.9425422Z debconf: unable to initialize frontend: Dialog
+2026-12-02T11:48:55.9425830Z debconf: (TERM is not set, so the dialog frontend is not usable.)
+2026-12-02T11:48:55.9426555Z debconf: falling back to frontend: Readline
+2026-12-02T11:48:55.9467539Z debconf: unable to initialize frontend: Readline
+2026-12-02T11:48:55.9467971Z debconf: (This frontend requires a controlling tty.)
+2026-12-02T11:48:55.9468200Z debconf: falling back to frontend: Teletype
+2026-12-02T11:48:55.9493250Z debconf: unable to initialize frontend: Teletype
+2026-12-02T11:48:55.9493541Z debconf: (This frontend requires a controlling tty.)
+2026-12-02T11:48:55.9493991Z debconf: falling back to frontend: Noninteractive
+2026-12-02T11:48:56.2309348Z Updating certificates in /etc/ssl/certs...
+2026-12-02T11:48:56.6129627Z 148 added, 0 removed; done.
+2026-12-02T11:48:56.6309745Z Setting up perl (5.40.1-6+deb13u1) ...
+2026-12-02T11:48:56.6426843Z Setting up libp11-kit0:amd64 (0.25.5-3) ...
+2026-12-02T11:48:56.6501171Z Setting up libgssapi-krb5-2:amd64 (1.21.3-5+deb13u2) ...
+2026-12-02T11:48:56.6582082Z Setting up libreadline8t64:amd64 (8.2-6) ...
+2026-12-02T11:48:56.6654118Z Setting up xauth (1:1.1.2-1.1) ...
+2026-12-02T11:48:56.6727907Z Setting up libpython3.13-stdlib:amd64 (3.13.5-2+deb13u5) ...
+2026-12-02T11:48:56.6799947Z Setting up libpython3-stdlib:amd64 (3.13.5-1) ...
+2026-12-02T11:48:56.6872406Z Setting up libgnutls30t64:amd64 (3.8.9-3+deb13u4) ...
+2026-12-02T11:48:56.6946181Z Setting up python3.13 (3.13.5-2+deb13u5) ...
+2026-12-02T11:48:57.1413302Z Setting up openssh-client (1:10.0p1-7+deb13u4) ...
+2026-12-02T11:48:57.2810250Z Setting up libpsl5t64:amd64 (0.21.2-1.1+b1) ...
+2026-12-02T11:48:57.2888621Z Setting up python3 (3.13.5-1) ...
+2026-12-02T11:48:57.2965896Z running python rtupdate hooks for python3.13...
+2026-12-02T11:48:57.2966345Z running python post-rtupdate hooks for python3.13...
+2026-12-02T11:48:57.3505623Z Setting up liberror-perl (0.17030-1) ...
+2026-12-02T11:48:57.3576894Z Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b5) ...
+2026-12-02T11:48:57.3650270Z Setting up libngtcp2-crypto-gnutls8:amd64 (1.11.0-1+deb13u1) ...
+2026-12-02T11:48:57.3725439Z Setting up libcurl4t64:amd64 (8.14.1-2+deb13u7) ...
+2026-12-02T11:48:57.3798031Z Setting up libcurl3t64-gnutls:amd64 (8.14.1-2+deb13u7) ...
+2026-12-02T11:48:57.3869581Z Setting up git (1:2.47.3-0+deb13u1) ...
+2026-12-02T11:48:57.4001285Z Setting up curl (8.14.1-2+deb13u7) ...
+2026-12-02T11:48:57.4075216Z Processing triggers for libc-bin (2.41-12+deb13u5) ...
+2026-12-02T11:48:57.4333654Z Processing triggers for ca-certificates (20250419+deb13u1) ...
+2026-12-02T11:48:57.4380497Z Updating certificates in /etc/ssl/certs...
+2026-12-02T11:48:57.7426624Z 0 added, 0 removed; done.
+2026-12-02T11:48:57.7426969Z Running hooks in /etc/ca-certificates/update.d...
+2026-12-02T11:48:57.7463725Z done.
+2026-12-02T11:48:57.8113979Z ##[group]Run actions/checkout@v4
+2026-12-02T11:48:57.8114192Z with:
+2026-12-02T11:48:57.8114337Z   repository: shoemoney/squad
+2026-12-02T11:48:57.8115955Z   token: ***
+2026-12-02T11:48:57.8116109Z   ssh-strict: true
+2026-12-02T11:48:57.8116248Z   ssh-user: git
+2026-12-02T11:48:57.8116482Z   persist-credentials: true
+2026-12-02T11:48:57.8116637Z   clean: true
+2026-12-02T11:48:57.8116782Z   sparse-checkout-cone-mode: true
+2026-12-02T11:48:57.8116947Z   fetch-depth: 1
+2026-12-02T11:48:57.8117080Z   fetch-tags: false
+2026-12-02T11:48:57.8117218Z   show-progress: true
+2026-12-02T11:48:57.8117355Z   lfs: false
+2026-12-02T11:48:57.8117480Z   submodules: false
+2026-12-02T11:48:57.8117625Z   set-safe-directory: true
+2026-12-02T11:48:57.8117787Z   allow-unsafe-pr-checkout: false
+2026-12-02T11:48:57.8117945Z env:
+2026-12-02T11:48:57.8118073Z   CARGO_TERM_COLOR: always
+2026-12-02T11:48:57.8118219Z   OPENROUTER_API_KEY: 
+2026-12-02T11:48:57.8118355Z   CARGO_BUILD_JOBS: 4
+2026-12-02T11:48:57.8118516Z   RUST_TEST_THREADS: 1
+2026-12-02T11:48:57.8118657Z   NEXTEST_TEST_THREADS: 1
+2026-12-02T11:48:57.8118799Z ##[endgroup]
+2026-12-02T11:48:57.8146582Z ##[command]/usr/bin/docker exec  fe39ed233af94d4f0da6bdc2b1ae6adfe5e8f7a9f6d4a7b515c780ba6a976b85 sh -c "cat /etc/*release | grep ^ID"
+2026-12-02T11:48:57.9730572Z Syncing repository: shoemoney/squad
+2026-12-02T11:48:57.9731907Z ##[group]Getting Git version info
+2026-12-02T11:48:57.9732227Z Working directory is '/__w/squad/squad'
+2026-12-02T11:48:57.9732758Z [command]/usr/bin/git version
+2026-12-02T11:48:57.9733026Z git version 2.47.3
+2026-12-02T11:48:57.9733959Z ##[endgroup]
+2026-12-02T11:48:57.9737339Z Temporarily overriding HOME='/__w/_temp/505530b8-b524-4c9d-befc-74865174fe1c' before making global git config changes
+2026-12-02T11:48:57.9738062Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-02T11:48:57.9738623Z [command]/usr/bin/git config --global --add safe.directory /__w/squad/squad
+2026-12-02T11:48:57.9763560Z [command]/usr/bin/git config --local --get remote.origin.url
+2026-12-02T11:48:57.9779824Z https://github.com/shoemoney/squad
+2026-12-02T11:48:57.9789035Z ##[group]Removing previously created refs, to avoid conflicts
+2026-12-02T11:48:57.9792218Z [command]/usr/bin/git rev-parse --symbolic-full-name --verify --quiet HEAD
+2026-12-02T11:48:57.9827073Z refs/heads/integration/v0.8.0-rc1
+2026-12-02T11:48:57.9833398Z [command]/usr/bin/git checkout --detach
+2026-12-02T11:48:59.3567752Z HEAD is now at 86ffb9c fix(ci): 🧰 install parser dependency for setup container checks
+2026-12-02T11:48:59.3598598Z [command]/usr/bin/git branch --delete --force integration/v0.8.0-rc1
+2026-12-02T11:48:59.3620633Z Deleted branch integration/v0.8.0-rc1 (was 86ffb9c).
+2026-12-02T11:48:59.3683086Z ##[endgroup]
+2026-12-02T11:48:59.3685356Z [command]/usr/bin/git submodule status
+2026-12-02T11:48:59.3866505Z ##[group]Cleaning the repository
+2026-12-02T11:48:59.3869726Z [command]/usr/bin/git clean -ffdx
+2026-12-02T11:48:59.3963150Z Removing .env
+2026-12-02T11:48:59.3970762Z [command]/usr/bin/git reset --hard HEAD
+2026-12-02T11:48:59.4323198Z HEAD is now at 86ffb9c fix(ci): 🧰 install parser dependency for setup container checks
+2026-12-02T11:48:59.4324286Z ##[endgroup]
+2026-12-02T11:48:59.4324841Z ##[group]Disabling automatic garbage collection
+2026-12-02T11:48:59.4328153Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-02T11:48:59.4346732Z ##[endgroup]
+2026-12-02T11:48:59.4347083Z ##[group]Setting up auth
+2026-12-02T11:48:59.4349821Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-02T11:48:59.4365755Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-02T11:48:59.4546128Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-02T11:48:59.4564499Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-02T11:48:59.4727423Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-02T11:48:59.4743027Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-02T11:48:59.4908227Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-02T11:48:59.4933214Z ##[endgroup]
+2026-12-02T11:48:59.4933629Z ##[group]Fetching the repository
+2026-12-02T11:48:59.4937451Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +aca5d06155ded5b1abd10805a6007d6a092127c3:refs/remotes/origin/integration/v0.8.0-rc1
+2026-12-02T11:49:00.2771970Z From https://github.com/shoemoney/squad
+2026-12-02T11:49:00.2772582Z  + 86ffb9c...aca5d06 aca5d06155ded5b1abd10805a6007d6a092127c3 -> origin/integration/v0.8.0-rc1  (forced update)
+2026-12-02T11:49:00.2784704Z ##[endgroup]
+2026-12-02T11:49:00.2785064Z ##[group]Determining the checkout info
+2026-12-02T11:49:00.2785755Z ##[endgroup]
+2026-12-02T11:49:00.2787870Z [command]/usr/bin/git sparse-checkout disable
+2026-12-02T11:49:00.2867738Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-02T11:49:00.2882896Z ##[group]Checking out the ref
+2026-12-02T11:49:00.2883481Z [command]/usr/bin/git checkout --progress --force -B integration/v0.8.0-rc1 refs/remotes/origin/integration/v0.8.0-rc1
+2026-12-02T11:49:00.3132767Z Warning: you are leaving 1 commit behind, not connected to
+2026-12-02T11:49:00.3133116Z any of your branches:
+2026-12-02T11:49:00.3133248Z 
+2026-12-02T11:49:00.3133673Z   86ffb9c fix(ci): 🧰 install parser dependency for setup container checks
+2026-12-02T11:49:00.3133962Z 
+2026-12-02T11:49:00.3134138Z If you want to keep it by creating a new branch, this may be a good time
+2026-12-02T11:49:00.3134514Z to do so with:
+2026-12-02T11:49:00.3134710Z 
+2026-12-02T11:49:00.3134814Z  git branch <new-branch-name> 86ffb9c
+2026-12-02T11:49:00.3134995Z 
+2026-12-02T11:49:00.3135146Z Switched to a new branch 'integration/v0.8.0-rc1'
+2026-12-02T11:49:00.3135614Z branch 'integration/v0.8.0-rc1' set up to track 'origin/integration/v0.8.0-rc1'.
+2026-12-02T11:49:00.3138752Z ##[endgroup]
+2026-12-02T11:49:00.3160859Z [command]/usr/bin/git log -1 --format=%H
+2026-12-02T11:49:00.3176530Z aca5d06155ded5b1abd10805a6007d6a092127c3
+2026-12-02T11:49:00.3302901Z ##[group]Run chown -R installer:installer "$GITHUB_WORKSPACE"
+2026-12-02T11:49:00.3303173Z [36;1mchown -R installer:installer "$GITHUB_WORKSPACE"[0m
+2026-12-02T11:49:00.3303522Z [36;1msudo -H -u installer env CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" OPENROUTER_API_KEY=sk-ci-dummy ./setup.sh --yes[0m
+2026-12-02T11:49:00.3303979Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-02T11:49:00.3304157Z env:
+2026-12-02T11:49:00.3304284Z   CARGO_TERM_COLOR: always
+2026-12-02T11:49:00.3304433Z   OPENROUTER_API_KEY: 
+2026-12-02T11:49:00.3304569Z   CARGO_BUILD_JOBS: 4
+2026-12-02T11:49:00.3304700Z   RUST_TEST_THREADS: 1
+2026-12-02T11:49:00.3304840Z   NEXTEST_TEST_THREADS: 1
+2026-12-02T11:49:00.3304981Z ##[endgroup]
+2026-12-02T11:49:00.4097102Z Platform: Linux/x86_64; package manager: apt-get
+2026-12-02T11:49:00.4108845Z Running: sudo -n apt-get update
+2026-12-02T11:49:00.4759576Z Hit:1 http://deb.debian.org/debian stable InRelease
+2026-12-02T11:49:00.4760711Z Hit:2 http://deb.debian.org/debian stable-updates InRelease
+2026-12-02T11:49:00.5871019Z Hit:3 http://deb.debian.org/debian-security stable-security InRelease
+2026-12-02T11:49:00.9037773Z Reading package lists...
+2026-12-02T11:49:00.9124414Z Running: sudo -n apt-get install -y build-essential pkg-config
+2026-12-02T11:49:01.2086784Z Reading package lists...
+2026-12-02T11:49:01.2709907Z Building dependency tree...
+2026-12-02T11:49:01.2710561Z Reading state information...
+2026-12-02T11:49:01.3530623Z The following additional packages will be installed:
+2026-12-02T11:49:01.3531174Z   binutils binutils-common binutils-x86-64-linux-gnu bzip2 cpp cpp-14
+2026-12-02T11:49:01.3531480Z   cpp-14-x86-64-linux-gnu cpp-x86-64-linux-gnu dpkg-dev fakeroot g++ g++-14
+2026-12-02T11:49:01.3531764Z   g++-14-x86-64-linux-gnu g++-x86-64-linux-gnu gcc gcc-14
+2026-12-02T11:49:01.3532000Z   gcc-14-x86-64-linux-gnu gcc-x86-64-linux-gnu libalgorithm-diff-perl
+2026-12-02T11:49:01.3532275Z   libalgorithm-diff-xs-perl libalgorithm-merge-perl libasan8 libatomic1
+2026-12-02T11:49:01.3532561Z   libbinutils libc-dev-bin libc6-dev libcc1-0 libcrypt-dev libctf-nobfd0
+2026-12-02T11:49:01.3532831Z   libctf0 libdpkg-perl libfakeroot libfile-fcntllock-perl libgcc-14-dev
+2026-12-02T11:49:01.3533098Z   libgomp1 libgprofng0 libhwasan0 libisl23 libitm1 libjansson4
+2026-12-02T11:49:01.3533361Z   liblocale-gettext-perl liblsan0 libmpc3 libmpfr6 libpkgconf3 libquadmath0
+2026-12-02T11:49:01.3533702Z   libsframe1 libstdc++-14-dev libtsan2 libubsan1 linux-libc-dev make manpages
+2026-12-02T11:49:01.3533963Z   manpages-dev pkgconf pkgconf-bin rpcsvc-proto sq xz-utils
+2026-12-02T11:49:01.3534159Z Suggested packages:
+2026-12-02T11:49:01.3534348Z   binutils-doc gprofng-gui binutils-gold bzip2-doc cpp-doc gcc-14-locales
+2026-12-02T11:49:01.3535024Z   cpp-14-doc debian-keyring debian-tag2upload-keyring g++-multilib
+2026-12-02T11:49:01.3535291Z   g++-14-multilib gcc-14-doc gcc-multilib autoconf automake libtool flex bison
+2026-12-02T11:49:01.3535637Z   gdb gcc-doc gcc-14-multilib gdb-x86-64-linux-gnu libc-devtools glibc-doc
+2026-12-02T11:49:01.3535926Z   sensible-utils bzr libstdc++-14-doc make-doc man-browser
+2026-12-02T11:49:01.4816689Z The following NEW packages will be installed:
+2026-12-02T11:49:01.4817056Z   binutils binutils-common binutils-x86-64-linux-gnu build-essential bzip2 cpp
+2026-12-02T11:49:01.4817332Z   cpp-14 cpp-14-x86-64-linux-gnu cpp-x86-64-linux-gnu dpkg-dev fakeroot g++
+2026-12-02T11:49:01.4817573Z   g++-14 g++-14-x86-64-linux-gnu g++-x86-64-linux-gnu gcc gcc-14
+2026-12-02T11:49:01.4817805Z   gcc-14-x86-64-linux-gnu gcc-x86-64-linux-gnu libalgorithm-diff-perl
+2026-12-02T11:49:01.4818059Z   libalgorithm-diff-xs-perl libalgorithm-merge-perl libasan8 libatomic1
+2026-12-02T11:49:01.4818372Z   libbinutils libc-dev-bin libc6-dev libcc1-0 libcrypt-dev libctf-nobfd0
+2026-12-02T11:49:01.4818718Z   libctf0 libdpkg-perl libfakeroot libfile-fcntllock-perl libgcc-14-dev
+2026-12-02T11:49:01.4818961Z   libgomp1 libgprofng0 libhwasan0 libisl23 libitm1 libjansson4
+2026-12-02T11:49:01.4819941Z   liblocale-gettext-perl liblsan0 libmpc3 libmpfr6 libpkgconf3 libquadmath0
+2026-12-02T11:49:01.4820216Z   libsframe1 libstdc++-14-dev libtsan2 libubsan1 linux-libc-dev make manpages
+2026-12-02T11:49:01.4820706Z   manpages-dev pkg-config pkgconf pkgconf-bin rpcsvc-proto sq xz-utils
+2026-12-02T11:49:01.5177348Z 0 upgraded, 61 newly installed, 0 to remove and 3 not upgraded.
+2026-12-02T11:49:01.5178274Z Need to get 84.4 MB of archives.
+2026-12-02T11:49:01.5179099Z After this operation, 314 MB of additional disk space will be used.
+2026-12-02T11:49:01.5180479Z Get:1 http://deb.debian.org/debian stable/main amd64 liblocale-gettext-perl amd64 1.07-7+b1 [15.3 kB]
+2026-12-02T11:49:01.5346640Z Get:2 http://deb.debian.org/debian stable/main amd64 bzip2 amd64 1.0.8-6 [40.5 kB]
+2026-12-02T11:49:01.5531986Z Get:3 http://deb.debian.org/debian stable/main amd64 manpages all 6.9.1-1 [1393 kB]
+2026-12-02T11:49:01.5858776Z Get:4 http://deb.debian.org/debian stable/main amd64 xz-utils amd64 5.8.1-1+deb13u2 [660 kB]
+2026-12-02T11:49:01.5907111Z Get:5 http://deb.debian.org/debian stable/main amd64 libsframe1 amd64 2.44-3 [78.4 kB]
+2026-12-02T11:49:01.5913350Z Get:6 http://deb.debian.org/debian stable/main amd64 binutils-common amd64 2.44-3 [2509 kB]
+2026-12-02T11:49:01.6144024Z Get:7 http://deb.debian.org/debian stable/main amd64 libbinutils amd64 2.44-3 [534 kB]
+2026-12-02T11:49:01.6192476Z Get:8 http://deb.debian.org/debian stable/main amd64 libgprofng0 amd64 2.44-3 [808 kB]
+2026-12-02T11:49:01.6363599Z Get:9 http://deb.debian.org/debian stable/main amd64 libctf-nobfd0 amd64 2.44-3 [156 kB]
+2026-12-02T11:49:01.6385021Z Get:10 http://deb.debian.org/debian stable/main amd64 libctf0 amd64 2.44-3 [88.6 kB]
+2026-12-02T11:49:01.6393397Z Get:11 http://deb.debian.org/debian stable/main amd64 libjansson4 amd64 2.14-2+b3 [39.8 kB]
+2026-12-02T11:49:01.6398798Z Get:12 http://deb.debian.org/debian stable/main amd64 binutils-x86-64-linux-gnu amd64 2.44-3 [1014 kB]
+2026-12-02T11:49:01.6476460Z Get:13 http://deb.debian.org/debian stable/main amd64 binutils amd64 2.44-3 [265 kB]
+2026-12-02T11:49:01.6497715Z Get:14 http://deb.debian.org/debian stable/main amd64 libc-dev-bin amd64 2.41-12+deb13u5 [60.5 kB]
+2026-12-02T11:49:01.6590701Z Get:15 http://deb.debian.org/debian-security stable-security/main amd64 linux-libc-dev all 6.12.118-1 [3102 kB]
+2026-12-02T11:49:01.7087007Z Get:16 http://deb.debian.org/debian stable/main amd64 libcrypt-dev amd64 1:4.4.38-1 [119 kB]
+2026-12-02T11:49:01.7096028Z Get:17 http://deb.debian.org/debian stable/main amd64 rpcsvc-proto amd64 1.4.3-1 [63.3 kB]
+2026-12-02T11:49:01.7143271Z Get:18 http://deb.debian.org/debian stable/main amd64 libc6-dev amd64 2.41-12+deb13u5 [1991 kB]
+2026-12-02T11:49:01.7261397Z Get:19 http://deb.debian.org/debian stable/main amd64 libisl23 amd64 0.27-1 [659 kB]
+2026-12-02T11:49:01.7289738Z Get:20 http://deb.debian.org/debian stable/main amd64 libmpfr6 amd64 4.2.2-1 [729 kB]
+2026-12-02T11:49:01.7313004Z Get:21 http://deb.debian.org/debian stable/main amd64 libmpc3 amd64 1.3.1-1+b3 [52.2 kB]
+2026-12-02T11:49:01.7313740Z Get:22 http://deb.debian.org/debian stable/main amd64 cpp-14-x86-64-linux-gnu amd64 14.2.0-19 [11.0 MB]
+2026-12-02T11:49:01.8376779Z Get:23 http://deb.debian.org/debian stable/main amd64 cpp-14 amd64 14.2.0-19 [1280 B]
+2026-12-02T11:49:01.8378084Z Get:24 http://deb.debian.org/debian stable/main amd64 cpp-x86-64-linux-gnu amd64 4:14.2.0-1 [4840 B]
+2026-12-02T11:49:01.8378850Z Get:25 http://deb.debian.org/debian stable/main amd64 cpp amd64 4:14.2.0-1 [1568 B]
+2026-12-02T11:49:01.8379497Z Get:26 http://deb.debian.org/debian stable/main amd64 libcc1-0 amd64 14.2.0-19 [42.8 kB]
+2026-12-02T11:49:01.8383431Z Get:27 http://deb.debian.org/debian stable/main amd64 libgomp1 amd64 14.2.0-19 [137 kB]
+2026-12-02T11:49:01.8386282Z Get:28 http://deb.debian.org/debian stable/main amd64 libitm1 amd64 14.2.0-19 [26.0 kB]
+2026-12-02T11:49:01.8388842Z Get:29 http://deb.debian.org/debian stable/main amd64 libatomic1 amd64 14.2.0-19 [9308 B]
+2026-12-02T11:49:01.8389635Z Get:30 http://deb.debian.org/debian stable/main amd64 libasan8 amd64 14.2.0-19 [2725 kB]
+2026-12-02T11:49:01.8473257Z Get:31 http://deb.debian.org/debian stable/main amd64 liblsan0 amd64 14.2.0-19 [1204 kB]
+2026-12-02T11:49:01.8573511Z Get:32 http://deb.debian.org/debian stable/main amd64 libtsan2 amd64 14.2.0-19 [2460 kB]
+2026-12-02T11:49:01.8861056Z Get:33 http://deb.debian.org/debian stable/main amd64 libubsan1 amd64 14.2.0-19 [1074 kB]
+2026-12-02T11:49:01.8991693Z Get:34 http://deb.debian.org/debian stable/main amd64 libhwasan0 amd64 14.2.0-19 [1488 kB]
+2026-12-02T11:49:01.9171619Z Get:35 http://deb.debian.org/debian stable/main amd64 libquadmath0 amd64 14.2.0-19 [145 kB]
+2026-12-02T11:49:01.9191198Z Get:36 http://deb.debian.org/debian stable/main amd64 libgcc-14-dev amd64 14.2.0-19 [2672 kB]
+2026-12-02T11:49:01.9499739Z Get:37 http://deb.debian.org/debian stable/main amd64 gcc-14-x86-64-linux-gnu amd64 14.2.0-19 [21.4 MB]
+2026-12-02T11:49:02.2101912Z Get:38 http://deb.debian.org/debian stable/main amd64 gcc-14 amd64 14.2.0-19 [540 kB]
+2026-12-02T11:49:02.2148628Z Get:39 http://deb.debian.org/debian stable/main amd64 gcc-x86-64-linux-gnu amd64 4:14.2.0-1 [1436 B]
+2026-12-02T11:49:02.2151501Z Get:40 http://deb.debian.org/debian stable/main amd64 gcc amd64 4:14.2.0-1 [5136 B]
+2026-12-02T11:49:02.2154147Z Get:41 http://deb.debian.org/debian stable/main amd64 libstdc++-14-dev amd64 14.2.0-19 [2376 kB]
+2026-12-02T11:49:02.2413115Z Get:42 http://deb.debian.org/debian stable/main amd64 g++-14-x86-64-linux-gnu amd64 14.2.0-19 [12.1 MB]
+2026-12-02T11:49:02.3823304Z Get:43 http://deb.debian.org/debian stable/main amd64 g++-14 amd64 14.2.0-19 [22.5 kB]
+2026-12-02T11:49:02.3824483Z Get:44 http://deb.debian.org/debian stable/main amd64 g++-x86-64-linux-gnu amd64 4:14.2.0-1 [1200 B]
+2026-12-02T11:49:02.3826465Z Get:45 http://deb.debian.org/debian stable/main amd64 g++ amd64 4:14.2.0-1 [1344 B]
+2026-12-02T11:49:02.3827213Z Get:46 http://deb.debian.org/debian stable/main amd64 make amd64 4.4.1-2 [463 kB]
+2026-12-02T11:49:02.3848081Z Get:47 http://deb.debian.org/debian stable/main amd64 libdpkg-perl all 1.22.22 [651 kB]
+2026-12-02T11:49:02.3942466Z Get:48 http://deb.debian.org/debian stable/main amd64 dpkg-dev all 1.22.22 [1337 kB]
+2026-12-02T11:49:02.4084863Z Get:49 http://deb.debian.org/debian stable/main amd64 build-essential amd64 12.12 [4624 B]
+2026-12-02T11:49:02.4086222Z Get:50 http://deb.debian.org/debian stable/main amd64 libfakeroot amd64 1.37.1.1-1 [29.6 kB]
+2026-12-02T11:49:02.4107884Z Get:51 http://deb.debian.org/debian stable/main amd64 fakeroot amd64 1.37.1.1-1 [76.0 kB]
+2026-12-02T11:49:02.4114334Z Get:52 http://deb.debian.org/debian stable/main amd64 libalgorithm-diff-perl all 1.201-1 [43.3 kB]
+2026-12-02T11:49:02.4119391Z Get:53 http://deb.debian.org/debian stable/main amd64 libalgorithm-diff-xs-perl amd64 0.04-9 [11.1 kB]
+2026-12-02T11:49:02.4120668Z Get:54 http://deb.debian.org/debian stable/main amd64 libalgorithm-merge-perl all 0.08-5 [11.8 kB]
+2026-12-02T11:49:02.4124823Z Get:55 http://deb.debian.org/debian stable/main amd64 libfile-fcntllock-perl amd64 0.22-4+b4 [34.6 kB]
+2026-12-02T11:49:02.4126221Z Get:56 http://deb.debian.org/debian stable/main amd64 libpkgconf3 amd64 1.8.1-4 [36.4 kB]
+2026-12-02T11:49:02.4133015Z Get:57 http://deb.debian.org/debian stable/main amd64 manpages-dev all 6.9.1-1 [2122 kB]
+2026-12-02T11:49:02.4363170Z Get:58 http://deb.debian.org/debian stable/main amd64 pkgconf-bin amd64 1.8.1-4 [30.2 kB]
+2026-12-02T11:49:02.4364295Z Get:59 http://deb.debian.org/debian stable/main amd64 pkgconf amd64 1.8.1-4 [26.2 kB]
+2026-12-02T11:49:02.4367659Z Get:60 http://deb.debian.org/debian stable/main amd64 pkg-config amd64 1.8.1-4 [14.0 kB]
+2026-12-02T11:49:02.4368907Z Get:61 http://deb.debian.org/debian stable/main amd64 sq amd64 1.3.1-2+b2 [5653 kB]
+2026-12-02T11:49:02.5733575Z debconf: unable to initialize frontend: Dialog
+2026-12-02T11:49:02.5733909Z debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+2026-12-02T11:49:02.5734355Z debconf: falling back to frontend: Readline
+2026-12-02T11:49:02.5768968Z debconf: unable to initialize frontend: Readline
+2026-12-02T11:49:02.5769514Z debconf: (This frontend requires a controlling tty.)
+2026-12-02T11:49:02.5769693Z debconf: falling back to frontend: Teletype
+2026-12-02T11:49:02.5793657Z debconf: unable to initialize frontend: Teletype
+2026-12-02T11:49:02.5794155Z debconf: (This frontend requires a controlling tty.)
+2026-12-02T11:49:02.5794363Z debconf: falling back to frontend: Noninteractive
+2026-12-02T11:49:03.4225492Z Fetched 84.4 MB in 1s (83.3 MB/s)
+2026-12-02T11:49:03.4791783Z Selecting previously unselected package liblocale-gettext-perl.
+2026-12-02T11:49:03.4820157Z (Reading database ... 
+2026-12-02T11:49:03.4821415Z (Reading database ... 5%
+2026-12-02T11:49:03.4822452Z (Reading database ... 10%
+2026-12-02T11:49:03.4823455Z (Reading database ... 15%
+2026-12-02T11:49:03.4824464Z (Reading database ... 20%
+2026-12-02T11:49:03.4825436Z (Reading database ... 25%
+2026-12-02T11:49:03.4826669Z (Reading database ... 30%
+2026-12-02T11:49:03.4827680Z (Reading database ... 35%
+2026-12-02T11:49:03.4828685Z (Reading database ... 40%
+2026-12-02T11:49:03.4829683Z (Reading database ... 45%
+2026-12-02T11:49:03.4830666Z (Reading database ... 50%
+2026-12-02T11:49:03.4831649Z (Reading database ... 55%
+2026-12-02T11:49:03.4832632Z (Reading database ... 60%
+2026-12-02T11:49:03.4833605Z (Reading database ... 65%
+2026-12-02T11:49:03.4847816Z (Reading database ... 70%
+2026-12-02T11:49:03.4863765Z (Reading database ... 75%
+2026-12-02T11:49:03.4877872Z (Reading database ... 80%
+2026-12-02T11:49:03.4879962Z (Reading database ... 85%
+2026-12-02T11:49:03.4892377Z (Reading database ... 90%
+2026-12-02T11:49:03.4901479Z (Reading database ... 95%
+2026-12-02T11:49:03.4901853Z (Reading database ... 100%
+2026-12-02T11:49:03.4902154Z (Reading database ... 11694 files and directories currently installed.)
+2026-12-02T11:49:03.4902628Z Preparing to unpack .../00-liblocale-gettext-perl_1.07-7+b1_amd64.deb ...
+2026-12-02T11:49:03.4933044Z Unpacking liblocale-gettext-perl (1.07-7+b1) ...
+2026-12-02T11:49:03.5333984Z Selecting previously unselected package bzip2.
+2026-12-02T11:49:03.5355024Z Preparing to unpack .../01-bzip2_1.0.8-6_amd64.deb ...
+2026-12-02T11:49:03.5383212Z Unpacking bzip2 (1.0.8-6) ...
+2026-12-02T11:49:03.5830360Z Selecting previously unselected package manpages.
+2026-12-02T11:49:03.5852010Z Preparing to unpack .../02-manpages_6.9.1-1_all.deb ...
+2026-12-02T11:49:03.5878016Z Unpacking manpages (6.9.1-1) ...
+2026-12-02T11:49:03.6555463Z Selecting previously unselected package xz-utils.
+2026-12-02T11:49:03.6566894Z Preparing to unpack .../03-xz-utils_5.8.1-1+deb13u2_amd64.deb ...
+2026-12-02T11:49:03.6592839Z Unpacking xz-utils (5.8.1-1+deb13u2) ...
+2026-12-02T11:49:03.7147579Z Selecting previously unselected package libsframe1:amd64.
+2026-12-02T11:49:03.7166712Z Preparing to unpack .../04-libsframe1_2.44-3_amd64.deb ...
+2026-12-02T11:49:03.7221420Z Unpacking libsframe1:amd64 (2.44-3) ...
+2026-12-02T11:49:03.7692028Z Selecting previously unselected package binutils-common:amd64.
+2026-12-02T11:49:03.7712034Z Preparing to unpack .../05-binutils-common_2.44-3_amd64.deb ...
+2026-12-02T11:49:03.7740164Z Unpacking binutils-common:amd64 (2.44-3) ...
+2026-12-02T11:49:03.8862907Z Selecting previously unselected package libbinutils:amd64.
+2026-12-02T11:49:03.8869131Z Preparing to unpack .../06-libbinutils_2.44-3_amd64.deb ...
+2026-12-02T11:49:03.8895089Z Unpacking libbinutils:amd64 (2.44-3) ...
+2026-12-02T11:49:03.9390112Z Selecting previously unselected package libgprofng0:amd64.
+2026-12-02T11:49:03.9409857Z Preparing to unpack .../07-libgprofng0_2.44-3_amd64.deb ...
+2026-12-02T11:49:03.9438179Z Unpacking libgprofng0:amd64 (2.44-3) ...
+2026-12-02T11:49:04.0112510Z Selecting previously unselected package libctf-nobfd0:amd64.
+2026-12-02T11:49:04.0133214Z Preparing to unpack .../08-libctf-nobfd0_2.44-3_amd64.deb ...
+2026-12-02T11:49:04.0158100Z Unpacking libctf-nobfd0:amd64 (2.44-3) ...
+2026-12-02T11:49:04.0741862Z Selecting previously unselected package libctf0:amd64.
+2026-12-02T11:49:04.0763204Z Preparing to unpack .../09-libctf0_2.44-3_amd64.deb ...
+2026-12-02T11:49:04.0794640Z Unpacking libctf0:amd64 (2.44-3) ...
+2026-12-02T11:49:04.1320713Z Selecting previously unselected package libjansson4:amd64.
+2026-12-02T11:49:04.1343269Z Preparing to unpack .../10-libjansson4_2.14-2+b3_amd64.deb ...
+2026-12-02T11:49:04.1371230Z Unpacking libjansson4:amd64 (2.14-2+b3) ...
+2026-12-02T11:49:04.1805186Z Selecting previously unselected package binutils-x86-64-linux-gnu.
+2026-12-02T11:49:04.1825325Z Preparing to unpack .../11-binutils-x86-64-linux-gnu_2.44-3_amd64.deb ...
+2026-12-02T11:49:04.1853679Z Unpacking binutils-x86-64-linux-gnu (2.44-3) ...
+2026-12-02T11:49:04.2607537Z Selecting previously unselected package binutils.
+2026-12-02T11:49:04.2631209Z Preparing to unpack .../12-binutils_2.44-3_amd64.deb ...
+2026-12-02T11:49:04.2684456Z Unpacking binutils (2.44-3) ...
+2026-12-02T11:49:04.3185944Z Selecting previously unselected package libc-dev-bin.
+2026-12-02T11:49:04.3207375Z Preparing to unpack .../13-libc-dev-bin_2.41-12+deb13u5_amd64.deb ...
+2026-12-02T11:49:04.3231391Z Unpacking libc-dev-bin (2.41-12+deb13u5) ...
+2026-12-02T11:49:04.3696120Z Selecting previously unselected package linux-libc-dev.
+2026-12-02T11:49:04.3704352Z Preparing to unpack .../14-linux-libc-dev_6.12.118-1_all.deb ...
+2026-12-02T11:49:04.3727933Z Unpacking linux-libc-dev (6.12.118-1) ...
+2026-12-02T11:49:04.4736157Z Selecting previously unselected package libcrypt-dev:amd64.
+2026-12-02T11:49:04.4745250Z Preparing to unpack .../15-libcrypt-dev_1%3a4.4.38-1_amd64.deb ...
+2026-12-02T11:49:04.4803164Z Unpacking libcrypt-dev:amd64 (1:4.4.38-1) ...
+2026-12-02T11:49:04.5172788Z Selecting previously unselected package rpcsvc-proto.
+2026-12-02T11:49:04.5197469Z Preparing to unpack .../16-rpcsvc-proto_1.4.3-1_amd64.deb ...
+2026-12-02T11:49:04.5225820Z Unpacking rpcsvc-proto (1.4.3-1) ...
+2026-12-02T11:49:04.5796632Z Selecting previously unselected package libc6-dev:amd64.
+2026-12-02T11:49:04.5822311Z Preparing to unpack .../17-libc6-dev_2.41-12+deb13u5_amd64.deb ...
+2026-12-02T11:49:04.5849823Z Unpacking libc6-dev:amd64 (2.41-12+deb13u5) ...
+2026-12-02T11:49:04.6844557Z Selecting previously unselected package libisl23:amd64.
+2026-12-02T11:49:04.6860169Z Preparing to unpack .../18-libisl23_0.27-1_amd64.deb ...
+2026-12-02T11:49:04.6885865Z Unpacking libisl23:amd64 (0.27-1) ...
+2026-12-02T11:49:04.7479677Z Selecting previously unselected package libmpfr6:amd64.
+2026-12-02T11:49:04.7490021Z Preparing to unpack .../19-libmpfr6_4.2.2-1_amd64.deb ...
+2026-12-02T11:49:04.7516414Z Unpacking libmpfr6:amd64 (4.2.2-1) ...
+2026-12-02T11:49:04.7971663Z Selecting previously unselected package libmpc3:amd64.
+2026-12-02T11:49:04.8016565Z Preparing to unpack .../20-libmpc3_1.3.1-1+b3_amd64.deb ...
+2026-12-02T11:49:04.8049636Z Unpacking libmpc3:amd64 (1.3.1-1+b3) ...
+2026-12-02T11:49:04.8504925Z Selecting previously unselected package cpp-14-x86-64-linux-gnu.
+2026-12-02T11:49:04.8530480Z Preparing to unpack .../21-cpp-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:04.8558030Z Unpacking cpp-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-02T11:49:05.1124155Z Selecting previously unselected package cpp-14.
+2026-12-02T11:49:05.1140404Z Preparing to unpack .../22-cpp-14_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.1165230Z Unpacking cpp-14 (14.2.0-19) ...
+2026-12-02T11:49:05.1538803Z Selecting previously unselected package cpp-x86-64-linux-gnu.
+2026-12-02T11:49:05.1566497Z Preparing to unpack .../23-cpp-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+2026-12-02T11:49:05.1592229Z Unpacking cpp-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-02T11:49:05.2029474Z Selecting previously unselected package cpp.
+2026-12-02T11:49:05.2056175Z Preparing to unpack .../24-cpp_4%3a14.2.0-1_amd64.deb ...
+2026-12-02T11:49:05.2213364Z Unpacking cpp (4:14.2.0-1) ...
+2026-12-02T11:49:05.2638718Z Selecting previously unselected package libcc1-0:amd64.
+2026-12-02T11:49:05.2662883Z Preparing to unpack .../25-libcc1-0_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.2691671Z Unpacking libcc1-0:amd64 (14.2.0-19) ...
+2026-12-02T11:49:05.3137734Z Selecting previously unselected package libgomp1:amd64.
+2026-12-02T11:49:05.3162431Z Preparing to unpack .../26-libgomp1_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.3190449Z Unpacking libgomp1:amd64 (14.2.0-19) ...
+2026-12-02T11:49:05.3701196Z Selecting previously unselected package libitm1:amd64.
+2026-12-02T11:49:05.3725868Z Preparing to unpack .../27-libitm1_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.3754079Z Unpacking libitm1:amd64 (14.2.0-19) ...
+2026-12-02T11:49:05.4236955Z Selecting previously unselected package libatomic1:amd64.
+2026-12-02T11:49:05.4262255Z Preparing to unpack .../28-libatomic1_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.4291097Z Unpacking libatomic1:amd64 (14.2.0-19) ...
+2026-12-02T11:49:05.4735055Z Selecting previously unselected package libasan8:amd64.
+2026-12-02T11:49:05.4761149Z Preparing to unpack .../29-libasan8_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.4790429Z Unpacking libasan8:amd64 (14.2.0-19) ...
+2026-12-02T11:49:05.5997868Z Selecting previously unselected package liblsan0:amd64.
+2026-12-02T11:49:05.6006513Z Preparing to unpack .../30-liblsan0_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.6033532Z Unpacking liblsan0:amd64 (14.2.0-19) ...
+2026-12-02T11:49:05.6735805Z Selecting previously unselected package libtsan2:amd64.
+2026-12-02T11:49:05.6750866Z Preparing to unpack .../31-libtsan2_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.6779681Z Unpacking libtsan2:amd64 (14.2.0-19) ...
+2026-12-02T11:49:05.7789233Z Selecting previously unselected package libubsan1:amd64.
+2026-12-02T11:49:05.7798501Z Preparing to unpack .../32-libubsan1_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.7824408Z Unpacking libubsan1:amd64 (14.2.0-19) ...
+2026-12-02T11:49:05.8659513Z Selecting previously unselected package libhwasan0:amd64.
+2026-12-02T11:49:05.8699140Z Preparing to unpack .../33-libhwasan0_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.8733054Z Unpacking libhwasan0:amd64 (14.2.0-19) ...
+2026-12-02T11:49:05.9563130Z Selecting previously unselected package libquadmath0:amd64.
+2026-12-02T11:49:05.9574251Z Preparing to unpack .../34-libquadmath0_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:05.9602067Z Unpacking libquadmath0:amd64 (14.2.0-19) ...
+2026-12-02T11:49:06.0030997Z Selecting previously unselected package libgcc-14-dev:amd64.
+2026-12-02T11:49:06.0056756Z Preparing to unpack .../35-libgcc-14-dev_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:06.0083652Z Unpacking libgcc-14-dev:amd64 (14.2.0-19) ...
+2026-12-02T11:49:06.1116428Z Selecting previously unselected package gcc-14-x86-64-linux-gnu.
+2026-12-02T11:49:06.1124216Z Preparing to unpack .../36-gcc-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:06.1152589Z Unpacking gcc-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-02T11:49:06.4145599Z Selecting previously unselected package gcc-14.
+2026-12-02T11:49:06.4158783Z Preparing to unpack .../37-gcc-14_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:06.4184621Z Unpacking gcc-14 (14.2.0-19) ...
+2026-12-02T11:49:06.4532478Z Selecting previously unselected package gcc-x86-64-linux-gnu.
+2026-12-02T11:49:06.4538074Z Preparing to unpack .../38-gcc-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+2026-12-02T11:49:06.4562274Z Unpacking gcc-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-02T11:49:06.4762526Z Selecting previously unselected package gcc.
+2026-12-02T11:49:06.4769144Z Preparing to unpack .../39-gcc_4%3a14.2.0-1_amd64.deb ...
+2026-12-02T11:49:06.4794256Z Unpacking gcc (4:14.2.0-1) ...
+2026-12-02T11:49:06.5090128Z Selecting previously unselected package libstdc++-14-dev:amd64.
+2026-12-02T11:49:06.5114865Z Preparing to unpack .../40-libstdc++-14-dev_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:06.5144536Z Unpacking libstdc++-14-dev:amd64 (14.2.0-19) ...
+2026-12-02T11:49:06.6258034Z Selecting previously unselected package g++-14-x86-64-linux-gnu.
+2026-12-02T11:49:06.6268933Z Preparing to unpack .../41-g++-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:06.6294276Z Unpacking g++-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-02T11:49:06.9108318Z Selecting previously unselected package g++-14.
+2026-12-02T11:49:06.9126265Z Preparing to unpack .../42-g++-14_14.2.0-19_amd64.deb ...
+2026-12-02T11:49:06.9153267Z Unpacking g++-14 (14.2.0-19) ...
+2026-12-02T11:49:06.9582749Z Selecting previously unselected package g++-x86-64-linux-gnu.
+2026-12-02T11:49:06.9611321Z Preparing to unpack .../43-g++-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+2026-12-02T11:49:06.9640581Z Unpacking g++-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-02T11:49:07.0024779Z Selecting previously unselected package g++.
+2026-12-02T11:49:07.0051010Z Preparing to unpack .../44-g++_4%3a14.2.0-1_amd64.deb ...
+2026-12-02T11:49:07.0080021Z Unpacking g++ (4:14.2.0-1) ...
+2026-12-02T11:49:07.0438320Z Selecting previously unselected package make.
+2026-12-02T11:49:07.0464467Z Preparing to unpack .../45-make_4.4.1-2_amd64.deb ...
+2026-12-02T11:49:07.0492582Z Unpacking make (4.4.1-2) ...
+2026-12-02T11:49:07.1011580Z Selecting previously unselected package libdpkg-perl.
+2026-12-02T11:49:07.1025498Z Preparing to unpack .../46-libdpkg-perl_1.22.22_all.deb ...
+2026-12-02T11:49:07.1055608Z Unpacking libdpkg-perl (1.22.22) ...
+2026-12-02T11:49:07.1596896Z Selecting previously unselected package dpkg-dev.
+2026-12-02T11:49:07.1625003Z Preparing to unpack .../47-dpkg-dev_1.22.22_all.deb ...
+2026-12-02T11:49:07.1655156Z Unpacking dpkg-dev (1.22.22) ...
+2026-12-02T11:49:07.2382135Z Selecting previously unselected package build-essential.
+2026-12-02T11:49:07.2397854Z Preparing to unpack .../48-build-essential_12.12_amd64.deb ...
+2026-12-02T11:49:07.2423857Z Unpacking build-essential (12.12) ...
+2026-12-02T11:49:07.2843898Z Selecting previously unselected package libfakeroot:amd64.
+2026-12-02T11:49:07.2873614Z Preparing to unpack .../49-libfakeroot_1.37.1.1-1_amd64.deb ...
+2026-12-02T11:49:07.2903418Z Unpacking libfakeroot:amd64 (1.37.1.1-1) ...
+2026-12-02T11:49:07.3391273Z Selecting previously unselected package fakeroot.
+2026-12-02T11:49:07.3418779Z Preparing to unpack .../50-fakeroot_1.37.1.1-1_amd64.deb ...
+2026-12-02T11:49:07.3447713Z Unpacking fakeroot (1.37.1.1-1) ...
+2026-12-02T11:49:07.3951548Z Selecting previously unselected package libalgorithm-diff-perl.
+2026-12-02T11:49:07.3978928Z Preparing to unpack .../51-libalgorithm-diff-perl_1.201-1_all.deb ...
+2026-12-02T11:49:07.4007045Z Unpacking libalgorithm-diff-perl (1.201-1) ...
+2026-12-02T11:49:07.4407164Z Selecting previously unselected package libalgorithm-diff-xs-perl.
+2026-12-02T11:49:07.4434785Z Preparing to unpack .../52-libalgorithm-diff-xs-perl_0.04-9_amd64.deb ...
+2026-12-02T11:49:07.4465509Z Unpacking libalgorithm-diff-xs-perl (0.04-9) ...
+2026-12-02T11:49:07.4839860Z Selecting previously unselected package libalgorithm-merge-perl.
+2026-12-02T11:49:07.4865466Z Preparing to unpack .../53-libalgorithm-merge-perl_0.08-5_all.deb ...
+2026-12-02T11:49:07.4894972Z Unpacking libalgorithm-merge-perl (0.08-5) ...
+2026-12-02T11:49:07.5271126Z Selecting previously unselected package libfile-fcntllock-perl.
+2026-12-02T11:49:07.5296741Z Preparing to unpack .../54-libfile-fcntllock-perl_0.22-4+b4_amd64.deb ...
+2026-12-02T11:49:07.5325916Z Unpacking libfile-fcntllock-perl (0.22-4+b4) ...
+2026-12-02T11:49:07.5778361Z Selecting previously unselected package libpkgconf3:amd64.
+2026-12-02T11:49:07.5804388Z Preparing to unpack .../55-libpkgconf3_1.8.1-4_amd64.deb ...
+2026-12-02T11:49:07.5833906Z Unpacking libpkgconf3:amd64 (1.8.1-4) ...
+2026-12-02T11:49:07.6261079Z Selecting previously unselected package manpages-dev.
+2026-12-02T11:49:07.6288268Z Preparing to unpack .../56-manpages-dev_6.9.1-1_all.deb ...
+2026-12-02T11:49:07.6317220Z Unpacking manpages-dev (6.9.1-1) ...
+2026-12-02T11:49:07.7123367Z Selecting previously unselected package pkgconf-bin.
+2026-12-02T11:49:07.7135906Z Preparing to unpack .../57-pkgconf-bin_1.8.1-4_amd64.deb ...
+2026-12-02T11:49:07.7162245Z Unpacking pkgconf-bin (1.8.1-4) ...
+2026-12-02T11:49:07.7575938Z Selecting previously unselected package pkgconf:amd64.
+2026-12-02T11:49:07.7608385Z Preparing to unpack .../58-pkgconf_1.8.1-4_amd64.deb ...
+2026-12-02T11:49:07.7673225Z Unpacking pkgconf:amd64 (1.8.1-4) ...
+2026-12-02T11:49:07.8140266Z Selecting previously unselected package pkg-config:amd64.
+2026-12-02T11:49:07.8169453Z Preparing to unpack .../59-pkg-config_1.8.1-4_amd64.deb ...
+2026-12-02T11:49:07.8230711Z Unpacking pkg-config:amd64 (1.8.1-4) ...
+2026-12-02T11:49:07.8647149Z Selecting previously unselected package sq.
+2026-12-02T11:49:07.8679826Z Preparing to unpack .../60-sq_1.3.1-2+b2_amd64.deb ...
+2026-12-02T11:49:07.8708675Z Unpacking sq (1.3.1-2+b2) ...
+2026-12-02T11:49:08.0569669Z Setting up libfile-fcntllock-perl (0.22-4+b4) ...
+2026-12-02T11:49:08.0646905Z Setting up libalgorithm-diff-perl (1.201-1) ...
+2026-12-02T11:49:08.0724542Z Setting up manpages (6.9.1-1) ...
+2026-12-02T11:49:08.0804915Z Setting up binutils-common:amd64 (2.44-3) ...
+2026-12-02T11:49:08.0884386Z Setting up linux-libc-dev (6.12.118-1) ...
+2026-12-02T11:49:08.0962206Z Setting up libctf-nobfd0:amd64 (2.44-3) ...
+2026-12-02T11:49:08.1041152Z Setting up sq (1.3.1-2+b2) ...
+2026-12-02T11:49:08.1121323Z Setting up libgomp1:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.1203601Z Setting up bzip2 (1.0.8-6) ...
+2026-12-02T11:49:08.1281687Z Setting up libsframe1:amd64 (2.44-3) ...
+2026-12-02T11:49:08.1360269Z Setting up libfakeroot:amd64 (1.37.1.1-1) ...
+2026-12-02T11:49:08.1482526Z Setting up libjansson4:amd64 (2.14-2+b3) ...
+2026-12-02T11:49:08.1561158Z Setting up fakeroot (1.37.1.1-1) ...
+2026-12-02T11:49:08.1664366Z update-alternatives: using /usr/bin/fakeroot-sysv to provide /usr/bin/fakeroot (fakeroot) in auto mode
+2026-12-02T11:49:08.1667303Z update-alternatives: warning: skip creation of /usr/share/man/man1/fakeroot.1.gz because associated file /usr/share/man/man1/fakeroot-sysv.1.gz (of link group fakeroot) doesn't exist
+2026-12-02T11:49:08.1670305Z update-alternatives: warning: skip creation of /usr/share/man/man1/faked.1.gz because associated file /usr/share/man/man1/faked-sysv.1.gz (of link group fakeroot) doesn't exist
+2026-12-02T11:49:08.1673199Z update-alternatives: warning: skip creation of /usr/share/man/es/man1/fakeroot.1.gz because associated file /usr/share/man/es/man1/fakeroot-sysv.1.gz (of link group fakeroot) doesn't exist
+2026-12-02T11:49:08.1676182Z update-alternatives: warning: skip creation of /usr/share/man/es/man1/faked.1.gz because associated file /usr/share/man/es/man1/faked-sysv.1.gz (of link group fakeroot) doesn't exist
+2026-12-02T11:49:08.1679089Z update-alternatives: warning: skip creation of /usr/share/man/fr/man1/fakeroot.1.gz because associated file /usr/share/man/fr/man1/fakeroot-sysv.1.gz (of link group fakeroot) doesn't exist
+2026-12-02T11:49:08.1682046Z update-alternatives: warning: skip creation of /usr/share/man/fr/man1/faked.1.gz because associated file /usr/share/man/fr/man1/faked-sysv.1.gz (of link group fakeroot) doesn't exist
+2026-12-02T11:49:08.1685723Z update-alternatives: warning: skip creation of /usr/share/man/sv/man1/fakeroot.1.gz because associated file /usr/share/man/sv/man1/fakeroot-sysv.1.gz (of link group fakeroot) doesn't exist
+2026-12-02T11:49:08.1688638Z update-alternatives: warning: skip creation of /usr/share/man/sv/man1/faked.1.gz because associated file /usr/share/man/sv/man1/faked-sysv.1.gz (of link group fakeroot) doesn't exist
+2026-12-02T11:49:08.1777074Z Setting up libpkgconf3:amd64 (1.8.1-4) ...
+2026-12-02T11:49:08.1855308Z Setting up rpcsvc-proto (1.4.3-1) ...
+2026-12-02T11:49:08.1933977Z Setting up make (4.4.1-2) ...
+2026-12-02T11:49:08.2015165Z Setting up libmpfr6:amd64 (4.2.2-1) ...
+2026-12-02T11:49:08.2096571Z Setting up xz-utils (5.8.1-1+deb13u2) ...
+2026-12-02T11:49:08.2220815Z update-alternatives: using /usr/bin/xz to provide /usr/bin/lzma (lzma) in auto mode
+2026-12-02T11:49:08.2223282Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzma.1.gz because associated file /usr/share/man/man1/xz.1.gz (of link group lzma) doesn't exist
+2026-12-02T11:49:08.2226836Z update-alternatives: warning: skip creation of /usr/share/man/man1/unlzma.1.gz because associated file /usr/share/man/man1/unxz.1.gz (of link group lzma) doesn't exist
+2026-12-02T11:49:08.2229491Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzcat.1.gz because associated file /usr/share/man/man1/xzcat.1.gz (of link group lzma) doesn't exist
+2026-12-02T11:49:08.2232182Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzmore.1.gz because associated file /usr/share/man/man1/xzmore.1.gz (of link group lzma) doesn't exist
+2026-12-02T11:49:08.2234815Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzless.1.gz because associated file /usr/share/man/man1/xzless.1.gz (of link group lzma) doesn't exist
+2026-12-02T11:49:08.2237488Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzdiff.1.gz because associated file /usr/share/man/man1/xzdiff.1.gz (of link group lzma) doesn't exist
+2026-12-02T11:49:08.2240051Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzcmp.1.gz because associated file /usr/share/man/man1/xzcmp.1.gz (of link group lzma) doesn't exist
+2026-12-02T11:49:08.2242627Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzgrep.1.gz because associated file /usr/share/man/man1/xzgrep.1.gz (of link group lzma) doesn't exist
+2026-12-02T11:49:08.2245246Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzegrep.1.gz because associated file /usr/share/man/man1/xzegrep.1.gz (of link group lzma) doesn't exist
+2026-12-02T11:49:08.2247952Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzfgrep.1.gz because associated file /usr/share/man/man1/xzfgrep.1.gz (of link group lzma) doesn't exist
+2026-12-02T11:49:08.2291702Z Setting up libquadmath0:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.2366537Z Setting up libmpc3:amd64 (1.3.1-1+b3) ...
+2026-12-02T11:49:08.2444155Z Setting up libatomic1:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.2522261Z Setting up pkgconf-bin (1.8.1-4) ...
+2026-12-02T11:49:08.2633434Z Setting up libdpkg-perl (1.22.22) ...
+2026-12-02T11:49:08.2717516Z Setting up libubsan1:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.2797189Z Setting up libhwasan0:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.2876658Z Setting up libcrypt-dev:amd64 (1:4.4.38-1) ...
+2026-12-02T11:49:08.3033311Z Setting up libasan8:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.3109765Z Setting up libtsan2:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.3183925Z Setting up libbinutils:amd64 (2.44-3) ...
+2026-12-02T11:49:08.3259984Z Setting up libisl23:amd64 (0.27-1) ...
+2026-12-02T11:49:08.3336337Z Setting up libc-dev-bin (2.41-12+deb13u5) ...
+2026-12-02T11:49:08.3408848Z Setting up libalgorithm-diff-xs-perl (0.04-9) ...
+2026-12-02T11:49:08.3483771Z Setting up libcc1-0:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.3562721Z Setting up liblocale-gettext-perl (1.07-7+b1) ...
+2026-12-02T11:49:08.3641867Z Setting up liblsan0:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.3719569Z Setting up libitm1:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.3796434Z Setting up libalgorithm-merge-perl (0.08-5) ...
+2026-12-02T11:49:08.3876105Z Setting up libctf0:amd64 (2.44-3) ...
+2026-12-02T11:49:08.3956599Z Setting up manpages-dev (6.9.1-1) ...
+2026-12-02T11:49:08.4040851Z Setting up pkgconf:amd64 (1.8.1-4) ...
+2026-12-02T11:49:08.4120713Z Setting up libgprofng0:amd64 (2.44-3) ...
+2026-12-02T11:49:08.4195904Z Setting up pkg-config:amd64 (1.8.1-4) ...
+2026-12-02T11:49:08.4277679Z Setting up cpp-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-02T11:49:08.4383858Z Setting up cpp-14 (14.2.0-19) ...
+2026-12-02T11:49:08.4479744Z Setting up libc6-dev:amd64 (2.41-12+deb13u5) ...
+2026-12-02T11:49:08.4598206Z Setting up libgcc-14-dev:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.4689940Z Setting up libstdc++-14-dev:amd64 (14.2.0-19) ...
+2026-12-02T11:49:08.4777641Z Setting up binutils-x86-64-linux-gnu (2.44-3) ...
+2026-12-02T11:49:08.4871221Z Setting up cpp-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-02T11:49:08.4961747Z Setting up binutils (2.44-3) ...
+2026-12-02T11:49:08.5089859Z Setting up dpkg-dev (1.22.22) ...
+2026-12-02T11:49:08.5230297Z Setting up cpp (4:14.2.0-1) ...
+2026-12-02T11:49:08.5484570Z Setting up gcc-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-02T11:49:08.5568204Z Setting up gcc-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-02T11:49:08.5643830Z Setting up gcc-14 (14.2.0-19) ...
+2026-12-02T11:49:08.5716385Z Setting up g++-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-02T11:49:08.5790826Z Setting up g++-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-02T11:49:08.5867446Z Setting up g++-14 (14.2.0-19) ...
+2026-12-02T11:49:08.5945405Z Setting up gcc (4:14.2.0-1) ...
+2026-12-02T11:49:08.6227578Z Setting up g++ (4:14.2.0-1) ...
+2026-12-02T11:49:08.6322615Z update-alternatives: using /usr/bin/g++ to provide /usr/bin/c++ (c++) in auto mode
+2026-12-02T11:49:08.6374228Z Setting up build-essential (12.12) ...
+2026-12-02T11:49:08.6460033Z Processing triggers for libc-bin (2.41-12+deb13u5) ...
+2026-12-02T11:49:08.7007336Z Build prerequisites ready.
+2026-12-02T11:49:08.7978173Z info: downloading installer
+2026-12-02T11:49:09.2285245Z info: profile set to minimal
+2026-12-02T11:49:09.2286013Z info: default host tuple is x86_64-unknown-linux-gnu
+2026-12-02T11:49:09.2286829Z info: skipping toolchain installation
+2026-12-02T11:49:09.2287204Z 
+2026-12-02T11:49:09.2287213Z 
+2026-12-02T11:49:09.2287439Z Rust is installed now. Great!
+2026-12-02T11:49:09.2287757Z 
+2026-12-02T11:49:09.2288165Z To get started you may need to restart your current shell.
+2026-12-02T11:49:09.2288938Z This would reload your PATH environment variable to include
+2026-12-02T11:49:09.2289748Z Cargo's bin directory ($HOME/.cargo/bin).
+2026-12-02T11:49:09.2290141Z 
+2026-12-02T11:49:09.2290411Z To configure your current shell, you need to source the
+2026-12-02T11:49:09.2291187Z corresponding env file under $HOME/.cargo.
+2026-12-02T11:49:09.2291591Z 
+2026-12-02T11:49:09.2292019Z Consider running the right command for your shell (note the leading DOT):
+2026-12-02T11:49:09.2292978Z . "$HOME/.cargo/env" # For sh/ash/dash/pdksh/bash
+2026-12-02T11:49:09.2293684Z cargo:rerun-if-env-changed=CC_x86_64-unknown-linux-gnu
+2026-12-02T11:49:09.2294454Z CC_x86_64-unknown-linux-gnu = None
+2026-12-02T11:49:09.2295052Z cargo:rerun-if-env-changed=CC_x86_64_unknown_linux_gnu
+2026-12-02T11:49:09.2295833Z CC_x86_64_unknown_linux_gnu = None
+2026-12-02T11:49:09.2296336Z cargo:rerun-if-env-changed=HOST_CC
+2026-12-02T11:49:09.2296802Z HOST_CC = None
+2026-12-02T11:49:09.2297302Z cargo:rerun-if-env-changed=CC
+2026-12-02T11:49:09.2297741Z CC = None
+2026-12-02T11:49:09.2298210Z cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+2026-12-02T11:49:09.2424530Z cargo:rerun-if-env-changed=CPATH
+2026-12-02T11:49:09.2425260Z cargo:rerun-if-env-changed=C_INCLUDE_PATH
+2026-12-02T11:49:09.2426148Z cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+2026-12-02T11:49:09.2426890Z cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+2026-12-02T11:49:09.2428217Z cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+2026-12-02T11:49:09.2428987Z cargo:rerun-if-env-changed=COMPILER_PATH
+2026-12-02T11:49:09.2429734Z cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+2026-12-02T11:49:09.2430470Z cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+2026-12-02T11:49:09.2431258Z cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+2026-12-02T11:49:09.2431996Z CRATE_CC_NO_DEFAULTS = None
+2026-12-02T11:49:09.2432630Z cargo:rerun-if-env-changed=CFLAGS
+2026-12-02T11:49:09.2433245Z CFLAGS = None
+2026-12-02T11:49:09.2433779Z cargo:rerun-if-env-changed=HOST_CFLAGS
+2026-12-02T11:49:09.2434444Z HOST_CFLAGS = None
+2026-12-02T11:49:09.2435149Z cargo:rerun-if-env-changed=CFLAGS_x86_64_unknown_linux_gnu
+2026-12-02T11:49:09.2436146Z CFLAGS_x86_64_unknown_linux_gnu = None
+2026-12-02T11:49:09.2436983Z cargo:rerun-if-env-changed=CFLAGS_x86_64-unknown-linux-gnu
+2026-12-02T11:49:09.2437857Z CFLAGS_x86_64-unknown-linux-gnu = None
+2026-12-02T11:49:09.2683992Z info: syncing channel updates for 1.99.1-x86_64-unknown-linux-gnu
+2026-12-02T11:49:09.4175628Z info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-02T11:49:09.4175906Z info: downloading 5 components
+2026-12-02T11:49:15.5346709Z 
+2026-12-02T11:49:15.5420955Z   1.99.1-x86_64-unknown-linux-gnu installed - rustc 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-02T11:49:15.5421140Z 
+2026-12-02T11:49:15.5435655Z info: default toolchain set to 1.99.1-x86_64-unknown-linux-gnu
+2026-12-02T11:49:15.5436223Z info: checking for self-update (current version: 1.29.3)
+2026-12-02T11:49:15.6170658Z Rust toolchain ready: 1.99.1 (clippy, rustfmt).
+2026-12-02T11:49:15.6170887Z Skipping development tools (--runtime-only).
+2026-12-02T11:49:15.6171120Z OS config file: /home/installer/.config/squad/.env (select with --config-dir).
+2026-12-02T11:49:15.6193036Z Created .env with mode 0600.
+2026-12-02T11:49:15.6193368Z OPENROUTER_API_KEY is set.
+2026-12-02T11:49:15.6866752Z     Updating crates.io index
+2026-12-02T11:49:16.8892003Z  Downloading crates ...
+2026-12-02T11:49:16.9425491Z   Downloaded block-buffer v0.12.1
+2026-12-02T11:49:16.9429589Z   Downloaded borrow-or-share v0.2.4
+2026-12-02T11:49:16.9433359Z   Downloaded by_address v1.2.1
+2026-12-02T11:49:16.9629707Z   Downloaded bon v3.10.3
+2026-12-02T11:49:16.9768099Z   Downloaded bon-macros v3.10.3
+2026-12-02T11:49:16.9825835Z   Downloaded rand_chacha v0.9.0
+2026-12-02T11:49:16.9831306Z   Downloaded hkdf v0.12.4
+2026-12-02T11:49:16.9846004Z   Downloaded fixedbitset v0.4.2
+2026-12-02T11:49:16.9849062Z   Downloaded http-body v1.1.0
+2026-12-02T11:49:16.9853610Z   Downloaded rand_chacha v0.3.1
+2026-12-02T11:49:16.9855280Z   Downloaded cfg_aliases v0.2.2
+2026-12-02T11:49:16.9860541Z   Downloaded document-features v0.2.12
+2026-12-02T11:49:16.9865257Z   Downloaded errno v0.3.15
+2026-12-02T11:49:16.9869587Z   Downloaded clap_lex v1.1.2
+2026-12-02T11:49:16.9874014Z   Downloaded castaway v0.2.4
+2026-12-02T11:49:16.9877560Z   Downloaded dyn-clone v1.0.20
+2026-12-02T11:49:16.9884305Z   Downloaded colorchoice v1.0.5
+2026-12-02T11:49:16.9886736Z   Downloaded filedescriptor v0.8.3
+2026-12-02T11:49:16.9889761Z   Downloaded rand v0.10.4
+2026-12-02T11:49:16.9905101Z   Downloaded form_urlencoded v1.2.3
+2026-12-02T11:49:16.9906035Z   Downloaded cfg-if v1.0.5
+2026-12-02T11:49:16.9911019Z   Downloaded equivalent v1.0.3
+2026-12-02T11:49:16.9914139Z   Downloaded futures-io v0.3.34
+2026-12-02T11:49:16.9917418Z   Downloaded cpufeatures v0.2.17
+2026-12-02T11:49:16.9921025Z   Downloaded hex v0.4.3
+2026-12-02T11:49:16.9926496Z   Downloaded fs2 v0.4.3
+2026-12-02T11:49:16.9930182Z   Downloaded darling_macro v0.24.1
+2026-12-02T11:49:16.9932102Z   Downloaded fnv v1.0.7
+2026-12-02T11:49:16.9935018Z   Downloaded curve25519-dalek-derive v0.1.1
+2026-12-02T11:49:16.9938266Z   Downloaded heck v0.5.0
+2026-12-02T11:49:16.9942387Z   Downloaded futures-macro v0.3.34
+2026-12-02T11:49:16.9946142Z   Downloaded crypto-common v0.1.7
+2026-12-02T11:49:16.9948979Z   Downloaded byteorder v1.5.0
+2026-12-02T11:49:16.9954421Z   Downloaded deranged v0.5.9
+2026-12-02T11:49:16.9959971Z   Downloaded data-encoding v2.11.1
+2026-12-02T11:49:16.9963814Z   Downloaded futures-channel v0.3.34
+2026-12-02T11:49:16.9971225Z   Downloaded futures-sink v0.3.34
+2026-12-02T11:49:16.9973779Z   Downloaded generic-array v0.14.7
+2026-12-02T11:49:16.9978570Z   Downloaded crypto-common v0.2.2
+2026-12-02T11:49:16.9982775Z   Downloaded cpufeatures v0.3.1
+2026-12-02T11:49:16.9987881Z   Downloaded fallible-streaming-iterator v0.1.9
+2026-12-02T11:49:16.9991895Z   Downloaded futures-task v0.3.34
+2026-12-02T11:49:16.9996776Z   Downloaded is_terminal_polyfill v1.70.2
+2026-12-02T11:49:16.9998878Z   Downloaded foldhash v0.2.0
+2026-12-02T11:49:17.0003507Z   Downloaded bytecount v0.6.9
+2026-12-02T11:49:17.0010643Z   Downloaded displaydoc v0.2.7
+2026-12-02T11:49:17.0017663Z   Downloaded rand v0.9.5
+2026-12-02T11:49:17.0033215Z   Downloaded rmcp-macros v3.11.0
+2026-12-02T11:49:17.0037613Z   Downloaded convert_case v0.10.0
+2026-12-02T11:49:17.0043639Z   Downloaded fallible-iterator v0.3.0
+2026-12-02T11:49:17.0048258Z   Downloaded ed25519 v2.2.3
+2026-12-02T11:49:17.0054020Z   Downloaded either v1.19.0
+2026-12-02T11:49:17.0059673Z   Downloaded critical-section v1.2.0
+2026-12-02T11:49:17.0064906Z   Downloaded digest v0.10.7
+2026-12-02T11:49:17.0071294Z   Downloaded ff v0.13.1
+2026-12-02T11:49:17.0076085Z   Downloaded csscolorparser v0.6.2
+2026-12-02T11:49:17.0080120Z   Downloaded futures-core v0.3.34
+2026-12-02T11:49:17.0084650Z   Downloaded serde_urlencoded v0.7.1
+2026-12-02T11:49:17.0090176Z   Downloaded futures-executor v0.3.34
+2026-12-02T11:49:17.0094917Z   Downloaded primeorder v0.13.6
+2026-12-02T11:49:17.0100221Z   Downloaded digest v0.11.3
+2026-12-02T11:49:17.0108633Z   Downloaded chacha20 v0.10.2
+2026-12-02T11:49:17.0117006Z   Downloaded darling v0.24.1
+2026-12-02T11:49:17.0141020Z   Downloaded group v0.13.0
+2026-12-02T11:49:17.0146429Z   Downloaded fastrand v2.5.0
+2026-12-02T11:49:17.0151407Z   Downloaded hashlink v0.11.1
+2026-12-02T11:49:17.0158392Z   Downloaded linked-hash-map v0.5.6
+2026-12-02T11:49:17.0161973Z   Downloaded email_address v0.2.10
+2026-12-02T11:49:17.0171758Z   Downloaded ppv-lite86 v0.2.21
+2026-12-02T11:49:17.0176710Z   Downloaded find-msvc-tools v0.1.15
+2026-12-02T11:49:17.0182619Z   Downloaded getrandom v0.2.17
+2026-12-02T11:49:17.0193485Z   Downloaded ref-cast-impl v1.0.27
+2026-12-02T11:49:17.0197011Z   Downloaded ratatui-macros v0.7.2
+2026-12-02T11:49:17.0202947Z   Downloaded hmac v0.12.1
+2026-12-02T11:49:17.0209962Z   Downloaded num v0.4.3
+2026-12-02T11:49:17.0213493Z   Downloaded num-conv v0.2.2
+2026-12-02T11:49:17.0216427Z   Downloaded clap v4.6.10
+2026-12-02T11:49:17.0250910Z   Downloaded line-clipping v0.3.8
+2026-12-02T11:49:17.0256867Z   Downloaded mime v0.3.18
+2026-12-02T11:49:17.0262144Z   Downloaded fluent-uri v0.4.1
+2026-12-02T11:49:17.0272606Z   Downloaded getrandom v0.3.4
+2026-12-02T11:49:17.0285896Z   Downloaded elliptic-curve v0.13.8
+2026-12-02T11:49:17.0300914Z   Downloaded clap_derive v4.6.9
+2026-12-02T11:49:17.0308004Z   Downloaded futures v0.3.34
+2026-12-02T11:49:17.0327240Z   Downloaded getrandom v0.4.3
+2026-12-02T11:49:17.0341827Z   Downloaded const-oid v0.9.6
+2026-12-02T11:49:17.0350853Z   Downloaded ecdsa v0.16.9
+2026-12-02T11:49:17.0357135Z   Downloaded const-oid v0.10.3
+2026-12-02T11:49:17.0367059Z   Downloaded crc32fast v1.5.6
+2026-12-02T11:49:17.0375411Z   Downloaded icu_provider v2.4.0
+2026-12-02T11:49:17.0385842Z   Downloaded num-complex v0.4.6
+2026-12-02T11:49:17.0392245Z   Downloaded bytes v1.12.2
+2026-12-02T11:49:17.0535922Z   Downloaded compact_str v0.9.1
+2026-12-02T11:49:17.0550894Z   Downloaded crypto-bigint v0.5.5
+2026-12-02T11:49:17.0575482Z   Downloaded darling_core v0.24.1
+2026-12-02T11:49:17.0597297Z   Downloaded der v0.7.10
+2026-12-02T11:49:17.0615683Z   Downloaded derive_more v2.1.1
+2026-12-02T11:49:17.0658315Z   Downloaded derive_more-impl v2.1.1
+2026-12-02T11:49:17.0678151Z   Downloaded euclid v0.22.14
+2026-12-02T11:49:17.0691113Z   Downloaded fancy-regex v0.11.0
+2026-12-02T11:49:17.0705454Z   Downloaded fancy-regex v0.16.2
+2026-12-02T11:49:17.0721248Z   Downloaded finl_unicode v1.5.1
+2026-12-02T11:49:17.0737669Z   Downloaded fraction v0.15.4
+2026-12-02T11:49:17.0758684Z   Downloaded palette_derive v0.7.7
+2026-12-02T11:49:17.0764715Z   Downloaded palette_math v0.7.7
+2026-12-02T11:49:17.0769408Z   Downloaded pest_generator v2.9.7
+2026-12-02T11:49:17.0775372Z   Downloaded phf v0.11.3
+2026-12-02T11:49:17.0779813Z   Downloaded phf_codegen v0.11.3
+2026-12-02T11:49:17.0782819Z   Downloaded prettyplease v0.3.0
+2026-12-02T11:49:17.0796353Z   Downloaded wezterm-dynamic-derive v0.1.1
+2026-12-02T11:49:17.0799174Z   Downloaded cc v1.11.3
+2026-12-02T11:49:17.0817336Z   Downloaded compact_str v0.10.0
+2026-12-02T11:49:17.0836589Z   Downloaded crossterm v0.29.0
+2026-12-02T11:49:17.0862449Z   Downloaded ed25519-dalek v2.2.0
+2026-12-02T11:49:17.0875892Z   Downloaded flate2 v1.1.11
+2026-12-02T11:49:17.0897165Z   Downloaded http v1.5.0
+2026-12-02T11:49:17.0911911Z   Downloaded httpdate v1.0.3
+2026-12-02T11:49:17.0915864Z   Downloaded lru v0.18.5
+2026-12-02T11:49:17.0920345Z   Downloaded p256 v0.13.2
+2026-12-02T11:49:17.0933087Z   Downloaded plist v1.10.4
+2026-12-02T11:49:17.0948468Z   Downloaded proc-macro2 v1.0.107
+2026-12-02T11:49:17.0960372Z   Downloaded rustc-hash v2.1.3
+2026-12-02T11:49:17.0965346Z   Downloaded scopeguard v1.2.0
+2026-12-02T11:49:17.0969462Z   Downloaded serde_spanned v1.1.3
+2026-12-02T11:49:17.0975768Z   Downloaded sha2 v0.10.9
+2026-12-02T11:49:17.0984984Z   Downloaded signal-hook-mio v0.2.5
+2026-12-02T11:49:17.0989724Z   Downloaded slab v0.4.12
+2026-12-02T11:49:17.0994458Z   Downloaded spin v0.9.9
+2026-12-02T11:49:17.1003327Z   Downloaded stacker v0.1.25
+2026-12-02T11:49:17.1010238Z   Downloaded strsim v0.11.1
+2026-12-02T11:49:17.1014894Z   Downloaded strum v0.28.0
+2026-12-02T11:49:17.1018524Z   Downloaded subtle v2.6.1
+2026-12-02T11:49:17.1022266Z   Downloaded tempfile v3.27.0
+2026-12-02T11:49:17.1032323Z   Downloaded termios v0.3.3
+2026-12-02T11:49:17.1037578Z   Downloaded thiserror-impl v1.0.69
+2026-12-02T11:49:17.1042537Z   Downloaded thread_local v1.1.10
+2026-12-02T11:49:17.1046828Z   Downloaded toml_parser v1.1.7+spec-1.1.0
+2026-12-02T11:49:17.1056257Z   Downloaded tower-layer v0.3.3
+2026-12-02T11:49:17.1059063Z   Downloaded ucd-trie v0.1.8
+2026-12-02T11:49:17.1064980Z   Downloaded unicode-truncate v2.0.1
+2026-12-02T11:49:17.1070781Z   Downloaded walkdir v2.5.1
+2026-12-02T11:49:17.1077593Z   Downloaded wezterm-bidi v0.2.3
+2026-12-02T11:49:17.1086398Z   Downloaded wezterm-input-types v0.1.0
+2026-12-02T11:49:17.1089434Z   Downloaded anstream v1.0.0
+2026-12-02T11:49:17.1097574Z   Downloaded autocfg v1.5.1
+2026-12-02T11:49:17.1104136Z   Downloaded bit-vec v0.6.3
+2026-12-02T11:49:17.1109783Z   Downloaded bit-vec v0.8.0
+2026-12-02T11:49:17.1115535Z   Downloaded fancy-regex v0.18.0
+2026-12-02T11:49:17.1139048Z   Downloaded figlet-rs v1.0.0
+2026-12-02T11:49:17.1148678Z   Downloaded hashbrown v0.17.2
+2026-12-02T11:49:17.1171334Z   Downloaded http-body-util v0.1.5
+2026-12-02T11:49:17.1178323Z   Downloaded idna_adapter v1.2.2
+2026-12-02T11:49:17.1181397Z   Downloaded indoc v2.0.8
+2026-12-02T11:49:17.1194846Z   Downloaded rand_core v0.6.4
+2026-12-02T11:49:17.1200876Z   Downloaded ratatui-crossterm v0.1.2
+2026-12-02T11:49:17.1205031Z   Downloaded ratatui-termwiz v0.1.2
+2026-12-02T11:49:17.1208894Z   Downloaded signature v2.2.0
+2026-12-02T11:49:17.1214382Z   Downloaded httparse v1.10.1
+2026-12-02T11:49:17.1223591Z   Downloaded futures-util v0.3.34
+2026-12-02T11:49:17.1271287Z   Downloaded clap_builder v4.6.10
+2026-12-02T11:49:17.1298890Z   Downloaded tracing-core v0.1.36
+2026-12-02T11:49:17.1309328Z   Downloaded rand v0.8.8
+2026-12-02T11:49:17.1323359Z   Downloaded zerotrie v0.2.5
+2026-12-02T11:49:17.1339700Z   Downloaded hashbrown v0.16.1
+2026-12-02T11:49:17.1361660Z   Downloaded pkg-config v0.3.34
+2026-12-02T11:49:17.1366990Z   Downloaded pem-rfc7468 v0.7.0
+2026-12-02T11:49:17.1374191Z   Downloaded chrono v0.4.45
+2026-12-02T11:49:17.1403461Z   Downloaded typenum v1.20.1
+2026-12-02T11:49:17.1419393Z   Downloaded ahash v0.8.13
+2026-12-02T11:49:17.1430563Z   Downloaded h2 v0.4.21
+2026-12-02T11:49:17.1457928Z   Downloaded memchr v2.8.3
+2026-12-02T11:49:17.1478673Z   Downloaded unicode-segmentation v1.13.3
+2026-12-02T11:49:17.1494071Z   Downloaded micromap v0.3.0
+2026-12-02T11:49:17.1513448Z   Downloaded tower-http v0.6.11
+2026-12-02T11:49:17.1548928Z   Downloaded phf_shared v0.11.3
+2026-12-02T11:49:17.1552407Z   Downloaded utf8_iter v1.1.0
+2026-12-02T11:49:17.1556897Z   Downloaded num-iter v0.1.46
+2026-12-02T11:49:17.1560248Z   Downloaded num-rational v0.4.2
+2026-12-02T11:49:17.1565044Z   Downloaded toml_datetime v1.1.3+spec-1.1.0
+2026-12-02T11:49:17.1570179Z   Downloaded jsonschema v0.46.10
+2026-12-02T11:49:17.1609224Z   Downloaded unicode-ident v1.0.27
+2026-12-02T11:49:17.1622890Z   Downloaded jsonschema-regex v0.46.10
+2026-12-02T11:49:17.1624930Z   Downloaded ratatui-termina v0.1.0
+2026-12-02T11:49:17.1628823Z   Downloaded rustc_version v0.4.1
+2026-12-02T11:49:17.1633053Z   Downloaded siphasher v1.0.4
+2026-12-02T11:49:17.1638272Z   Downloaded rand_pcg v0.10.3
+2026-12-02T11:49:17.1643255Z   Downloaded rfc6979 v0.4.0
+2026-12-02T11:49:17.1646834Z   Downloaded same-file v1.0.6
+2026-12-02T11:49:17.1651441Z   Downloaded time-core v0.1.9
+2026-12-02T11:49:17.1655722Z   Downloaded vtparse v0.6.2
+2026-12-02T11:49:17.1658936Z   Downloaded want v0.3.2
+2026-12-02T11:49:17.1662047Z   Downloaded winnow v1.0.5
+2026-12-02T11:49:17.1700588Z   Downloaded zerofrom v0.1.8
+2026-12-02T11:49:17.1704345Z   Downloaded zerofrom-derive v0.1.8
+2026-12-02T11:49:17.1708135Z   Downloaded adler2 v2.0.1
+2026-12-02T11:49:17.1712646Z   Downloaded mio v1.2.5
+2026-12-02T11:49:17.1736380Z   Downloaded pest_meta v2.9.7
+2026-12-02T11:49:17.1746078Z   Downloaded quick-xml v0.42.0
+2026-12-02T11:49:17.1772036Z   Downloaded url v2.5.9
+2026-12-02T11:49:17.1784676Z   Downloaded vcpkg v0.2.15
+2026-12-02T11:49:17.1974086Z   Downloaded writeable v0.6.4
+2026-12-02T11:49:17.1981422Z   Downloaded zlib-rs v0.6.9
+2026-12-02T11:49:17.2005314Z   Downloaded anstyle v1.0.14
+2026-12-02T11:49:17.2009979Z   Downloaded async-stream v0.3.6
+2026-12-02T11:49:17.2017458Z   Downloaded axum v0.8.9
+2026-12-02T11:49:17.2050193Z   Downloaded axum-core v0.5.6
+2026-12-02T11:49:17.2058394Z   Downloaded base64 v0.23.1
+2026-12-02T11:49:17.2075079Z   Downloaded bitflags v1.3.2
+2026-12-02T11:49:17.2086013Z   Downloaded curve25519-dalek v4.1.3
+2026-12-02T11:49:17.2122626Z   Downloaded hyper-rustls v0.27.10
+2026-12-02T11:49:17.2128483Z   Downloaded nix v0.29.0
+2026-12-02T11:49:17.2175690Z   Downloaded num-bigint-dig v0.8.6
+2026-12-02T11:49:17.2194800Z   Downloaded palette v0.7.7
+2026-12-02T11:49:17.2242691Z   Downloaded pin-project-lite v0.2.18
+2026-12-02T11:49:17.2265847Z   Downloaded stable_deref_trait v1.2.1
+2026-12-02T11:49:17.2268419Z   Downloaded tokio-macros v2.7.2
+2026-12-02T11:49:17.2272339Z   Downloaded tracing-subscriber v0.3.23
+2026-12-02T11:49:17.2312808Z   Downloaded hybrid-array v0.4.15
+2026-12-02T11:49:17.2321417Z   Downloaded hyper v1.13.0
+2026-12-02T11:49:17.2384001Z   Downloaded icu_normalizer v2.4.0
+2026-12-02T11:49:17.2431330Z   Downloaded outref v0.5.2
+2026-12-02T11:49:17.2434757Z   Downloaded pest v2.9.7
+2026-12-02T11:49:17.2456398Z   Downloaded lab v0.11.0
+2026-12-02T11:49:17.2460576Z   Downloaded itoa v1.0.19
+2026-12-02T11:49:17.2465802Z   Downloaded lazy_static v1.5.1
+2026-12-02T11:49:17.2472126Z   Downloaded kasuari v0.4.13
+2026-12-02T11:49:17.2480774Z   Downloaded parking_lot v0.12.5
+2026-12-02T11:49:17.2490293Z   Downloaded pastey v0.2.3
+2026-12-02T11:49:17.2494787Z   Downloaded percent-encoding v2.3.2
+2026-12-02T11:49:17.2498123Z   Downloaded pest_stack_guard v1.0.1
+2026-12-02T11:49:17.2501404Z   Downloaded phf_generator v0.11.3
+2026-12-02T11:49:17.2505603Z   Downloaded potential_utf v0.1.6
+2026-12-02T11:49:17.2510338Z   Downloaded ident_case v1.0.1
+2026-12-02T11:49:17.2513376Z   Downloaded instability v0.3.14
+2026-12-02T11:49:17.2518962Z   Downloaded ordered-float v4.6.0
+2026-12-02T11:49:17.2538451Z   Downloaded parking_lot_core v0.9.12
+2026-12-02T11:49:17.2547656Z   Downloaded phf_macros v0.11.3
+2026-12-02T11:49:17.2551125Z   Downloaded pkcs1 v0.7.5
+2026-12-02T11:49:17.2560190Z   Downloaded pkcs8 v0.10.2
+2026-12-02T11:49:17.2569220Z   Downloaded toml_writer v1.2.0+spec-1.1.0
+2026-12-02T11:49:17.2574622Z   Downloaded tower-service v0.3.3
+2026-12-02T11:49:17.2577533Z   Downloaded wezterm-blob-leases v0.1.1
+2026-12-02T11:49:17.2581499Z   Downloaded base16ct v0.2.0
+2026-12-02T11:49:17.2586037Z   Downloaded block-buffer v0.10.4
+2026-12-02T11:49:17.2589518Z   Downloaded ipnet v2.12.2
+2026-12-02T11:49:17.2595590Z   Downloaded unicase v2.10.0
+2026-12-02T11:49:17.2600909Z   Downloaded idna v1.1.0
+2026-12-02T11:49:17.2617572Z   Downloaded pest_derive v2.9.7
+2026-12-02T11:49:17.2625715Z   Downloaded approx v0.5.1
+2026-12-02T11:49:17.2631960Z   Downloaded serde_path_to_error v0.1.20
+2026-12-02T11:49:17.2638029Z   Downloaded sync_wrapper v1.0.2
+2026-12-02T11:49:17.2640882Z   Downloaded thiserror v1.0.69
+2026-12-02T11:49:17.2660351Z   Downloaded tinystr v0.8.5
+2026-12-02T11:49:17.2667938Z   Downloaded tokio-rustls v0.26.6
+2026-12-02T11:49:17.2674615Z   Downloaded anstyle-parse v1.0.0
+2026-12-02T11:49:17.2681272Z   Downloaded rustls-webpki v0.103.17
+2026-12-02T11:49:17.2697410Z   Downloaded anstyle-query v1.1.5
+2026-12-02T11:49:17.2701544Z   Downloaded mac_address v1.2.1
+2026-12-02T11:49:17.2707832Z   Downloaded bit-set v0.5.3
+2026-12-02T11:49:17.2712040Z   Downloaded serde_derive_internals v0.30.0
+2026-12-02T11:49:17.2717703Z   Downloaded yoke-derive v0.8.4
+2026-12-02T11:49:17.2722117Z   Downloaded powerfmt v0.2.1
+2026-12-02T11:49:17.2727497Z   Downloaded num-cmp v0.1.0
+2026-12-02T11:49:17.2730800Z   Downloaded pulldown-cmark v0.13.6
+2026-12-02T11:49:17.2753494Z   Downloaded yaml-rust v0.4.5
+2026-12-02T11:49:17.2764267Z   Downloaded anyhow v1.0.105
+2026-12-02T11:49:17.2778298Z   Downloaded lock_api v0.4.14
+2026-12-02T11:49:17.2783638Z   Downloaded try-lock v0.2.5
+2026-12-02T11:49:17.2786779Z   Downloaded num-integer v0.1.47
+2026-12-02T11:49:17.2792736Z   Downloaded base64ct v1.8.3
+2026-12-02T11:49:17.2802243Z   Downloaded zeroize v1.9.2
+2026-12-02T11:49:17.2808996Z   Downloaded untrusted v0.9.0
+2026-12-02T11:49:17.2814950Z   Downloaded litrs v1.1.0
+2026-12-02T11:49:17.2827070Z   Downloaded iana-time-zone v0.1.65
+2026-12-02T11:49:17.2836464Z   Downloaded thiserror-impl v2.0.21
+2026-12-02T11:49:17.2841817Z   Downloaded utf8parse v0.2.2
+2026-12-02T11:49:17.2845732Z   Downloaded matchit v0.8.4
+2026-12-02T11:49:17.2856125Z   Downloaded bitflags v2.13.2
+2026-12-02T11:49:17.2872531Z   Downloaded thiserror v2.0.21
+2026-12-02T11:49:17.2894413Z   Downloaded ratatui v0.30.2
+2026-12-02T11:49:17.2910857Z   Downloaded rand_core v0.10.1
+2026-12-02T11:49:17.2916422Z   Downloaded allocator-api2 v0.2.21
+2026-12-02T11:49:17.2927049Z   Downloaded itertools v0.14.0
+2026-12-02T11:49:17.2955200Z   Downloaded icu_collections v2.4.0
+2026-12-02T11:49:17.2980951Z   Downloaded icu_normalizer_data v2.4.0
+2026-12-02T11:49:17.2989922Z   Downloaded icu_properties_data v2.4.0
+2026-12-02T11:49:17.3034976Z   Downloaded miniz_oxide v0.9.1
+2026-12-02T11:49:17.3045957Z   Downloaded zip v0.6.6
+2026-12-02T11:49:17.3061214Z   Downloaded base64 v0.22.1
+2026-12-02T11:49:17.3077345Z   Downloaded quinn v0.11.12
+2026-12-02T11:49:17.3091289Z   Downloaded portable-atomic v1.15.0
+2026-12-02T11:49:17.3123341Z   Downloaded zerovec v0.11.9
+2026-12-02T11:49:17.3148231Z   Downloaded minimal-lexical v0.2.1
+2026-12-02T11:49:17.3166514Z   Downloaded spki v0.7.3
+2026-12-02T11:49:17.3173181Z   Downloaded sse-stream v0.2.6
+2026-12-02T11:49:17.3181129Z   Downloaded nom v7.1.3
+2026-12-02T11:49:17.3202465Z   Downloaded rustversion v1.0.23
+2026-12-02T11:49:17.3213637Z   Downloaded ref-cast v1.0.27
+2026-12-02T11:49:17.3224258Z   Downloaded hyper-util v0.1.21
+2026-12-02T11:49:17.3251087Z   Downloaded libm v0.2.16
+2026-12-02T11:49:17.3292814Z   Downloaded p384 v0.13.1
+2026-12-02T11:49:17.3314132Z   Downloaded shlex v2.0.1
+2026-12-02T11:49:17.3318934Z   Downloaded static_assertions v1.1.0
+2026-12-02T11:49:17.3324352Z   Downloaded synstructure v0.14.0
+2026-12-02T11:49:17.3328413Z   Downloaded log v0.4.35
+2026-12-02T11:49:17.3339487Z   Downloaded aho-corasick v1.1.5
+2026-12-02T11:49:17.3362404Z   Downloaded rand_core v0.9.5
+2026-12-02T11:49:17.3367883Z   Downloaded webpki-roots v1.0.12
+2026-12-02T11:49:17.3383113Z   Downloaded lru-slab v0.1.3
+2026-12-02T11:49:17.3386649Z   Downloaded unicode-width v0.2.3
+2026-12-02T11:49:17.3408433Z   Downloaded zeroize_derive v1.5.0
+2026-12-02T11:49:17.3413291Z   Downloaded async-stream-impl v0.3.6
+2026-12-02T11:49:17.3416222Z   Downloaded memoffset v0.9.1
+2026-12-02T11:49:17.3420963Z   Downloaded num-derive v0.4.2
+2026-12-02T11:49:17.3427590Z   Downloaded anpa v0.11.0
+2026-12-02T11:49:17.3435261Z   Downloaded zerovec-derive v0.11.7
+2026-12-02T11:49:17.3441777Z   Downloaded nu-ansi-term v0.50.3
+2026-12-02T11:49:17.3450745Z   Downloaded icu_properties v2.4.0
+2026-12-02T11:49:17.3471645Z   Downloaded zmij v1.0.23
+2026-12-02T11:49:17.3484616Z   Downloaded once_cell v1.21.4
+2026-12-02T11:49:17.3503332Z   Downloaded signal-hook-registry v1.4.8
+2026-12-02T11:49:17.3511585Z   Downloaded num-traits v0.2.19
+2026-12-02T11:49:17.3529533Z   Downloaded quinn-proto v0.11.19
+2026-12-02T11:49:17.3579432Z   Downloaded uuid-simd v0.8.0
+2026-12-02T11:49:17.3586725Z   Downloaded num-bigint v0.4.8
+2026-12-02T11:49:17.3620732Z   Downloaded version_check v0.9.5
+2026-12-02T11:49:17.3628915Z   Downloaded wezterm-color-types v0.3.0
+2026-12-02T11:49:17.3634438Z   Downloaded zerocopy-derive v0.8.65
+2026-12-02T11:49:17.3692593Z   Downloaded zerocopy v0.8.65
+2026-12-02T11:49:17.3798326Z   Downloaded wezterm-dynamic v0.2.1
+2026-12-02T11:49:17.3803229Z   Downloaded micromath v2.2.0
+2026-12-02T11:49:17.3822781Z   Downloaded psm v0.1.32
+2026-12-02T11:49:17.3832881Z   Downloaded simd-adler32 v0.3.10
+2026-12-02T11:49:17.3839605Z   Downloaded num_threads v0.1.8
+2026-12-02T11:49:17.3842781Z   Downloaded nix v0.31.4
+2026-12-02T11:49:17.3889706Z   Downloaded atomic-waker v1.1.2
+2026-12-02T11:49:17.3893720Z   Downloaded bit-set v0.8.0
+2026-12-02T11:49:17.3898514Z   Downloaded memmem v0.1.1
+2026-12-02T11:49:17.3901878Z   Downloaded libc v0.2.191
+2026-12-02T11:49:17.4073784Z   Downloaded smallvec v1.16.6
+2026-12-02T11:49:17.4080005Z   Downloaded time v0.3.55
+2026-12-02T11:49:17.4134468Z   Downloaded deltae v0.3.2
+2026-12-02T11:49:17.4203988Z   Downloaded time-macros v0.2.32
+2026-12-02T11:49:17.4212673Z   Downloaded semver v1.0.28
+2026-12-02T11:49:17.4220419Z   Downloaded ar_archive_writer v0.5.5
+2026-12-02T11:49:17.4227464Z   Downloaded sha2 v0.11.2
+2026-12-02T11:49:17.4239395Z   Downloaded linux-raw-sys v0.12.1
+2026-12-02T11:49:17.4538436Z   Downloaded litemap v0.8.3
+2026-12-02T11:49:17.4547339Z   Downloaded sec1 v0.7.3
+2026-12-02T11:49:17.4553072Z   Downloaded signal-hook v0.3.18
+2026-12-02T11:49:17.4563494Z   Downloaded strum_macros v0.28.0
+2026-12-02T11:49:17.4571832Z   Downloaded serde_core v1.0.229
+2026-12-02T11:49:17.4582125Z   Downloaded tinyvec v1.13.3
+2026-12-02T11:49:17.4596079Z   Downloaded utf_types v1.0.0
+2026-12-02T11:49:17.4599266Z   Downloaded tracing-log v0.2.0
+2026-12-02T11:49:17.4603918Z   Downloaded schemars_derive v1.2.3
+2026-12-02T11:49:17.4611442Z   Downloaded quinn-udp v0.5.16
+2026-12-02T11:49:17.4618205Z   Downloaded socket2 v0.6.5
+2026-12-02T11:49:17.4626110Z   Downloaded schemars v1.2.3
+2026-12-02T11:49:17.4686926Z   Downloaded bincode v1.3.3
+2026-12-02T11:49:17.4694209Z   Downloaded unicode-general-category v1.1.0
+2026-12-02T11:49:17.4699807Z   Downloaded tracing-attributes v0.1.31
+2026-12-02T11:49:17.4710515Z   Downloaded libsqlite3-sys v0.37.0
+2026-12-02T11:49:17.5071300Z   Downloaded async-trait v0.1.92
+2026-12-02T11:49:17.5084559Z   Downloaded referencing v0.46.10
+2026-12-02T11:49:17.5101036Z   Downloaded ryu v1.0.23
+2026-12-02T11:49:17.5114303Z   Downloaded rustls-pki-types v1.16.0
+2026-12-02T11:49:17.5123046Z   Downloaded tokio-stream v0.1.19
+2026-12-02T11:49:17.5141261Z   Downloaded terminfo v0.9.0
+2026-12-02T11:49:17.5151044Z   Downloaded sharded-slab v0.1.7
+2026-12-02T11:49:17.5163440Z   Downloaded jsonwebtoken v10.4.0
+2026-12-02T11:49:17.5182233Z   Downloaded serde_derive v1.0.229
+2026-12-02T11:49:17.5193260Z   Downloaded vsimd v0.8.0
+2026-12-02T11:49:17.5200656Z   Downloaded yoke v0.8.4
+2026-12-02T11:49:17.5207964Z   Downloaded quote v1.0.47
+2026-12-02T11:49:17.5218028Z   Downloaded toml v1.2.3+spec-1.1.0
+2026-12-02T11:49:17.5234402Z   Downloaded termina v0.3.3
+2026-12-02T11:49:17.5249589Z   Downloaded uuid v1.29.3
+2026-12-02T11:49:17.5262692Z   Downloaded rsa v0.9.10
+2026-12-02T11:49:17.5283322Z   Downloaded icu_locale_core v2.4.0
+2026-12-02T11:49:17.5309556Z   Downloaded indexmap v2.14.2
+2026-12-02T11:49:17.5326653Z   Downloaded serde v1.0.229
+2026-12-02T11:49:17.5341067Z   Downloaded regex v1.13.2
+2026-12-02T11:49:17.5364750Z   Downloaded unicode-normalization v0.1.26
+2026-12-02T11:49:17.5379909Z   Downloaded tower v0.5.3
+2026-12-02T11:49:17.5416766Z   Downloaded serde_json v1.0.154
+2026-12-02T11:49:17.5445696Z   Downloaded tokio-util v0.7.20
+2026-12-02T11:49:17.5477148Z   Downloaded reqwest v0.12.28
+2026-12-02T11:49:17.5501312Z   Downloaded rusqlite v0.39.0
+2026-12-02T11:49:17.5529832Z   Downloaded ratatui-core v0.1.2
+2026-12-02T11:49:17.5558303Z   Downloaded syn v1.0.109
+2026-12-02T11:49:17.5598126Z   Downloaded ratatui-widgets v0.3.2
+2026-12-02T11:49:17.5631453Z   Downloaded syn v3.0.10
+2026-12-02T11:49:17.5677938Z   Downloaded syn v2.0.119
+2026-12-02T11:49:17.5722565Z   Downloaded regex-syntax v0.8.12
+2026-12-02T11:49:17.5756292Z   Downloaded rustls v0.23.46
+2026-12-02T11:49:17.5806639Z   Downloaded termwiz v0.23.3
+2026-12-02T11:49:17.5893835Z   Downloaded object v0.39.1
+2026-12-02T11:49:17.5940780Z   Downloaded rustix v1.1.6
+2026-12-02T11:49:17.6249404Z   Downloaded tracing v0.1.44
+2026-12-02T11:49:17.6331393Z   Downloaded tachyonfx v0.25.2
+2026-12-02T11:49:17.6379736Z   Downloaded regex-automata v0.4.19
+2026-12-02T11:49:17.6526626Z   Downloaded rmcp v3.11.0
+2026-12-02T11:49:17.6774877Z   Downloaded syntect v5.3.0
+2026-12-02T11:49:17.6852958Z   Downloaded tokio v1.54.1
+2026-12-02T11:49:17.7088241Z   Downloaded ring v0.17.14
+2026-12-02T11:49:17.7664218Z    Compiling proc-macro2 v1.0.107
+2026-12-02T11:49:17.7664429Z    Compiling quote v1.0.47
+2026-12-02T11:49:17.7664612Z    Compiling unicode-ident v1.0.27
+2026-12-02T11:49:17.7664772Z    Compiling libc v0.2.191
+2026-12-02T11:49:17.8061843Z    Compiling cfg-if v1.0.5
+2026-12-02T11:49:17.8275196Z    Compiling itoa v1.0.19
+2026-12-02T11:49:17.8481668Z    Compiling version_check v0.9.5
+2026-12-02T11:49:17.9051685Z    Compiling serde_core v1.0.229
+2026-12-02T11:49:17.9595331Z    Compiling typenum v1.20.1
+2026-12-02T11:49:17.9738528Z    Compiling memchr v2.8.3
+2026-12-02T11:49:18.1953892Z    Compiling syn v3.0.10
+2026-12-02T11:49:18.2717193Z    Compiling syn v2.0.119
+2026-12-02T11:49:18.5046087Z    Compiling subtle v2.6.1
+2026-12-02T11:49:18.5547051Z    Compiling log v0.4.35
+2026-12-02T11:49:18.6436279Z    Compiling smallvec v1.16.6
+2026-12-02T11:49:18.7302756Z    Compiling getrandom v0.2.17
+2026-12-02T11:49:18.8170793Z    Compiling pin-project-lite v0.2.18
+2026-12-02T11:49:18.8446155Z    Compiling generic-array v0.14.7
+2026-12-02T11:49:18.9031707Z    Compiling errno v0.3.15
+2026-12-02T11:49:18.9571171Z    Compiling const-oid v0.9.6
+2026-12-02T11:49:19.0658870Z    Compiling futures-core v0.3.34
+2026-12-02T11:49:19.1095633Z    Compiling once_cell v1.21.4
+2026-12-02T11:49:19.1766515Z    Compiling signal-hook-registry v1.4.8
+2026-12-02T11:49:19.1982566Z    Compiling equivalent v1.0.3
+2026-12-02T11:49:19.2201085Z    Compiling allocator-api2 v0.2.21
+2026-12-02T11:49:19.3423559Z    Compiling bytes v1.12.2
+2026-12-02T11:49:19.3669039Z    Compiling foldhash v0.2.0
+2026-12-02T11:49:19.4468888Z    Compiling synstructure v0.14.0
+2026-12-02T11:49:19.6539051Z    Compiling mio v1.2.5
+2026-12-02T11:49:19.7176829Z    Compiling zmij v1.0.23
+2026-12-02T11:49:19.7721090Z    Compiling autocfg v1.5.1
+2026-12-02T11:49:19.8979315Z    Compiling serde v1.0.229
+2026-12-02T11:49:19.9321968Z    Compiling libm v0.2.16
+2026-12-02T11:49:19.9775842Z    Compiling num-traits v0.2.19
+2026-12-02T11:49:20.0164638Z    Compiling stable_deref_trait v1.2.1
+2026-12-02T11:49:20.0270915Z    Compiling zeroize_derive v1.5.0
+2026-12-02T11:49:20.0694906Z    Compiling socket2 v0.6.5
+2026-12-02T11:49:20.0824885Z    Compiling zerofrom-derive v0.1.8
+2026-12-02T11:49:20.2017205Z    Compiling zeroize v1.9.2
+2026-12-02T11:49:20.4870238Z    Compiling yoke-derive v0.8.4
+2026-12-02T11:49:20.4941442Z    Compiling serde_derive v1.0.229
+2026-12-02T11:49:20.5048125Z    Compiling zerofrom v0.1.8
+2026-12-02T11:49:20.5367060Z    Compiling crypto-common v0.1.7
+2026-12-02T11:49:20.5720340Z    Compiling block-buffer v0.10.4
+2026-12-02T11:49:20.8630751Z    Compiling yoke v0.8.4
+2026-12-02T11:49:20.9028368Z    Compiling zerovec-derive v0.11.7
+2026-12-02T11:49:20.9398742Z    Compiling digest v0.10.7
+2026-12-02T11:49:20.9480880Z    Compiling tokio-macros v2.7.2
+2026-12-02T11:49:21.0280246Z    Compiling displaydoc v0.2.7
+2026-12-02T11:49:21.1535237Z    Compiling find-msvc-tools v0.1.15
+2026-12-02T11:49:21.2232724Z    Compiling zerocopy v0.8.65
+2026-12-02T11:49:21.2649806Z    Compiling futures-sink v0.3.34
+2026-12-02T11:49:21.2871181Z    Compiling zerovec v0.11.9
+2026-12-02T11:49:21.2936777Z    Compiling shlex v2.0.1
+2026-12-02T11:49:21.3199604Z    Compiling bitflags v2.13.2
+2026-12-02T11:49:21.3487550Z    Compiling cc v1.11.3
+2026-12-02T11:49:21.4908127Z    Compiling tokio v1.54.1
+2026-12-02T11:49:21.9474556Z    Compiling http v1.5.0
+2026-12-02T11:49:22.0581913Z    Compiling rand_core v0.6.4
+2026-12-02T11:49:22.1467516Z    Compiling percent-encoding v2.3.2
+2026-12-02T11:49:22.2466057Z    Compiling tinystr v0.8.5
+2026-12-02T11:49:22.3140304Z    Compiling base64ct v1.8.3
+2026-12-02T11:49:22.4383598Z    Compiling getrandom v0.4.3
+2026-12-02T11:49:22.4900067Z    Compiling serde_json v1.0.154
+2026-12-02T11:49:22.5348636Z    Compiling utf_types v1.0.0
+2026-12-02T11:49:22.6289306Z    Compiling writeable v0.6.4
+2026-12-02T11:49:22.7358008Z    Compiling rand_core v0.10.1
+2026-12-02T11:49:22.8146992Z    Compiling litemap v0.8.3
+2026-12-02T11:49:22.8873834Z    Compiling icu_locale_core v2.4.0
+2026-12-02T11:49:22.9213800Z    Compiling utf8_iter v1.1.0
+2026-12-02T11:49:22.9977859Z    Compiling pem-rfc7468 v0.7.0
+2026-12-02T11:49:23.2030510Z    Compiling potential_utf v0.1.6
+2026-12-02T11:49:23.2581725Z    Compiling futures-channel v0.3.34
+2026-12-02T11:49:23.3023637Z    Compiling zerotrie v0.2.5
+2026-12-02T11:49:23.3503005Z    Compiling num-integer v0.1.47
+2026-12-02T11:49:23.4834783Z    Compiling futures-macro v0.3.34
+2026-12-02T11:49:23.5774150Z    Compiling tracing-core v0.1.36
+2026-12-02T11:49:23.7301733Z    Compiling icu_normalizer_data v2.4.0
+2026-12-02T11:49:23.7735154Z    Compiling ident_case v1.0.1
+2026-12-02T11:49:23.8054758Z    Compiling slab v0.4.12
+2026-12-02T11:49:23.8702045Z    Compiling futures-task v0.3.34
+2026-12-02T11:49:23.9189605Z    Compiling icu_properties_data v2.4.0
+2026-12-02T11:49:23.9595205Z    Compiling futures-io v0.3.34
+2026-12-02T11:49:23.9927824Z    Compiling strsim v0.11.1
+2026-12-02T11:49:24.0211507Z    Compiling futures-util v0.3.34
+2026-12-02T11:49:24.1013544Z    Compiling darling_core v0.24.1
+2026-12-02T11:49:24.3403178Z    Compiling icu_provider v2.4.0
+2026-12-02T11:49:24.5905754Z    Compiling icu_collections v2.4.0
+2026-12-02T11:49:24.9101256Z    Compiling der v0.7.10
+2026-12-02T11:49:25.3016149Z    Compiling http-body v1.1.0
+2026-12-02T11:49:25.3403227Z    Compiling hashbrown v0.17.2
+2026-12-02T11:49:25.6585352Z    Compiling ryu v1.0.23
+2026-12-02T11:49:25.8040391Z    Compiling spin v0.9.9
+2026-12-02T11:49:25.8446416Z    Compiling parking_lot_core v0.9.12
+2026-12-02T11:49:25.9095403Z    Compiling lazy_static v1.5.1
+2026-12-02T11:49:25.9326631Z    Compiling spki v0.7.3
+2026-12-02T11:49:26.0504111Z    Compiling darling_macro v0.24.1
+2026-12-02T11:49:26.2360714Z    Compiling tracing-attributes v0.1.31
+2026-12-02T11:49:26.2578297Z    Compiling rustversion v1.0.23
+2026-12-02T11:49:26.3622301Z    Compiling regex-syntax v0.8.12
+2026-12-02T11:49:26.7313164Z    Compiling thiserror v2.0.21
+2026-12-02T11:49:26.8169908Z    Compiling ref-cast v1.0.27
+2026-12-02T11:49:26.8849656Z    Compiling scopeguard v1.2.0
+2026-12-02T11:49:26.9177101Z    Compiling lock_api v0.4.14
+2026-12-02T11:49:27.0604231Z    Compiling tracing v0.1.44
+2026-12-02T11:49:27.2203121Z    Compiling icu_properties v2.4.0
+2026-12-02T11:49:27.2281347Z    Compiling icu_normalizer v2.4.0
+2026-12-02T11:49:27.8096152Z    Compiling darling v0.24.1
+2026-12-02T11:49:27.8190116Z    Compiling pkcs8 v0.10.2
+2026-12-02T11:49:27.9087057Z    Compiling num-iter v0.1.46
+2026-12-02T11:49:27.9434436Z    Compiling ring v0.17.14
+2026-12-02T11:49:27.9515230Z    Compiling ref-cast-impl v1.0.27
+2026-12-02T11:49:28.0870108Z    Compiling thiserror-impl v2.0.21
+2026-12-02T11:49:28.0995009Z    Compiling aho-corasick v1.1.5
+2026-12-02T11:49:28.1437067Z    Compiling heck v0.5.0
+2026-12-02T11:49:28.2152421Z    Compiling tower-service v0.3.3
+2026-12-02T11:49:28.5813510Z    Compiling regex-automata v0.4.19
+2026-12-02T11:49:30.2479550Z    Compiling parking_lot v0.12.5
+2026-12-02T11:49:30.6685919Z    Compiling idna_adapter v1.2.2
+2026-12-02T11:49:30.8719379Z    Compiling ppv-lite86 v0.2.21
+2026-12-02T11:49:30.9299531Z    Compiling bit-vec v0.8.0
+2026-12-02T11:49:31.0052225Z    Compiling httparse v1.10.1
+2026-12-02T11:49:31.0344149Z    Compiling base64 v0.23.1
+2026-12-02T11:49:31.1097357Z    Compiling bit-set v0.8.0
+2026-12-02T11:49:31.1744413Z    Compiling castaway v0.2.4
+2026-12-02T11:49:31.2126396Z    Compiling idna v1.1.0
+2026-12-02T11:49:31.3808076Z    Compiling num-bigint v0.4.8
+2026-12-02T11:49:31.6883455Z    Compiling rustls-pki-types v1.16.0
+2026-12-02T11:49:32.0719151Z    Compiling hashbrown v0.16.1
+2026-12-02T11:49:32.2963771Z    Compiling ahash v0.8.13
+2026-12-02T11:49:32.3517734Z    Compiling untrusted v0.9.0
+2026-12-02T11:49:32.3732877Z    Compiling rustix v1.1.6
+2026-12-02T11:49:32.3916385Z    Compiling cpufeatures v0.2.17
+2026-12-02T11:49:32.4147165Z    Compiling try-lock v0.2.5
+2026-12-02T11:49:32.4465502Z    Compiling unicode-general-category v1.1.0
+2026-12-02T11:49:32.4619816Z    Compiling either v1.19.0
+2026-12-02T11:49:32.5446829Z    Compiling unicode-segmentation v1.13.3
+2026-12-02T11:49:32.5642812Z    Compiling static_assertions v1.1.0
+2026-12-02T11:49:32.5905242Z    Compiling unicode-width v0.2.3
+2026-12-02T11:49:32.7778220Z    Compiling itertools v0.14.0
+2026-12-02T11:49:32.8241743Z    Compiling want v0.3.2
+2026-12-02T11:49:33.4943521Z    Compiling num-rational v0.4.2
+2026-12-02T11:49:33.6927850Z    Compiling strum_macros v0.28.0
+2026-12-02T11:49:34.0995568Z    Compiling http-body-util v0.1.5
+2026-12-02T11:49:34.2054195Z    Compiling form_urlencoded v1.2.3
+2026-12-02T11:49:34.2973895Z    Compiling hmac v0.12.1
+2026-12-02T11:49:34.3388921Z    Compiling num-complex v0.4.6
+2026-12-02T11:49:34.4338770Z    Compiling serde_derive_internals v0.30.0
+2026-12-02T11:49:34.5438618Z    Compiling sync_wrapper v1.0.2
+2026-12-02T11:49:34.5797876Z    Compiling crc32fast v1.5.6
+2026-12-02T11:49:34.6409133Z    Compiling borrow-or-share v0.2.4
+2026-12-02T11:49:34.6690308Z    Compiling linux-raw-sys v0.12.1
+2026-12-02T11:49:34.8154879Z    Compiling iana-time-zone v0.1.65
+2026-12-02T11:49:34.8234224Z    Compiling getrandom v0.3.4
+2026-12-02T11:49:34.8990072Z    Compiling httpdate v1.0.3
+2026-12-02T11:49:35.0047107Z    Compiling rustls v0.23.46
+2026-12-02T11:49:35.0449974Z    Compiling tower-layer v0.3.3
+2026-12-02T11:49:35.0516928Z    Compiling atomic-waker v1.1.2
+2026-12-02T11:49:35.0828911Z    Compiling hyper v1.13.0
+2026-12-02T11:49:35.1133478Z    Compiling chrono v0.4.45
+2026-12-02T11:49:35.1202508Z    Compiling schemars_derive v1.2.3
+2026-12-02T11:49:36.7578461Z    Compiling fluent-uri v0.4.1
+2026-12-02T11:49:36.8633816Z    Compiling num v0.4.3
+2026-12-02T11:49:36.8878864Z    Compiling strum v0.28.0
+2026-12-02T11:49:37.0281946Z    Compiling rustls-webpki v0.103.17
+2026-12-02T11:49:37.0558547Z    Compiling unicode-truncate v2.0.1
+2026-12-02T11:49:37.3132411Z    Compiling compact_str v0.9.1
+2026-12-02T11:49:37.4943318Z    Compiling sha2 v0.10.9
+2026-12-02T11:49:37.7790476Z    Compiling kasuari v0.4.13
+2026-12-02T11:49:38.0051041Z    Compiling lru v0.18.5
+2026-12-02T11:49:38.0744906Z    Compiling uuid v1.29.3
+2026-12-02T11:49:38.2647270Z    Compiling tokio-util v0.7.20
+2026-12-02T11:49:38.2983000Z    Compiling ff v0.13.1
+2026-12-02T11:49:38.3483596Z    Compiling signature v2.2.0
+2026-12-02T11:49:38.3883573Z    Compiling time-core v0.1.9
+2026-12-02T11:49:38.3972207Z    Compiling outref v0.5.2
+2026-12-02T11:49:38.4252191Z    Compiling num_threads v0.1.8
+2026-12-02T11:49:38.4521383Z    Compiling deranged v0.5.9
+2026-12-02T11:49:38.4602604Z    Compiling micromap v0.3.0
+2026-12-02T11:49:38.5713255Z    Compiling base16ct v0.2.0
+2026-12-02T11:49:38.5881498Z    Compiling critical-section v1.2.0
+2026-12-02T11:49:38.6162368Z    Compiling adler2 v2.0.1
+2026-12-02T11:49:38.6498721Z    Compiling dyn-clone v1.0.20
+2026-12-02T11:49:38.6664034Z    Compiling powerfmt v0.2.1
+2026-12-02T11:49:38.6913014Z    Compiling num-conv v0.2.2
+2026-12-02T11:49:38.7276901Z    Compiling pkg-config v0.3.34
+2026-12-02T11:49:38.7402235Z    Compiling ipnet v2.12.2
+2026-12-02T11:49:38.7893148Z    Compiling signal-hook v0.3.18
+2026-12-02T11:49:38.8318754Z    Compiling vcpkg v0.2.15
+2026-12-02T11:49:38.9154325Z    Compiling simd-adler32 v0.3.10
+2026-12-02T11:49:39.0723941Z    Compiling vsimd v0.8.0
+2026-12-02T11:49:39.0870638Z    Compiling libsqlite3-sys v0.37.0
+2026-12-02T11:49:39.1717612Z    Compiling convert_case v0.10.0
+2026-12-02T11:49:39.2412916Z    Compiling uuid-simd v0.8.0
+2026-12-02T11:49:39.2706899Z    Compiling miniz_oxide v0.9.1
+2026-12-02T11:49:39.3014124Z    Compiling time v0.3.55
+2026-12-02T11:49:39.3522570Z    Compiling hyper-util v0.1.21
+2026-12-02T11:49:39.4150964Z    Compiling schemars v1.2.3
+2026-12-02T11:49:40.0439991Z    Compiling ratatui-core v0.1.2
+2026-12-02T11:49:40.6691010Z    Compiling sec1 v0.7.3
+2026-12-02T11:49:40.7643283Z    Compiling referencing v0.46.10
+2026-12-02T11:49:41.0353071Z    Compiling group v0.13.0
+2026-12-02T11:49:42.2025660Z    Compiling fraction v0.15.4
+2026-12-02T11:49:42.4813722Z    Compiling tower v0.5.3
+2026-12-02T11:49:42.7233227Z    Compiling hkdf v0.12.4
+2026-12-02T11:49:42.7496705Z    Compiling fancy-regex v0.18.0
+2026-12-02T11:49:42.7781510Z    Compiling regex v1.13.2
+2026-12-02T11:49:43.4792374Z    Compiling jsonschema-regex v0.46.10
+2026-12-02T11:49:43.6977218Z    Compiling crypto-bigint v0.5.5
+2026-12-02T11:49:44.4587250Z    Compiling email_address v0.2.10
+2026-12-02T11:49:44.5126595Z    Compiling serde_path_to_error v0.1.20
+2026-12-02T11:49:44.6711224Z    Compiling prettyplease v0.3.0
+2026-12-02T11:49:44.7203984Z    Compiling bytecount v0.6.9
+2026-12-02T11:49:44.7205455Z    Compiling data-encoding v2.11.1
+2026-12-02T11:49:44.8269242Z    Compiling num-cmp v0.1.0
+2026-12-02T11:49:44.9410494Z    Compiling indoc v2.0.8
+2026-12-02T11:49:45.0593210Z    Compiling semver v1.0.28
+2026-12-02T11:49:45.1617497Z    Compiling rustc_version v0.4.1
+2026-12-02T11:49:45.2520189Z    Compiling instability v0.3.14
+2026-12-02T11:49:45.4178146Z    Compiling jsonschema v0.46.10
+2026-12-02T11:49:45.6438961Z    Compiling elliptic-curve v0.13.8
+2026-12-02T11:49:45.7862223Z    Compiling tokio-rustls v0.26.6
+2026-12-02T11:49:45.8929314Z    Compiling rand_core v0.9.5
+2026-12-02T11:49:45.9799360Z    Compiling flate2 v1.1.11
+2026-12-02T11:49:46.2364516Z    Compiling derive_more-impl v2.1.1
+2026-12-02T11:49:46.4690097Z    Compiling serde_urlencoded v0.7.1
+2026-12-02T11:49:46.5690304Z    Compiling url v2.5.9
+2026-12-02T11:49:47.7762979Z    Compiling webpki-roots v1.0.12
+2026-12-02T11:49:47.8104118Z    Compiling futures-executor v0.3.34
+2026-12-02T11:49:48.0169999Z    Compiling hybrid-array v0.4.15
+2026-12-02T11:49:48.2994324Z    Compiling litrs v1.1.0
+2026-12-02T11:49:48.5010614Z    Compiling base64 v0.22.1
+2026-12-02T11:49:48.7104577Z    Compiling document-features v0.2.12
+2026-12-02T11:49:48.8926839Z    Compiling futures v0.3.34
+2026-12-02T11:49:48.9173427Z    Compiling hyper-rustls v0.27.10
+2026-12-02T11:49:49.1287398Z    Compiling tower-http v0.6.11
+2026-12-02T11:49:49.3931750Z    Compiling squad-protocol v0.8.0 (/__w/squad/squad/crates/squad-protocol)
+2026-12-02T11:49:50.6605787Z    Compiling derive_more v2.1.1
+2026-12-02T11:49:50.6851481Z    Compiling signal-hook-mio v0.2.5
+2026-12-02T11:49:50.7186163Z    Compiling rand_chacha v0.9.0
+2026-12-02T11:49:51.2825320Z    Compiling curve25519-dalek v4.1.3
+2026-12-02T11:49:51.3402763Z    Compiling rfc6979 v0.4.0
+2026-12-02T11:49:51.3826359Z    Compiling hashlink v0.11.1
+2026-12-02T11:49:51.5201121Z    Compiling rand_chacha v0.3.1
+2026-12-02T11:49:51.7686969Z    Compiling indexmap v2.14.2
+2026-12-02T11:49:52.1579103Z    Compiling line-clipping v0.3.8
+2026-12-02T11:49:52.3121129Z    Compiling async-stream-impl v0.3.6
+2026-12-02T11:49:52.4842532Z    Compiling num-bigint-dig v0.8.6
+2026-12-02T11:49:52.5277874Z    Compiling fallible-streaming-iterator v0.1.9
+2026-12-02T11:49:52.6358551Z    Compiling byteorder v1.5.0
+2026-12-02T11:49:52.7384577Z    Compiling utf8parse v0.2.2
+2026-12-02T11:49:52.7690432Z    Compiling fastrand v2.5.0
+2026-12-02T11:49:52.8756247Z    Compiling cpufeatures v0.3.1
+2026-12-02T11:49:52.9003633Z    Compiling tinyvec v1.13.3
+2026-12-02T11:49:53.0924268Z    Compiling fallible-iterator v0.3.0
+2026-12-02T11:49:53.2388844Z    Compiling unicode-normalization v0.1.26
+2026-12-02T11:49:53.4727015Z    Compiling tempfile v3.27.0
+2026-12-02T11:49:53.8731037Z    Compiling anstyle-parse v1.0.0
+2026-12-02T11:49:53.9469210Z    Compiling zip v0.6.6
+2026-12-02T11:49:54.5766912Z    Compiling async-stream v0.3.6
+2026-12-02T11:49:54.6154239Z    Compiling ratatui-widgets v0.3.2
+2026-12-02T11:49:57.1873240Z    Compiling rand v0.8.8
+2026-12-02T11:49:57.5117445Z    Compiling ecdsa v0.16.9
+2026-12-02T11:49:57.8042322Z    Compiling bon-macros v3.10.3
+2026-12-02T11:49:58.3929534Z    Compiling rand v0.9.5
+2026-12-02T11:49:58.6976761Z    Compiling crossterm v0.29.0
+2026-12-02T11:49:59.4798448Z    Compiling reqwest v0.12.28
+2026-12-02T11:50:00.8240787Z    Compiling crypto-common v0.2.2
+2026-12-02T11:50:01.3841651Z    Compiling block-buffer v0.12.1
+2026-12-02T11:50:01.4420238Z    Compiling primeorder v0.13.6
+2026-12-02T11:50:01.5459456Z    Compiling curve25519-dalek-derive v0.1.1
+2026-12-02T11:50:01.7129188Z    Compiling fs2 v0.4.3
+2026-12-02T11:50:01.7781677Z    Compiling quick-xml v0.42.0
+2026-12-02T11:50:02.9960428Z    Compiling is_terminal_polyfill v1.70.2
+2026-12-02T11:50:03.0229921Z    Compiling colorchoice v1.0.5
+2026-12-02T11:50:03.0543596Z    Compiling pulldown-cmark v0.13.6
+2026-12-02T11:50:03.3294136Z    Compiling linked-hash-map v0.5.6
+2026-12-02T11:50:03.4005318Z    Compiling same-file v1.0.6
+2026-12-02T11:50:03.4540237Z    Compiling anstyle v1.0.14
+2026-12-02T11:50:03.5534475Z    Compiling anstyle-query v1.1.5
+2026-12-02T11:50:03.5817148Z    Compiling const-oid v0.10.3
+2026-12-02T11:50:03.7038607Z    Compiling winnow v1.0.5
+2026-12-02T11:50:03.8765822Z    Compiling toml_parser v1.1.7+spec-1.1.0
+2026-12-02T11:50:04.5254926Z    Compiling digest v0.11.3
+2026-12-02T11:50:04.5898227Z    Compiling anstream v1.0.0
+2026-12-02T11:50:04.7984892Z    Compiling walkdir v2.5.1
+2026-12-02T11:50:05.2155625Z    Compiling yaml-rust v0.4.5
+2026-12-02T11:50:07.0114353Z    Compiling plist v1.10.4
+2026-12-02T11:50:07.1190687Z    Compiling squad-agents v0.8.0 (/__w/squad/squad/crates/squad-agents)
+2026-12-02T11:50:09.2709878Z    Compiling bon v3.10.3
+2026-12-02T11:50:09.3013664Z    Compiling ratatui-crossterm v0.1.2
+2026-12-02T11:50:11.7860673Z    Compiling ratatui-macros v0.7.2
+2026-12-02T11:50:11.8129587Z    Compiling figlet-rs v1.0.0
+2026-12-02T11:50:12.7123963Z    Compiling chacha20 v0.10.2
+2026-12-02T11:50:12.8306531Z    Compiling ed25519 v2.2.3
+2026-12-02T11:50:13.1630546Z    Compiling compact_str v0.10.0
+2026-12-02T11:50:13.6820885Z    Compiling fancy-regex v0.16.2
+2026-12-02T11:50:15.3352728Z    Compiling rusqlite v0.39.0
+2026-12-02T11:50:15.6728523Z    Compiling pkcs1 v0.7.5
+2026-12-02T11:50:16.4964800Z    Compiling squad-store v0.8.0 (/__w/squad/squad/crates/squad-store)
+2026-12-02T11:50:16.5964008Z    Compiling bincode v1.3.3
+2026-12-02T11:50:16.8131638Z    Compiling toml_datetime v1.1.3+spec-1.1.0
+2026-12-02T11:50:17.0150046Z    Compiling serde_spanned v1.1.3
+2026-12-02T11:50:17.0594643Z    Compiling clap_lex v1.1.2
+2026-12-02T11:50:17.2246369Z    Compiling mime v0.3.18
+2026-12-02T11:50:17.4721250Z    Compiling micromath v2.2.0
+2026-12-02T11:50:18.0030641Z    Compiling fnv v1.0.7
+2026-12-02T11:50:18.0316360Z    Compiling rmcp v3.11.0
+2026-12-02T11:50:18.0942114Z    Compiling anpa v0.11.0
+2026-12-02T11:50:18.2697750Z    Compiling unicase v2.10.0
+2026-12-02T11:50:18.3750186Z    Compiling toml_writer v1.2.0+spec-1.1.0
+2026-12-02T11:50:18.4710921Z    Compiling toml v1.2.3+spec-1.1.0
+2026-12-02T11:50:20.8572399Z    Compiling squad-core v0.8.0 (/__w/squad/squad/crates/squad-core)
+2026-12-02T11:50:31.4393033Z    Compiling tachyonfx v0.25.2
+2026-12-02T11:50:41.8732159Z    Compiling syntect v5.3.0
+2026-12-02T11:50:47.2504800Z    Compiling clap_builder v4.6.10
+2026-12-02T11:50:53.2481797Z    Compiling axum-core v0.5.6
+2026-12-02T11:50:54.2430584Z    Compiling rsa v0.9.10
+2026-12-02T11:50:55.4818571Z    Compiling ed25519-dalek v2.2.0
+2026-12-02T11:50:55.6578965Z    Compiling rand v0.10.4
+2026-12-02T11:50:55.9660649Z    Compiling ratatui v0.30.2
+2026-12-02T11:50:56.1676389Z    Compiling rmcp-macros v3.11.0
+2026-12-02T11:50:56.4835667Z    Compiling sha2 v0.11.2
+2026-12-02T11:50:57.2394044Z    Compiling p256 v0.13.2
+2026-12-02T11:50:57.6536497Z    Compiling p384 v0.13.1
+2026-12-02T11:50:58.7700785Z    Compiling sse-stream v0.2.6
+2026-12-02T11:50:58.9154331Z    Compiling clap_derive v4.6.9
+2026-12-02T11:50:59.5613946Z    Compiling sharded-slab v0.1.7
+2026-12-02T11:50:59.8120316Z    Compiling tracing-log v0.2.0
+2026-12-02T11:50:59.9405264Z    Compiling tokio-stream v0.1.19
+2026-12-02T11:51:00.1498819Z    Compiling async-trait v0.1.92
+2026-12-02T11:51:00.4647198Z    Compiling thread_local v1.1.10
+2026-12-02T11:51:00.5766423Z    Compiling nu-ansi-term v0.50.3
+2026-12-02T11:51:00.7924912Z    Compiling pastey v0.2.3
+2026-12-02T11:51:00.9467842Z    Compiling matchit v0.8.4
+2026-12-02T11:51:01.2142696Z    Compiling axum v0.8.9
+2026-12-02T11:51:18.8091321Z    Compiling tracing-subscriber v0.3.23
+2026-12-02T11:51:20.3813573Z    Compiling clap v4.6.10
+2026-12-02T11:51:20.4081747Z    Compiling jsonwebtoken v10.4.0
+2026-12-02T11:51:22.9857944Z    Compiling squad-tui v0.8.0 (/__w/squad/squad/crates/squad-tui)
+2026-12-02T11:51:25.0620969Z    Compiling squad-test-support v0.8.0 (/__w/squad/squad/crates/squad-test-support)
+2026-12-02T11:51:30.0295085Z    Compiling squad-cli v0.8.0 (/__w/squad/squad/crates/squad-cli)
+2026-12-02T11:53:01.6973356Z     Finished `release` profile [optimized] target(s) in 3m 46s
+2026-12-02T11:53:01.8416510Z squad doctor succeeded (exit 0).
+2026-12-02T11:53:01.8439510Z Configuration: PASS - /__w/squad/squad/.env; process environment overrides file values; parsing and references validated
+2026-12-02T11:53:01.8442207Z   claude: ~anthropic/claude-opus-latest
+2026-12-02T11:53:01.8443512Z   fable: ~anthropic/claude-fable-latest
+2026-12-02T11:53:01.8444774Z   openai: ~openai/gpt-sol-latest
+2026-12-02T11:53:01.8446258Z   gemini: google/gemini-4-neon
+2026-12-02T11:53:01.8447374Z   grok: ~x-ai/grok-latest
+2026-12-02T11:53:01.8448364Z   muse: meta/muse-wonder
+2026-12-02T11:53:01.8449564Z   perplexity: perplexity/sonar-pro-search
+2026-12-02T11:53:01.8451528Z   rounds: 10; grill rounds: 2; daily max USD: 150; judge model: ~anthropic/claude-fable-latest
+2026-12-02T11:53:01.8454458Z SQUAD_PING: effective on; source environment file /__w/squad/squad/.env; default on; accepted on, off, force
+2026-12-02T11:53:01.8457032Z SQUAD_PING_CACHE_TTL_SECONDS: effective 900; default 900
+2026-12-02T11:53:01.8458875Z SQUAD_PING_TIMEOUT_SECONDS: effective 15; default 15; accepted 1..=60
+2026-12-02T11:53:01.8461415Z SQUAD_CATALOG: effective on; source built-in default; default on; accepted on, off (0/false also disable)
+2026-12-02T11:53:01.8464262Z SQUAD_BANNERS: effective on; source built-in default; default on; accepted on, compact, off
+2026-12-02T11:53:01.8467015Z SQUAD_FX: effective full; source built-in default; default full; accepted full, lite, off
+2026-12-02T11:53:01.8469470Z SQUAD_TIPS: effective on; source built-in default; default on; accepted on, off
+2026-12-02T11:53:01.8473466Z SQUAD_DAILY_MAX_USD: effective 150; source environment file /__w/squad/squad/.env; default 150; accepted nonnegative finite number
+2026-12-02T11:53:01.8476917Z SQUAD_PLAN_WORDS: effective 1200; source built-in default; default 1200; accepted positive integer
+2026-12-02T11:53:01.8480005Z SQUAD_FX_DEBUG: effective unset; source built-in default; default unset; accepted 1 shows the effects-grade tag
+2026-12-02T11:53:01.8483933Z SQUAD_ROUNDS seed: 10 (default 10, range 1..=20; stored ROUNDS takes precedence) — Debate argument rounds
+2026-12-02T11:53:01.8487044Z SQUAD_ROUNDS: effective 10; source environment file /__w/squad/squad/.env; default 10; accepted 1..=20
+2026-12-02T11:53:01.8490583Z SQUAD_GRILL_ROUNDS seed: 2 (default 2, range 1..=10; stored GRILL_ROUNDS takes precedence) — Grill questioning rounds
+2026-12-02T11:53:01.8493828Z SQUAD_GRILL_ROUNDS: effective 2; source environment file /__w/squad/squad/.env; default 2; accepted 1..=10
+2026-12-02T11:53:01.8497577Z SQUAD_CENSUS_PASSES seed: 2 (default 2, range 1..=5; stored CENSUS_PASSES takes precedence) — Census refinement passes
+2026-12-02T11:53:01.8500558Z SQUAD_CENSUS_PASSES: effective 2; source built-in default; default 2; accepted 1..=5
+2026-12-02T11:53:01.8504605Z SQUAD_NEGOTIATE_ROUNDS seed: 3 (default 3, range 1..=6; stored NEGOTIATE_ROUNDS takes precedence) — Negotiation rehearsal rounds
+2026-12-02T11:53:01.8507983Z SQUAD_NEGOTIATE_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+2026-12-02T11:53:01.8511500Z SQUAD_READBACK_ROUNDS seed: 2 (default 2, range 1..=4; stored READBACK_ROUNDS takes precedence) — Spec clarification rounds
+2026-12-02T11:53:01.8514533Z SQUAD_READBACK_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=4
+2026-12-02T11:53:01.8518472Z SQUAD_DEBUG_ROUNDS seed: 3 (default 3, range 1..=6; stored DEBUG_ROUNDS takes precedence) — Debugging experiment rounds
+2026-12-02T11:53:01.8520294Z SQUAD_DEBUG_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+2026-12-02T11:53:01.8522362Z SQUAD_TUNE_GENERATIONS seed: 3 (default 3, range 1..=6; stored TUNE_GENERATIONS takes precedence) — Prompt evolution generations
+2026-12-02T11:53:01.8524319Z SQUAD_TUNE_GENERATIONS: effective 3; source built-in default; default 3; accepted 1..=6
+2026-12-02T11:53:01.8526751Z SQUAD_PRD_HUMAN_REVIEW seed: 0 (default 0, range 0..=1; stored PRD_HUMAN_REVIEW takes precedence) — Pause PRD for human review (1 enables)
+2026-12-02T11:53:01.8528626Z SQUAD_PRD_HUMAN_REVIEW: effective 0; source built-in default; default 0; accepted 0..=1
+2026-12-02T11:53:01.8530242Z SQUAD_REASONING_EFFORT_CLAUDE: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:01.8532134Z SQUAD_REASONING_EFFORT_FABLE: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:01.8534065Z SQUAD_REASONING_EFFORT_OPENAI: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:01.8536018Z SQUAD_REASONING_EFFORT_GEMINI: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:01.8537822Z SQUAD_REASONING_EFFORT_GROK: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:01.8539522Z SQUAD_REASONING_EFFORT_MUSE: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:01.8541285Z SQUAD_REASONING_EFFORT_PERPLEXITY: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:01.8542599Z Credential presence: present
+2026-12-02T11:53:01.8543760Z Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
+2026-12-02T11:53:01.8544976Z Online checks not run (use --online).
+2026-12-02T11:53:01.8545916Z Data directory: writable - /home/installer/.local/share/squad
+2026-12-02T11:53:01.8546766Z Data directory mode: 0700
+2026-12-02T11:53:01.8548018Z Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: 16 colours; size: unavailable
+2026-12-02T11:53:01.8549912Z Store integrity: no store yet.
+2026-12-02T11:53:01.8551084Z Daily accounting: 2026-12-02; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+2026-12-02T11:53:01.8552376Z Model identity: no recorded attempts.
+2026-12-02T11:53:01.8553099Z Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+2026-12-02T11:53:01.8554641Z CENSUS_PASSES: effective 2; source built-in default; SQUAD_CENSUS_PASSES seed 2; default 2; range 1..=5; persisted room value takes precedence.
+2026-12-02T11:53:01.8556468Z Cached model resolution:
+2026-12-02T11:53:01.8557175Z No startup snapshot. Open the room to resolve models.
+2026-12-02T11:53:01.8557737Z 
+2026-12-02T11:53:01.8558181Z Model catalog: 9 free models available locally (updates not checked)
+2026-12-02T11:53:01.8559238Z Catalog network check not run; use squad catalog --refresh.
+2026-12-02T11:53:01.8560048Z Overall: PASS
+2026-12-02T11:53:01.8561201Z Offline checks passed; online checks were not run. Run `squad doctor --online` to test your key before starting `squad`.
+2026-12-02T11:53:01.8562490Z SQUAD_DOCTOR_STATUS=ready
+2026-12-02T11:53:01.8563353Z Next command: /__w/squad/squad/target/release/squad
+2026-12-02T11:53:01.8620361Z ##[group]Run sudo -H -u installer env CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" ./scripts/test-setup-doctor.sh
+2026-12-02T11:53:01.8622069Z [36;1msudo -H -u installer env CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" ./scripts/test-setup-doctor.sh[0m
+2026-12-02T11:53:01.8623447Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-02T11:53:01.8624176Z env:
+2026-12-02T11:53:01.8624687Z   CARGO_TERM_COLOR: always
+2026-12-02T11:53:01.8625282Z   OPENROUTER_API_KEY: 
+2026-12-02T11:53:01.8625915Z   CARGO_BUILD_JOBS: 4
+2026-12-02T11:53:01.8626451Z   RUST_TEST_THREADS: 1
+2026-12-02T11:53:01.8626995Z   NEXTEST_TEST_THREADS: 1
+2026-12-02T11:53:01.8627557Z ##[endgroup]
+2026-12-02T11:53:02.3841028Z Platform: Linux/x86_64; package manager: apt-get
+2026-12-02T11:53:02.3841242Z Build prerequisites ready.
+2026-12-02T11:53:02.3841413Z info: syncing channel updates for 1.99.1-x86_64-unknown-linux-gnu
+2026-12-02T11:53:02.3841645Z info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-02T11:53:02.3841885Z info: component clippy is up to date
+2026-12-02T11:53:02.3842034Z info: component rustfmt is up to date
+2026-12-02T11:53:02.3842122Z 
+2026-12-02T11:53:02.3842238Z   1.99.1-x86_64-unknown-linux-gnu unchanged - rustc 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-02T11:53:02.3842397Z 
+2026-12-02T11:53:02.3842476Z info: checking for self-update (current version: 1.29.3)
+2026-12-02T11:53:02.3842653Z Rust toolchain ready: 1.99.1 (clippy, rustfmt).
+2026-12-02T11:53:02.3842819Z Skipping development tools (--runtime-only).
+2026-12-02T11:53:02.3843035Z OS config file: /tmp/tmp.l9wRbRehR8/config/squad/.env (select with --config-dir).
+2026-12-02T11:53:02.3843276Z Created /tmp/tmp.l9wRbRehR8/config/squad/.env with mode 0600.
+2026-12-02T11:53:02.3843549Z OPENROUTER_API_KEY is required. Add it to /tmp/tmp.l9wRbRehR8/config/squad/.env or the process environment.
+2026-12-02T11:53:02.3843821Z     Finished `release` profile [optimized] target(s) in 0.11s
+2026-12-02T11:53:02.3844030Z Install complete: set your key, then run squad doctor.
+2026-12-02T11:53:02.3844286Z Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+2026-12-02T11:53:02.3844535Z Fix: set OPENROUTER_API_KEY using the setup instructions.
+2026-12-02T11:53:02.3844733Z Run `squad setup` in an interactive terminal for guided setup.
+2026-12-02T11:53:02.3844918Z Get a key: https://openrouter.ai/keys
+2026-12-02T11:53:02.3845081Z OS config file: /tmp/tmp.l9wRbRehR8/config/squad/.env
+2026-12-02T11:53:02.3845256Z --env-file: /tmp/tmp.l9wRbRehR8/config/squad/.env
+2026-12-02T11:53:02.3845424Z Setup file: /tmp/tmp.l9wRbRehR8/config/squad/.env
+2026-12-02T11:53:02.3845701Z Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
+2026-12-02T11:53:02.3846099Z KEY='your-key-here'
+2026-12-02T11:53:02.3846227Z K='/tmp/tmp.l9wRbRehR8/config/squad/.env'
+2026-12-02T11:53:02.3846389Z mkdir -p '/tmp/tmp.l9wRbRehR8/config/squad'
+2026-12-02T11:53:02.3846663Z if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
+2026-12-02T11:53:02.3847007Z Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+2026-12-02T11:53:02.3847291Z Check: squad doctor --env-file '/tmp/tmp.l9wRbRehR8/config/squad/.env'
+2026-12-02T11:53:02.3847485Z Credential presence: missing
+2026-12-02T11:53:02.3847623Z Online checks not run (use --online).
+2026-12-02T11:53:02.3847788Z Data directory: writable - /tmp/tmp.l9wRbRehR8/data
+2026-12-02T11:53:02.3847950Z Data directory mode: 0700
+2026-12-02T11:53:02.3848202Z Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: 16 colours; size: unavailable
+2026-12-02T11:53:02.3848477Z Store integrity: no store yet.
+2026-12-02T11:53:02.3848721Z Daily accounting: 2026-12-02; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+2026-12-02T11:53:02.3848981Z Model identity: no recorded attempts.
+2026-12-02T11:53:02.3849212Z Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+2026-12-02T11:53:02.3849594Z CENSUS_PASSES: effective unavailable (configuration invalid); source built-in default; SQUAD_CENSUS_PASSES seed unavailable; default 2; range 1..=5; persisted room value takes precedence.
+2026-12-02T11:53:02.3849998Z Cached model resolution:
+2026-12-02T11:53:02.3850165Z No startup snapshot. Open the room to resolve models.
+2026-12-02T11:53:02.3850290Z 
+2026-12-02T11:53:02.3850398Z Model catalog: 9 free models available locally (updates not checked)
+2026-12-02T11:53:02.3850642Z Catalog network check not run; use squad catalog --refresh.
+2026-12-02T11:53:02.3850834Z Overall: FAIL
+2026-12-02T11:53:02.3851072Z Most important next step: set OPENROUTER_API_KEY using the setup instructions. Then rerun `squad doctor`.
+2026-12-02T11:53:02.3851321Z SQUAD_DOCTOR_STATUS=missing_api_key
+2026-12-02T11:53:02.3851479Z Next command: /__w/squad/squad/target/release/squad
+2026-12-02T11:53:02.3851637Z missing-key setup exit: 0
+2026-12-02T11:53:02.8561550Z Platform: Linux/x86_64; package manager: apt-get
+2026-12-02T11:53:02.8561772Z Build prerequisites ready.
+2026-12-02T11:53:02.8561971Z info: syncing channel updates for 1.99.1-x86_64-unknown-linux-gnu
+2026-12-02T11:53:02.8562223Z info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-02T11:53:02.8562646Z info: component clippy is up to date
+2026-12-02T11:53:02.8562824Z info: component rustfmt is up to date
+2026-12-02T11:53:02.8562942Z 
+2026-12-02T11:53:02.8563067Z   1.99.1-x86_64-unknown-linux-gnu unchanged - rustc 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-02T11:53:02.8563227Z 
+2026-12-02T11:53:02.8563312Z info: checking for self-update (current version: 1.29.3)
+2026-12-02T11:53:02.8563500Z Rust toolchain ready: 1.99.1 (clippy, rustfmt).
+2026-12-02T11:53:02.8563687Z Skipping development tools (--runtime-only).
+2026-12-02T11:53:02.8563909Z OS config file: /tmp/tmp.l9wRbRehR8/config/squad/.env (select with --config-dir).
+2026-12-02T11:53:02.8564152Z Preserving existing /tmp/tmp.l9wRbRehR8/config/squad/.env.
+2026-12-02T11:53:02.8564473Z OPENROUTER_API_KEY is required. Add it to /tmp/tmp.l9wRbRehR8/config/squad/.env or the process environment.
+2026-12-02T11:53:02.8564751Z     Finished `release` profile [optimized] target(s) in 0.10s
+2026-12-02T11:53:02.8564934Z squad doctor failed (exit 1).
+2026-12-02T11:53:02.8565150Z Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+2026-12-02T11:53:02.8565409Z Fix: set OPENROUTER_API_KEY using the setup instructions.
+2026-12-02T11:53:02.8565648Z Run `squad setup` in an interactive terminal for guided setup.
+2026-12-02T11:53:02.8565835Z Get a key: https://openrouter.ai/keys
+2026-12-02T11:53:02.8565998Z OS config file: /tmp/tmp.l9wRbRehR8/config/squad/.env
+2026-12-02T11:53:02.8566339Z --env-file: /tmp/tmp.l9wRbRehR8/config/squad/.env
+2026-12-02T11:53:02.8566514Z Setup file: /tmp/tmp.l9wRbRehR8/config/squad/.env
+2026-12-02T11:53:02.8566781Z Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
+2026-12-02T11:53:02.8567047Z KEY='your-key-here'
+2026-12-02T11:53:02.8567177Z K='/tmp/tmp.l9wRbRehR8/config/squad/.env'
+2026-12-02T11:53:02.8567343Z mkdir -p '/tmp/tmp.l9wRbRehR8/config/squad'
+2026-12-02T11:53:02.8567617Z if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
+2026-12-02T11:53:02.8567958Z Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+2026-12-02T11:53:02.8568238Z Check: squad doctor --env-file '/tmp/tmp.l9wRbRehR8/config/squad/.env'
+2026-12-02T11:53:02.8568436Z Credential presence: missing
+2026-12-02T11:53:02.8568577Z Online checks not run (use --online).
+2026-12-02T11:53:02.8568852Z Data directory: FAIL - Data directory is not writable: /tmp/tmp.l9wRbRehR8/blocked/data. Cause: Not a directory (os error 20)
+2026-12-02T11:53:02.8569213Z Fix: use squad --data-dir <writable-directory> (choose a directory owned by your user).
+2026-12-02T11:53:02.8569624Z Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: 16 colours; size: unavailable
+2026-12-02T11:53:02.8569902Z Store integrity: no store yet.
+2026-12-02T11:53:02.8570158Z Daily accounting: 2026-12-02; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+2026-12-02T11:53:02.8570464Z Model identity: no recorded attempts.
+2026-12-02T11:53:02.8570635Z Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+2026-12-02T11:53:02.8571076Z CENSUS_PASSES: effective unavailable (configuration invalid); source built-in default; SQUAD_CENSUS_PASSES seed unavailable; default 2; range 1..=5; persisted room value takes precedence.
+2026-12-02T11:53:02.8571513Z Cached model resolution:
+2026-12-02T11:53:02.8571666Z No startup snapshot. Open the room to resolve models.
+2026-12-02T11:53:02.8571775Z 
+2026-12-02T11:53:02.8571873Z Model catalog: 9 free models available locally (updates not checked)
+2026-12-02T11:53:02.8572090Z Catalog network check not run; use squad catalog --refresh.
+2026-12-02T11:53:02.8572257Z Overall: FAIL
+2026-12-02T11:53:02.8572470Z Most important next step: set OPENROUTER_API_KEY using the setup instructions. Then rerun `squad doctor`.
+2026-12-02T11:53:02.8572715Z SQUAD_DOCTOR_STATUS=failed
+2026-12-02T11:53:02.8572859Z Next command: /__w/squad/squad/target/release/squad
+2026-12-02T11:53:02.8573018Z broken-data setup exit: 1
+2026-12-02T11:53:03.2599860Z Platform: Linux/x86_64; package manager: apt-get
+2026-12-02T11:53:03.2600082Z Build prerequisites ready.
+2026-12-02T11:53:03.2600295Z info: syncing channel updates for 1.99.1-x86_64-unknown-linux-gnu
+2026-12-02T11:53:03.2600574Z info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-02T11:53:03.2600831Z info: component clippy is up to date
+2026-12-02T11:53:03.2601009Z info: component rustfmt is up to date
+2026-12-02T11:53:03.2601104Z 
+2026-12-02T11:53:03.2601222Z   1.99.1-x86_64-unknown-linux-gnu unchanged - rustc 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-02T11:53:03.2601394Z 
+2026-12-02T11:53:03.2601475Z info: checking for self-update (current version: 1.29.3)
+2026-12-02T11:53:03.2601658Z Rust toolchain ready: 1.99.1 (clippy, rustfmt).
+2026-12-02T11:53:03.2601836Z Skipping development tools (--runtime-only).
+2026-12-02T11:53:03.2602061Z OS config file: /tmp/tmp.l9wRbRehR8/config/squad/.env (select with --config-dir).
+2026-12-02T11:53:03.2602303Z Preserving existing /tmp/tmp.l9wRbRehR8/config/squad/.env.
+2026-12-02T11:53:03.2602484Z OPENROUTER_API_KEY is set.
+2026-12-02T11:53:03.2602646Z     Finished `release` profile [optimized] target(s) in 0.11s
+2026-12-02T11:53:03.2602822Z squad doctor failed (exit 1).
+2026-12-02T11:53:03.2603117Z Configuration: PASS - /tmp/tmp.l9wRbRehR8/config/squad/.env; process environment overrides file values; parsing and references validated
+2026-12-02T11:53:03.2603552Z   claude: ~anthropic/claude-opus-latest
+2026-12-02T11:53:03.2603712Z   fable: ~anthropic/claude-fable-latest
+2026-12-02T11:53:03.2603896Z   openai: ~openai/gpt-sol-latest
+2026-12-02T11:53:03.2604064Z   gemini: google/gemini-4-neon
+2026-12-02T11:53:03.2604222Z   grok: ~x-ai/grok-latest
+2026-12-02T11:53:03.2604367Z   muse: meta/muse-wonder
+2026-12-02T11:53:03.2604527Z   perplexity: perplexity/sonar-pro-search
+2026-12-02T11:53:03.2604756Z   rounds: 10; grill rounds: 2; daily max USD: 150; judge model: ~anthropic/claude-fable-latest
+2026-12-02T11:53:03.2605112Z SQUAD_PING: effective on; source environment file /tmp/tmp.l9wRbRehR8/config/squad/.env; default on; accepted on, off, force
+2026-12-02T11:53:03.2605416Z SQUAD_PING_CACHE_TTL_SECONDS: effective 900; default 900
+2026-12-02T11:53:03.2605650Z SQUAD_PING_TIMEOUT_SECONDS: effective 15; default 15; accepted 1..=60
+2026-12-02T11:53:03.2605947Z SQUAD_CATALOG: effective on; source built-in default; default on; accepted on, off (0/false also disable)
+2026-12-02T11:53:03.2606269Z SQUAD_BANNERS: effective on; source built-in default; default on; accepted on, compact, off
+2026-12-02T11:53:03.2606627Z SQUAD_FX: effective full; source built-in default; default full; accepted full, lite, off
+2026-12-02T11:53:03.2606921Z SQUAD_TIPS: effective on; source built-in default; default on; accepted on, off
+2026-12-02T11:53:03.2607288Z SQUAD_DAILY_MAX_USD: effective 150; source environment file /tmp/tmp.l9wRbRehR8/config/squad/.env; default 150; accepted nonnegative finite number
+2026-12-02T11:53:03.2607703Z SQUAD_PLAN_WORDS: effective 1200; source built-in default; default 1200; accepted positive integer
+2026-12-02T11:53:03.2608065Z SQUAD_FX_DEBUG: effective unset; source built-in default; default unset; accepted 1 shows the effects-grade tag
+2026-12-02T11:53:03.2608584Z SQUAD_ROUNDS seed: 10 (default 10, range 1..=20; stored ROUNDS takes precedence) — Debate argument rounds
+2026-12-02T11:53:03.2608941Z SQUAD_ROUNDS: effective 10; source environment file /tmp/tmp.l9wRbRehR8/config/squad/.env; default 10; accepted 1..=20
+2026-12-02T11:53:03.2609375Z SQUAD_GRILL_ROUNDS seed: 2 (default 2, range 1..=10; stored GRILL_ROUNDS takes precedence) — Grill questioning rounds
+2026-12-02T11:53:03.2609740Z SQUAD_GRILL_ROUNDS: effective 2; source environment file /tmp/tmp.l9wRbRehR8/config/squad/.env; default 2; accepted 1..=10
+2026-12-02T11:53:03.2610157Z SQUAD_CENSUS_PASSES seed: 2 (default 2, range 1..=5; stored CENSUS_PASSES takes precedence) — Census refinement passes
+2026-12-02T11:53:03.2610462Z SQUAD_CENSUS_PASSES: effective 2; source built-in default; default 2; accepted 1..=5
+2026-12-02T11:53:03.2610844Z SQUAD_NEGOTIATE_ROUNDS seed: 3 (default 3, range 1..=6; stored NEGOTIATE_ROUNDS takes precedence) — Negotiation rehearsal rounds
+2026-12-02T11:53:03.2611178Z SQUAD_NEGOTIATE_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+2026-12-02T11:53:03.2611552Z SQUAD_READBACK_ROUNDS seed: 2 (default 2, range 1..=4; stored READBACK_ROUNDS takes precedence) — Spec clarification rounds
+2026-12-02T11:53:03.2611887Z SQUAD_READBACK_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=4
+2026-12-02T11:53:03.2612250Z SQUAD_DEBUG_ROUNDS seed: 3 (default 3, range 1..=6; stored DEBUG_ROUNDS takes precedence) — Debugging experiment rounds
+2026-12-02T11:53:03.2612558Z SQUAD_DEBUG_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+2026-12-02T11:53:03.2612936Z SQUAD_TUNE_GENERATIONS seed: 3 (default 3, range 1..=6; stored TUNE_GENERATIONS takes precedence) — Prompt evolution generations
+2026-12-02T11:53:03.2613267Z SQUAD_TUNE_GENERATIONS: effective 3; source built-in default; default 3; accepted 1..=6
+2026-12-02T11:53:03.2613664Z SQUAD_PRD_HUMAN_REVIEW seed: 0 (default 0, range 0..=1; stored PRD_HUMAN_REVIEW takes precedence) — Pause PRD for human review (1 enables)
+2026-12-02T11:53:03.2614009Z SQUAD_PRD_HUMAN_REVIEW: effective 0; source built-in default; default 0; accepted 0..=1
+2026-12-02T11:53:03.2614372Z SQUAD_REASONING_EFFORT_CLAUDE: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:03.2614733Z SQUAD_REASONING_EFFORT_FABLE: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:03.2615087Z SQUAD_REASONING_EFFORT_OPENAI: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:03.2615452Z SQUAD_REASONING_EFFORT_GEMINI: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:03.2615813Z SQUAD_REASONING_EFFORT_GROK: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:03.2616168Z SQUAD_REASONING_EFFORT_MUSE: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:03.2616546Z SQUAD_REASONING_EFFORT_PERPLEXITY: effective unset; source built-in default; default unset; accepted low, medium, high
+2026-12-02T11:53:03.2616820Z Credential presence: present
+2026-12-02T11:53:03.2617062Z Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
+2026-12-02T11:53:03.2617360Z Online checks not run (use --online).
+2026-12-02T11:53:03.2617646Z Data directory: FAIL - Data directory is not writable: /tmp/tmp.l9wRbRehR8/blocked/data. Cause: Not a directory (os error 20)
+2026-12-02T11:53:03.2618005Z Fix: use squad --data-dir <writable-directory> (choose a directory owned by your user).
+2026-12-02T11:53:03.2618345Z Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: 16 colours; size: unavailable
+2026-12-02T11:53:03.2618623Z Store integrity: no store yet.
+2026-12-02T11:53:03.2618874Z Daily accounting: 2026-12-02; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+2026-12-02T11:53:03.2619152Z Model identity: no recorded attempts.
+2026-12-02T11:53:03.2619304Z Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+2026-12-02T11:53:03.2619610Z CENSUS_PASSES: effective 2; source built-in default; SQUAD_CENSUS_PASSES seed 2; default 2; range 1..=5; persisted room value takes precedence.
+2026-12-02T11:53:03.2619917Z Cached model resolution:
+2026-12-02T11:53:03.2620081Z No startup snapshot. Open the room to resolve models.
+2026-12-02T11:53:03.2620196Z 
+2026-12-02T11:53:03.2620286Z Model catalog: 9 free models available locally (updates not checked)
+2026-12-02T11:53:03.2620498Z Catalog network check not run; use squad catalog --refresh.
+2026-12-02T11:53:03.2620666Z Overall: FAIL
+2026-12-02T11:53:03.2620935Z Most important next step: use squad --data-dir <writable-directory> (choose a directory owned by your user). Then rerun `squad doctor`.
+2026-12-02T11:53:03.2621235Z SQUAD_DOCTOR_STATUS=failed
+2026-12-02T11:53:03.2621380Z Next command: /__w/squad/squad/target/release/squad
+2026-12-02T11:53:03.2621541Z broken-data setup exit: 1
+2026-12-02T11:53:03.2621679Z Real doctor setup checks passed.
+2026-12-02T11:53:03.2749190Z Post job cleanup.
+2026-12-02T11:53:03.2755667Z ##[command]/usr/bin/docker exec  fe39ed233af94d4f0da6bdc2b1ae6adfe5e8f7a9f6d4a7b515c780ba6a976b85 sh -c "cat /etc/*release | grep ^ID"
+2026-12-02T11:53:03.4917099Z [command]/usr/bin/git version
+2026-12-02T11:53:03.4941031Z git version 2.47.3
+2026-12-02T11:53:03.4961858Z Temporarily overriding HOME='/__w/_temp/071a1324-c4e2-4225-b463-2cedf6b5ed83' before making global git config changes
+2026-12-02T11:53:03.4962236Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-02T11:53:03.4963863Z [command]/usr/bin/git config --global --add safe.directory /__w/squad/squad
+2026-12-02T11:53:03.4982415Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-02T11:53:03.4999332Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-02T11:53:03.5161171Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-02T11:53:03.5172546Z http.https://github.com/.extraheader
+2026-12-02T11:53:03.5176950Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-02T11:53:03.5193056Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-02T11:53:03.5352003Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-02T11:53:03.5368560Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-02T11:53:03.5684780Z Stop and remove container: 332b260bc6b64aa58776b37a37969d5f_debianstableslim_c1c474
+2026-12-02T11:53:03.5691485Z ##[command]/usr/bin/docker rm --force fe39ed233af94d4f0da6bdc2b1ae6adfe5e8f7a9f6d4a7b515c780ba6a976b85
+2026-12-02T11:53:04.0717470Z fe39ed233af94d4f0da6bdc2b1ae6adfe5e8f7a9f6d4a7b515c780ba6a976b85
+2026-12-02T11:53:04.0743130Z Remove container network: github_network_2580aa102f2c4ee98c8ee1235a9106f6
+2026-12-02T11:53:04.0746749Z ##[command]/usr/bin/docker network rm github_network_2580aa102f2c4ee98c8ee1235a9106f6
+2026-12-02T11:53:04.2307916Z github_network_2580aa102f2c4ee98c8ee1235a9106f6
+2026-12-02T11:53:04.2387619Z Cleaning up orphan processes
+2026-12-02T11:53:04.2445201Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

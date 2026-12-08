@@ -75,7 +75,7 @@ pub struct CrosscheckState {
 impl CrosscheckState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0
+            (1..=i64::MAX as u64).contains(&self.state_version)
                 && self.plan_version > 0
                 && (!matches!(
                     self.status,
@@ -261,10 +261,9 @@ impl CrosscheckCellReview {
     pub fn validate(&self, plan: &str) -> ValidationResult {
         ensure(
             self.status != CrosscheckDisposition::Covered
-                || self
-                    .citation
-                    .as_ref()
-                    .is_some_and(|c| plan.contains(c.quote.as_str())),
+                || self.citation.as_ref().is_some_and(|c| {
+                    crate::evidence::citation_span(c.quote.as_str(), plan).is_some()
+                }),
             "covered cell requires a plan citation",
         )?;
         ensure(
@@ -532,6 +531,8 @@ impl CrosscheckCaseMaterial {
             Self::Rule { .. } => "crosscheck.rule",
         }
     }
+    // All mutable paths are object properties in locally generated typed schemas;
+    // no provider/saved schema can replace an intermediate object with a scalar.
     pub fn response_schema(&self) -> serde_json::Value {
         let mut schema = match self {
             Self::ExtractGoal { .. } => validation::schema::<CrosscheckGoal>(),
@@ -608,6 +609,8 @@ pub fn exact_cells(actual: impl Iterator<Item = CellId>, expected: &[CellId]) ->
 }
 
 impl CrosscheckState {
+    // CrosscheckStatus derives Serialize as a string enum with nonempty names;
+    // that conversion is infallible and each name satisfies Text's invariant.
     pub fn generic(&self) -> GenericContestState {
         GenericContestState {
             contest_id: self.contest_id,
@@ -691,10 +694,26 @@ impl CrosscheckNormalization {
             seen.len() == sources.len(),
             "normalization omitted an inventory source",
         )?;
+        let actual = self.priority_order.iter().cloned().collect::<BTreeSet<_>>();
+        let missing = candidates
+            .difference(&actual)
+            .take(8)
+            .cloned()
+            .collect::<Vec<_>>();
+        let unexpected = actual
+            .difference(&candidates)
+            .take(8)
+            .cloned()
+            .collect::<Vec<_>>();
         ensure(
-            self.priority_order.len() == candidates.len()
-                && self.priority_order.iter().cloned().collect::<BTreeSet<_>>() == candidates,
-            "priority order must cover every candidate exactly once",
+            self.priority_order.len() == candidates.len() && actual == candidates,
+            format!(
+                "priority order must cover every candidate exactly once (expected {}, received {}): missing keys {:?}; unexpected keys {:?}. Use single:ID and pair:LOWER_ID+HIGHER_ID with literal lexical order; cross-lens pairs only.",
+                candidates.len(),
+                self.priority_order.len(),
+                missing,
+                unexpected
+            ),
         )
     }
 }

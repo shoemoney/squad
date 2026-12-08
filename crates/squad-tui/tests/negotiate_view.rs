@@ -49,7 +49,7 @@ fn view_replay_stale_state_and_partial_turns() {
     assert_eq!(v.artifacts.len(), 1);
     let text = render(&v).join("\n");
     assert!(text.contains("NEGOTIATE"));
-    assert!(text.contains("PREP"));
+    assert!(!text.contains("PREP"));
     assert!(text.contains("TABLE 1"));
     assert!(text.contains("counterpart: Walk away"));
 }

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22ea3-80fb-726e-b2d4-f3088d02c253
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+claude · 0           │Round 1 · @gemini · score 6.0/10
+idle W0 L0           │EnvGuard is a git hook that blocks pushes when your setup drifts.
+n/a tok · n/a        │Voter 1: A hook only warns; it cannot fix drift.
+fable · 1            │Voter 2: Early warnings are useful, but nothing proves the tests pass.
+idle W0 L0           │Voter 4: Modest scope; a blocked push is annoying without a fix.
+n/a tok · n/a        │Voter 5: Reasonable idea, thin on mechanism.
+gemini · 2           │
+idle W0 L0           │Round 1 · @grok · score 4.0/10
+n/a tok · n/a        │ContainerCop: put everything in a container and the problem is solved by definition.
+grok · 3             │Voter 1: Dismisses the problem instead of answering it.
+idle W0 L0           │Voter 2: No mechanism and no user; this is a slogan.
+n/a tok · n/a        │Voter 3: 'By definition' is not an argument.
+muse · 4             │Voter 5: A container is a tool, not a pitch.
+idle W0 L0           │
+n/a tok · n/a        │Round 1 · @muse · score 2.0/10 · ELIMINATED
+                     │DevMood is a dashboard that tracks developer happiness and nags about setups.
+                     │Voter 1: A happiness dashboard does not touch reproducibility.
+                     │Voter 2: Off topic: nothing here fixes a failing build.
+                     │Voter 3: Vague; no mechanism, no output, no user.
+                     │Voter 4: Nagging people is not a tool.
+                     │Eliminated: @muse · lowest mean
+                     │▾ ROUND 2 · 4 REMAIN
+                     │Peer vote · 5/5 ballots received · complete · F7 details
+                     │Voter 1 · ballot accepted
+                     │Voter 2 · ballot accepted
+                     │Voter 3 · ballot accepted
+                     │Voter 4 · ballot accepted
+                     │Voter 5 · ballot accepted
+                     │Entrants voted: 5 valid ballots. Each entry received 4 scores; voters never score themselves. Scores use mean.
+                     │
+                     │Round 2 · @claude · score 9.0/10
+                     │Parity writes a 2 KB lockfile of OS, toolchain and env hashes and replays it in CI. If laptop and CI differ, it prints
+                     │the first differing line and the fix.
+                     │Voter 2: Tight and testable; the 2 KB figure makes it credible.
+                     │Voter 3: Best pitch so far: mechanism, size and output in two lines.
+tournament · Complete · Champion: @fable 9.0 over @claude 8.0 · entrants voted
+/save · /export tournament · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

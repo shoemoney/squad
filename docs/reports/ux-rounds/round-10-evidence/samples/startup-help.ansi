@@ -1,0 +1,24 @@
+[1m[38;2;255;210;63m[48;2;0;0;0m┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mChecking the models[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mWhat can I do here?[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Opening the room: wait for the checks, or Ctrl+C to quit.                    [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Using the model list on this computer (9 free models); it is not fetched for [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m a custom provider.                                                           [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m super: waiting for ping [free]                                               [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m ultra: waiting for ping [free]                                               [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m nano: waiting for ping [free]                                                [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m judge: waiting for ping [free]                                               [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Squad is checking which models can answer and follow the contest format.     [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Keep waiting is the default. Results lead to model selection or the room.    [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Ctrl+C stops the check. Help never approves paid checks or starts another    [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m scan.                                                                        [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mLocal keys[0m[38;2;255;255;255m[48;2;0;0;0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m F1: Help                                                                     [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Ctrl+C: Cancel running work; otherwise quit                                  [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mIf this went wrong[0m[38;2;255;255;255m[48;2;0;0;0m                                                           [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m A failed check is explained in the results. Choose a working model or retry  [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157mTopics: Checking the models · / search · Tab index                          [38;2;255;255;255m [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157m1-18 of 25 · PgDn more                                                      [38;2;255;255;255m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━┛
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

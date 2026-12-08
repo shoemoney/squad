@@ -1,0 +1,8 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.50s
+     Running tests/guided_menus.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/guided_menus-143d3c614ab0b087)
+
+running 1 test
+test every_supported_guided_mode_correlates_only_its_exact_initial_preflight ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.04s

@@ -1,0 +1,24 @@
+[38;2;139;156;158m[48;2;0;43;54msurvey · Complete
+Saved to why-test-software-1.md
+Saved so far: plan
+Now what?
+[38;2;63;159;232mSuggested path: Plan → Attack → Patch → Write the PRD[38;2;139;156;158m
+
+[1m[38;2;63;159;232mKeep going[0m[38;2;139;156;158m[48;2;0;43;54m
+[1m[48;2;7;54;66m> 1. [b] 💣 Blow it up · free: Everyone attacks the plan; keep the holes that s…
+[0m[38;2;139;156;158m[48;2;0;43;54m  2. [n] [38;2;63;159;232m!  [38;2;139;156;158mNegative Nancy · free: Every model lists why it fails; revise, repe…
+[38;2;134;157;165m  3. [p] ✎  Patch the holes · free: No surviving findings yet. Run an attack, w…
+[38;2;139;156;158m  4. [g] [38;2;63;159;232m♨  [38;2;139;156;158mGrill the plan · free: Cross-examine the current final plan
+  5. [f] [38;2;63;159;232m⚒  [38;2;139;156;158mForge it · free: Merge all final accepted entries
+  6. [r] [38;2;63;159;232m↻  [38;2;139;156;158mRematch · free: Same prompt, same models, run it again
+[38;2;134;157;165m  7. [a] ?  Ask the champion · free: No champion is available. Use @member at t…
+[38;2;139;156;158m
+[1m[38;2;63;159;232mFinish[0m[38;2;139;156;158m[48;2;0;43;54m
+  8. [w] [38;2;63;159;232m▤  [38;2;139;156;158mWrite the PRD · free: Turn everything so far into a build spec and …
+  9. [q] [38;2;63;159;232m→  [38;2;139;156;158mI'm leaving with my result as is
+
+
+
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

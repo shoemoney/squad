@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22a02-8fd6-75c1-8455-5eb2532aec6a
+[0m┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────┐
+│Case card                                                                     │
+│/save: Save selected result                                                   │
+│/export: Export Markdown report                                               │
+│Review the case material, rulings and followups in the shared transcript. Page│
+│to inspect the complete record.                                               │
+│Tip: Ctrl+F searches loaded report text; End returns to live activity.        │
+│Local keys                                                                    │
+│F1: Help                                                                      │
+│PgDn: Page down                                                               │
+│g: Global keys                                                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│Topics: Case card · / search · Tab index                                      │
+│1-10 of 10 · end                                                              │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

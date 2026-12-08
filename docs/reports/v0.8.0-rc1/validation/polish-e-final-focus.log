@@ -1,0 +1,108 @@
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.01s
+     Running tests/save_artifacts.rs (/data/cache/targets/v080-rc1/debug/deps/save_artifacts-c174545aec87b5a5)
+
+running 21 tests
+test partial_forecast ... ok
+test partial_survey ... ok
+test golden_rank ... ok
+test partial_rank ... ok
+test golden_readback ... ok
+test golden_probe ... ok
+test golden_debate ... ok
+test golden_trace ... ok
+test golden_blow_it_up ... ok
+test golden_forecast ... ok
+test golden_survey ... ok
+test golden_debug ... ok
+test golden_crosscheck ... ok
+test golden_decide ... ok
+test golden_tournament ... ok
+test golden_forge ... ok
+test golden_tune ... ok
+test golden_census ... ok
+test golden_grill ... ok
+test golden_bass_ackwards_prd ... ok
+test golden_negotiate ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.37s
+
+     Running tests/bass_ackwards_prd_export.rs (/data/cache/targets/v080-rc1/debug/deps/bass_ackwards_prd_export-d890f333870cf0b3)
+
+running 9 tests
+test full_evidence_keeps_the_exact_source_ledger_without_exporting_arbitrary_settings ... ok
+test house_style_includes_check_findings_and_positions_not_keys ... ok
+test fixtures::schemas_are_available_for_all_nine_work_kinds ... ok
+test fixtures::empty_quote_is_an_accepted_comment_for_app_drop_without_repair ... ok
+test fixtures::freeze_cannot_reword_or_omit_a_proposal ... ok
+test fixtures::tree_rejects_unknown_parent_cycle_depth_five_and_unmapped_node ... ok
+test fixtures::tree_node_cap_and_uninvented_keys_are_enforced ... ok
+test fixtures::document_requires_sources_dod_and_forward_acyclic_dependencies ... ok
+test fixtures::sparse_edit_schema_uses_provider_supported_disjoint_unions ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/save_result.rs (/data/cache/targets/v080-rc1/debug/deps/save_result-7174a750cbe715a6)
+
+running 12 tests
+test a_finished_run_has_no_partial_label_and_no_uuid_before_the_appendix ... ok
+test nancy_saves_the_revision_then_deduplicated_risks_without_internal_locators ... ok
+test quoted_tournament_answer_with_trailing_newline_has_no_stray_quote ... ok
+test partial_prd_keeps_its_machine_source_record_in_the_collapsed_appendix ... ok
+test accepted_champion_text_is_not_reclassified_at_export ... ok
+test saved_debate_has_no_empty_verdict_heading ... ok
+test topic_title_shortens_uuids ... ok
+test tournament_summary_includes_the_champions_final_answer_or_non_answer_label ... ok
+test saved_title_opens_the_document_and_appendix_names_the_evidence_command ... ok
+test partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top ... ok
+test resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable ... ok
+test every_saved_contest_kind_opens_with_a_markdown_title ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/plan_chains.rs (/data/cache/targets/v080-rc1/debug/deps/plan_chains-5577a2194ff7d218)
+
+running 13 tests
+test admitted_script_intent_keeps_lineage_when_later_ordinary_input_is_queued ... ok
+test nine_choices_and_group_labels_fit_and_scroll_without_losing_exit ... ok
+test manifest_restores_chain_pending_action_and_distinct_new_plans ... ok
+test patch_preserves_ledger_and_recommends_patch_while_findings_remain ... FAILED
+test changed_file_and_manifest_write_failure_never_queue_a_followup ... FAILED
+test failed_save_resumes_the_same_job_without_losing_path_or_request_identity ... ok
+test resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_identity ... ok
+test unadmitted_intent_returns_to_choices_without_automatically_repeating_paid_work ... ok
+test saved_prd_with_open_findings_recommends_patch_and_groups_revision_under_keep_going ... ok
+test scripted_prd_freshness_uses_its_first_state_not_later_workflow_progress ... ok
+test corrupt_chain_menu_preserves_file_and_restores_followups ... FAILED
+test resume_settled_patch_reopens_same_menu_default_and_reminds_user ... ok
+test write_prd_is_present_for_every_mode_and_terminal_state ... ok
+
+failures:
+
+---- patch_preserves_ledger_and_recommends_patch_while_findings_remain stdout ----
+
+thread 'patch_preserves_ledger_and_recommends_patch_while_findings_remain' (2315300) panicked at crates/squad-tui/tests/plan_chains.rs:203:5:
+assertion failed: a.pending.is_none()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- changed_file_and_manifest_write_failure_never_queue_a_followup stdout ----
+
+thread 'changed_file_and_manifest_write_failure_never_queue_a_followup' (2315295) panicked at crates/squad-tui/tests/plan_chains.rs:288:5:
+assertion failed: a.pending.is_none()
+
+---- corrupt_chain_menu_preserves_file_and_restores_followups stdout ----
+
+thread 'corrupt_chain_menu_preserves_file_and_restores_followups' (2315296) panicked at crates/squad-tui/tests/plan_chains.rs:699:9:
+fresh chain must admit a follow-up
+
+
+failures:
+    changed_file_and_manifest_write_failure_never_queue_a_followup
+    corrupt_chain_menu_preserves_file_and_restores_followups
+    patch_preserves_ledger_and_recommends_patch_while_findings_remain
+
+test result: FAILED. 10 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
+
+error: test failed, to rerun pass `-p squad-tui --test plan_chains`

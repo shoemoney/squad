@@ -1,0 +1,11 @@
+{
+  "stage": "admission-idle-start",
+  "observed_at": "2026-12-03T00:58:38.884784-06:00",
+  "load": [
+    4.23193359375,
+    4.1962890625,
+    5.158203125
+  ],
+  "uptime": "0:58  up 13:32, 2 users, load averages: 4.23 4.20 5.16",
+  "ci_worker": false
+}

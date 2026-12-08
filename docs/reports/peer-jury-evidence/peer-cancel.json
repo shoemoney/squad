@@ -1,0 +1,75 @@
+{
+  "plans": [
+    {
+      "contestId": "01a22b49-260a-76f8-95c9-36ae7ac63f08",
+      "errors": [],
+      "estimatedUsd": 0.8473189999999999,
+      "expiresAt": "2026-11-30T07:19:03.882173033Z",
+      "jury": "peers",
+      "modelCalls": 13,
+      "participants": [
+        "member0",
+        "member1",
+        "member2"
+      ],
+      "phase": "PREFLIGHT",
+      "replay": 0,
+      "reservedUsd": 2.883646,
+      "round": 1,
+      "runId": "01a22b49-2587-7566-bbcd-95933a72d614",
+      "status": "pending_confirmation",
+      "usage": {
+        "calls": 0,
+        "costUsd": 0.0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "unknownCalls": 0
+      },
+      "votingCalls": 6,
+      "work": {
+        "cancelled": 0,
+        "completed": 0,
+        "failed": 0,
+        "queued": 0,
+        "running": 0
+      }
+    },
+    {
+      "contestId": "01a22b49-2620-729f-9dd2-dc076c2d52b7",
+      "errors": [],
+      "estimatedUsd": 1.8203710000000002,
+      "expiresAt": "2026-11-30T07:19:03.904269964Z",
+      "jury": "peers",
+      "modelCalls": 24,
+      "participants": [
+        "member0",
+        "member1",
+        "member2",
+        "member3"
+      ],
+      "phase": "PREFLIGHT",
+      "replay": 0,
+      "reservedUsd": 6.280218,
+      "round": 1,
+      "runId": "01a22b49-261e-74df-b69b-9755f71772b9",
+      "status": "pending_confirmation",
+      "usage": {
+        "calls": 0,
+        "costUsd": 0.0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "unknownCalls": 0
+      },
+      "votingCalls": 12,
+      "work": {
+        "cancelled": 0,
+        "completed": 0,
+        "failed": 0,
+        "queued": 0,
+        "running": 0
+      }
+    }
+  ],
+  "attempts": 0,
+  "reservedMicros": 0
+}

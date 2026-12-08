@@ -1,0 +1,49 @@
+{
+  "source": "02d6ed8eba2a6eed57babcb151327572dffdab86",
+  "words": "21191b11b",
+  "scope": "7protectedCLIchecksONLY,notqualifier",
+  "tests": [
+    "tiny_paid_prices_never_look_like_a_zero_charge",
+    "successful_catalog_proof_contract",
+    "free_catalog_proof_without_provider_cost_is_known_zero",
+    "free_proof_retains_reported_charges_and_stops_before_another_call",
+    "human_preflight_is_printed_and_not_confirmed_when_noninteractive",
+    "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+    "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop"
+  ],
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "squad-cli",
+    "--test",
+    "accessibility_scripting",
+    "--test",
+    "onramp",
+    "--test",
+    "release",
+    "--test",
+    "pty",
+    "--no-fail-fast",
+    "--",
+    "--exact",
+    "tiny_paid_prices_never_look_like_a_zero_charge",
+    "successful_catalog_proof_contract",
+    "free_catalog_proof_without_provider_cost_is_known_zero",
+    "free_proof_retains_reported_charges_and_stops_before_another_call",
+    "human_preflight_is_printed_and_not_confirmed_when_noninteractive",
+    "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+    "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop"
+  ],
+  "started_utc": "2026-12-04T16:52:19.856206+00:00",
+  "exit_code": 101,
+  "finished_utc": "2026-12-04T16:54:27.278919+00:00",
+  "counts": {
+    "passed": 5,
+    "failed": 2,
+    "ignored": 0
+  },
+  "qualification": false,
+  "log_sha256": "2abc81d2460ef530cb6b640d6f73bf819d60dfb93d9b80a3407eb6bfc54653e7"
+}

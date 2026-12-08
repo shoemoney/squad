@@ -1,0 +1,24 @@
+
+ Request cannot start as configured
+
+ The command is not supported here. Open /help commands, choose a listed
+ command and edit the draft.
+
+ Unknown command; did you mean /set? See /help.
+ Try: /set
+
+
+
+
+
+
+
+
+
+
+
+
+ > 1. Edit the draft and retry
+   Esc. Cancel; keep the draft
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+

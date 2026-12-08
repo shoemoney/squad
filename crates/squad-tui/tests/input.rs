@@ -125,7 +125,7 @@ fn wrapping_resize_and_visual_navigation_keep_grapheme_boundaries() {
         assert!(boundaries(state.text()).contains(&state.cursor()));
         assert_eq!(state.text(), source);
     }
-    assert_eq!(state.desired_height(80), 4);
+    assert_eq!(state.desired_height(80, 36), 3);
     assert_eq!(wrap("abcd", 4).len(), 2);
     assert_eq!(cursor_position(&wrap("abcd", 4), 4), (1, 0));
 }
@@ -137,7 +137,7 @@ fn widget_follows_cursor_and_renders_overflow_and_selection() {
         &mut state,
         &(0..16).map(|i| format!("row {i}\n")).collect::<String>(),
     );
-    assert_eq!(state.desired_height(20), 8);
+    assert_eq!(state.desired_height(20, 24), 8);
     let mut terminal = Terminal::new(TestBackend::new(20, 4)).unwrap();
     terminal
         .draw(|f| f.render_stateful_widget(InputWidget, f.area(), &mut state))
@@ -149,7 +149,7 @@ fn widget_follows_cursor_and_renders_overflow_and_selection() {
         .iter()
         .map(|c| c.symbol())
         .collect();
-    assert!(output.contains("more above"));
+    assert!(output.contains('▲'));
     assert!(output.contains("row 15"));
     insta::assert_debug_snapshot!("input_overflow", terminal.backend().buffer());
     state.apply(A::SelectAll).unwrap();
@@ -164,7 +164,7 @@ fn widget_follows_cursor_and_renders_overflow_and_selection() {
         .iter()
         .map(|c| c.symbol())
         .collect();
-    assert!(output.contains("more below"));
+    assert!(output.contains('▼'));
     assert!(output.contains("> row 0"));
     for width in 0..4 {
         assert!(state.cursor_in(Rect::new(0, 0, width, 0)).is_none());

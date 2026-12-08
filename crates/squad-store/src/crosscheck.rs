@@ -7,7 +7,10 @@ use rusqlite::{Connection, OptionalExtension, params};
 use squad_protocol::*;
 pub fn state(db: &Connection, id: ContestId) -> Result<CrosscheckState> {
     let raw: Option<String> = db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='crosscheck' AND epoch=(SELECT epoch FROM room_meta)",[id.to_string()],|r|r.get(0)).optional()?;
-    decode(raw.ok_or_else(|| invalid("Crosscheck not retained"))?)
+    crate::error::decode_state(
+        &raw.ok_or_else(|| invalid("Crosscheck not retained"))?,
+        CrosscheckState::validate,
+    )
 }
 pub fn save_state(
     db: &Connection,
@@ -25,10 +28,10 @@ pub fn save_state(
             |r| r.get(0),
         )
         .optional()?;
-    if old != expected.map(|n| n as i64) {
+    if old != expected.map(crate::error::sqlite_integer).transpose()? {
         return Err(invalid("Crosscheck state version changed"));
     }
-    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'crosscheck',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![state.contest_id.to_string(),state.state_version as i64,encode(state)?,!state.status.is_terminal(),seq.get()])?;
+    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'crosscheck',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![state.contest_id.to_string(),crate::error::sqlite_integer(state.state_version)?,encode(state)?,!state.status.is_terminal(),seq.get()])?;
     crate::contests::associate(db, state.contest_id, ContestKind::Crosscheck, seq)
 }
 pub fn save_grid(db: &Connection, grid: &CrosscheckGrid, seq: Cursor) -> Result<()> {
@@ -152,10 +155,7 @@ pub fn release_plan(db: &Connection, contest: ContestId) -> Result<()> {
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for (id, day, amount) in rows {
-        db.execute(
-            "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-            params![amount, day],
-        )?;
+        crate::accounting::release_daily(db, &day, amount)?;
         db.execute("DELETE FROM reservations WHERE reservation_id=?", [id])?;
     }
     Ok(())

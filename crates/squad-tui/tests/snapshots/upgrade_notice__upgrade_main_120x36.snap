@@ -1,0 +1,40 @@
+---
+source: crates/squad-tui/tests/upgrade_notice.rs
+expression: normalize(text)
+---
+┌Saved data upgraded───────────────────────────────────────────────────────────────────────────────────────────────────┐
+│Session upgraded from saved-data version 27 to 28. Recovery copy:                                                     │
+│"/tmp/.tmpXXXXXX/long-directory-name/long-directory-name/long-directory-name/long-directory-name/long-directory-name/l│
+│ong-directory-name/long-directory-name/long-directory-name/long-directory-name/RECOVERY.db".                          │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│> selected 1. Continue (recommended)                                                                                  │
+│           2. Show how to go back                                                                                     │
+│           3. Copy the recovery path                                                                                  │
+│Up/Down: choose · Enter: selected choice                                                                              │
+│Esc: leave without starting work                                                                                      │
+│PgUp/PgDn: read full path · Home: top                                                                                 │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

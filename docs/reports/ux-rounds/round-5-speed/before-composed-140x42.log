@@ -1,0 +1,63 @@
+run=1 date=2026-11-30T03:07:55-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:07:55 up 11 days,  6:52,  1 user,  load average: 62.87, 35.71, 27.24
+command=env COMPOSED_SECS=7 /var/tmp/squad-r5-speed/before-composed 
+140x42 startup_ms=1599.549
+140x42: rss_elapsed_s=0 VmHWM:	  188452 kB, VmRSS:	  186920 kB
+140x42: resize_count=1 resize_call_p95_ms=0.034 resize_frame_p95_ms=160.578 resize_frame_max_ms=160.578 visible_verdict_frames=50 historical=false
+140x42: key_p99_ms=104.697 frame_max_ms=160.578
+140x42: elapsed=7.064s frames=354 deltas=3396 draw_p95_ms=3.051 draw_p99_ms=63.360 key_p95_ms=78.565 cpu_one_core_pct=5.663 VmHWM:	  196440 kB, VmRSS:	  191360 kB gate=FAIL
+140x42: reducer_plus_draw_p95_ms=3.092 reducer_plus_draw_p99_ms=63.394 load_start=62.87 35.71 27.24 80/2633 3424168 load_end=65.51 37.17 27.80 87/2637 3425504
+
+thread 'main' (3423944) panicked at crates/squad-tui/benches/composed_streams.rs:383:9:
+real widget/full effects gate failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+exit_code=101
+run=2 date=2026-11-30T03:08:04-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:08:04 up 11 days,  6:52,  1 user,  load average: 65.51, 37.17, 27.80
+command=env COMPOSED_SECS=7 /var/tmp/squad-r5-speed/before-composed 
+140x42 startup_ms=1271.793
+140x42: rss_elapsed_s=0 VmHWM:	  188876 kB, VmRSS:	  186852 kB
+140x42: resize_count=1 resize_call_p95_ms=0.028 resize_frame_p95_ms=211.503 resize_frame_max_ms=211.503 visible_verdict_frames=58 historical=false
+140x42: key_p99_ms=159.219 frame_max_ms=211.503
+140x42: elapsed=7.001s frames=400 deltas=3372 draw_p95_ms=1.743 draw_p99_ms=3.984 key_p95_ms=24.110 cpu_one_core_pct=6.428 VmHWM:	  197460 kB, VmRSS:	  191236 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.754 reducer_plus_draw_p99_ms=4.037 load_start=65.51 37.17 27.80 56/2590 3425693 load_end=67.88 38.13 28.16 70/2614 3426797
+exit_code=0
+run=3 date=2026-11-30T03:08:13-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:08:13 up 11 days,  6:53,  1 user,  load average: 67.88, 38.13, 28.16
+command=env COMPOSED_SECS=7 /var/tmp/squad-r5-speed/before-composed 
+140x42 startup_ms=2091.296
+140x42: rss_elapsed_s=0 VmHWM:	  188868 kB, VmRSS:	  187044 kB
+140x42: resize_count=1 resize_call_p95_ms=0.049 resize_frame_p95_ms=157.098 resize_frame_max_ms=157.098 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=105.619 frame_max_ms=157.098
+140x42: elapsed=7.016s frames=389 deltas=3372 draw_p95_ms=1.799 draw_p99_ms=18.122 key_p95_ms=30.298 cpu_one_core_pct=6.414 VmHWM:	  197368 kB, VmRSS:	  191476 kB gate=FAIL
+140x42: reducer_plus_draw_p95_ms=1.879 reducer_plus_draw_p99_ms=18.170 load_start=66.76 38.39 28.30 56/2602 3427097 load_end=66.86 38.88 28.52 83/2609 3428294
+
+thread 'main' (3426841) panicked at crates/squad-tui/benches/composed_streams.rs:383:9:
+real widget/full effects gate failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+exit_code=101
+run=4 date=2026-11-30T03:08:22-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:08:23 up 11 days,  6:53,  1 user,  load average: 66.86, 38.88, 28.52
+command=env COMPOSED_SECS=7 /var/tmp/squad-r5-speed/before-composed 
+140x42 startup_ms=1257.788
+140x42: rss_elapsed_s=0 VmHWM:	  188628 kB, VmRSS:	  186876 kB
+140x42: resize_count=1 resize_call_p95_ms=0.475 resize_frame_p95_ms=109.464 resize_frame_max_ms=109.464 visible_verdict_frames=59 historical=false
+140x42: key_p99_ms=55.583 frame_max_ms=109.464
+140x42: elapsed=7.007s frames=413 deltas=3372 draw_p95_ms=2.408 draw_p99_ms=4.767 key_p95_ms=17.277 cpu_one_core_pct=7.993 VmHWM:	  196992 kB, VmRSS:	  191312 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=2.446 reducer_plus_draw_p99_ms=4.800 load_start=67.04 39.38 28.73 82/2595 3428619 load_end=62.87 38.98 28.66 35/2535 3429771
+exit_code=0
+run=5 date=2026-11-30T03:08:31-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:08:31 up 11 days,  6:53,  1 user,  load average: 62.87, 38.98, 28.66
+command=env COMPOSED_SECS=7 /var/tmp/squad-r5-speed/before-composed 
+140x42 startup_ms=741.915
+140x42: rss_elapsed_s=0 VmHWM:	  187576 kB, VmRSS:	  187024 kB
+140x42: resize_count=1 resize_call_p95_ms=0.021 resize_frame_p95_ms=51.703 resize_frame_max_ms=51.703 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=17.807 frame_max_ms=51.703
+140x42: elapsed=7.001s frames=418 deltas=3372 draw_p95_ms=2.780 draw_p99_ms=5.228 key_p95_ms=16.953 cpu_one_core_pct=7.571 VmHWM:	  195144 kB, VmRSS:	  191124 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=2.827 reducer_plus_draw_p99_ms=5.310 load_start=62.87 38.98 28.66 27/2522 3430052 load_end=57.22 38.56 28.64 14/2510 3431504
+exit_code=0

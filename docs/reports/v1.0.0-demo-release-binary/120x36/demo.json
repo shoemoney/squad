@@ -1,0 +1,33 @@
+{
+  "kind": "offline fixture; synthetic replies and prices",
+  "driver": "rendered-screen",
+  "state_channel": false,
+  "daily_max_usd": 200,
+  "provider": "/Users/shoemoney/.t3/worktrees/Squad/test-v0.9.0-beta-accept-e4ea3dfa9482dc12/scripts/demo/provider.py",
+  "binary": "/private/tmp/squad-beta-accept-wick/finder-extract/squad-cli-aarch64-apple-darwin/squad",
+  "binary_sha256": "3ff4f786b334b28a1ea592e50a21d137bd4819846a41277d9a12d9b59126a3b2",
+  "size": [
+    120,
+    36
+  ],
+  "theme": "dark",
+  "data": "/private/tmp/squad-demo-release-fix-02/chain-120x36/checkpoints/Read",
+  "resume": "/private/tmp/squad-demo-release-fix-02/chain-120x36/resume.sh",
+  "checkpoints": {
+    "BlowUp": "/private/tmp/squad-demo-release-fix-02/chain-120x36/checkpoints/BlowUp",
+    "Patch": "/private/tmp/squad-demo-release-fix-02/chain-120x36/checkpoints/Patch",
+    "Nancy": "/private/tmp/squad-demo-release-fix-02/chain-120x36/checkpoints/Nancy",
+    "Prd": "/private/tmp/squad-demo-release-fix-02/chain-120x36/checkpoints/Prd",
+    "Read": "/private/tmp/squad-demo-release-fix-02/chain-120x36/checkpoints/Read"
+  },
+  "verified_launchers": [
+    "resume-BlowUp.sh",
+    "resume-Patch.sh",
+    "resume-Nancy.sh",
+    "resume-Prd.sh",
+    "resume.sh"
+  ],
+  "prd": [
+    "/private/tmp/squad-demo-release-fix-02/chain-120x36/results/design-a-public-stat-1-prd.md"
+  ]
+}

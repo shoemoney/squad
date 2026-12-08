@@ -1,0 +1,104 @@
+# v0.8.0 release candidate
+
+The release application includes `fba392fe2d9757b2ce195cdc2d35fa8136e2a7e9` plus the semantic Markdown correction described below, on `integration/v0.8.0-rc1`. Final chain-C `b6b2dba2`, chain-D `17ef93ae` and optional polish-G `31c237d7` are included. The superseded final CI exposed two polish-G integration failures, now corrected; a fresh CI run follows focused checks and offline captures follow its complete green result. No Squad main push, force push or tag is part of this assignment.
+
+## Release checks
+
+| Check | Source | Observed result |
+|---|---|---|
+| Exact local Cargo gate | `9b8015b5` before optional G | fmt, strict workspace/all-target Clippy and Cargo tests pass: 2,914 distinct / 0 failed / 16 ignored; 2,916 raw passes include two supervised child summaries |
+| Setup, real setup-doctor, Homebrew tap, shellcheck | `9b8015b5` | All four exit 0 |
+| Optional G focused verification | `fba392fe` | Workspace/all-target strict Clippy and 23 affected targets pass: 539 / 0 / 1 manual benchmark ignored |
+| Superseded final branch CI | `fba392fe` | macOS 2,915 passed / 2 failed / 14 skipped; Linux cancelled for the correction |
+| Semantic Markdown correction | corrected post-G source | 469 / 0 / 0 across 60 suites; strict workspace/all-target Clippy passes |
+| Corrected branch CI | corrected post-G source | Dispatch follows push |
+| Native scenarios and guided captures | final CI-matching binary | Pending green CI |
+
+[Local gate counts](validation/full-gate.json), [raw gate log](validation/full-gate.log), [G focused results](validation/polish-g-focus.json). The exact local command unsets NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG, then runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace --no-fail-fast` in that order. Final CI supplies the complete proof after optional G, as requested. Its Nextest command is `cargo nextest run --workspace --locked --profile ci`, with RUST_TEST_THREADS=1, NEXTEST_TEST_THREADS=1, CARGO_BUILD_JOBS=4, empty OPENROUTER_API_KEY and Linux timeout multiplier 10. No local post-G full Cargo result is claimed.
+
+## Integration and conflicts
+
+| Branch | Merge | Conflicts and resolution | Focused check |
+|---|---|---|---|
+| `integration/v0.8.0-merged` | `f6bf3892` | None | TUI result tests passed; all TUI targets compiled |
+| `fix/v0.8.0-round6` | `d2931c12` | CHANGELOG retains both entries; now_what keeps cause-specific recovery and limits room-card controls; session combines the newer scoped execution implementation with the presence-only fallback and terminal-clock suppression | now_what 32, round6_status 4, terminal_states 28 passed |
+| `fix/v0.8.0-attack-engine` | `e4e45aad` | None | Four offline attack-chain tests passed |
+| `fix/v0.8.0-attack-engine` refresh (`f18806a8`) | `b99d6bdd` | Fixture inventory named the same five scenarios in a different order; keep every name and exact count 35. Owning mode recovery runs before the watchdog, preserving admitted retries | 11 attack workflows, 1 all-work-kind watchdog, 13 recovery and 4 attack-chain tests passed |
+| `fix/v0.8.0-attack-engine` final report (`058593bf`) | `c24bfa97` | None; documentation only, Rust tree remains byte-for-byte identical to the verified source | Existing full Cargo and CI gates remain applicable |
+| `tools/review-kit` | `8cf8f934` | None | Shellcheck passed; docs/scripts only |
+| `docs/reference-tuis` | `3c79dc2c` | None | Docs only; unchanged compiled tree |
+
+
+| Additional branch | Pinned branch head | Merge | Conflict resolution | Focused checks |
+|---|---|---|---|---|
+| review-engine | `26db6a98` | `71120df2` | CHANGELOG keeps corrected lead first and moves all incoming bullets below it | 15 passed |
+| review-MCP | `61ebe5dd` | `5c9dfe09` | CHANGELOG retains both bullet blocks | 19 passed |
+| review-TUI | `81d2edea` | `0dfa377d` | CHANGELOG upgrade note follows the corrected lead | 48 passed |
+| proven-models | `112a801e` | `9ae9e6a2` | CHANGELOG retains all entries; lib keeps both modules; readiness overlay renders before final buffer sanitization | 32 passed |
+| render-path | `419ac982` | `e8ad6381` | CHANGELOG retains all entries; Markdown retains sanitization and borrowed-painter equality tests | 3 passed |
+| event-loop | `a19c5636` | `f536350c` | CHANGELOG retains entries; startup/CLI keep live handoff with buffered backend; colliding raw logs are both preserved under distinct names | Focused TUI and CLI checks passed; totals below |
+| polish-D | `56bc8c06` | `2a81bafc` | No conflicts; regenerated affected snapshots with no differences | 265 passed |
+| README flare | `6b8118d1` | `c67b39db` | Keep reviewed layout; reapply all 13 newer semantic edits across the moved-section conflict | Static release-claim checks passed |
+| polish-E, early push | `1f85c55e` | `2573b204` | CHANGELOG retains both polish entries | 118 passed |
+| polish-F current push | `3feaa55d` | `d0b6c021` | Reader/startup use human locator; canonical paths remain intact; plain and styled report display share width-aware locator | 180/0/0 across 11 focused targets |
+| polish-E evidence/locator update | `8a5713a5` | `32456424` | Keep full canonical-path checks and every width/prefix/suffix check at the display helper | 135/0/0 across 9 focused suites |
+| chain-B | `78441820` | `a8928f63` | No Git conflicts; focused testing found a path-presentation collision with polish-E, corrected below | 140 passed after correction |
+| chain-A, early push | `5f285989` | `2b6ab966` | CHANGELOG retains both chain entries | 80 passed |
+| chain-B final update | `ea8ac0c0` | `f81b94ab` | No conflicts; tournament snapshots matched; F6 leaves selection for explicit navigation | 135/0/0 across 8 focused suites |
+| chain-A quote/failover/recovery | `8ce583bc` | `49d6e2a3` | CHANGELOG retains all chain entries; exact fixture inventory includes both additions (41 total) | Core/store/TUI (122, 0, 0); final quote/picker focus (89, 0, 0) |
+| chain-B hint update | `fb0536a3` | `22c485d8` | No conflicts; resume reminder survives menu rebuilds | 118 passed |
+
+Every passing merge was pushed. [Pinned merge parents](merged-refs.json) record what was included; later remote updates do not change those records. The [historical log](integration-history.md) retains intermediate decisions. No golden snapshot was hand-merged.
+
+The initial optional decision skipped polish-D and event-loop when neither had a published completed green gate. Later explicit steering included polish-D, polish-E, the README layout and two chain branches as they landed. Event-loop met its 2026-12-02 09:29 UTC cutoff: its worker reported a green full gate at 08:40 UTC. Its final report at `12247da0` records the exact gate, 2,817 distinct passes/0 failures/14 ignored on macOS and disk reclamation; that documentation-only refresh is merged. The report conflict retains both integration artifact names and final results. All required chain workers are complete and their final refs are included; v0.9 help-everywhere is excluded. See [remaining merge conditions](remaining-merge-window.json).
+
+| Final branch update | Included head | Conflict resolution |
+|---|---|---|
+| `fix/v0.8.0-chain-a` | `13fedbfb` | CHANGELOG: preserve all bullets below lead; MCP context fixture: keep separate context/reasoning cases and child-bound ephemeral HTTP port; Offline inventory: retain all 42 scenarios including judge-429; Quote reply: retain scoped loading-menu updates; ignore late canceled replies; Plan-chain harness: explicitly resolve read-only quote; verify request before resolution and no provider work after it |
+| `fix/v0.8.0-polish-f` | `21763480` | PTY: retain full free/billed/explicit opt-in assertions; ui.rs: use incoming width-aware scoped completion hints, retaining End back-to-live and exit; help/palette: retain read-only quote assertions; Nancy: exact core-export path retained, human display locator required; polish-D: preserve same-geometry recolour test and clone exact picker state; PRD interim: assert exact stored path and readable human locator; Four verdict snapshots: regenerate from parent baseline and inspect all differences |
+| `fix/v0.8.0-chain-c` | `b6b2dba2` | No Git conflicts |
+| `fix/v0.8.0-chain-d` | `17ef93ae` | CHANGELOG: retain all chain-C and chain-D bullets below lead |
+| `fix/v0.8.0-polish-g` | `31c237d7` | No Git conflicts |
+
+Final polish-F snapshot conflicts were regenerated from the parent baseline and inspected. Its shared footer retains End back to live, scoped export and exit; canonical stored/export paths remain exact while display locators hide cache roots. Explicit Open folder recovery keeps its full requested directory. Two G Nancy snapshots were regenerated after viewing the diff: rendered headings and bullets replace raw Markdown while findings, evidence and controls remain. No snapshot was hand-merged. [Complete merge/conflict ledger](merged-refs.json), [verified final ancestry](final-ancestry.json).
+
+## Requested items 5 to 9
+
+| Item | Result and proof |
+|---|---|
+| 5: repair defaults and unavailable Retry | Missing judge/context select model repair; rejected keys select Check key. Unchanged Retry is unavailable with its cause and cannot dispatch work. Save recovery requires an actual failed save. Blow it up with findings selects Patch. Covered in now_what, plan_chains and release scenario audit. |
+| 6: menus above nine | All shared renderers leave the numeric column blank above nine, align the letter key and never print `-.`. `tenth_and_later_menu_rows_use_aligned_letter_keys_only` passed. |
+| 7: provider versus accounting | `accounting_wait_is_only_offered_after_provider_execution_ends` passed, including presence-only provider work; terminal clocks stop. |
+| 8: version | All seven workspace packages and lockfile package entries are 0.8.0; internal dependencies match. Candidate must print `squad 0.8.0`. [Version proof](version-proof.json). |
+| 9: release docs | One CHANGELOG 0.8.0 section dated 2026-12-02, lead first; README release overview/roadmap, 0.8.0 install pins, nineteen modes and Ctrl+G. Three start choices, five direct review MCP tools alongside legacy tools, and configurable default-three rounds only for Nancy/Grill among the direct tools are checked. Member fail-over, honest cost preview, readable PRD, live theme preview and included help changes are described. No em dashes or authorship attribution in release prose. |
+
+## Release acceptance and integration fixes
+
+The Enter-only offline PTY test proceeds from the first guided menu to an actual finished `-prd.md`, reads its Markdown requirements, opens it in the reader and returns to the room. It rejects partial/rematch filenames. Every paid pre-quote menu option is checked for numeric catalog-maximum prices; actual material quotes retain likely/maximum amounts. The format-failure fixture requires three executed replacements, including Patch, Nancy revision and PRD finalization, and a saved PRD. The unchanged 44-case onramp target passed. [Acceptance tests](release-acceptance.json); [25-target union focus: 538/0/1](validation/release-union-focus.json).
+
+- Grill recovery preserves timeout cause before generic lease cleanup; the original regression forces that ordering without removing retry, late-response or accounting checks.
+- Continue cannot admit while an asynchronous quote is pending. Scoped quote replies cannot reopen cancelled menus. File validation precedes read-only pricing and admission, including stale confirmations.
+- Canonical artifact paths survive storage/export. Width-aware UI locators preserve fitting filenames; reader/expanded transcripts render Markdown while retaining severity.
+- macOS CI exposed MCP lexical/canonical root alias handling. Both paths are validated; a portable allowed-root symlink regression and credential-directory alias refusal remain. The ANSI fixture controls only physical dimensions and retains exact real writer bytes and one flush per frame.
+- TUI PRD failures share the protocol cause formatter. The exact offline fixture inventory includes 44 cases. Earlier failed raw diagnostics remain in validation; they are not passing release evidence.
+- CI container setup installs Python for its shell-command parser test. The idle dev2 runner's dead nested Docker daemon was repaired after verifying absent daemons; subsequent Debian/Fedora setup passed. No active Rust runner, host Docker or model service was restarted.
+
+## Post-polish CI correction
+
+The first final macOS job reported 2,915 passes, two failures and 14 skipped. The unchanged debugging differential test exposed a real regression: Markdown conversion retained semantic heading colours but discarded the eliminated-row colour. Report parsing now carries source row styles onto Markdown events before wrapping, retaining colour in prose, inline code and table cells without leaking it onto live hypotheses. Plain Markdown takes the same path without allocating semantic styles. The new 24/80-column regression checks both eliminated and live rows; the original composed differential test remains unchanged.
+
+The diagnostics snapshot diff was inspected at both sizes: complete-row overlay clearing removes only the six leftover roster fragments beside the modal. Diagnostics counters, text and close keys remain. Both snapshots were regenerated, and the existing test additionally requires no roster fragments. No assertion was weakened. The superseded run was cancelled as requested; its [macOS log](validation/ci-release-macos-first.log) and [run state](validation/ci-release-first-run.json) are retained. [Final focused correction proof](validation/polish-g-debug-fix.json) records the affected suites and all snapshot targets before fresh CI.
+
+## Offline scenarios and guided evidence
+
+Pending the complete green CI result. The driver runs each scenario at 80x24 and 140x42 in a private loopback-only namespace with disposable configuration and synthetic credentials. Binary hashes/source commits must match CI. Large-result validation requires the actual saved report to exceed 74 KiB with zero forfeits, while retaining production entry-size limits. Each final screen is checked for cause, labelled/preselected repair, exit, Save gating and numbering; the auth disabled-Retry detail and attack-to-Patch intermediate default are checked separately.
+
+## Scope and cleanup
+
+The optional polish-D round-two head `9190913f` is excluded because its worker did not report a green full sweep; integrated green `56bc8c06` remains. v0.9 help-everywhere is excluded. The event-loop worker's 10k-card 33 ms resize goal remains unmet in its performance report; the union does not claim that benchmark passed. Existing manual benchmark ignores remain. Live-provider, native macOS visual and screen-reader certification are outside these offline checks.
+
+Earlier cleanup reclaimed 274.7 GiB and another 168.7 GiB with helper binaries retained outside Cargo output. The dedicated target was rebuilt for the union checks; final cleanup follows capture generation. No real provider calls or real keys were used.
+
+[Earlier checkpoint history](checkpoint-history.md) retains superseded validation and diagnostic decisions; [initial integration history](integration-history.md) retains earlier reports. Current release claims are only those in this report and its linked final proof artifacts.
+
+unverified

@@ -1,7 +1,7 @@
 //! Replay-safe Decide view; both tables are derived from committed arithmetic.
 use squad_protocol::{decide::*, *};
 pub fn lines(state: &DecideState) -> Vec<String> {
-    vec![
+    let mut rows = vec![
         "DECIDE".into(),
         format!(
             "{} · version {}",
@@ -13,7 +13,9 @@ pub fn lines(state: &DecideState) -> Vec<String> {
             .as_ref()
             .map(ToString::to_string)
             .unwrap_or_default(),
-    ]
+    ];
+    rows.retain(|line| !line.is_empty());
+    rows
 }
 #[derive(Debug, Clone, Default)]
 pub struct View {
@@ -46,7 +48,11 @@ impl View {
     }
 }
 pub fn render(view: &View) -> Vec<String> {
-    let mut out = view.state.as_ref().map(lines).unwrap_or_default();
+    let mut out = view
+        .state
+        .as_ref()
+        .map(lines)
+        .unwrap_or_else(|| vec!["DECIDE".into()]);
     let contest = view.state.as_ref().map(|s| s.contest_id);
     let artifacts = view
         .artifacts
@@ -61,6 +67,7 @@ pub fn render(view: &View) -> Vec<String> {
         out.extend(
             squad_core::export::decide::report_text(&r)
                 .lines()
+                .filter(|line| *line != "DECIDE")
                 .map(str::to_owned),
         );
     } else if let Some(m) = artifacts
@@ -73,8 +80,6 @@ pub fn render(view: &View) -> Vec<String> {
                 .lines()
                 .map(str::to_owned),
         );
-    } else {
-        out.extend(["OPTIONS", "RUBRIC", "SCORES", "WHAT FLIPS IT"].map(str::to_owned));
     }
     if view.leave_one_out {
         let start = out.iter().position(|s| s == "WHAT FLIPS IT");
@@ -83,6 +88,9 @@ pub fn render(view: &View) -> Vec<String> {
             table.extend_from_slice(&out[i..]);
             return table;
         }
+    }
+    if out.len() == 1 {
+        out.push("Waiting for committed state".into());
     }
     out
 }

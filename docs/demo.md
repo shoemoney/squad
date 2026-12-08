@@ -1,47 +1,90 @@
-# 🎬 Squad demo script
+# 🎬 Squad demos and recordings
 
-This file is the timed script for the canonical Squad demonstration, the walkthrough section for each new contest mode, and the rules for editing and checking the recordings. It covers M7.P2.L2.T1, T2 and T7 in `docs/prd/milestones/M7-launch.md`.
+How the README recordings are made, what each one is, and which build, date and kind of data it shows.
+Every README caption names the version, the date and whether the clip is **fixture** output (synthetic,
+offline) or **live** (real models on a real key).
 
-| Recording | Tape | GIF in `docs/media/` | Complete raw MP4 (outside git) |
+## Current recordings: v0.5.0, offline fixture, 2026-11-29
+
+These six clips were recorded by [VHS](https://github.com/charmbracelet/vhs) v0.10.0 from this
+repository's `v0.5.0` build (commit `2529c89`, **debug** binary) against the offline fixture
+([offline-fixture.md](offline-fixture.md)): a loopback fake provider, **synthetic answers, no network,
+no key, no spend**. Replies read `SOURCE_fixture/member0` and the judge's scores are canned; the clips
+show the **application's behaviour**, not model quality. Nothing is sped up or cut: they run in real time.
+Frames were encoded at 12 fps with `gifsicle -O3 --lossy=60 --colors 128`, every file is under 3 MB, and
+no key, credential or personal data is on screen (the fixture key is the literal `fixture-key`).
+
+| Clip | Tape | GIF | What it shows |
 |---|---|---|---|
-| Room, streaming | `docs/demo/free/room.tape` | `room-streaming.gif` | `~/squad-demo-raw/free-room.mp4` (103 s) |
-| Debate rounds | `docs/demo/free/room.tape` | `debate-rounds.gif` | same recording |
-| Verdict card | `docs/demo/free/room.tape` | `verdict.gif` | same recording |
-| Panels (F7, F8) | `docs/demo/free/panels.tape` | `panels-f7-f8.gif` | `~/squad-demo-raw/free-panels.mp4` (80 s) |
-| Narrow 80x24 | `docs/demo/free/narrow.tape` | `narrow-80x24.gif` | `~/squad-demo-raw/free-narrow.mp4` (66 s) |
-| Effects reel | `docs/demo/free/effects.tape` | `effects-reel.gif` | `~/squad-demo-raw/free-effects.mp4` (29 s) |
-| Tournament (live) | `docs/demo/tournament.tape` | `tournament.gif` | `~/squad-demo-raw/live-tournament.mp4` (164 s) |
-| Grill (live) | `docs/demo/grill.tape` | `grill.gif` | `~/squad-demo-raw/live-grill.mp4` (169 s) |
+| Hero | `docs/demo/squad.tape` | `squad-demo.gif` (1.56 MB, 47 s) | `squad --version`, `squad doctor`, an `@all` question, a judged debate, `/save`, `/export room`, quit, `squad -r` resume |
+| Debate | `docs/demo/debate.tape` | `debate.gif` (1.32 MB, 24 s) | `/set ROUNDS 3`, then a three-round judged debate and its verdict card |
+| Tournament | `docs/demo/tournament.tape` | `tournament.gif` (0.67 MB, 18 s) | Six entrants, a blind judge eliminating one per round, a champion |
+| Peer-voted tournament | `docs/demo/peer-tournament.tape` | `tournament-peers.gif` (README cut) and `full/tournament-peers.{gif,mp4}` (about 60 s, v0.7.0 candidate, 2026-11-30) | Five entrants, every model scoring every other model's entry, the lowest eliminated, survivors rewriting from the critiques, a champion with its score |
+| Command palette | `docs/demo/palette.tape` | `palette.gif` (1.04 MB, 22 s) | `Ctrl+P`, filtering by `save`, `export` and `repaint` |
+| Help search | `docs/demo/help-search.tape` | `help-search.gif` (0.85 MB, 20 s) | `/help`, then `/` to filter topics by `Ctrl+J` and `export` |
+| Light theme | `docs/demo/light-theme.tape` | `light-theme.gif` (0.86 MB, 18 s) | `SQUAD_THEME=light` in a light terminal: a survey and `/save` |
+
+### Re-recording
+
+```bash
+CARGO_BUILD_JOBS=8 cargo build -p squad-cli --bin squad --example mock_openrouter
+vhs docs/demo/squad.tape        # likewise debate, tournament, palette, help-search, light-theme
+```
+
+Run one VHS at a time on a shared machine. Each tape hides a line that sources
+[`docs/demo/fixture-shell.sh`](demo/fixture-shell.sh): it starts the fixture provider, exports its
+environment, puts this checkout's `squad` on `PATH` and moves into a scratch directory. Unlike
+`scripts/offline-room.sh`, the scratch session survives quitting the room, so the hero can run `squad`
+and then `squad -r` in one shell. The fixture is a workflow exerciser: the hero's `@member0 @member1
+$debate Compare designs @judge` is one of the commands in the offline-fixture mode list.
+
+Two details a tape needs:
+
+- **VHS cannot send function keys.** The help clip types `/help` instead of pressing `F1`; it opens the
+  same reader.
+- **`/set NAME value` leaves a notice open that swallows typing** (v0.5.0). The debate tape presses
+  `Escape` after `/set ROUNDS 3` before it types the contest. This is a product defect, not a recording
+  quirk: see the onboarding checklist.
+
+### Hero timed script (`squad.tape`)
+
+| Step | Typed | Expected screen |
+|---|---|---|
+| 0 · setup (hidden) | `. docs/demo/fixture-shell.sh` | Nothing: the shell is clear when `Show` starts |
+| 1 · version, doctor | `squad --version`, `squad doctor \| tail -2` | `squad 0.5.0`, `Overall: PASS`, ``You're ready: run `squad`.`` |
+| 2 · open the room | `squad` | The **Start here** card and six idle members |
+| 3 · ask | `@all In one sentence: what is the most underrated Unix command?` | Six replies, each `complete` |
+| 4 · contest | `@member0 @member1 $debate Compare designs @judge` | Verdict card, pinned bar `debate · Complete · Winner: @member0` |
+| 5 · save | `/save` | `Saved Debate result (79 lines) → …` |
+| 6 · export | `/export room`, Enter at the path prompt | `Exported to squad-export.md` |
+| 7 · quit, list | `Ctrl+C`, `ls` | `Resume this session: squad -r <id> · a bare squad starts a new one.`, two files |
+| 8 · resume | `squad -r` | `Resumed session … · 9 messages`, verdict and result bar restored |
+
+The fixture's `SQUAD_DEBATE_CONFIRM_USD` is 100, so no cost preview appears; a live room with the default
+`$2` threshold would ask for `y` first.
+
+## Older recordings
+
+Everything below is the record of the **live** recordings and scripted rehearsals made before v0.3.0, on
+release binaries v0.1.0 to v0.2.1 (2026-11-25 to 2026-11-27). They stay in the README with their version in
+each caption. They were not re-recorded for v0.5.0, so their screens differ from the current UI. The hero,
+debate (`debate-rounds.gif`, `verdict.gif`) and tournament clips that used to be here were replaced by the
+current recordings above; the old hero's raw MP4 (`docs/demo/squad-raw.mp4`) and its edit script were removed from the repository.
+
+| Recording | Tape | GIF in `docs/media/` | Complete raw (outside git) |
+|---|---|---|---|
+| Room, streaming (scripted rehearsal, 2026-11-25) | `docs/demo/free/room.tape` | `room-streaming.gif` | `~/squad-demo-raw/free-room.mp4` (103 s) |
+| Panels (F7, F8; scripted rehearsal) | `docs/demo/free/panels.tape` | `panels-f7-f8.gif` | `~/squad-demo-raw/free-panels.mp4` (80 s) |
+| Narrow 80x24 (scripted rehearsal) | `docs/demo/free/narrow.tape` | `narrow-80x24.gif` | `~/squad-demo-raw/free-narrow.mp4` (66 s) |
+| Effects reel (scripted rehearsal) | `docs/demo/free/effects.tape` | `effects-reel.gif` | `~/squad-demo-raw/free-effects.mp4` (29 s) |
+| Typeahead (scripted rehearsal) | `docs/demo/typeahead.tape` | `typeahead.gif` | `docs/media/full/typeahead.gif` |
+| Grill (live, v0.1.0) | `docs/demo/grill.tape` | `grill.gif` | `~/squad-demo-raw/live-grill.mp4` (169 s) |
 | Census (live, v0.2.0) | `docs/demo/new/census.tape` | `census.gif` | `docs/media/full/census.gif` (complete, lighter GIF) |
-| Crosscheck (live) | `docs/demo/crosscheck.tape` | `crosscheck.gif` | `~/squad-demo-raw/live-crosscheck.mp4` (206 s) |
+| Crosscheck (live, v0.1.0) | `docs/demo/crosscheck.tape` | `crosscheck.gif` | `~/squad-demo-raw/live-crosscheck.mp4` (206 s) |
 | Install (release archive, v0.2.1) | `docs/demo/install.tape` | `install.gif`, `doctor-pass.png` | none (short, real time) |
 | Survey (live v0.1.2) | `docs/demo/survey.tape` + `survey-report.tape` | [survey.gif](media/survey.gif) | `~/squad-demo-raw/audit-survey-v0.1.2.mp4` + report continuation |
 | Probe (live v0.1.2) | `docs/demo/probe.tape` + `probe-report.tape` | [probe.gif](media/probe.gif) | `~/squad-demo-raw/audit-probe-v0.1.2.mp4` + report continuation |
-
-## 🏠 Hero demo (README)
-
-The README hero is `docs/media/squad-demo.gif`, recorded live on 2026-11-26 from the **v0.1.2 release binary** with the default six-model roster and `SQUAD_DAILY_MAX_USD=150`. Tape: `docs/demo/squad.tape`. Complete uncut recording: `docs/demo/squad-raw.mp4` (210 s, in git). Live spend for the final take: about $0.25 (the spend bar reads $0.24); three takes in all, about $0.6.
-
-Script: the instant startup checklist ticks in, Tab on an empty line opens the starter menu, `@` + Tab lists the members and `@all` is picked, a one-sentence question streams from all six, `$` + Tab shows the contest modes, `/set ROUNDS 1`, then `@grok @gemini $debate ... @judge`, the preflight card is confirmed with `y`, and the verdict card ends the clip with the idle TIP line showing.
-
-The GIF is 46 s at 1400 px. It is built by `docs/demo/tools/edit_hero.py`, and every speed-up carries an on-screen label:
-
-| Raw time | GIF treatment | Label |
-|---|---|---|
-| 0:00 to 0:03.5 | real time (checklist) | none |
-| 0:03.5 to 0:06.5 | x3 | `typing sped up x3` |
-| 0:06.5 to 0:09.6 | real time (Tab starter menu) | none |
-| 0:09.6 to 0:18.5 | x2 (`@` menu, `@all`, question typed) | `typing sped up x2` |
-| 0:18.5 to 0:29 | real time (six models stream) | none |
-| 0:29 to 0:53 | x12 | `TIME CUT - 24 s of model wait sped up x12` |
-| 0:53 to 1:06 | x2.5 (`$` menu, `/set`, debate typed) | `typing sped up x2.5` |
-| 1:06 to 1:09.5 | real time (preflight card) | none |
-| 1:09.5 to 2:19 | x16 (debate and judging) | `TIME CUT - 70 s of model wait sped up x16` |
-| 2:19 to 2:28 | real time (verdict card and TIP line) | none |
-
-Rebuild: `python3 docs/demo/tools/edit_hero.py docs/demo/squad-raw.mp4 docs/media/squad-demo.gif 1400 10 0.3:3.5:1 3.5:6.5:3 6.5:9.6:1 9.6:18.5:2 18.5:29:1 29:53:12 53:66:2.5 66:69.5:1 69.5:139:16 139:148:1`.
-
-The tape needs one typeahead workaround: `Ctrl+A` then Backspace clears a draft (Ctrl+U does nothing). Enter now sends a fully typed command even with the suggestion list open, so the older Escape-before-Enter step is no longer required.
+| The eleven v0.2.0 modes (live, v0.2.0 and v0.2.1) | `docs/demo/new/*.tape` (`record-all.sh`) | `forge.gif`, `forecast.gif`, `decide.gif`, `negotiate.gif`, `blow_it_up.gif`, `readback.gif`, `debug.gif`, `trace.gif`, `rank.gif`, `tune.gif`, `bass_ackwards_prd.gif` | `docs/media/full/` |
 
 ---
 
@@ -97,13 +140,12 @@ Time cuts use raw-video positions; no wait is silently deleted. `docs/demo/tools
 - **Free GIFs** come from `target/release/examples/demo` (the scripted room) and `fx_reel`. VHS has no function keys, so the F7 and F8 shots run the room inside `tmux` and a hidden helper sends the keys. The 80x24 shot uses a 800x450 pixel terminal.
 - **Live GIFs** come from the **v0.1.0 release binary** (`squad-cli-x86_64-unknown-linux-gnu.tar.xz` from the GitHub Release). Each tape uses a fresh data directory, the API key is `source`d from a 0600 file inside the tape's `Hide` block, and the room's own tool output never shows it.
 - **Editing:** `docs/demo/tools/edit_live.py` and `mkgif.sh` trim each raw MP4, speed up the waits, burn the label onto the sped-up part, and encode with `ffmpeg` and `gifsicle -O3 --lossy=60 --colors 128`.
-- **Size:** all ten GIFs together are 11 MB; the largest is `grill.gif` (2.2 MB).
+- **Size:** the live GIFs are each under 3 MB; the largest is `grill.gif` (1.1 MB in the README, 2.2 MB complete).
 
 ### Time cuts (every cut is sped up, not removed, and labelled on screen)
 
 | GIF | Real time kept | Sped up (raw seconds) | On-screen label | GIF length |
 |---|---|---|---|---|
-| `tournament.gif` | 0:00 to 0:16, 1:06 to 1:20 | 0:16 to 1:06 (50 s) at x8 | `TIME CUT - 50 s of model wait sped up x8` | 36 s |
 | `grill.gif` | 0:00 to 0:06, 0:32 to 0:46, 1:24 to 1:36 | 0:06 to 0:32 (26 s) at x3; 0:46 to 1:24 (38 s) at x6 | `TIME CUT - 26 s ... x3` and `TIME CUT - 38 s ... x6` | 47 s |
 | `census.gif` | 0:00 to 0:18, 2:02 to 2:14 | 0:18 to 2:02 (104 s) at x10 | `TIME CUT - 104 s of model wait sped up x10` | 40 s |
 | `crosscheck.gif` | 0:00 to 0:30, 3:10 to 3:24 | 0:30 to 3:10 (160 s) at x16 | `TIME CUT - 160 s of model wait sped up x16` | 54 s |
@@ -117,7 +159,6 @@ Every figure is from `squad doctor` ("actual") and the room's `spend_daily` tabl
 
 | Recording | Final run, actual | Doctor line |
 |---|---|---|
-| Tournament | $0.0091 | `actual $0.01` |
 | Grill | $0.0078 | `actual $0.01` |
 | Census | $0.0446 | `actual $0.04` |
 | Crosscheck | $0.0789 | `actual $0.08`, 1 unknown-cost call |
@@ -132,11 +173,11 @@ The default roster reserves far more than the $1.50 cap allows: a census with th
 
 | Recording | Members | Judge |
 |---|---|---|
-| Tournament, Grill | `luna`=`openai/gpt-6-luna`, `nano`=`openai/gpt-5-nano`, `mini`=`openai/gpt-5-mini` (tournament's third entrant `mini`; grill leader `luna`) | `openai/gpt-5-mini` |
+| Grill | `luna`=`openai/gpt-6-luna`, `nano`=`openai/gpt-5-nano`, `mini`=`openai/gpt-5-mini` (grill leader `luna`) | `openai/gpt-5-mini` |
 | Census | `luna`=`openai/gpt-6-luna`, `grok`=`x-ai/grok-4.20`, `mini`=`openai/gpt-5-mini` | `openai/gpt-6-luna` |
 | Crosscheck | `luna`, `grok`, `mini` as above | `x-ai/grok-4.20` |
 
-Nicks are the model names on screen, not the default nicks. Daily caps used: **$1.50** for tournament, grill, census and crosscheck (as asked). The survey tape needed **$4** and the probe tape **$3**, because their worst-case reservations (survey $3.51, probe $1.85, on the cheap roster with a `grok` judge) are above $1.50. Real spend stayed in cents. This is the one place the $1.50 instruction was exceeded.
+Nicks are the model names on screen, not the default nicks. Daily caps used: **$1.50** for grill, census and crosscheck (as asked). The survey tape needed **$4** and the probe tape **$3**, because their worst-case reservations (survey $3.51, probe $1.85, on the cheap roster with a `grok` judge) are above $1.50. Real spend stayed in cents. This is the one place the $1.50 instruction was exceeded.
 
 ### ❌ Modes that failed live (v0.1.0, release binary)
 
@@ -165,7 +206,7 @@ Two other things seen on camera: the first Enter after `/export` opens a path pr
 
 ## ⚙️ Recording rules
 
-Every tape follows the same conventions as `squad.tape`.
+Every **live** tape follows these conventions. The fixture tapes above use none of them: they have no key and no spend.
 
 - **Release binary only.** The tapes run `squad` from the published release archive on `PATH`. They never run a development build.
 - **Key from the environment, never typed.** The first hidden line runs `source "$DEMO_ENV"`. The OpenRouter key is never typed, echoed or shown.
@@ -176,36 +217,9 @@ Every tape follows the same conventions as `squad.tape`.
 - **Hide and Show.** Setup is hidden. Only the room is on screen.
 - **Sleeps are budgets.** A `Sleep` is the time allowed for the model work. If a contest is still running when the tape moves on, the raw recording shows it, and the sleep must be lengthened before re-recording.
 
-### 🔧 Fix before the next recording
+## 🎥 Live recordings: confirmation steps
 
-`squad.tape` has two lines that do not match the README. The walkthrough tapes already use the README form.
-
-| In `squad.tape` | README form | Why it matters |
-|---|---|---|
-| `Type "/set ROUNDS=1"` | `/set ROUNDS 1` (the README's `/set NAME value`) | The README lists `=`-free syntax only. Use the README form so the stored value really changes. |
-| `Type "/export debate"` then `Enter` then `Sleep 4s` | The path prompt is pre-filled with `squad-export.md` and needs accepting | Without a second `Enter`, the export prompt stays open and the file is never written. |
-
-Also set `cd "$(mktemp -d)"` in the hidden setup line, as the walkthroughs do, so the export does not land in the repository.
-
----
-
-## 🎥 Canonical timed script (`squad.tape`)
-
-Approximate times are for the raw recording. Typing time is 35 ms per character, so the figures are rough.
-
-| Step | Time (approx.) | What is typed | Expected screen | Notes |
-|---|---|---|---|---|
-| 0 · setup | hidden | `export SQUAD_DATA_DIR=… SQUAD_DAILY_MAX_USD=5 SQUAD_DEBATE_CONFIRM_USD=0 && source "$DEMO_ENV" && clear` | Nothing. The shell is clear when `Show` starts. | Key comes from `$DEMO_ENV`. Never typed. |
-| 1 · open room | 0:00 to 0:06 | `squad`, then Enter | The room opens with the roster and the spend bar at zero. | Waits 3 s for the room to settle. |
-| 2 · six at once | 0:06 to 0:55 | `@all In one sentence: what's the most underrated Unix command, and why?`, then Enter | Six nicks stream replies at the same time. Each reply is labelled with its nick. | 45 s budget. Cut in the GIF if the streams finish early. |
-| 3a · set rounds | 0:55 to 1:00 | `/set ROUNDS 1` (fix from `ROUNDS=1`) | Stored value changes. | See the fix above. |
-| 3b · direct debate | 1:00 to 1:08 | `@grok @gemini $debate Which of your two picks would save a new developer more time? @judge`, then Enter | Cost preview appears: `Y Confirm · N Cancel`. | Direct debate: exactly two members. `@judge` asks for a verdict. |
-| 3c · confirm | 1:08 | `y` | The debate starts. Round by round, each debater takes a turn. Judge scores appear per round. | Conditional. See below. |
-| 3d · debate runs | 1:08 to 3:08 | nothing | Turns stream, then the judge's verdict card. | 120 s budget. Time-cut in the GIF. |
-| 4a · spend bar | 3:08 to 3:14 | nothing | The spend bar reads `spent / cap · pending · remaining` against $5. | Shown for 6 s. |
-| 4b · export | 3:14 to 3:20 | `/export debate`, then Enter | The export path prompt, pre-filled with `squad-export.md`. | Accept with Enter (see fix). |
-| 5 · close | ends | `Ctrl+C` | The shell returns. | The room exits cleanly. |
-
+The live walkthrough tapes below ran with `SQUAD_DEBATE_CONFIRM_USD=0`, so every contest waited for a cost card.
 
 ### ❓ Conditional confirmation steps
 
@@ -271,10 +285,10 @@ Use a new empty working directory. Do not reuse one from an earlier run.
 ```bash
 WORK="$(mktemp -d)"
 mkdir "$WORK/frames"
-ffmpeg -loglevel error -i docs/demo/squad-raw.mp4 -vf fps=2 "$WORK/frames/%05d.png"
+ffmpeg -loglevel error -i "$RAW" -vf fps=2 "$WORK/frames/%05d.png"
 ```
 
-Repeat for each raw MP4, and for each text capture if the run produced one (`.txt`, `.ascii`, or a `.cast`). Copy the exported Markdown into `$WORK` too.
+Set `RAW` to a raw MP4 (the live recordings only; the fixture clips carry no key). Repeat for each raw MP4, and for each text capture if the run produced one (`.txt`, `.ascii`, or a `.cast`). Copy the exported Markdown into `$WORK` too.
 
 ### 3. Turn frames into text
 
@@ -400,7 +414,24 @@ The goal goes after a `--` line, so there is no extraction call. Newlines are in
 
 ## 🏆 Walkthrough: Tournament (`tournament.tape`)
 
-**Recorded:** [`docs/media/tournament.gif`](media/tournament.gif), complete raw `~/squad-demo-raw/live-tournament.mp4` (164 s). Three entrants (the minimum), one prompt, two rounds. The preflight card shows the worst-case reservation; blind judging eliminates one entrant per round; the report shows the champion and the final placings. 50 s of waiting sped up x8 and labelled.
+**Recorded 2026-11-29 on v0.5.0 against the offline fixture** (synthetic answers, no spend, real time, no cuts): [`docs/media/tournament.gif`](media/tournament.gif), tape `docs/demo/tournament.tape`. Six entrants, one prompt: blind judging eliminates one entrant per round until a champion remains. The earlier live recording (v0.1.0, three entrants) was replaced by this one. For a live tournament cost, see [costs.md](costs.md).
+
+---
+
+## 🗳️ Walkthrough: Peer-voted tournament (`peer-tournament.tape`)
+
+**Recorded 2026-11-30 on the v0.7.0 candidate against the offline fixture** (synthetic answers, no spend, real time, no cuts). Start command: `@all $tournament <brief> @peers`. Five members nicked `claude`, `fable`, `gemini`, `grok` and `muse` write a pitch; each model then scores and critiques every other entry (never its own, labels shuffled); the lowest mean is eliminated; the survivors rewrite from the critiques; four rounds later one entrant wins. Eliminated models keep voting.
+
+Re-record with `docs/demo/record-peer-tournament.sh` (needs `vhs`, `ffmpeg`, `gifsicle`, `tesseract`). Outputs: `docs/media/full/tournament-peers.gif` and `.mp4` (1200x844) and the README cut `docs/media/tournament-peers.gif` (960 wide).
+
+What differs from the other clips, and why:
+
+- **Fixture scenario `peer-showcase`** (see [offline-fixture.md](offline-fixture.md)). The stock fixture gives every entry the same text and every ballot an 8, so nothing would be eliminated for a reason. This scenario writes a distinct pitch per entrant and round, gives every voter its own critique and score, and delays replies by `--delay-ms` so votes arrive one after another. The binary is the real one; only the provider's canned words are new.
+- **`FontSize 18`** (the others use 14). The mode puts a score table on screen and the clip is made for a feed; at 14 pt the numbers are unreadable at phone width.
+- **A caption band under the terminal** (1200x844 instead of 1200x760). The room does not label eliminations, so the captions name them. The terminal frame is untouched. Caption times are read off the frames by `peer-tournament-encode.py` (tesseract), which also stops if a home path, account name, hostname or key shows up on screen.
+- **The score table is reached through the palette.** VHS cannot send `F7`, so the tape presses `Ctrl+P`, types `details` and Enter, which runs the same command. The report then scrolls page by page.
+
+What the room shows, as recorded: entries appear as each model finishes; each ballot is a card `Judging · @judge · fixture/memberN · awaiting ruling` that never shows its score; the roster marks the eliminated member `out`; the scores and per-voter critiques exist only in the expanded report after the contest completes.
 
 ---
 
@@ -442,3 +473,7 @@ Tape lessons: wait for the `Ask the squad` prompt before typing, wait for the pr
 Install (with `doctor-pass.png`), `$forge`, `$forecast`, `$tune`, `$blow_it_up` and `$bass_ackwards_prd` were re-recorded on the v0.2.1 Linux archive (sha256 verified, `squad --version` = 0.2.1) with the default six-model roster. `docs/demo/new/record-all.sh` now runs each tape in a private mount namespace with a scratch directory bind-mounted at `/home/demo`, so the only path on screen is the generic `/home/demo/...`. `$forge` and `$forecast` show plain nicks in the panel (the `Some(Member(Nick(...)))` text is gone). The empty shell-prompt tail was trimmed from the forge, forecast, decide, negotiate, trace, rank and census README GIFs.
 
 `$tune` and `$blow_it_up`: the contests finish (state COMPLETE, report committed, checked in the database) but the live room stays on "judge awaiting ruling". Their GIFs therefore run the live room first, then a labelled `squad export` of the same finished database (no new model call), as for survey and probe. The recorded tune run kept the original prompt (`original_kept`). Tape detail: `$tune` takes `--` on its own line and the goal on the next (Ctrl+J newlines); the earlier `SQUAD_JUDGE_REASONING_EFFORT=medium` setting is not used. Raw MP4s are kept outside git.
+
+### Recording tools versus runtime prerequisites
+
+Recording scripts require additional developer tools; the Squad binary installer does not install them. `docs/demo/typeahead-record.sh` needs Cargo and tmux and uses an offline FakeRoom. `docs/demo/record-peer-tournament.sh` needs Cargo, Python 3, VHS, ffmpeg, gifsicle, tesseract and tmux. `docs/demo/tools/mkgif.sh` needs ffmpeg and gifsicle and uses a private temporary directory. The historical `docs/demo/new/record-all.sh` is a Linux mount-namespace recorder with real provider calls; use `scripts/demo/prepare-session.sh` for offline demos on macOS. Use each recorder’s `--help` before installing recording dependencies.

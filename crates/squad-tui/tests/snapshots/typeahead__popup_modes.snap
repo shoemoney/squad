@@ -2,27 +2,27 @@
 source: crates/squad-tui/tests/typeahead.rs
 expression: "screen(&mut app, 80)"
 ---
- SQUAD   /   main   ·   six minds, one room
-$0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-···· · grok-reso ┌Start here───────────────────────────────────────────────────┐
-idle W0 L0       │Ask everyone: @all <question>                                │
-········ · deeps │Ask one: @grok …                                             │
-idle W0 L0       │Run a contest: type $ to see 18 modes                        │
-······· · debora │F1 help · Ctrl+C quit                                        │
-idle W0 L0       │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
-  $debate  Head-to-head arguments and a judge
+ SQUAD / New room
+Free · Session limit $0.00 · paid requests disabled · request limits apply
+Members · grok · deepseek · deborah
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @grok …                                                         │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+╰──────────────────────────────────────────────────────────────────────────╯
+
+
+
+  Build a plan
   $tournament  Elimination rounds to choose a winner
-Ne$grill  Question one model in rounds
-  $census  Collect and refine independent plans
-  $crosscheck  Audit a plan for gaps and risks
-Es$survey  Compare independent answers
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+  $forge  Blind drafts fused into one best artifact
+  $debate  Head-to-head arguments and a judge
+  $decide  Score options on a frozen rubric and see what flips it
+  $forecast  A pooled probability with cruxes and signposts
+  $bass_ackwards_prd  Plan backward from the end result into a saved PRD
+  $negotiate  Prepare and rehearse a negotiation
+Next: Write @all and a question, then press Enter. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > $
-
-
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

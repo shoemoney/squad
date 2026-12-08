@@ -1,0 +1,51 @@
+run=1 date=2026-11-30T02:49:12-06:00 host=dev2
+cargo_rustc_processes=7
+ 02:49:12 up 11 days,  6:34,  1 user,  load average: 22.77, 20.43, 19.39
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3179771 viewport=80x24 mode=typing
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 48, in <module>
+    if time.monotonic() - started > 2: raise RuntimeError('typing not visible')
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: typing not visible
+exit_code=1
+run=2 date=2026-11-30T02:49:19-06:00 host=dev2
+cargo_rustc_processes=8
+ 02:49:19 up 11 days,  6:34,  1 user,  load average: 26.83, 21.37, 19.70
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3182429 viewport=80x24 mode=typing
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 48, in <module>
+    if time.monotonic() - started > 2: raise RuntimeError('typing not visible')
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: typing not visible
+exit_code=1
+run=3 date=2026-11-30T02:49:26-06:00 host=dev2
+cargo_rustc_processes=9
+ 02:49:26 up 11 days,  6:34,  1 user,  load average: 26.85, 21.46, 19.74
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3184562 viewport=80x24 mode=typing
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 48, in <module>
+    if time.monotonic() - started > 2: raise RuntimeError('typing not visible')
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: typing not visible
+exit_code=1
+run=4 date=2026-11-30T02:49:33-06:00 host=dev2
+cargo_rustc_processes=9
+ 02:49:33 up 11 days,  6:34,  1 user,  load average: 26.78, 21.54, 19.78
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3186347 viewport=80x24 mode=typing
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 48, in <module>
+    if time.monotonic() - started > 2: raise RuntimeError('typing not visible')
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: typing not visible
+exit_code=1
+run=5 date=2026-11-30T02:49:39-06:00 host=dev2
+cargo_rustc_processes=9
+ 02:49:39 up 11 days,  6:34,  1 user,  load average: 31.86, 22.82, 20.21
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3188139 viewport=80x24 mode=typing
+typing samples=100 p99_upper_bound_ms=71.196 max_ms=157.098
+exit_code=0

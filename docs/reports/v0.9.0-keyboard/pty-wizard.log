@@ -1,0 +1,15 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.9.0-ux-a-keys-f4c3f77e9025ec1f/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.9.0-ux-a-keys-f4c3f77e9025ec1f/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.90s
+     Running tests/pty.rs (/data/cache/targets/ux-a/debug/deps/pty-208c4ead6811f7b5)
+
+running 6 tests
+test foreground_browser_opener_does_not_block_wizard_quit ... ok
+test missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving ... ok
+test wizard_all_failed_picker_has_retry_back_and_quit ... ok
+test wizard_rejected_key_retries_and_quit_leaves_no_config ... ok
+test wizard_paid_scan_needs_consent_and_defaults_to_free_seats ... ok
+test wizard_free_path_and_room_picker_work_at_both_sizes ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 16.03s
+

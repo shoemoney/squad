@@ -11,7 +11,7 @@ pub async fn execute(
     client: &OpenRouterClient,
     request: ChatRequest,
     data: &Value,
-    validate: fn(&WorkKind, &Value, &Value) -> validation::ValidationResult,
+    validate: fn(&WorkKind, &Value, &mut Value) -> validation::ValidationResult,
     already_repaired: bool,
     cancel: CancellationToken,
 ) -> Result<(), ReaderError> {
@@ -22,16 +22,11 @@ pub async fn execute(
             return failed_with(context, grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
         }
     };
-    let result = serde_json::from_str::<Value>(validation::strip_code_fence(&output.content))
-        .map_err(|_| validation::ValidationError {
-            message: "Return one complete JSON object; shorten prose if output was truncated"
-                .into(),
-        })
-        .and_then(|v| {
-            validate_shape(&grant.work.kind, &v)
-                .and_then(|()| validate(&grant.work.kind, data, &v))
-                .map(|()| v)
-        });
+    let result = complete_object(&output).and_then(|mut v| {
+        validate_shape(&grant.work.kind, &v)
+            .and_then(|()| validate(&grant.work.kind, data, &mut v))
+            .map(|()| v)
+    });
     match result {
         Ok(body) => {
             let actor = match &grant.work.target {
@@ -50,7 +45,7 @@ pub async fn execute(
                     squad_protocol::blow_it_up::composition(&grant.work.kind)
                         .ok_or(ReaderError::NotRunnable)?,
                 )
-                .unwrap(),
+                .map_err(|_| ReaderError::NotRunnable)?,
                 work_id: Some(grant.work.work_id),
                 source_refs: vec![],
                 data: serde_json::json!({}),
@@ -69,13 +64,11 @@ pub async fn execute(
             )
         }
         Err(reason) => {
-            let judge = grant.work.target == Target::Judge;
-            let repair = (!already_repaired && grant.work.attempt < if judge { 3 } else { 2 })
-                .then(|| JudgeRepairData {
-                    attempt: grant.work.attempt + 1,
-                    rejected_output: output.content,
-                    validation_errors: vec![reason.message],
-                });
+            let repair = (!already_repaired && grant.work.attempt < 2).then(|| JudgeRepairData {
+                attempt: grant.work.attempt + 1,
+                rejected_output: output.content,
+                validation_errors: vec![reason.message],
+            });
             acknowledged(
                 context
                     .submit
@@ -91,7 +84,10 @@ pub async fn execute(
                             } else {
                                 ErrorCode::MODE_INVALID_OUTPUT
                             },
-                            text: Text::new("Invalid Blow It Up output").unwrap(),
+                            text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                                format: squad_protocol::OutputFormat::BlowItUp,
+                                cut_off: false,
+                            }),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),
@@ -101,6 +97,7 @@ pub async fn execute(
                             retry_action: None,
                             contest_id: grant.work.contest_id,
                             provider_status: None,
+                            recovery: None,
                             provider_message: None,
                         },
                     })

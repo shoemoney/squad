@@ -1,0 +1,1631 @@
+# Published Squad verification
+
+**Overall: FAIL**
+
+Tag: `v0.8.0`; method: `homebrew`; platform: `macOS-27.2.1-arm64-arm-64bit-Mach-O`.
+
+## Checks
+
+| Check | Status | Detail |
+| --- | --- | --- |
+| sources | PASS | separate detached worktrees; source SHAs in summary.json |
+| checksum | PASS | 2157d7904602f2bdef5b635f3b28cdc4be668e60a0deaf486e219861db38f1f5 |
+| install | PASS | installed bytes match independently verified release archive |
+| version | PASS | squad 0.8.0 |
+| help | PASS | exit 0; see smoke log |
+| doctor | PASS | exit 1; missing-key diagnostic expected |
+| first-screen | PASS | 80x24 controlling PTY rendered Squad; Esc, q exited 0 (130 means setup cancelled) |
+| offline-saved-result | needs dev build | Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export |
+| binary-integrity-cli | PASS | f4ef1e8de74d306cbcd4a01179e7d12176d3f73c9c975a6d36fb5524639dcabf |
+| binary-integrity-tui | PASS | f4ef1e8de74d306cbcd4a01179e7d12176d3f73c9c975a6d36fb5524639dcabf |
+| binary-integrity-mcp-data | PASS | f4ef1e8de74d306cbcd4a01179e7d12176d3f73c9c975a6d36fb5524639dcabf |
+| uninstall | PASS | exit 0; retained config/data: []; unexpected: [] |
+
+## Suites
+
+| Suite | Status | Counts | Skipped |
+| --- | --- | --- | --- |
+| cli | FAIL | {"FAIL": 359, "NOT_APPLICABLE": 2} | 0 |
+| tui | FAIL | {"FAIL": 74, "GAP": 5, "NEEDS_DEV_BUILD": 672} | 0 |
+| mcp-data | FAIL | {"FAIL": 1, "NOT_RUN": 471} | 471 |
+
+Tooling, checkout SHAs, exact failing row IDs and reasons are in `summary.json`.
+Install output: `install.log`; smoke output: `smoke-*.log`; suite output: `suite-*.log`.
+Raw suite JSON is retained alongside the normalized report. No known failure is waived.
+
+## Limitations
+
+- No built-in offline-fixture command is documented by the published CLI. Full offline runs require the development-only mock_openrouter companion; suite evidence is separate from no-key smoke evidence.
+
+## cli nonpassing rows
+
+- `cli.alias.squad.force-ping`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.alias.squad.skip-ping`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.bus_log`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.bus_log_bodies`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.catalog.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.catalog.prove.cheap`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.catalog.prove.free`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.catalog.prove.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.catalog.prove.max_usd`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.catalog.prove.model_ids`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.catalog.prove.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.catalog.refresh`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.catalog.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.completions.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.completions.shell`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.completions.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.data_dir`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.doctor.env`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.doctor.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.doctor.online`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.doctor.setup_status`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.doctor.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.env_file`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.bass_ackwards_prd.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.bass_ackwards_prd.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.bass_ackwards_prd.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.blow_it_up.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.blow_it_up.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.blow_it_up.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.census.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.census.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.census.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.crosscheck.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.crosscheck.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.crosscheck.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.debate.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.debate.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.debate.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.debug.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.debug.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.debug.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.decide.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.decide.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.decide.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.forecast.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.forecast.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.forecast.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.forge.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.forge.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.forge.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.grill.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.grill.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.grill.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.negative_nancy.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.negative_nancy.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.negative_nancy.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.negotiate.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.negotiate.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.negotiate.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.output`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.probe.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.probe.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.probe.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.rank.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.rank.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.rank.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.readback.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.readback.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.readback.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.room.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.room.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.survey.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.survey.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.survey.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.tournament.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.tournament.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.tournament.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.trace.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.trace.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.trace.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.tune.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.tune.id`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.tune.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.export.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.force_ping`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.json`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.man.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.man.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.models.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.models.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.modes.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.modes.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.no_catalog_update`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.plain`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.quiet`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.resume`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.run.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.run.plan.file`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.run.plan.goal`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.run.plan.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.run.plan.output`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.run.plan.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.run.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.send.file`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.send.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.send.message`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.send.no_wait`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.send.quote`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.send.tournament_entry_tokens`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.send.verbose`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.send.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.send.yes`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.sessions.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.sessions.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.setup.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.setup.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.skip_ping`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.theme.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.theme.list.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.theme.list.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.theme.new.from`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.theme.new.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.theme.new.name`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.theme.new.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.theme.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.arg.squad.version`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.catalog`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.catalog.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.catalog.help.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.catalog.help.prove`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.catalog.prove`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.completions`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.doctor`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.bass_ackwards_prd`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.blow_it_up`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.census`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.crosscheck`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.debate`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.debug`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.decide`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.forecast`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.forge`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.grill`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.bass_ackwards_prd`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.blow_it_up`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.census`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.crosscheck`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.debate`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.debug`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.decide`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.forecast`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.forge`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.grill`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.negative_nancy`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.negotiate`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.probe`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.rank`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.readback`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.room`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.survey`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.tournament`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.trace`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.help.tune`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.negative_nancy`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.negotiate`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.probe`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.rank`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.readback`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.room`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.survey`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.tournament`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.trace`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.export.tune`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.catalog`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.catalog.prove`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.completions`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.doctor`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.bass_ackwards_prd`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.blow_it_up`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.census`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.crosscheck`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.debate`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.debug`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.decide`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.forecast`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.forge`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.grill`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.negative_nancy`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.negotiate`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.probe`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.rank`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.readback`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.room`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.survey`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.tournament`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.trace`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.export.tune`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.man`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.models`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.modes`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.run`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.run.plan`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.send`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.sessions`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.setup`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.theme`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.theme.list`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.help.theme.new`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.man`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.models`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.modes`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.run`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.run.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.run.help.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.run.help.plan`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.run.plan`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.send`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.sessions`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.theme`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.theme.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.theme.help.help`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.theme.help.list`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.theme.help.new`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.theme.list`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.command.squad.theme.new`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.completions`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.census-passes`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.configuration`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.credential-presence`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.daily-accounting`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.data-directory`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.data-directory-mode`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.diagnostics`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.logging`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.model-identity`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.model-resolution`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.online-checks`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.openrouter-key-validity`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.openrouter-reachability`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.overall`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.prompt-pack`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.storage`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.store-integrity`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.terminal-capabilities`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.doctor.working-directory-environment-file`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.exit.0`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.exit.1`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.exit.130`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.exit.2`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.exit.3`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.exit.4`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.exit.5`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.exit.6`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.failover`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.file.buslog`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.file.logs`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.file.theme`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.input.flag.author`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.input.flag.rounds`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.non-tty`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.output.jsonl`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.output.markdown`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.output.text`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.precedence`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.resume`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.value.squad.completions.shell.bash`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.value.squad.completions.shell.elvish`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.value.squad.completions.shell.fish`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.value.squad.completions.shell.powershell`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `cli.value.squad.completions.shell.zsh`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.APPDATA`: **NOT_APPLICABLE** — Windows is not a supported platform; this variable selects Windows-only paths.
+- `env.CLICOLOR`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.CLICOLOR_FORCE`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.COLORTERM`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.FORCE_COLOR`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.HOME`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.LOCALAPPDATA`: **NOT_APPLICABLE** — Windows is not a supported platform; this variable selects Windows-only paths.
+- `env.NO_COLOR`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.OPENROUTER_API_KEY`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.OPENROUTER_BASE_URL`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_ALIAS_CACHE_TTL_SECONDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_BUILD_COMMIT`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_BUILD_DATE`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_BUILD_TARGET`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_CATALOG`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_CENSUS_PASSES`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_DAILY_MAX_USD`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_DATA_DIR`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_DEBATE_CONFIRM_USD`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_DEBUG_ROUNDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_FINAL_TURN_WORDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_GRILL_ROUNDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_JUDGE_FALLBACKS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_JUDGE_MODEL`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_JUDGE_REASONING_EFFORT`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_LOG_LEVEL`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_MODEL_<NICK>`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_MODEL_PERPLEXITY`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_NEGOTIATE_ROUNDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_PERSONA_<NICK>`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_PING`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_PING_CACHE_TTL_SECONDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_PING_TIMEOUT_SECONDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_PLAIN`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_PLAN_WORDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_PRD_HUMAN_REVIEW`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_PROMPTS_DIR`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_READBACK_ROUNDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_REASONING_EFFORT`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_REASONING_EFFORT_<NICK>`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_ROOM_WORDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_ROUNDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_TEST_CATALOG_HINTS_URL`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_TEST_CATALOG_MODELS_URL`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_TUNE_GENERATIONS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_TURN_WORDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.SQUAD_USER_NAME`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.TERM`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.TOKIO_WORKER_THREADS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.XDG_CONFIG_HOME`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `env.XDG_DATA_HOME`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.bass_ackwards_prd`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.blow_it_up`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.census`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.crosscheck`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.debate`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.debug`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.decide`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.forecast`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.forge`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.grill`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.negative_nancy`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.negotiate`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.probe`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.rank`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.readback`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.survey`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.tournament`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.trace`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `mode.tune`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `setting.CENSUS_PASSES`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `setting.DEBUG_ROUNDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `setting.GRILL_ROUNDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `setting.NEGOTIATE_ROUNDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `setting.PRD_HUMAN_REVIEW`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `setting.READBACK_ROUNDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `setting.ROUNDS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `setting.TUNE_GENERATIONS`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `verb.alias.why_it_fails`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `verb.reserved.reveal`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `verb.reserved.review`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `verb.reserved.summarize`: **FAIL** — candidate source commit is unavailable; final green is not possible
+- `verb.reserved.vote`: **FAIL** — candidate source commit is unavailable; final green is not possible
+
+## tui nonpassing rows
+
+- `tui-binding-actions-q-escape`: **NEEDS_DEV_BUILD** — slice-c:actions-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:actions-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-commands-g-globals`: **NEEDS_DEV_BUILD** — slice-c:help-controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:help-controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-commands-tab-editor`: **NEEDS_DEV_BUILD** — slice-c:help-controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:help-controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-alt-enter-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-backspace-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-ctrl-a-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-ctrl-j-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-ctrl-r-editor`: **NEEDS_DEV_BUILD** — slice-c:composer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:composer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-delete-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-esc-editor`: **NEEDS_DEV_BUILD** — slice-c:composer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:composer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-home-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-left-click-editor`: **NEEDS_DEV_BUILD** — slice-d:composer-mouse-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:composer-mouse-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-left-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-mouse-wheel-editor`: **NEEDS_DEV_BUILD** — slice-c:transcript-controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:transcript-controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-right-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-shift-down-editor`: **NEEDS_DEV_BUILD** — slice-c:composer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:composer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-shift-end-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-shift-home-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-shift-left-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-shift-right-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-shift-tab-editor`: **NEEDS_DEV_BUILD** — slice-c:composer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:composer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-shift-up-editor`: **NEEDS_DEV_BUILD** — slice-c:composer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:composer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-composer-up-down-editor`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-confirm-q-cancel`: **NEEDS_DEV_BUILD** — slice-c:confirm-q-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:confirm-q-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-debug-q-escape`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-alt-down-historynext`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-alt-up-historyprevious`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-ctrl-c-quit`: **FAIL** — pty:guided_pty::keyboard_contract_root_exits_restore_terminal: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-binding-global-ctrl-e-lineend`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-ctrl-f-search`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-binding-global-ctrl-g-guidance`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-ctrl-k-killline`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-ctrl-l-redraw`: **NEEDS_DEV_BUILD** — slice-c:redraw-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:redraw-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-ctrl-p-palette`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-ctrl-u-clearline`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-ctrl-w-deleteword`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-ctrl-y-copy`: **NEEDS_DEV_BUILD** — slice-c:actions-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:actions-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-ctrl-z-suspend`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-down-down`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-end-end`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-binding-global-enter-enter`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-esc-escape`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-f1-help`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-f12-debug`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-f5-grid`: **NEEDS_DEV_BUILD** — slice-c:grid-collapse-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:grid-collapse-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-f6-focus`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-f7-detail`: **NEEDS_DEV_BUILD** — slice-c:details-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:details-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-f8-participants`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-f9-trace`: **NEEDS_DEV_BUILD** — slice-c:report-trace-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:report-trace-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-n-cancel`: **NEEDS_DEV_BUILD** — slice-c:confirm-n-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:confirm-n-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-pgdn-pagedown`: **NEEDS_DEV_BUILD** — slice-c:transcript-controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:transcript-controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-pgup-pageup`: **NEEDS_DEV_BUILD** — slice-c:transcript-controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:transcript-controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-r-regenerate`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-binding-global-shift-enter-searchprevious`: **NEEDS_DEV_BUILD** — slice-c:transcript-controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:transcript-controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-space-select`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-binding-global-t-retry`: **NEEDS_DEV_BUILD** — slice-c:retry-reply-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:retry-reply-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-tab-complete`: **NEEDS_DEV_BUILD** — slice-c:composer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:composer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-u002f-filter`: **NEEDS_DEV_BUILD** — slice-c:help-controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:help-controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-u003f-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-up-up`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-x-stop`: **NEEDS_DEV_BUILD** — slice-c:stop-reply-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:stop-reply-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-global-y-confirm`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-binding-guidedmenus-0-setup`: **NEEDS_DEV_BUILD** — slice-c:guided-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-member-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-offer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-member-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-offer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-guidedmenus-u0024-setup`: **NEEDS_DEV_BUILD** — slice-c:guided-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-member-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-offer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-member-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-offer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-guidedmenus-u0040-setup`: **NEEDS_DEV_BUILD** — slice-c:guided-member-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-member-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-guidedmenus-w-menuchoice`: **NEEDS_DEV_BUILD** — slice-c:reader-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:reader-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-modelpicker-e-setup`: **NEEDS_DEV_BUILD** — slice-c:setup-picker-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:setup-picker-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-modelpicker-f-setup`: **NEEDS_DEV_BUILD** — slice-c:setup-picker-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:setup-picker-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-modelpicker-j-setup`: **NEEDS_DEV_BUILD** — slice-c:setup-picker-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:setup-picker-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-modelpicker-k-setup`: **NEEDS_DEV_BUILD** — slice-c:setup-picker-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:setup-picker-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-modelpicker-s-setup`: **NEEDS_DEV_BUILD** — slice-c:include-shaky-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:include-shaky-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-modelpicker-u-setup`: **NEEDS_DEV_BUILD** — slice-c:use-ready-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:use-ready-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-participants-q-escape`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-resultreader-d-resultdetails`: **NEEDS_DEV_BUILD** — slice-c:reader-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:reader-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-resultreader-end-end`: **NEEDS_DEV_BUILD** — slice-c:reader-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:reader-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-resultreader-g-end`: **NEEDS_DEV_BUILD** — slice-c:reader-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:reader-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-resultreader-g-up`: **NEEDS_DEV_BUILD** — slice-c:reader-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:reader-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-resultreader-home-up`: **NEEDS_DEV_BUILD** — slice-c:reader-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:reader-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-scanconsent-a-confirm`: **NEEDS_DEV_BUILD** — slice-c:setup-picker-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:setup-picker-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-scanconsent-f-select`: **NEEDS_DEV_BUILD** — slice-c:setup-scan-free-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:setup-scan-free-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-settings-q-escape`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-transcript-q-quit`: **NEEDS_DEV_BUILD** — slice-c:transcript-quit-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:transcript-quit-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-binding-wizardkey-alt-o-setup`: **NEEDS_DEV_BUILD** — slice-c:open-key-page-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:open-key-page-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-cancel-mid-run`: **FAIL** — pty:keyboard_contract_interrupt_retains_completed_sibling_output: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-canonical-transcript`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-chain-free`: **NEEDS_DEV_BUILD** — chaos-chain-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact chaos-chain-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-chain-prd-budget`: **FAIL** — pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-chain-resume-attack`: **NEEDS_DEV_BUILD** — slice-d:chain-resumes-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:chain-resumes-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-chain-resume-nancy`: **FAIL** — pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-chain-resume-patch`: **NEEDS_DEV_BUILD** — slice-d:chain-resumes-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:chain-resumes-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-chain-resume-prd`: **FAIL** — pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-chain-resume-tournament`: **NEEDS_DEV_BUILD** — slice-d:chain-resumes-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:chain-resumes-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-chain-small-context`: **FAIL** — pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-command-controls`: **NEEDS_DEV_BUILD** — commands-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact commands-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-editor-controls`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-failure-cancel`: **NEEDS_DEV_BUILD** — failure-cancel-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact failure-cancel-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-failure-network`: **NEEDS_DEV_BUILD** — failure-network-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact failure-network-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-failure-rate`: **NEEDS_DEV_BUILD** — failure-rate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact failure-rate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-guided-expert`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-account-credits`: **NEEDS_DEV_BUILD** — slice-c:startup-credits-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:startup-credits-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-actions`: **NEEDS_DEV_BUILD** — slice-c:actions-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:actions-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-admission-wait`: **NEEDS_DEV_BUILD** — slice-c:admission-wait-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:admission-wait-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-bass-ackwards-prd`: **NEEDS_DEV_BUILD** — bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-blow-it-up`: **NEEDS_DEV_BUILD** — blow_it_up-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact blow_it_up-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-case`: **NEEDS_DEV_BUILD** — slice-c:case-card-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:case-card-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-catalog-wait`: **NEEDS_DEV_BUILD** — slice-c:catalog-wait-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:catalog-wait-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-census`: **NEEDS_DEV_BUILD** — census-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact census-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-censusreport`: **NEEDS_DEV_BUILD** — slice-c:report-census-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:report-census-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-commands`: **NEEDS_DEV_BUILD** — slice-c:help-controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:help-controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-composer`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-confirm`: **NEEDS_DEV_BUILD** — slice-c:confirm-n-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:confirm-n-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-contest-readiness`: **NEEDS_DEV_BUILD** — slice-c:readiness-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:readiness-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-crosscheck`: **NEEDS_DEV_BUILD** — crosscheck-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact crosscheck-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-crosscheckreport`: **NEEDS_DEV_BUILD** — slice-c:report-crosscheck-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:report-crosscheck-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-debate`: **NEEDS_DEV_BUILD** — debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-debug`: **NEEDS_DEV_BUILD** — debug-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debug-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-debug-panel`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-decide`: **NEEDS_DEV_BUILD** — decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-detail`: **NEEDS_DEV_BUILD** — slice-c:report-survey-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:report-survey-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-error`: **NEEDS_DEV_BUILD** — slice-c:error-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:error-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-exportpath`: **NEEDS_DEV_BUILD** — slice-c:export-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:export-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-followup-approval`: **NEEDS_DEV_BUILD** — slice-c:reader-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:reader-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-forecast`: **NEEDS_DEV_BUILD** — forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-forge`: **NEEDS_DEV_BUILD** — forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-grid`: **NEEDS_DEV_BUILD** — slice-c:report-crosscheck-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:report-crosscheck-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-grill`: **NEEDS_DEV_BUILD** — grill-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact grill-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-guided-break`: **NEEDS_DEV_BUILD** — slice-c:guided-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-member-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-offer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-member-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-offer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-guided-build`: **NEEDS_DEV_BUILD** — slice-c:guided-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-member-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-offer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-member-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-offer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-guided-material`: **NEEDS_DEV_BUILD** — slice-d:reference-help-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:reference-help-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-guided-menus`: **NEEDS_DEV_BUILD** — slice-d:reference-help-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:reference-help-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-guided-offer`: **NEEDS_DEV_BUILD** — slice-c:guided-offer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-offer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-guided-participants`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: t
+- `tui-help-guided-start`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: t
+- `tui-help-humanstep`: **NEEDS_DEV_BUILD** — slice-c:human-step-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:human-step-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-key-check`: **NEEDS_DEV_BUILD** — slice-c:setup-key-check-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:setup-key-check-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-missingkey`: **NEEDS_DEV_BUILD** — slice-d:reference-help-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:reference-help-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-model-scan`: **NEEDS_DEV_BUILD** — slice-c:setup-scan-free-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:setup-scan-free-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-models`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_setup_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-negative-nancy`: **NEEDS_DEV_BUILD** — negative_nancy-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negative_nancy-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-negotiate`: **NEEDS_DEV_BUILD** — negotiate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negotiate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-palette`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-participants`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-patch-running`: **NEEDS_DEV_BUILD** — slice-c:patch-running-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:patch-running-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-pick`: **NEEDS_DEV_BUILD** — slice-c:pick-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:pick-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-ping`: **NEEDS_DEV_BUILD** — commands-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact commands-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-probe`: **NEEDS_DEV_BUILD** — probe-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact probe-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-probereport`: **NEEDS_DEV_BUILD** — slice-c:report-probe-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:report-probe-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-quit-confirm`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-rank`: **NEEDS_DEV_BUILD** — rank-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact rank-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-read-result`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: t
+- `tui-help-readback`: **NEEDS_DEV_BUILD** — readback-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact readback-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-reports`: **NEEDS_DEV_BUILD** — slice-c:report-tournament-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:report-tournament-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-result-menu`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: t
+- `tui-help-retry`: **NEEDS_DEV_BUILD** — slice-d:reference-help-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:reference-help-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-roomlocked`: **NEEDS_DEV_BUILD** — slice-d:reference-help-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:reference-help-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-scan-approval`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_setup_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-search`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-sessions`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-settings`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-setup-key`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_setup_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-startup`: **NEEDS_DEV_BUILD** — slice-c:startup-credits-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:startup-credits-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-status-details`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-survey`: **NEEDS_DEV_BUILD** — survey-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact survey-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-surveyreport`: **NEEDS_DEV_BUILD** — slice-c:report-survey-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:report-survey-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-theme-picker`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-toosmall`: **NEEDS_DEV_BUILD** — slice-c:small-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:small-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-tournament`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-trace`: **NEEDS_DEV_BUILD** — trace-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact trace-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-traceclaim`: **NEEDS_DEV_BUILD** — slice-c:report-trace-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:report-trace-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-transcript`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-tune`: **NEEDS_DEV_BUILD** — tune-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tune-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-typeahead`: **NEEDS_DEV_BUILD** — slice-c:room-help-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:room-help-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-help-verdict`: **NEEDS_DEV_BUILD** — slice-c:verdict-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:verdict-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-actions-copy`: **NEEDS_DEV_BUILD** — slice-a:controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-actions-enter`: **NEEDS_DEV_BUILD** — slice-a:controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-actions-select`: **NEEDS_DEV_BUILD** — slice-a:controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-admissionwaiting-help`: **NEEDS_DEV_BUILD** — slice-a:admission-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:admission-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-admissionwaiting-quit`: **NEEDS_DEV_BUILD** — slice-a:admission-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:admission-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-bassackwardsprd-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-bassackwardsprd-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-bassackwardsprd-pagedown`: **NEEDS_DEV_BUILD** — slice-a:paging-bass_ackwards_prd-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-bass_ackwards_prd-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-bassackwardsprd-pageup`: **NEEDS_DEV_BUILD** — slice-a:paging-bass_ackwards_prd-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-bass_ackwards_prd-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-blowitup-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-blowitup-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-blowitup-pagedown`: **NEEDS_DEV_BUILD** — slice-a:paging-blow_it_up-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-blow_it_up-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-blowitup-pageup`: **NEEDS_DEV_BUILD** — slice-a:paging-blow_it_up-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-blow_it_up-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-case-help`: **NEEDS_DEV_BUILD** — slice-a:report-debate-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:report-debate-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-case-pagedown`: **NEEDS_DEV_BUILD** — slice-a:report-debate-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:report-debate-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-catalogwait-help`: **NEEDS_DEV_BUILD** — slice-a:catalogwait-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:catalogwait-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-catalogwait-quit`: **NEEDS_DEV_BUILD** — slice-a:catalogwait-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:catalogwait-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-census-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-census-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-census-pagedown`: **NEEDS_DEV_BUILD** — slice-a:paging-census-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-census-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-census-pageup`: **NEEDS_DEV_BUILD** — slice-a:paging-census-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-census-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-censusreport-help`: **NEEDS_DEV_BUILD** — slice-a:report-census-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:report-census-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-censusreport-pagedown`: **NEEDS_DEV_BUILD** — slice-a:report-census-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:report-census-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-commands-ctrl-c`: **NEEDS_DEV_BUILD** — slice-d:overlay-quits-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:overlay-quits-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-commands-f1`: **NEEDS_DEV_BUILD** — slice-d:overlay-quits-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:overlay-quits-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-composer-clearline`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-composer-complete`: **NEEDS_DEV_BUILD** — slice-a:controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-composer-enter`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-composer-focus`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-composer-help`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-confirm-cancel`: **NEEDS_DEV_BUILD** — slice-a:confirm-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:confirm-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-confirm-confirm`: **NEEDS_DEV_BUILD** — slice-a:confirm-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:confirm-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-confirm-escape`: **NEEDS_DEV_BUILD** — slice-a:confirm-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:confirm-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-creditslink-ctrl-c`: **NEEDS_DEV_BUILD** — slice-a:credits-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:credits-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-creditslink-enter`: **NEEDS_DEV_BUILD** — slice-a:credits-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:credits-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-creditslink-esc`: **NEEDS_DEV_BUILD** — slice-a:credits-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:credits-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-creditslink-f1`: **NEEDS_DEV_BUILD** — slice-a:credits-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:credits-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-creditslink-q`: **NEEDS_DEV_BUILD** — slice-a:credits-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:credits-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-crosscheck-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-crosscheck-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-crosscheck-pagedown`: **NEEDS_DEV_BUILD** — slice-a:paging-crosscheck-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-crosscheck-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-crosscheck-pageup`: **NEEDS_DEV_BUILD** — slice-a:paging-crosscheck-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-crosscheck-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-crosscheckreport-help`: **NEEDS_DEV_BUILD** — slice-a:report-crosscheck-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:report-crosscheck-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-crosscheckreport-pagedown`: **NEEDS_DEV_BUILD** — slice-a:report-crosscheck-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:report-crosscheck-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-debate-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-debate-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-debate-pagedown`: **NEEDS_DEV_BUILD** — slice-a:paging-debate-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-debate-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-debate-pageup`: **NEEDS_DEV_BUILD** — slice-a:paging-debate-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-debate-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-debug-debug`: **NEEDS_DEV_BUILD** — slice-a:controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-debugging-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-debugging-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-debugging-pagedown`: **NEEDS_DEV_BUILD** — slice-a:paging-debug-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-debug-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-debugging-pageup`: **NEEDS_DEV_BUILD** — slice-a:paging-debug-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-debug-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-decide-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-decide-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-decide-pagedown`: **NEEDS_DEV_BUILD** — slice-a:paging-decide-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-decide-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-decide-pageup`: **NEEDS_DEV_BUILD** — slice-a:paging-decide-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-decide-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-detail-detail`: **NEEDS_DEV_BUILD** — slice-a:detail-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:detail-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-error-escape`: **NEEDS_DEV_BUILD** — slice-a:error-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:error-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-error-focus`: **NEEDS_DEV_BUILD** — slice-a:error-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:error-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-error-help`: **NEEDS_DEV_BUILD** — slice-a:error-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:error-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-exportpath-enter`: **NEEDS_DEV_BUILD** — slice-a:controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-exportpath-escape`: **NEEDS_DEV_BUILD** — slice-a:controls-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:controls-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-followupconfirm-ctrl-c`: **NEEDS_DEV_BUILD** — slice-a:followup-C-c-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:followup-C-c-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-followupconfirm-down`: **NEEDS_DEV_BUILD** — slice-a:followup-Enter-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:followup-Enter-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-followupconfirm-enter`: **NEEDS_DEV_BUILD** — slice-a:followup-Enter-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:followup-Enter-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-followupconfirm-esc`: **NEEDS_DEV_BUILD** — slice-a:followup-Enter-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:followup-Enter-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-followupconfirm-f1`: **NEEDS_DEV_BUILD** — slice-a:followup-Enter-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:followup-Enter-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-followupconfirm-q`: **NEEDS_DEV_BUILD** — slice-a:followup-Enter-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:followup-Enter-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-followupconfirm-up`: **NEEDS_DEV_BUILD** — slice-a:followup-Enter-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:followup-Enter-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-followupconfirm-y`: **NEEDS_DEV_BUILD** — slice-a:followup-y-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:followup-y-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-forecast-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-forecast-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-forecast-pagedown`: **NEEDS_DEV_BUILD** — slice-a:paging-forecast-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-forecast-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-forecast-pageup`: **NEEDS_DEV_BUILD** — slice-a:paging-forecast-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-forecast-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-forge-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-forge-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-forge-pagedown`: **NEEDS_DEV_BUILD** — slice-a:paging-forge-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-forge-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-forge-pageup`: **NEEDS_DEV_BUILD** — slice-a:paging-forge-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-forge-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-grid-grid`: **NEEDS_DEV_BUILD** — slice-a:grid-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:grid-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-grill-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-grill-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-grill-pagedown`: **NEEDS_DEV_BUILD** — slice-a:paging-grill-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-grill-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-grill-pageup`: **NEEDS_DEV_BUILD** — slice-a:paging-grill-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:paging-grill-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-guidedmenus-ctrl-c`: **FAIL** — pty:guided_pty::keyboard_contract_root_exits_restore_terminal: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-guidedmenus-ctrl-g`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-guidedmenus-enter`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-guidedmenus-esc`: **FAIL** — pty:guided_pty::guided_pty_back_escape_expert_and_saved_offer: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-guidedmenus-f1`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-guidedmenus-q`: **FAIL** — pty:guided_pty::keyboard_contract_root_exits_restore_terminal: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-guidedmenus-tab`: **FAIL** — pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-guidedmenus-u003f`: **FAIL** — pty:guided_pty::keyboard_contract_root_exits_restore_terminal: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-humanstep-help`: **NEEDS_DEV_BUILD** — slice-a:human-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:human-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-keycheck-help`: **NEEDS_DEV_BUILD** — slice-a:keycheck-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:keycheck-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-keycheck-quit`: **NEEDS_DEV_BUILD** — slice-a:keycheck-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:keycheck-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-missingkey-help`: **NEEDS_DEV_BUILD** — slice-d:reference-help-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:reference-help-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-missingkey-quit`: **NEEDS_DEV_BUILD** — slice-d:reference-help-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:reference-help-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-modelcheck-help`: **NEEDS_DEV_BUILD** — commands-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact commands-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-modelcheck-quit`: **NEEDS_DEV_BUILD** — slice-a:modelcheck-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:modelcheck-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-modelpicker-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_setup_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-modelpicker-quit`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_setup_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-modelscan-help`: **NEEDS_DEV_BUILD** — slice-a:modelscan-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:modelscan-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-modelscan-quit`: **NEEDS_DEV_BUILD** — slice-a:modelscan-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:modelscan-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-negativenancy-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-negativenancy-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-negativenancy-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-negative_nancy-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-negative_nancy-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-negativenancy-pageup`: **NEEDS_DEV_BUILD** — slice-b:paging-negative_nancy-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-negative_nancy-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-negotiate-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-negotiate-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-negotiate-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-negotiate-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-negotiate-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-negotiate-pageup`: **NEEDS_DEV_BUILD** — slice-b:paging-negotiate-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-negotiate-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-participants-down`: **NEEDS_DEV_BUILD** — slice-b:participants-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:participants-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-participants-participants`: **NEEDS_DEV_BUILD** — slice-b:participants-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:participants-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-participants-up`: **NEEDS_DEV_BUILD** — slice-b:participants-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:participants-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-patchrunning-ctrl-c`: **NEEDS_DEV_BUILD** — slice-b:patch-interrupt-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:patch-interrupt-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-patchrunning-enter`: **NEEDS_DEV_BUILD** — slice-b:patch-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:patch-interrupt-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:patch-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:patch-interrupt-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-patchrunning-esc`: **NEEDS_DEV_BUILD** — slice-b:patch-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:patch-interrupt-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:patch-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:patch-interrupt-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-patchrunning-f1`: **NEEDS_DEV_BUILD** — slice-b:patch-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:patch-interrupt-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:patch-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:patch-interrupt-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-pick-help`: **NEEDS_DEV_BUILD** — slice-b:pick-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:pick-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-probe-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-probe-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-probe-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-probe-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-probe-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-probe-pageup`: **NEEDS_DEV_BUILD** — slice-b:paging-probe-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-probe-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-probereport-help`: **NEEDS_DEV_BUILD** — slice-b:paging-probe-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-probe-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-probereport-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-probe-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-probe-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-quitconfirm-cancel`: **NEEDS_DEV_BUILD** — slice-b:quit-cancel-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:quit-cancel-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-quitconfirm-confirm`: **FAIL** — pty:guided_pty::keyboard_contract_root_exits_restore_terminal: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-quitconfirm-enter`: **FAIL** — pty:guided_pty::keyboard_contract_root_exits_restore_terminal: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-quitconfirm-escape`: **NEEDS_DEV_BUILD** — slice-b:quit-cancel-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:quit-cancel-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-quitconfirm-help`: **FAIL** — pty:keyboard_contract_setup_root_routes_and_terminal_restoration: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-rank-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-rank-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-rank-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-rank-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-rank-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-rank-pageup`: **NEEDS_DEV_BUILD** — slice-b:paging-rank-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-rank-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-readback-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-readback-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-readback-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-readback-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-readback-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-readback-pageup`: **NEEDS_DEV_BUILD** — slice-b:paging-readback-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-readback-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-readinessgate-ctrl-c`: **NEEDS_DEV_BUILD** — slice-b:readiness-exit-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-readinessgate-down`: **NEEDS_DEV_BUILD** — slice-b:readiness-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-readinessgate-enter`: **NEEDS_DEV_BUILD** — slice-b:readiness-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-readinessgate-esc`: **NEEDS_DEV_BUILD** — slice-b:readiness-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-readinessgate-f1`: **NEEDS_DEV_BUILD** — slice-b:readiness-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-readinessgate-up`: **NEEDS_DEV_BUILD** — slice-b:readiness-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:readiness-exit-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-reports-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-probe-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-probe-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-reports-pageup`: **NEEDS_DEV_BUILD** — slice-b:paging-probe-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-probe-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-reports-search`: **NEEDS_DEV_BUILD** — slice-b:paging-probe-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-probe-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-ctrl-c`: **NEEDS_DEV_BUILD** — slice-b:exit-reader-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:exit-reader-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-down`: **NEEDS_DEV_BUILD** — reader-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact reader-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-end`: **NEEDS_DEV_BUILD** — reader-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact reader-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-esc`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-f1`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-g`: **NEEDS_DEV_BUILD** — reader-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact reader-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-home`: **NEEDS_DEV_BUILD** — reader-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact reader-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-pgdn`: **NEEDS_DEV_BUILD** — reader-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact reader-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-pgup`: **NEEDS_DEV_BUILD** — reader-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact reader-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-resultdetails`: **NEEDS_DEV_BUILD** — reader-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact reader-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-resultreader-up`: **NEEDS_DEV_BUILD** — reader-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact reader-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-retry-down`: **NEEDS_DEV_BUILD** — slice-b:retry-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:retry-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-retry-focus`: **NEEDS_DEV_BUILD** — slice-b:retry-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:retry-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-retry-retry`: **NEEDS_DEV_BUILD** — slice-b:retry-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:retry-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-retry-up`: **NEEDS_DEV_BUILD** — slice-b:retry-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:retry-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-roomlocked-quit`: **NEEDS_DEV_BUILD** — slice-d:reference-help-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:reference-help-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-scanconsent-a`: **NEEDS_DEV_BUILD** — slice-b:scan-paid-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:scan-paid-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-scanconsent-esc`: **NEEDS_DEV_BUILD** — slice-b:scan-paid-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:scan-paid-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-scanconsent-f`: **NEEDS_DEV_BUILD** — slice-b:scan-free-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:scan-free-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-scanconsent-q`: **NEEDS_DEV_BUILD** — slice-b:scan-paid-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:scan-paid-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-scanconsent-u003f`: **NEEDS_DEV_BUILD** — slice-b:scan-paid-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:scan-paid-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-search-down`: **NEEDS_DEV_BUILD** — slice-b:search-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:search-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-search-enter`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-search-escape`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-search-search`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-search-up`: **NEEDS_DEV_BUILD** — slice-b:search-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:search-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-sessions-ctrl-c`: **NEEDS_DEV_BUILD** — slice-d:overlay-quits-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:overlay-quits-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-sessions-f1`: **NEEDS_DEV_BUILD** — slice-d:overlay-quits-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:overlay-quits-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-settings-ctrl-c`: **NEEDS_DEV_BUILD** — slice-d:overlay-quits-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:overlay-quits-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-settings-f1`: **NEEDS_DEV_BUILD** — slice-d:overlay-quits-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:overlay-quits-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-startup-help`: **NEEDS_DEV_BUILD** — slice-b:startup-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:startup-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-startup-quit`: **NEEDS_DEV_BUILD** — slice-b:startup-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:startup-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-statusdetails-down`: **NEEDS_DEV_BUILD** — slice-b:details-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:details-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-statusdetails-esc`: **NEEDS_DEV_BUILD** — slice-b:details-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:details-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-statusdetails-f1`: **NEEDS_DEV_BUILD** — slice-b:details-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:details-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-statusdetails-pgdn`: **NEEDS_DEV_BUILD** — slice-b:details-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:details-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-statusdetails-pgup`: **NEEDS_DEV_BUILD** — slice-b:details-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:details-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-statusdetails-up`: **NEEDS_DEV_BUILD** — slice-b:details-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:details-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-survey-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-survey-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-survey-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-survey-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-survey-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-survey-pageup`: **NEEDS_DEV_BUILD** — slice-b:paging-survey-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-survey-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-surveyreport-help`: **NEEDS_DEV_BUILD** — slice-b:paging-survey-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-survey-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-surveyreport-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-survey-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-survey-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-themepicker-ctrl-c`: **NEEDS_DEV_BUILD** — slice-b:exit-theme-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:exit-theme-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-themepicker-down`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-themepicker-enter`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-themepicker-esc`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-themepicker-f1`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-themepicker-up`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-toosmall-quit`: **NEEDS_DEV_BUILD** — slice-b:exit-small-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:exit-small-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-tournament-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-tournament-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-tournament-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-tournament-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-tournament-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-tournament-pageup`: **NEEDS_DEV_BUILD** — slice-b:paging-tournament-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-tournament-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-trace-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-trace-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-trace-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-trace-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-trace-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-trace-pageup`: **NEEDS_DEV_BUILD** — slice-b:paging-trace-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-trace-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-traceclaim-trace`: **NEEDS_DEV_BUILD** — slice-b:paging-trace-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-trace-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-transcript-copy`: **NEEDS_DEV_BUILD** — slice-b:copy-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:copy-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-transcript-focus`: **NEEDS_DEV_BUILD** — editor-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact editor-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-transcript-regenerate`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-transcript-retry`: **NEEDS_DEV_BUILD** — slice-b:retry-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:retry-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-transcript-select`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-transcript-stop`: **NEEDS_DEV_BUILD** — slice-b:stop-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:stop-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-tune-escape`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-tune-help`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-tune-pagedown`: **NEEDS_DEV_BUILD** — slice-b:paging-tune-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-tune-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-tune-pageup`: **NEEDS_DEV_BUILD** — slice-b:paging-tune-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:paging-tune-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-typeahead-complete`: **NEEDS_DEV_BUILD** — slice-b:typeahead-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:typeahead-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-typeahead-down`: **NEEDS_DEV_BUILD** — slice-b:typeahead-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:typeahead-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-typeahead-enter`: **NEEDS_DEV_BUILD** — slice-b:typeahead-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:typeahead-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-typeahead-escape`: **NEEDS_DEV_BUILD** — slice-b:typeahead-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:typeahead-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-typeahead-up`: **NEEDS_DEV_BUILD** — slice-b:typeahead-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:typeahead-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-verdict-detail`: **NEEDS_DEV_BUILD** — slice-b:verdict-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-b:verdict-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-hint-wizardkey-help`: **FAIL** — pty:keyboard_contract_setup_root_routes_and_terminal_restoration: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-hint-wizardkey-quit`: **FAIL** — pty:keyboard_contract_setup_root_routes_and_terminal_restoration: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-journey-chaos-chain`: **NEEDS_DEV_BUILD** — chaos-chain-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact chaos-chain-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-journey-cost-confirmation`: **NEEDS_DEV_BUILD** — cost-confirmation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact cost-confirmation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-journey-credential-repair`: **NEEDS_DEV_BUILD** — credential-repair-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact credential-repair-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-journey-malformed`: **NEEDS_DEV_BUILD** — malformed-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact malformed-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-journey-paid-scan`: **NEEDS_DEV_BUILD** — paid-scan-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact paid-scan-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-journey-save-repair`: **NEEDS_DEV_BUILD** — save-repair-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact save-repair-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-journey-setup-all-fail`: **NEEDS_DEV_BUILD** — setup-all-fail-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact setup-all-fail-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-journey-setup-bad-key`: **NEEDS_DEV_BUILD** — setup-bad-key-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact setup-bad-key-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-journey-setup-good-key`: **NEEDS_DEV_BUILD** — setup-good-key-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact setup-good-key-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-journey-setup-no-key`: **NEEDS_DEV_BUILD** — setup-no-key-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact setup-no-key-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-alias-why-it-fails`: **NEEDS_DEV_BUILD** — slice-d:alias-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:alias-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-bass_ackwards_prd-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-bass_ackwards_prd-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-bass_ackwards_prd-input`: **NEEDS_DEV_BUILD** — bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-bass_ackwards_prd-pause`: **NEEDS_DEV_BUILD** — slice-d:pause-bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:pause-bass_ackwards_prd-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-bass_ackwards_prd-reader`: **NEEDS_DEV_BUILD** — bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-bass_ackwards_prd-result`: **NEEDS_DEV_BUILD** — bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-bass_ackwards_prd-resume`: **NEEDS_DEV_BUILD** — bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-bass_ackwards_prd-running`: **NEEDS_DEV_BUILD** — bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-bass_ackwards_prd-save`: **NEEDS_DEV_BUILD** — bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-blow_it_up-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-blow_it_up-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-blow_it_up-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-blow_it_up-input`: **NEEDS_DEV_BUILD** — blow_it_up-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact blow_it_up-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-blow_it_up-reader`: **NEEDS_DEV_BUILD** — blow_it_up-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact blow_it_up-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-blow_it_up-result`: **NEEDS_DEV_BUILD** — blow_it_up-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact blow_it_up-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-blow_it_up-resume`: **NEEDS_DEV_BUILD** — blow_it_up-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact blow_it_up-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-blow_it_up-running`: **NEEDS_DEV_BUILD** — blow_it_up-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact blow_it_up-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-blow_it_up-save`: **NEEDS_DEV_BUILD** — blow_it_up-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact blow_it_up-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-census-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-census-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-census-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-census-input`: **NEEDS_DEV_BUILD** — census-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact census-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-census-pause`: **NEEDS_DEV_BUILD** — census-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact census-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-census-reader`: **NEEDS_DEV_BUILD** — census-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact census-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-census-result`: **NEEDS_DEV_BUILD** — census-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact census-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-census-resume`: **NEEDS_DEV_BUILD** — census-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact census-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-census-running`: **NEEDS_DEV_BUILD** — census-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact census-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-census-save`: **NEEDS_DEV_BUILD** — census-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact census-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-crosscheck-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-crosscheck-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-crosscheck-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-crosscheck-input`: **NEEDS_DEV_BUILD** — crosscheck-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact crosscheck-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-crosscheck-reader`: **NEEDS_DEV_BUILD** — crosscheck-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact crosscheck-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-crosscheck-result`: **NEEDS_DEV_BUILD** — crosscheck-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact crosscheck-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-crosscheck-resume`: **NEEDS_DEV_BUILD** — crosscheck-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact crosscheck-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-crosscheck-running`: **NEEDS_DEV_BUILD** — crosscheck-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact crosscheck-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-crosscheck-save`: **NEEDS_DEV_BUILD** — crosscheck-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact crosscheck-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debate-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debate-input`: **NEEDS_DEV_BUILD** — debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debate-pause`: **NEEDS_DEV_BUILD** — slice-d:pause-debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:pause-debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debate-reader`: **NEEDS_DEV_BUILD** — debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debate-result`: **NEEDS_DEV_BUILD** — debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debate-resume`: **NEEDS_DEV_BUILD** — debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debate-running`: **NEEDS_DEV_BUILD** — debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debate-save`: **NEEDS_DEV_BUILD** — debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debug-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-debug-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-debug-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debug-input`: **NEEDS_DEV_BUILD** — debug-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debug-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debug-pause`: **NEEDS_DEV_BUILD** — debug-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debug-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debug-reader`: **NEEDS_DEV_BUILD** — debug-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debug-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debug-result`: **NEEDS_DEV_BUILD** — debug-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debug-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debug-resume`: **NEEDS_DEV_BUILD** — debug-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debug-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debug-running`: **NEEDS_DEV_BUILD** — debug-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debug-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-debug-save`: **NEEDS_DEV_BUILD** — debug-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debug-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-decide-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-decide-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-decide-input`: **NEEDS_DEV_BUILD** — decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-decide-reader`: **NEEDS_DEV_BUILD** — decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-decide-result`: **NEEDS_DEV_BUILD** — decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-decide-resume`: **NEEDS_DEV_BUILD** — decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-decide-running`: **NEEDS_DEV_BUILD** — decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-decide-save`: **NEEDS_DEV_BUILD** — decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forecast-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forecast-input`: **NEEDS_DEV_BUILD** — forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forecast-reader`: **NEEDS_DEV_BUILD** — forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forecast-result`: **NEEDS_DEV_BUILD** — forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forecast-resume`: **NEEDS_DEV_BUILD** — forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forecast-running`: **NEEDS_DEV_BUILD** — forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forecast-save`: **NEEDS_DEV_BUILD** — forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forge-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forge-input`: **NEEDS_DEV_BUILD** — forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forge-reader`: **NEEDS_DEV_BUILD** — forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forge-result`: **NEEDS_DEV_BUILD** — forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forge-resume`: **NEEDS_DEV_BUILD** — forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forge-running`: **NEEDS_DEV_BUILD** — forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-forge-save`: **NEEDS_DEV_BUILD** — forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-grill-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-grill-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-grill-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-grill-input`: **NEEDS_DEV_BUILD** — grill-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact grill-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-grill-pause`: **NEEDS_DEV_BUILD** — slice-d:pause-grill-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:pause-grill-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-grill-reader`: **NEEDS_DEV_BUILD** — grill-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact grill-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-grill-result`: **NEEDS_DEV_BUILD** — grill-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact grill-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-grill-resume`: **NEEDS_DEV_BUILD** — grill-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact grill-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-grill-running`: **NEEDS_DEV_BUILD** — grill-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact grill-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-grill-save`: **NEEDS_DEV_BUILD** — grill-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact grill-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negative_nancy-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-negative_nancy-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-negative_nancy-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negative_nancy-input`: **NEEDS_DEV_BUILD** — negative_nancy-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negative_nancy-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negative_nancy-reader`: **NEEDS_DEV_BUILD** — negative_nancy-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negative_nancy-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negative_nancy-result`: **NEEDS_DEV_BUILD** — negative_nancy-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negative_nancy-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negative_nancy-resume`: **NEEDS_DEV_BUILD** — negative_nancy-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negative_nancy-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negative_nancy-running`: **NEEDS_DEV_BUILD** — negative_nancy-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negative_nancy-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negative_nancy-save`: **NEEDS_DEV_BUILD** — negative_nancy-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negative_nancy-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negotiate-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-negotiate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-negotiate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negotiate-input`: **NEEDS_DEV_BUILD** — negotiate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negotiate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negotiate-reader`: **NEEDS_DEV_BUILD** — negotiate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negotiate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negotiate-result`: **NEEDS_DEV_BUILD** — negotiate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negotiate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negotiate-resume`: **NEEDS_DEV_BUILD** — negotiate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negotiate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negotiate-roster-recovery`: **NEEDS_DEV_BUILD** — slice-d:small-roster-negotiate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:small-roster-negotiate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negotiate-running`: **NEEDS_DEV_BUILD** — negotiate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negotiate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-negotiate-save`: **NEEDS_DEV_BUILD** — negotiate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact negotiate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-probe-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-probe-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-probe-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-probe-input`: **NEEDS_DEV_BUILD** — probe-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact probe-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-probe-reader`: **NEEDS_DEV_BUILD** — probe-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact probe-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-probe-result`: **NEEDS_DEV_BUILD** — probe-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact probe-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-probe-resume`: **NEEDS_DEV_BUILD** — probe-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact probe-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-probe-roster-recovery`: **NEEDS_DEV_BUILD** — slice-d:small-roster-probe-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:small-roster-probe-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-probe-running`: **NEEDS_DEV_BUILD** — probe-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact probe-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-probe-save`: **NEEDS_DEV_BUILD** — probe-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact probe-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-rank-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-rank-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-rank-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-rank-input`: **NEEDS_DEV_BUILD** — rank-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact rank-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-rank-reader`: **NEEDS_DEV_BUILD** — rank-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact rank-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-rank-result`: **NEEDS_DEV_BUILD** — rank-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact rank-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-rank-resume`: **NEEDS_DEV_BUILD** — rank-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact rank-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-rank-running`: **NEEDS_DEV_BUILD** — rank-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact rank-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-rank-save`: **NEEDS_DEV_BUILD** — rank-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact rank-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-readback-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-readback-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-readback-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-readback-input`: **NEEDS_DEV_BUILD** — readback-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact readback-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-readback-pause`: **NEEDS_DEV_BUILD** — readback-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact readback-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-readback-reader`: **NEEDS_DEV_BUILD** — readback-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact readback-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-readback-result`: **NEEDS_DEV_BUILD** — readback-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact readback-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-readback-resume`: **NEEDS_DEV_BUILD** — readback-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact readback-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-readback-running`: **NEEDS_DEV_BUILD** — readback-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact readback-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-readback-save`: **NEEDS_DEV_BUILD** — readback-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact readback-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-survey-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-survey-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-survey-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-survey-input`: **NEEDS_DEV_BUILD** — survey-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact survey-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-survey-reader`: **NEEDS_DEV_BUILD** — survey-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact survey-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-survey-result`: **NEEDS_DEV_BUILD** — survey-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact survey-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-survey-resume`: **NEEDS_DEV_BUILD** — survey-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact survey-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-survey-running`: **NEEDS_DEV_BUILD** — survey-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact survey-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-survey-save`: **NEEDS_DEV_BUILD** — survey-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact survey-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tournament-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tournament-input`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tournament-reader`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tournament-result`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tournament-resume`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tournament-running`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tournament-save`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-trace-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-trace-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-trace-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-trace-input`: **NEEDS_DEV_BUILD** — trace-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact trace-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-trace-reader`: **NEEDS_DEV_BUILD** — trace-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact trace-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-trace-result`: **NEEDS_DEV_BUILD** — trace-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact trace-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-trace-resume`: **NEEDS_DEV_BUILD** — trace-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact trace-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-trace-running`: **NEEDS_DEV_BUILD** — trace-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact trace-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-trace-save`: **NEEDS_DEV_BUILD** — trace-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact trace-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tune-failure`: **NEEDS_DEV_BUILD** — slice-d:failure-tune-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-tune-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tune-input`: **NEEDS_DEV_BUILD** — tune-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tune-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tune-reader`: **NEEDS_DEV_BUILD** — tune-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tune-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tune-result`: **NEEDS_DEV_BUILD** — tune-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tune-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tune-resume`: **NEEDS_DEV_BUILD** — tune-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tune-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tune-running`: **NEEDS_DEV_BUILD** — tune-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tune-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-mode-tune-save`: **NEEDS_DEV_BUILD** — tune-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tune-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-no-color`: **NEEDS_DEV_BUILD** — no-color-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact no-color-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-overlay-action-menu`: **NEEDS_DEV_BUILD** — slice-c:actions-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:actions-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-overlay-completion-open`: **NEEDS_DEV_BUILD** — slice-d:overlays-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:overlays-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-overlay-debug-open`: **NEEDS_DEV_BUILD** — slice-d:overlays-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:overlays-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-overlay-export-path`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: t
+- `tui-overlay-help`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: t
+- `tui-overlay-palette`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-overlay-participant-details`: **NEEDS_DEV_BUILD** — slice-d:palette-actions-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:palette-actions-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-overlay-quit-confirmation`: **FAIL** — pty:guided_pty::keyboard_contract_root_exits_restore_terminal: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-overlay-recovery-menu-view`: **NEEDS_DEV_BUILD** — slice-d:model-price-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:model-price-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-overlay-search-open`: **NEEDS_DEV_BUILD** — slice-d:overlays-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:overlays-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-overlay-session-picker`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-overlay-stop-confirmation`: **NEEDS_DEV_BUILD** — slice-d:stop-confirmation-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:stop-confirmation-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-overlay-transient`: **NEEDS_DEV_BUILD** — commands-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact commands-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-palette-insert`: **NEEDS_DEV_BUILD** — slice-d:palette-actions-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:palette-actions-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-palette-key`: **NEEDS_DEV_BUILD** — slice-d:palette-actions-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:palette-actions-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-palette-local`: **NEEDS_DEV_BUILD** — slice-d:palette-actions-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:palette-actions-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-palette-sessions`: **NEEDS_DEV_BUILD** — slice-d:palette-actions-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:palette-actions-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-palette-theme`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-palette-topic`: **NEEDS_DEV_BUILD** — slice-d:palette-actions-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:palette-actions-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers`: **FAIL** — pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-pty-help-coverage-live-results-and-reader-roundtrip`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_results_and_reader_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_setup_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-pty-help-coverage-live-topics-and-origin-roundtrip`: **NEEDS_DEV_BUILD** — pty:help_coverage_live_topics_and_origin_roundtrip: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection`: **FAIL** — pty:help_setup_key_and_picker_restore_exact_input_and_selection: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-pty-signals-during-stream-leave-work-resumable`: **FAIL** — pty:signals_during_stream_leave_work_resumable: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-pty-startup-ping-recovery-cases-at-both-sizes`: **FAIL** — pty:startup_ping_recovery_cases_at_both_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes`: **FAIL** — pty:wizard_free_path_and_room_picker_work_at_both_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-reader-controls`: **NEEDS_DEV_BUILD** — reader-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact reader-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-accounting`: **NEEDS_DEV_BUILD** — slice-d:accounting-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:accounting-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-cancelledreply`: **GAP** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-caprefusal`: **FAIL** — pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-recovery-contestfailure`: **NEEDS_DEV_BUILD** — malformed-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact malformed-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-contextrefusal`: **FAIL** — pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-recovery-credentials`: **NEEDS_DEV_BUILD** — credential-repair-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact credential-repair-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-emptyroom`: **NEEDS_DEV_BUILD** — slice-d:input-recovery-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:input-recovery-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-error`: **NEEDS_DEV_BUILD** — slice-a:error-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:error-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-failed`: **NEEDS_DEV_BUILD** — malformed-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact malformed-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-invalidoutput`: **NEEDS_DEV_BUILD** — malformed-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact malformed-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-membercount`: **NEEDS_DEV_BUILD** — slice-d:input-recovery-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:input-recovery-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-missingkey`: **GAP** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-modelpicker`: **NEEDS_DEV_BUILD** — setup-all-fail-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact setup-all-fail-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-modelselection`: **NEEDS_DEV_BUILD** — slice-d:model-price-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:model-price-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-nojudge`: **NEEDS_DEV_BUILD** — slice-d:no-judge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:no-judge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-offlinemember`: **GAP** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-pingfailure`: **NEEDS_DEV_BUILD** — slice-a:modelcheck-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-a:modelcheck-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-provider`: **NEEDS_DEV_BUILD** — failure-network-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact failure-network-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-ratelimit`: **NEEDS_DEV_BUILD** — failure-rate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact failure-rate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-recipient`: **NEEDS_DEV_BUILD** — slice-d:input-recovery-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:input-recovery-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-scanconsent`: **NEEDS_DEV_BUILD** — paid-scan-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact paid-scan-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-stopped`: **NEEDS_DEV_BUILD** — failure-cancel-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact failure-cancel-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-unknowncommand`: **NEEDS_DEV_BUILD** — slice-d:input-recovery-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:input-recovery-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-validation`: **NEEDS_DEV_BUILD** — slice-d:input-recovery-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:input-recovery-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-recovery-wizardkey`: **NEEDS_DEV_BUILD** — setup-bad-key-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact setup-bad-key-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-ask`: **NEEDS_DEV_BUILD** — slice-d:result-ask-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:result-ask-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-back`: **NEEDS_DEV_BUILD** — slice-d:result-forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:result-forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-blowup`: **FAIL** — pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-result-action-chainfolder`: **NEEDS_DEV_BUILD** — slice-d:chain-corruption-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:chain-corruption-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-checkkey`: **NEEDS_DEV_BUILD** — slice-d:error-actions-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:error-actions-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-errordetails`: **NEEDS_DEV_BUILD** — slice-d:error-actions-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:error-actions-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-forge`: **NEEDS_DEV_BUILD** — slice-d:result-forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:result-forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-freshchain`: **NEEDS_DEV_BUILD** — slice-d:chain-corruption-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:chain-corruption-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-grill`: **NEEDS_DEV_BUILD** — slice-d:result-grill-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:result-grill-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-leave`: **NEEDS_DEV_BUILD** — slice-d:result-forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:result-forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-models`: **NEEDS_DEV_BUILD** — slice-d:error-actions-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:error-actions-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-nancy`: **FAIL** — pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-result-action-patch`: **FAIL** — pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-result-action-prd`: **FAIL** — pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-result-action-read`: **FAIL** — pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-result-action-rematch`: **NEEDS_DEV_BUILD** — slice-d:failure-tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:failure-tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-save`: **NEEDS_DEV_BUILD** — slice-d:save-action-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:save-action-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-result-action-usesummary`: **GAP** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-withoutsmallest`: **GAP** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-ctrl-c`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-current-delete-refusal`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-delete-d`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-delete-key`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-down`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-enter`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-escape`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-f1`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-pagedown`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-pageup`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-q`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-rename-r`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-browse-up`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-delete-ctrl-c`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-down`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-enter-conversation`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-enter-files`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-enter-keep`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-escape`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-f1`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-ledger-preservation`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-left`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-q`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-right`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-tab`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-delete-up`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-key-d`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-delete`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-delete-down`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-delete-enter`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-delete-esc`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-delete-left`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-delete-right`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-delete-tab`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-delete-up`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-r`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-backspace`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-ctrl-u`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-delete`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-end`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-enter`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-esc`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-f1`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-home`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-left`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-paste`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-printable`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-key-rename-right`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-list`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename`: **FAIL** — pty:session_picker_rename_delete_at_both_terminal_sizes: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-session-rename-backspace`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-ctrl-c`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-ctrl-u`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-delete`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-empty-refusal`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-end`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-enter`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-escape`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-f1`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-home`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-left`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-paste`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-right`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-rename-text`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-state-browse`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-state-delete`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-state-rename`: **NEEDS_DEV_BUILD** — slice-d:session-controls-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:session-controls-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-session-switch`: **FAIL** — pty:session_switch_then_models_keeps_destination_and_scan_ledger: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-size-guard`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-accept`: **NEEDS_DEV_BUILD** — crosscheck-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact crosscheck-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-answer`: **NEEDS_DEV_BUILD** — debug-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debug-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-clear`: **NEEDS_DEV_BUILD** — commands-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact commands-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-continue`: **NEEDS_DEV_BUILD** — census-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact census-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact readback-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact readback-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-export`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: t
+- `tui-slash-help`: **NEEDS_DEV_BUILD** — commands-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact commands-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-judge`: **NEEDS_DEV_BUILD** — judge-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact judge-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-models`: **FAIL** — pty:session_switch_then_models_keeps_destination_and_scan_ledger: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-slash-ping`: **NEEDS_DEV_BUILD** — commands-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact commands-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-regen`: **NEEDS_DEV_BUILD** — commands-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact commands-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-save`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forge-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact debate-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact decide-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact forecast-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact bass_ackwards_prd-120x36: needs dev build: t
+- `tui-slash-sessions`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-set`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-slash-stop`: **FAIL** — pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-slash-theme`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-slash-who`: **NEEDS_DEV_BUILD** — commands-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact commands-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-startup-writer-marker-refusal`: **FAIL** — pty:malformed_writer_marker_does_not_leave_an_empty_startup_session: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-state-contest-running`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-cost-confirmation`: **NEEDS_DEV_BUILD** — cost-confirmation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact cost-confirmation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-decision-admission`: **FAIL** — pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-state-decision-ready`: **FAIL** — pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-state-details-status`: **NEEDS_DEV_BUILD** — commands-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact commands-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-failure-ready`: **NEEDS_DEV_BUILD** — slice-d:input-recovery-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:input-recovery-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-models-details`: **NEEDS_DEV_BUILD** — slice-d:palette-actions-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-d:palette-actions-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-quit-confirmation`: **FAIL** — pty:guided_pty::keyboard_contract_root_exits_restore_terminal: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-state-reader-ready`: **FAIL** — pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-state-room-ready`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-setup-consent`: **NEEDS_DEV_BUILD** — paid-scan-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact paid-scan-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-setup-key`: **NEEDS_DEV_BUILD** — setup-good-key-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact setup-good-key-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-setup-picker`: **NEEDS_DEV_BUILD** — paid-scan-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact paid-scan-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-setup-quit`: **FAIL** — pty:keyboard_contract_setup_root_routes_and_terminal_restoration: Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+- `tui-state-setup-scan`: **NEEDS_DEV_BUILD** — slice-c:setup-scan-free-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:setup-scan-free-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-terminal-small`: **NEEDS_DEV_BUILD** — navigation-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact navigation-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-theme-picker`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-wizard-expert-offer`: **NEEDS_DEV_BUILD** — slice-c:guided-offer-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact slice-c:guided-offer-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-wizard-input`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-wizard-modes`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-wizard-participants`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-state-wizard-start`: **NEEDS_DEV_BUILD** — tournament-80x24: needs dev build: this journey asserts the review-state channel, absent from the installed artifact tournament-120x36: needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-catppuccin-latte`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-catppuccin-mocha`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-dark`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-dracula`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-everforest-dark`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-github-dark`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-github-light`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-gruvbox-dark`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-gruvbox-light`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-kanagawa`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-light`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-mono`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-monokai`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-nord`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-one-dark`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-rose-pine`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-solarized-dark`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-solarized-light`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+- `tui-theme-tokyo-night`: **NEEDS_DEV_BUILD** — themes-(80, 24): needs dev build: this journey asserts the review-state channel, absent from the installed artifact themes-(120, 36): needs dev build: this journey asserts the review-state channel, absent from the installed artifact
+
+## mcp-data nonpassing rows
+
+- `data-budget-daily-max-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-budget-debate-confirm-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-config-storage`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-credential-reflection-error`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-credential-reflection-storage`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-credential-storage`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-e2e-prerequisites`: **FAIL** — FileNotFoundError: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-my7pin8s/brew/Cellar/squad/0.8.0/bin/squad-e2e-tools.json' (__init__.py:970)
+- `data-event-replay`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-bass-ackwards-prd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-blow-it-up`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-census`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-crosscheck`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-debate`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-debug`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-decide`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-existing-permissions`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-forecast`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-forge`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-grill`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-negative-nancy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-negotiate`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-probe`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-rank`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-readback`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-room`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-room-roundtrip`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-survey`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-tournament`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-trace`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-tune`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-harness-negative-proofs`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-logs`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-logs-existing-permissions`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-01`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-02`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-03`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-04`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-05`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-06`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-07`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-08`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-09`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-10`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-11`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-12`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-13`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-14`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-15`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-16`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-17`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-18`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-19`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-20`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-21`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-22`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-23`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-24`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-24-nancy-branch`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-25`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-26`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-27`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-catalog-load`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-catalog-removed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-default-roster`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-deprecated`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-failover-exhaustion`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-judge-fallback`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-proven`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-roster-edit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-admission`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-cancel-refund`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-failover-property`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-failure-refund`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-free-paid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-per-run-ceiling`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-price-display`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-reconcile`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-stateful-property`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-newer-schema-diagnostic`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-older-binary-newer-schema`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-option-export-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-option-export-output`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-option-export-scope`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-released-v080-upgrade`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-released-v080-version-step`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-bass-ackwards-prd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-blow-it-up`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-census`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-crosscheck`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-debate`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-debug`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-decide`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-forecast`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-forge`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-grill`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-negative-nancy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-negotiate`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-probe`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-rank`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-readback`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-room`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-survey`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-tournament`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-trace`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-tune`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-create`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-delete`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-delete-confirmed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-list`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-rename`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-resume`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-writer-version-marker`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-existing-binary-suite`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-alias-pin-refusal`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-ask`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-attack-recovery`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-auth`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-bind-defaults`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-bind-policy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-blow-it-up`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-cancel-spend`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-ceiling`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-concurrent`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-contest-cancel`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-contest-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-contest-result`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-contest-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-contests-list`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-context-recovery`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-cumulative-daily`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-daily-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-fields`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-forge`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-free-paid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-grill`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-idle-session`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-negative-nancy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-oauth`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-path-rules`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-redaction`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-reflected-credential`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-retained-task-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-rich-report`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-roster`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-running-task-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-startup-no-probes`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-tournament`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-tournament-start`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-alias-entrants`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-askargs-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-askargs-participants`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-askargs-prompt`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-askargs-request-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-confirmargs-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-confirmargs-run-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-focus`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-max-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-members`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-path`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-rounds`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-subject`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-runargs-run-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-entry-tokens`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-jury`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-participants`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-prompt`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-request-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-limits`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-material-directory-swap`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-allow-path`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-allow-remote`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-allow-self-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-http`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-oauth-audience`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-oauth-issuer`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-oauth-subject`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-public-url`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-token-file`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-action`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-answer`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-arguments`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-additions`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-attack-answers`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-challenge-answers`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-findings`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-killed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-participant-judge`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-participants`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-provenance`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-skipped`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-unchallenged`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-unruled`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-call`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-calls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-cancelled`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-champion`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-champion-answer`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-code`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-command`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-completed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestactivity-usage`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestactivity-work`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestusage-calls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestusage-cost-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestusage-input-tokens`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestusage-output-tokens`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestusage-unknown-calls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestworkcounts-cancelled`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestworkcounts-completed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestworkcounts-failed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestworkcounts-queued`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestworkcounts-running`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-cost`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-costusd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-cross-examination`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-day`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-has-unreconciled-charges`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-limit-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-reserved-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-spent-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-unknown-calls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-description`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-droppedmembers`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-entries`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-error`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-errors`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-estimatedusd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-expiresat`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-failed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-blast-radius`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-challenge-rejection`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-exploit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-finding-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-likelihood`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-mitigation`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-rebuttal-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-residual`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-severity`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-source-vector-ids`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-title`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-findings`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-fix`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-focus`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgehandledflaw-flaw`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgehandledflaw-handling`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgehandledflaw-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgenote-fatal-flaw`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgenote-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgenote-steal`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeprovenance-element`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeprovenance-source-labels`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereason-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereason-reason`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-ballot-maps`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-body`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-handled-flaws`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-notes`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-provenance`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-reason`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-skipped`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-sources`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-tally`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-verdict`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-winner`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgescore-author`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgescore-first-places`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgescore-flaw-voters`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgescore-score`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeseam-issue`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeseam-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgetally-best-original`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgetally-fusers`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgetally-max-words`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgetally-scores`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeverdict-ranking`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeverdict-reasons`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeverdict-seam-issues`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-freemodelsnotice`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-grillappendixentry-answer`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-grillappendixentry-griller`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-grillappendixentry-plan-changes`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-grillappendixentry-question`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-grillappendixentry-question-index`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-jury`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-juryrule`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-key`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-killedvector-defeating-quotes`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-killedvector-judge-note`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-killedvector-tally`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-killedvector-vector`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-kind`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-markdown`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-max-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-member`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-members`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-message`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-context-length`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-free`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-nick`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-pricing`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-requested-slug`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-resolved-at`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-resolved-slug`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-roster-order`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-modelcalls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-modelchecks`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-models`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-name`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-nancydisposition-addressed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-nancydisposition-reason-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-nancydisposition-why`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-nancyfinished-revised-plan`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-nancyfinished-surviving-reasons`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-finished`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-forfeits`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-labelled-replies`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-reasons`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-revision`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-summary`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyrevision-dispositions`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyrevision-plan`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-options`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-participants`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-path`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-phase`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingreport-models`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingreport-notice`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-cached-age-seconds`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-detail`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-free`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-latency-ms`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-model`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-nick`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-ok`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-price-known`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-readiness`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-response`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-placements`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-addition`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-blast-radius`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-exploit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-likelihood`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-severity`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-target-quote`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-title`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-vector-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-error-code`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-nick`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-observed-at`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-queue-depth`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-work-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-queued`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-raised-by`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rank`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedfinding-addition`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedfinding-finder-count`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedfinding-finding`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedfinding-lone`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedfinding-score`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-already-raised`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-member-count`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-occurrences`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-reason-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-severity`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-title`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankings`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reason`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reasonoccurrence-after-revision`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reasonoccurrence-evidence`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reasonoccurrence-member`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reasonoccurrence-round`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recovery`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoverydecision-details`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoverydecision-options`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-action`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-draft`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-entry-tokens`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-key`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-selected`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-replay`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-replies`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reply`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-report`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-report-path`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reservationpolicy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reservedusd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-revised-plan`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-room`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-round`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rounds`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-runid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-running`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-runs`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-selected`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-skippedmember-member`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-skippedmember-step`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-steps`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-subject`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-summary`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-createdat`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-error`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-lastupdatedat`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-pollintervalms`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-result`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-resulttype`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-taskid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-ttlms`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-terminal-reason`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-tournamentplacement-nick`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-tournamentplacement-placement`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-trophies`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-unknowncalls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-unruled`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-usage`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectorprovenance-addition`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectorprovenance-attacker`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectorprovenance-local-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectorprovenance-vector-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectortally-accepted`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectortally-false-positive`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectortally-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectortally-vector-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectortally-weak`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-votingcalls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-warnings`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-winnerplan`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-work`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-worst-case-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-worstcaseusd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-path-rules`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-progress`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-alias-pin-refusal`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-ask`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-attack-recovery`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-blow-it-up`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-cancel-spend`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-ceiling`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-concurrent`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-contest-cancel`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-contest-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-contest-result`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-contest-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-contests-list`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-context-recovery`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-cumulative-daily`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-daily-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-fields`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-forge`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-free-paid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-grill`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-negative-nancy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-path-rules`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-redaction`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-reflected-credential`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-retained-task-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-rich-report`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-roster`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-running-task-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-startup-no-probes`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-tournament`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-tournament-start`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-tasks`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN

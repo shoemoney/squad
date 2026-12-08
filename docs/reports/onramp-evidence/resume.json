@@ -1,0 +1,9 @@
+{
+  "retained_verified_narrow_cases": 474,
+  "driver_commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+  "rust_gate_source": "b66b2240c923f6f7ed6fd25ca82ff81ab72e73a1",
+  "seconds": 704.2243938529864,
+  "reason": "Explicit confirmation and Saved readiness waits replace racy immediate pane checks. All incomplete wide cases and all narrow guided cases rerun.",
+  "additional_retained_verified_narrow_cases": 18,
+  "complete_cases": 492
+}

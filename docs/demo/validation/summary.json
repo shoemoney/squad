@@ -1,0 +1,60 @@
+{
+  "source_commit": "b5bd0975061c5f2a4b7ad9dac65b2b2495bde2de",
+  "integration_base": "baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43",
+  "full_gate": {
+    "exit_code": 101,
+    "failed_targets": {
+      "squad-core": [
+        "decide_workflows",
+        "no_panics",
+        "provider_rejections",
+        "readback_workflows",
+        "survey_saved_result",
+        "tournament_deadlines",
+        "tournament_workflows",
+        "ux_r4_artifacts"
+      ],
+      "squad-tui": [
+        "decide_view",
+        "now_what_workflows",
+        "peer_display",
+        "polish_d",
+        "ux_r4_outcomes"
+      ]
+    },
+    "passed_groups": 398,
+    "failed_groups": 13,
+    "scope": "Complete aggregate before integration refresh; no second full aggregate after merge"
+  },
+  "post_merge_recheck": {
+    "exit_code": 0,
+    "targets": {
+      "squad-core": [
+        "decide_workflows",
+        "no_panics",
+        "provider_rejections",
+        "readback_workflows",
+        "survey_saved_result",
+        "tournament_deadlines",
+        "tournament_workflows",
+        "ux_r4_artifacts"
+      ],
+      "squad-tui": [
+        "decide_view",
+        "now_what_workflows",
+        "peer_display",
+        "polish_d",
+        "ux_r4_outcomes"
+      ]
+    },
+    "format_and_clippy": "passed"
+  },
+  "additional_regressions": [
+    "Forge summary retains every requested final entry: passed",
+    "Patch replacement and known saved session ID: passed"
+  ],
+  "script_tests": {
+    "passed": 8,
+    "transport": "live probes mocked; real provider execution unverified"
+  }
+}

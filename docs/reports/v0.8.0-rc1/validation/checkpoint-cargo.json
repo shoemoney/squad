@@ -1,0 +1,10 @@
+{
+  "raw_passed": 2899,
+  "raw_failed": 1,
+  "raw_ignored": 16,
+  "source_commit": "b61e2ddec410dc8cdc97d1153d0424d70cb2bcc2",
+  "exit": 101,
+  "corrected_test": "bass_ackwards_prd_view: original stored body/data paths asserted exactly; UI filename expected; all other section assertions retained",
+  "correction": "checkpoint-prd-locator.log",
+  "role": "checkpoint before required chain-c/d release gate"
+}

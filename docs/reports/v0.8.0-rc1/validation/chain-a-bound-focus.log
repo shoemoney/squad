@@ -1,0 +1,10 @@
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.51s
+     Running unittests src/lib.rs (/data/cache/targets/v080-rc1/debug/deps/squad_core-60c1dc2d7371f764)
+
+running 2 tests
+test router::tournaments::bound_tests::recovery_roster_change_preserves_literal_brief_control_characters ... ok
+test router::tournaments::bound_tests::accepted_entry_cap_covers_json_escaping_redaction_and_keeps_usage ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.01s
+

@@ -1,0 +1,36 @@
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.55 · remaining $198.44
+member0 · 0           CONTEST
+ready                   FORGE
+member1 · 1             drafting
+thinking                DRAFTS
+member2 · 2             member0 · draft (collapsed)
+thinking                perplexity · draft (collapsed)
+member3 · 3
+thinking
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member3: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,30 @@
+1  <div align="center">               ┌Space──────────────────────────────────────────────────┐
+     2                                     │ f    Open file picker                                 │
+     3  <img src="docs/media/banner.svg" al│ F    Open file picker at current working directory    │
+     4                                     │ e    Open file explorer in workspace root             │
+     5  [![Release](https://img.shields.io/│ E    Open file explorer at current buffer's directory │
+     6  [![License](https://img.shields.io/│ b    Open buffer picker                               │
+     7  [![Rust](https://img.shields.io/bad│ j    Open jumplist picker                             │
+     8  ![Modes](https://img.shields.io/bad│ s    Open symbol picker                               │
+     9  ![Models](https://img.shields.io/ba│ S    Open workspace symbol picker                     │
+    10  ![Status](https://img.shields.io/ba│ d    Open diagnostic picker                           │
+    11                                     │ D    Open workspace diagnostic picker                 │
+    12  </div>                             │ g    Open changed file picker                         │
+    13                                     │ a    Perform code action                              │
+    14  > 🧪 **EARLY BETA.** Squad works en│ '    Open last picker                                 │
+    15  > 🖥️ **Builds exist for macOS arm64│ G    Debug (experimental)                             │
+    16  > 💸 **It spends real money on your│ w    Window                                           │
+    17  > 🐛 **Found a bug?** [Open an issu│ y    Yank selections to clipboard                     │
+    18                                     │ Y    Yank main selection to clipboard                 │
+    19  ## ⚡ TL;DR                        │ p    Paste clipboard after selections                 │
+    20                                     │ P    Paste clipboard before selections                │
+    21  😖 **Pain:** one model, one confide│ R    Replace selections by clipboard content          │
+    22  ✨ **Potential:** what if up to twe│ /    Global search in workspace folder                │
+    23  ✅ **Proof:** this is the real v0.5│ k    Show docs for item under cursor                  │
+    24                                     │ r    Rename symbol                                    │
+    25  ![Squad v0.5.0 on the offline fixtu│ h    Select symbol references                         │
+    26                                     │ c    Comment/uncomment selections                     │
+    27  <p align="center"><sub><i>Recorded │ C    Block comment/uncomment selections               │
+    28                                     │ A-c  Line comment/uncomment selections                │
+ NOR   README.md                           │ ?    Open command palette                             │
+                                           └─────────────────────────────────────────<space>───────┘

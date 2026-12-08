@@ -1,0 +1,2 @@
+$ /tools/bin/python3 /repo/.release-sandboxes/squad-release-2bs6tn86/source-mcp-data/scripts/e2e/fetch-v080.py /repo/.release-sandboxes/squad-release-2bs6tn86/migration-fixture
+/repo/.release-sandboxes/squad-release-2bs6tn86/migration-fixture/squad-cli-x86_64-unknown-linux-gnu/squad

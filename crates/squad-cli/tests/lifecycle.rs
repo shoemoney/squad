@@ -67,6 +67,7 @@ async fn interactive_and_one_shot_open_with_distinct_dispatch_policies() {
                 config(&temp),
                 &args("@all hello", true, no_wait),
                 &mut Output {
+                    quiet: false,
                     json: true,
                     stdout: &mut stdout,
                     stderr: &mut stderr

@@ -1,0 +1,48 @@
+run=1 date=2026-11-29T20:16:07-06:00 host=dev3
+cargo_rustc_processes=5
+ 20:16:07 up 11 days,  5:24,  2 users,  load average: 13.29, 18.82, 23.62
+command=env COMPOSED_SECS=10 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=585.088
+140x42: rss_elapsed_s=0 VmHWM:	  189360 kB, VmRSS:	  188264 kB
+140x42: resize_count=2 resize_call_p95_ms=0.025 resize_frame_p95_ms=44.118 resize_frame_max_ms=44.118 visible_verdict_frames=120 historical=false
+140x42: key_p99_ms=17.029 frame_max_ms=44.118
+140x42: elapsed=10.042s frames=599 deltas=4812 draw_p95_ms=1.054 draw_p99_ms=1.260 key_p95_ms=16.102 cpu_one_core_pct=4.680 VmHWM:	  198080 kB, VmRSS:	  198080 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.066 reducer_plus_draw_p99_ms=1.305 load_start=13.29 18.82 23.62 10/2123 2721589 load_end=12.88 18.55 23.48 9/2113 2724199
+80x24 startup_ms=558.831
+80x24: rss_elapsed_s=0 VmHWM:	  197184 kB, VmRSS:	  192800 kB
+80x24: resize_count=2 resize_call_p95_ms=0.014 resize_frame_p95_ms=121.081 resize_frame_max_ms=121.081 visible_verdict_frames=120 historical=false
+80x24: key_p99_ms=17.308 frame_max_ms=121.081
+80x24: elapsed=10.121s frames=595 deltas=4812 draw_p95_ms=1.018 draw_p99_ms=1.553 key_p95_ms=15.991 cpu_one_core_pct=4.644 VmHWM:	  197184 kB, VmRSS:	  194424 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=1.106 reducer_plus_draw_p99_ms=1.675 load_start=12.88 18.55 23.48 11/2169 2724531 load_end=12.89 18.36 23.36 9/2025 2726883
+200x60 startup_ms=531.761
+200x60: rss_elapsed_s=0 VmHWM:	  197184 kB, VmRSS:	  197048 kB
+200x60: resize_count=2 resize_call_p95_ms=0.040 resize_frame_p95_ms=38.835 resize_frame_max_ms=38.835 visible_verdict_frames=120 historical=false
+200x60: key_p99_ms=17.168 frame_max_ms=38.835
+200x60: elapsed=10.037s frames=599 deltas=4812 draw_p95_ms=1.602 draw_p99_ms=2.028 key_p95_ms=16.257 cpu_one_core_pct=5.978 VmHWM:	  204716 kB, VmRSS:	  204716 kB gate=PASS
+200x60: reducer_plus_draw_p95_ms=1.614 reducer_plus_draw_p99_ms=2.048 load_start=12.89 18.36 23.36 8/2024 2726918 load_end=12.52 18.10 23.22 9/1984 2727664
+run=2 date=2026-11-29T20:16:39-06:00 host=dev3
+cargo_rustc_processes=4
+ 20:16:39 up 11 days,  5:24,  1 user,  load average: 12.52, 18.10, 23.22
+command=env COMPOSED_SECS=10 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=560.139
+140x42: rss_elapsed_s=0 VmHWM:	  189296 kB, VmRSS:	  188080 kB
+140x42: resize_count=2 resize_call_p95_ms=0.021 resize_frame_p95_ms=45.621 resize_frame_max_ms=45.621 visible_verdict_frames=120 historical=false
+140x42: key_p99_ms=16.911 frame_max_ms=45.621
+140x42: elapsed=10.038s frames=599 deltas=4812 draw_p95_ms=0.935 draw_p99_ms=1.161 key_p95_ms=15.993 cpu_one_core_pct=4.184 VmHWM:	  197888 kB, VmRSS:	  197888 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=0.947 reducer_plus_draw_p99_ms=1.177 load_start=12.52 18.10 23.22 8/1985 2727725 load_end=11.90 17.79 23.07 4/1994 2728776
+80x24 startup_ms=527.269
+80x24: rss_elapsed_s=0 VmHWM:	  196752 kB, VmRSS:	  192608 kB
+80x24: resize_count=2 resize_call_p95_ms=0.096 resize_frame_p95_ms=272.385 resize_frame_max_ms=272.385 visible_verdict_frames=120 historical=false
+80x24: key_p99_ms=16.699 frame_max_ms=272.385
+80x24: elapsed=10.273s frames=595 deltas=4812 draw_p95_ms=0.651 draw_p99_ms=1.067 key_p95_ms=15.932 cpu_one_core_pct=5.841 VmHWM:	  196752 kB, VmRSS:	  194156 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=0.691 reducer_plus_draw_p99_ms=1.150 load_start=11.27 17.56 22.96 7/2004 2728849 load_end=10.32 17.14 22.77 8/2027 2730995
+200x60 startup_ms=688.290
+200x60: rss_elapsed_s=0 VmHWM:	  196868 kB, VmRSS:	  196868 kB
+200x60: resize_count=2 resize_call_p95_ms=1.320 resize_frame_p95_ms=3838.122 resize_frame_max_ms=3838.122 visible_verdict_frames=61 historical=false
+200x60: key_p99_ms=3707.828 frame_max_ms=3838.122
+200x60: elapsed=10.102s frames=353 deltas=4812 draw_p95_ms=6.144 draw_p99_ms=56.237 key_p95_ms=3292.828 cpu_one_core_pct=8.216 VmHWM:	  196752 kB, VmRSS:	  159360 kB gate=FAIL
+200x60: reducer_plus_draw_p95_ms=6.192 reducer_plus_draw_p99_ms=56.248 load_start=10.32 17.14 22.77 7/2032 2731526 load_end=10.21 16.89 22.63 4/2000 2733836
+
+thread 'main' (2727672) panicked at crates/squad-tui/benches/composed_streams.rs:379:9:
+real widget/full effects gate failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

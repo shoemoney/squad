@@ -1,0 +1,555 @@
+{
+  "method": "OCR every original raster panel. At most 35 words (alphanumeric tokens, including scores and shortcut letters). Stable reading time = max(2.5, words/3), with at most one second extra; 0.4-second eases excluded. Named payoff begins at full card size before 60%; clip never exceeds its round-six length plus 1.5 seconds.",
+  "checks": [
+    {
+      "clip": "chain",
+      "moment": "findings",
+      "words": 5,
+      "required_seconds": 2.5,
+      "maximum_seconds": 3.5,
+      "stable_seconds": 2.5,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "chain",
+      "moment": "the-fix",
+      "words": 11,
+      "required_seconds": 3.667,
+      "maximum_seconds": 4.667,
+      "stable_seconds": 3.7,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "chain",
+      "moment": "risk-closed",
+      "words": 9,
+      "required_seconds": 3.0,
+      "maximum_seconds": 4.0,
+      "stable_seconds": 3.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-title",
+      "words": 10,
+      "required_seconds": 3.333,
+      "maximum_seconds": 4.333,
+      "stable_seconds": 3.4,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-content",
+      "words": 15,
+      "required_seconds": 5.0,
+      "maximum_seconds": 6.0,
+      "stable_seconds": 5.4,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "expert",
+      "moment": "expert",
+      "words": 10,
+      "required_seconds": 3.333,
+      "maximum_seconds": 4.333,
+      "stable_seconds": 3.4,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "expert",
+      "moment": "attack-result",
+      "words": 9,
+      "required_seconds": 3.0,
+      "maximum_seconds": 4.0,
+      "stable_seconds": 3.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "expert",
+      "moment": "guided-menu",
+      "words": 5,
+      "required_seconds": 2.5,
+      "maximum_seconds": 3.5,
+      "stable_seconds": 2.5,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "failure",
+      "moment": "cause-and-options",
+      "words": 8,
+      "required_seconds": 2.667,
+      "maximum_seconds": 3.667,
+      "stable_seconds": 2.7,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "failure",
+      "moment": "paste",
+      "words": 10,
+      "required_seconds": 3.333,
+      "maximum_seconds": 4.333,
+      "stable_seconds": 3.4,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "failure",
+      "moment": "repair",
+      "words": 5,
+      "required_seconds": 2.5,
+      "maximum_seconds": 3.5,
+      "stable_seconds": 2.5,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "scan-picker",
+      "words": 8,
+      "required_seconds": 2.667,
+      "maximum_seconds": 3.667,
+      "stable_seconds": 2.7,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "first-answer",
+      "words": 24,
+      "required_seconds": 8.0,
+      "maximum_seconds": 9.0,
+      "stable_seconds": 8.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "setup-choices",
+      "words": 5,
+      "required_seconds": 2.5,
+      "maximum_seconds": 3.5,
+      "stable_seconds": 2.5,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "question-participants",
+      "words": 12,
+      "required_seconds": 4.0,
+      "maximum_seconds": 5.0,
+      "stable_seconds": 4.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "scores",
+      "words": 10,
+      "required_seconds": 3.333,
+      "maximum_seconds": 4.333,
+      "stable_seconds": 3.4,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "first-result",
+      "words": 20,
+      "required_seconds": 6.667,
+      "maximum_seconds": 7.667,
+      "stable_seconds": 6.7,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "hero",
+      "moment": "entry-a",
+      "words": 15,
+      "required_seconds": 5.0,
+      "maximum_seconds": 6.0,
+      "stable_seconds": 5.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "hero",
+      "moment": "entry-b",
+      "words": 13,
+      "required_seconds": 4.333,
+      "maximum_seconds": 5.333,
+      "stable_seconds": 4.4,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "hero",
+      "moment": "elimination",
+      "words": 12,
+      "required_seconds": 4.0,
+      "maximum_seconds": 5.0,
+      "stable_seconds": 4.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "hero",
+      "moment": "champion-next-step",
+      "words": 12,
+      "required_seconds": 4.0,
+      "maximum_seconds": 5.0,
+      "stable_seconds": 4.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "progress",
+      "words": 14,
+      "required_seconds": 4.667,
+      "maximum_seconds": 5.667,
+      "stable_seconds": 4.7,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "result",
+      "words": 16,
+      "required_seconds": 5.333,
+      "maximum_seconds": 6.333,
+      "stable_seconds": 5.4,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "report",
+      "words": 15,
+      "required_seconds": 5.0,
+      "maximum_seconds": 6.0,
+      "stable_seconds": 5.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "themes",
+      "moment": "mocha",
+      "words": 1,
+      "required_seconds": 2.5,
+      "maximum_seconds": 3.5,
+      "stable_seconds": 2.5,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "themes",
+      "moment": "everforest",
+      "words": 1,
+      "required_seconds": 2.5,
+      "maximum_seconds": 3.5,
+      "stable_seconds": 2.5,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "themes",
+      "moment": "light",
+      "words": 1,
+      "required_seconds": 2.5,
+      "maximum_seconds": 3.5,
+      "stable_seconds": 2.5,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "themes",
+      "moment": "saved-theme",
+      "words": 3,
+      "required_seconds": 2.5,
+      "maximum_seconds": 3.5,
+      "stable_seconds": 2.5,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    }
+  ],
+  "payoffs": [
+    {
+      "clip": "chain",
+      "payoff": {
+        "name": "prd-title",
+        "description": "prd-title",
+        "begins": 12.0
+      },
+      "duration": 21.6,
+      "deadline_seconds": 12.96,
+      "round_5_limit": 23.1,
+      "pass_": true
+    },
+    {
+      "clip": "expert",
+      "payoff": {
+        "name": "expert",
+        "description": "expert",
+        "begins": 2.4
+      },
+      "duration": 12.9,
+      "deadline_seconds": 7.74,
+      "round_5_limit": 12.9,
+      "pass_": true
+    },
+    {
+      "clip": "failure",
+      "payoff": {
+        "name": "cause-and-options",
+        "description": "Clear rejection cause and labelled repair control",
+        "begins": 0.4
+      },
+      "duration": 10.6,
+      "deadline_seconds": 6.36,
+      "round_5_limit": 12.1,
+      "pass_": true
+    },
+    {
+      "clip": "first-run",
+      "payoff": {
+        "name": "first-answer",
+        "description": "first-answer",
+        "begins": 5.4
+      },
+      "duration": 13.4,
+      "deadline_seconds": 8.04,
+      "round_5_limit": 14.7,
+      "pass_": true
+    },
+    {
+      "clip": "guided-start",
+      "payoff": {
+        "name": "scores",
+        "description": "scores",
+        "begins": 8.5
+      },
+      "duration": 19.4,
+      "deadline_seconds": 11.64,
+      "round_5_limit": 19.5,
+      "pass_": true
+    },
+    {
+      "clip": "hero",
+      "payoff": {
+        "name": "elimination",
+        "description": "elimination",
+        "begins": 11.4
+      },
+      "duration": 20.2,
+      "deadline_seconds": 12.12,
+      "round_5_limit": 20.7,
+      "pass_": true
+    },
+    {
+      "clip": "mcp",
+      "payoff": {
+        "name": "result",
+        "description": "result",
+        "begins": 5.9
+      },
+      "duration": 17.1,
+      "deadline_seconds": 10.26,
+      "round_5_limit": 17.6,
+      "pass_": true
+    },
+    {
+      "clip": "themes",
+      "payoff": {
+        "name": "light",
+        "description": "light",
+        "begins": 5.4
+      },
+      "duration": 13.3,
+      "deadline_seconds": 7.98,
+      "round_5_limit": 13.9,
+      "pass_": true
+    }
+  ],
+  "key_strip_samples": [
+    {
+      "clip": "chain",
+      "moment": "findings",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "the-fix",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "risk-closed",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-title",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-content",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "expert",
+      "moment": "expert",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "expert",
+      "moment": "attack-result",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "expert",
+      "moment": "guided-menu",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "failure",
+      "moment": "cause-and-options",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "failure",
+      "moment": "paste",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "failure",
+      "moment": "repair",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "scan-picker",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "first-answer",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "setup-choices",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "question-participants",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "scores",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "first-result",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "hero",
+      "moment": "entry-a",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "hero",
+      "moment": "entry-b",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "hero",
+      "moment": "elimination",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "hero",
+      "moment": "champion-next-step",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "progress",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "result",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "report",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "themes",
+      "moment": "mocha",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "themes",
+      "moment": "everforest",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "themes",
+      "moment": "light",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "themes",
+      "moment": "saved-theme",
+      "whole_strip_in_full_size_hold": true
+    }
+  ],
+  "failures": [],
+  "pass": true
+}

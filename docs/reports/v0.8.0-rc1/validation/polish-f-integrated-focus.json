@@ -1,0 +1,70 @@
+{
+  "production_source_commit": "d0b6c021d296995d635ffa41dc5087bb7e005bdd",
+  "totals": {
+    "passed": 180,
+    "failed": 0,
+    "ignored": 0
+  },
+  "targets": {
+    "tests/mcp.rs": {
+      "passed": 31,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tests/save_artifacts.rs": {
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tests/bass_ackwards_prd_export.rs": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tests/dead_end.rs": {
+      "passed": 23,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tests/now_what.rs": {
+      "passed": 37,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tests/plan_chains.rs": {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tests/polish_d.rs": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tests/polish_e.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tests/polish_f.rs": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tests/terminal_states.rs": {
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tests/untrusted_render_paths.rs": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "logs": [
+    "polish-f-focus.log (ten passing targets)",
+    "polish-f-mcp-final.log (replacement passing MCP target)"
+  ],
+  "note": "The failed startup attempt remains in the target-sweep log; only the corrected final MCP result contributes to these target totals."
+}

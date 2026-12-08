@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Plan confirmation                                                            ┃
+┃ What can I do here?                                                          ┃
+┃ Review Tournament mode before starting.                                      ┃
+┃ Members: member0, member1, member2, perplexity                               ┃
+┃ Expected cost: $0.3274; upper bound: $0.4911; remaining daily budget:        ┃
+┃ $200.0000.                                                                   ┃
+┃ Cancel is preselected: Enter / Esc / n / q cancels; y approves.              ┃
+┃ Review the highlighted choice: the panel states what Enter selects. Press y  ┃
+┃ to approve or n (or q) to cancel. Esc keeps your draft. Review participants, ┃
+┃ work and estimated cost, plus the upper bound. Approval does not override    ┃
+┃ the daily cap.                                                               ┃
+┃ Local keys                                                                   ┃
+┃ y: Confirm plan                                                              ┃
+┃ n: Cancel plan                                                               ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ /help: Open contextual help                                                  ┃
+┃ If this went wrong                                                           ┃
+┃ Confirmed: The preview was approved. Follow progress; /stop stops active     ┃
+┃ Topics: Plan confirmation · / search · Tab index                             ┃
+┃ 1-18 of 28 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,159 @@
+   Compiling squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-protocol)
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.75s
+     Running tests/catalog.rs (/data/cache/targets/v080-rc1/debug/deps/catalog-9ee4ed4633a97118)
+
+running 7 tests
+test explicit_missing_config_uses_the_existing_configuration_exit_code ... ok
+test help_explains_refresh_and_privacy_without_prompting ... ok
+test config_switch_process_override_and_doctor_disclosure ... ok
+test doctor_online_off_switch_makes_no_catalog_requests ... ok
+test keyless_catalog_uses_only_explicit_loopback_test_urls ... ok
+test catalog_needs_no_key_or_session_and_all_three_switches_disable_updates ... ok
+test unknown_model_at_startup_is_a_nonzero_configuration_error ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/pty.rs (/data/cache/targets/v080-rc1/debug/deps/pty-208c4ead6811f7b5)
+
+running 32 tests
+test default_roster_upgrade_notice_stays_visible_before_any_provider_call ... ok
+test stdin_eof_from_start_exits ... ok
+test missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving ... ok
+test foreground_browser_opener_does_not_block_wizard_quit ... ok
+test startup_draws_before_catalog_and_ctrl_c_cancels_and_restores ... ok
+test master_close_during_startup_exits ... ok
+test wizard_all_failed_picker_has_retry_back_and_quit ... ok
+test wizard_rejected_key_retries_and_quit_leaves_no_config ... ok
+test startup_signals_discard_empty_new_sessions ... ok
+test sigint_exits_130_after_restoring_the_terminal ... ok
+test too_small_terminal_shows_the_resize_message_and_recovers_on_resize ... ok
+test at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal ... ok
+test setup_command_with_a_valid_key_opens_the_picker_then_the_room ... ok
+test wizard_paid_scan_needs_consent_and_defaults_to_free_seats ... ok
+test hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers ... ok
+test signal_mid_stream_restart_accounts_each_provider_call_once ... ok
+test a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden ... ok
+test startup_reports_each_seat_before_the_last_probe_finishes ... ok
+test guided_pty::guided_pty_back_escape_expert_and_saved_offer ... ok
+test master_close_idle_and_overlay_exit_without_a_signal ... ok
+test no_color_renders_without_colour_and_colour_is_the_default ... ok
+test guided_pty::guided_pty_each_door_starts_a_real_offline_contest ... ok
+test session_switch_then_models_keeps_destination_and_scan_ledger ... ok
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... ok
+test a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer ... ok
+test signals_during_stream_leave_work_resumable ... ok
+test an_explicit_theme_or_no_color_never_asks_the_terminal_anything ... ok
+test terminating_signals_after_master_close_are_bounded ... ok
+test startup_ping_recovery_cases_at_both_sizes ... ok
+test wizard_free_path_and_room_picker_work_at_both_sizes ... ok
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... FAILED
+test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back ... FAILED
+
+failures:
+
+---- guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume stdout ----
+
+thread 'guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume' (2260599) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume' (2260657) panicked at crates/squad-cli/tests/pty.rs:249:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; short path PRD saved; screen was:
+Using: Member1's final plan, 1 words, 0 surviving findings, 0 fixed             
+Likely $1.02; at most $3.07. Remaining today: $200.00.                          
+Normal budget admission still applies.                                          
+                                                                                
+> 1. [y] Continue to admission · quote at start                                 
+  2. [q] Back to my result · free                                               
+                                                                                
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... FAILED
+
+failures:
+
+failures:
+    guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 31.51s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back stdout ----
+
+thread 'guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back' (2260598) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back' (2260841) panicked at crates/squad-cli/tests/pty.rs:249:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; saved attack decision; screen was:
+Using: Member0's final plan, 1 words                                            
+Likely $0.28; at most $0.89. Remaining today: $200.00.                          
+Normal budget admission still applies.                                          
+                                                                                
+> 1. [y] Continue to admission · quote at start                                 
+  2. [q] Back to my result · free                                               
+                                                                                
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back ... FAILED
+
+failures:
+
+failures:
+    guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 31.62s
+
+
+
+
+failures:
+    guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back
+    guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume
+
+test result: FAILED. 30 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.71s
+
+error: test failed, to rerun pass `-p squad-cli --test pty`

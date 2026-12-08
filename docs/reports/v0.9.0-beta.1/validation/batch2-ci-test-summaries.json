@@ -1,0 +1,4 @@
+[
+  "rust (ubuntu-latest)\tNextest\t2026-12-03T00:00:54.0998182Z      Summary [3502.994s] 3139 tests run: 3139 passed (5 slow), 16 skipped",
+  "rust (macos-latest)\tNextest\t2026-12-02T23:28:15.7344410Z      Summary [2436.199s] 3137 tests run: 3137 passed (2 slow), 14 skipped"
+]

@@ -77,7 +77,7 @@ impl WorkExecutor for ForecastExecutor {
             let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
                 .as_u64()
                 .ok_or(ReaderError::NotRunnable)?;
-            if crate::context::estimate(&request.messages)
+            if crate::context::estimate_request(&request)
                 > crate::context::input_budget(self.context_length, reservation)
             {
                 return failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await;
@@ -91,13 +91,20 @@ impl WorkExecutor for ForecastExecutor {
                     return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
                 }
             };
-            let word_limit = data["wordLimit"].as_u64().unwrap_or(500) as usize;
+            let word_limit = data
+                .get("wordLimit")
+                .map(|value| {
+                    value
+                        .as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .ok_or(ReaderError::NotRunnable)
+                })
+                .transpose()?
+                .unwrap_or(500);
             let mut reason = String::from(
                 "Response schema, references, citations or dispositions failed validation",
             );
-            let result = match serde_json::from_str::<Value>(
-                squad_protocol::validation::strip_code_fence(&output.content),
-            ) {
+            let result = match complete_json(&output) {
                 Err(e) => {
                     reason = format!(
                         "The reply was not one complete JSON object ({} bytes, finish reason {:?}); it was probably cut off. Shorten every field and return the whole object.",
@@ -182,7 +189,10 @@ impl WorkExecutor for ForecastExecutor {
                         repair,
                         error: ErrorPayload {
                             code,
-                            text: Text::new("Invalid forecast response").expect("error"),
+                            text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                                format: squad_protocol::OutputFormat::Forecast,
+                                cut_off: false,
+                            }),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),
@@ -192,6 +202,7 @@ impl WorkExecutor for ForecastExecutor {
                             retry_action: None,
                             contest_id: grant.work.contest_id,
                             provider_status: None,
+                            recovery: None,
                             provider_message: None,
                         },
                     })

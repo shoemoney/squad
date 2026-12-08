@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Negotiate mode                                                                                   ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Rehearse a negotiation with private roles. Choose it to rehearse both sides of a deal; choose    ┃
+          ┃ Debate to test an argument. Review deals and unfinished tables before using the advice.          ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $negotiate Agree a support contract                                                         ┃
+          ┃ --                                                                                               ┃
+          ┃ The vendor wants predictable scope.: Start (use your configured roster)                          ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export negotiate: Export latest contest transcript and evidence for this mode                   ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $2.022003 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Topics: Negotiate mode · / search · Tab index                                                    ┃
+          ┃ 1-30 of 33 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

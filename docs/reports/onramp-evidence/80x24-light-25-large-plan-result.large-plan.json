@@ -1,0 +1,11 @@
+{
+  "final_entry_words": {
+    "lightning": 5000,
+    "ernie": 5000,
+    "flint": 5000,
+    "nano": 5000,
+    "super": 5000
+  },
+  "saved_report_bytes": 52245,
+  "typed_command_limit": 32768
+}

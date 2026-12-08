@@ -10,6 +10,7 @@ use squad_protocol::parser::{
     lexer::{TokenKind, tokenize},
 };
 use std::ops::Range;
+use unicode_width::UnicodeWidthStr;
 #[derive(Debug, Clone, Default)]
 pub struct CompletionState {
     pub items: Vec<String>,
@@ -187,6 +188,7 @@ impl CompletionState {
             candidates.extend(
                 squad_protocol::parser::SLASH_COMMANDS
                     .iter()
+                    .chain(crate::typeahead::LOCAL_COMMANDS.iter())
                     .map(|(name, _)| name.to_string()),
             );
         }
@@ -222,6 +224,7 @@ impl CompletionState {
                 candidates.extend(
                     squad_protocol::parser::SLASH_COMMANDS
                         .iter()
+                        .chain(crate::typeahead::LOCAL_COMMANDS.iter())
                         .map(|(name, _)| name.to_string()),
                 );
             }
@@ -250,38 +253,78 @@ impl CompletionState {
     }
 }
 pub fn render(view: &CompletionState, area: Rect, buf: &mut Buffer) {
+    render_themed(
+        view,
+        area,
+        buf,
+        &crate::theme::Theme::new(crate::fx::ColorTier::NoColor),
+    );
+}
+pub fn render_themed(
+    view: &CompletionState,
+    area: Rect,
+    buf: &mut Buffer,
+    theme: &crate::theme::Theme,
+) {
     Clear.render(area, buf);
-    let first = view.selected.saturating_sub(5);
-    for (row, item) in view
+    let grouped = view
         .items
         .iter()
-        .enumerate()
-        .skip(first)
-        .take(6.min(usize::from(area.height)))
-    {
+        .all(|s| s.starts_with('$') && crate::typeahead::MODES.iter().any(|(m, _)| m == s));
+    let first = view.selected.saturating_sub(if grouped { 2 } else { 5 });
+    let mut y = area.y;
+    let mut last_door = None;
+    for (row, item) in view.items.iter().enumerate().skip(first) {
+        let d = crate::guided::door(item);
+        if grouped && last_door != Some(d) {
+            if y >= area.bottom() {
+                break;
+            }
+            buf.set_stringn(
+                area.x,
+                y,
+                d.label(),
+                usize::from(area.width),
+                Style::default().add_modifier(Modifier::BOLD),
+            );
+            y += 1;
+            last_door = Some(d);
+        }
+        if y >= area.bottom() {
+            break;
+        }
         let style = if row == view.selected {
-            Style::default().add_modifier(Modifier::REVERSED)
+            theme.selected()
         } else {
-            Style::default()
+            theme.body()
         };
+        let shown = super::menu::compact_text(item, area.width as usize);
         buf.set_stringn(
             area.x,
-            area.y + (row - first) as u16,
-            item,
+            y,
+            format!("{shown:<width$}", width = area.width as usize),
             usize::from(area.width),
             style,
         );
-        let offset = item.chars().count() as u16 + 2;
+        let offset = item.width().saturating_add(2).min(usize::from(u16::MAX)) as u16;
         if offset < area.width
             && let Some(description) = view.descriptions.get(row)
         {
+            let description = if grouped {
+                description
+                    .split_once(" · ")
+                    .map_or(description.as_str(), |(_, hint)| hint)
+            } else {
+                description.as_str()
+            };
             buf.set_stringn(
                 area.x + offset,
-                area.y + (row - first) as u16,
-                description,
+                y,
+                super::menu::compact_text(description, usize::from(area.width - offset)),
                 usize::from(area.width - offset),
-                style.add_modifier(Modifier::DIM),
+                style.add_modifier(Modifier::ITALIC),
             );
         }
+        y += 1;
     }
 }

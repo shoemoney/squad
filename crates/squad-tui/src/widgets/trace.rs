@@ -17,7 +17,7 @@ pub fn lines(s: &TraceState) -> Vec<String> {
             squad_protocol::human::label(&s.state),
             s.terminal_reason
                 .as_ref()
-                .map(|r| format!(" · {r}"))
+                .map(|r| format!(" · {}", squad_protocol::human::humanize(r.as_str())))
                 .unwrap_or_default()
         ),
     ]
@@ -138,4 +138,21 @@ pub fn render(v: &View) -> Vec<String> {
     }
     out.extend(v.inspect());
     out
+}
+
+/// Supported counts come from verification status in the accepted ledger.
+pub fn summary(r: &TraceReport) -> String {
+    ledger_summary(&r.ledger)
+}
+
+pub fn ledger_summary(ledger: &TraceLedger) -> String {
+    format!(
+        "Supported claims: {} of {}",
+        ledger
+            .claims
+            .iter()
+            .filter(|c| c.status == TraceClaimStatus::Supported)
+            .count(),
+        ledger.claims.len()
+    )
 }

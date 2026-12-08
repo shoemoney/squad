@@ -1,0 +1,255 @@
+[
+  {
+    "branch": "integration/v0.8.0-merged",
+    "fetched_head": "125eb89cdb6b3492262ca9700f6a13dc7b6ece29",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-round6",
+    "fetched_head": "4446b280710f7bc4248b8e79c2fc3c171b2b2604",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-attack-engine",
+    "fetched_head": "058593bfcfa275f83a5e7f6c947e60b6d40d330d",
+    "included": true
+  },
+  {
+    "branch": "tools/review-kit",
+    "fetched_head": "4473273882853d3a4f2b696ea4242bf2be2915ce",
+    "included": true
+  },
+  {
+    "branch": "docs/reference-tuis",
+    "fetched_head": "5261c7e9a9c3958cd1467ab14b180116ebcaa01e",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-review-engine",
+    "fetched_head": "26db6a98c8549e08133fe74cf0a594eec14c261d",
+    "merge_commit": "71120df29388a3076f7a571c2189013477bce619",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-review-mcp",
+    "fetched_head": "61ebe5dd668412c234b9b2b87e0d067e77493bd9",
+    "merge_commit": "5c9dfe09d96348dfb12dec2c4462174c6169de1b",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-review-tui",
+    "fetched_head": "81d2edea98ad8021d43caa068b5d0b815c616093",
+    "merge_commit": "0dfa377d1b13b37ae5fc5cfe8c16c8b9e3b1a347",
+    "included": true
+  },
+  {
+    "branch": "feat/v0.8.0-proven-models",
+    "fetched_head": "112a801e60ca14d0206d7cf23cb997520d922fa5",
+    "merge_commit": "9ae9e6a25b7f1b87bd6f8a409b3465e32c313b41",
+    "included": true
+  },
+  {
+    "branch": "perf/v0.8.0-render-path",
+    "fetched_head": "419ac982eda0c1087f58f6719fa41733df9a9142",
+    "merge_commit": "e8ad63815429fbfa04c08d112340b654ea6709cc",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-polish-d",
+    "fetched_head": "56bc8c06aa3b2c885060ec90ad610cd35e9c52ac",
+    "merge_commit": "2a81bafc1ed86f608b050e6f09cd92186add3c48",
+    "included": true,
+    "conflicts": []
+  },
+  {
+    "branch": "docs/v0.8.0-readme-flare",
+    "fetched_head": "6b8118d1f72eaa29157a5e7febb34b6d1b09d36d",
+    "merge_commit": "c67b39dbfe04701f790a0ef0dbbef875bb1e8d17",
+    "included": true,
+    "conflicts": [
+      "README.md: retain reviewed layout and reapply all 13 newer semantic edits"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-polish-e",
+    "fetched_head": "1f85c55ec41f5c829175eaf3d71216faffafb1cc",
+    "merge_commit": "2573b204d65196f00e94156e4856be34c2451e1f",
+    "included": true,
+    "conflicts": [
+      "CHANGELOG.md: retain both polish entries beneath release lead"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-b",
+    "fetched_head": "78441820cf5e304bf33cc32890c8f53b35b7406d",
+    "merge_commit": "a8928f63484e8729de16c082e1d9a0dc361e967c",
+    "included": true,
+    "conflicts": [],
+    "integration_fix": "Preserve full paths in compact_report, shorten only with actual transcript width; unchanged exact-path assertion plus display/filename checks."
+  },
+  {
+    "branch": "fix/v0.8.0-chain-a",
+    "fetched_head": "5f2859896c5ee27474f4205310029882f533efa1",
+    "merge_commit": "2b6ab9660844f50a3f831363a611f1d1d952920f",
+    "included": true,
+    "phase": "Early oversized-plan repair/rejection push; remaining chain fixes pending.",
+    "conflicts": [
+      "CHANGELOG.md: retain both chain entries under release lead"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-b",
+    "fetched_head": "fb0536a3ae1bee9662ea40d034aa7427fafa011b",
+    "merge_commit": "22c485d8d725c4ddced495d1553f5ec65a86cd9e",
+    "included": true,
+    "phase": "Visible-hint execution and stable resume reminder update",
+    "conflicts": []
+  },
+  {
+    "branch": "perf/v0.8.0-event-loop",
+    "fetched_head": "a19c5636e5434badde4fffe29c5497dbb7801d4e",
+    "merge_commit": "f536350c1a6cbbb70cb255a9a469b090c6d65d6b",
+    "included": true,
+    "eligibility": "Worker reported green full gate at 08:40 UTC, before 09:29 cutoff.",
+    "conflicts": [
+      "CHANGELOG.md: retain all entries under corrected lead",
+      "startup.rs: retain live setup handoff using FrameBackend and default buffered TerminalOutput; adapt CLI wizard to same backend",
+      "after.log add/add: retain render-path after.log and event-loop bytes as event-loop-after.log; update chart input"
+    ]
+  },
+  {
+    "branch": "perf/v0.8.0-event-loop",
+    "fetched_head": "12247da018376ce6f4cb45dbabfe1aaf01c622aa",
+    "merge_commit": "15be71d334f9dec48e4f53008e6f05ab830ddfc1",
+    "included": true,
+    "phase": "Final gate/cleanup report; no Rust or script differences from verified focused integration",
+    "conflicts": [
+      "event-loop.md: retain integration artifact names and final gate/cleanup sections"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-a",
+    "fetched_head": "8ce583bc5e8f74bfbad4736b22daa19245e48bb1",
+    "merge_commit": "49d6e2a3101286c22a3360c7c1b63cf7cb4bc3bb",
+    "included": true,
+    "phase": "Matching admission quotes, bounded member failover, model-recovery picker",
+    "conflicts": [
+      "CHANGELOG.md: retain all chain entries"
+    ],
+    "integration_corrections": [
+      "Exact fixture inventory now41 with both added names",
+      "Continue remains unavailable until its asynchronous quote is ready; rejected quotes expose repair choices"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-polish-e",
+    "fetched_head": "8a5713a55b1df471d0b5a55b1ac1ce7698afaf79",
+    "merge_commit": "32456424120c1a2bd079a677a6863595f8373b3f",
+    "included": true,
+    "phase": "Full evidence preservation and long-file locator update",
+    "conflicts": [
+      "terminal_states.rs: retain exact canonical-path assertions and all display width/prefix/suffix checks through the width-aware presentation helper"
+    ],
+    "integration_corrections": [
+      "Verify chain files before read-only pricing as well as admission",
+      "Unit harness completes read-only quotes without admitting work; successful-save fixture writes a real temporary file; stale confirmation key still cannot queue work"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-b",
+    "fetched_head": "ea8ac0c0fc1a541e5eb1cc9ba599ae677fc40b14",
+    "merge_commit": "f81b94abc7babb422787d5cf44c38750efd76ed9",
+    "included": true,
+    "phase": "Final captures, gate report and F6 navigation behavior",
+    "conflicts": []
+  },
+  {
+    "branch": "fix/v0.8.0-polish-f",
+    "fetched_head": "3feaa55dbaa5a57a7d63033f36dfb2b093ff6bd6",
+    "merge_commit": "d0b6c021d296995d635ffa41dc5087bb7e005bdd",
+    "included": true,
+    "phase": "Human reader locators, overview/consent/hint/stage wording, live preview reflow",
+    "conflicts": [
+      "startup.rs: use human locator without cache paths, retain full stored locators",
+      "ui.rs: reader header uses human locator; plain and styled report presentation use actual width"
+    ],
+    "test_corrections": [
+      "Separate context-only and reasoning-output refusal fixtures; retain all exact context assertions and no-call checks",
+      "Compare theme recolouring at equal preview width; add reflow and Escape restoration checks",
+      "Require full fitting filename and proper truncation for truly over-wide filename, with no cache roots",
+      "HTTP fixture uses child-bound ephemeral port within original combined startup/initialize deadline"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-a",
+    "fetched_head": "13fedbfbdf9fb389426b85eb660ff912bb29c7cf",
+    "merge_commit": "8e2fe62617f288b426a57c39c77185c8dddd72b8",
+    "included": true,
+    "conflicts": [
+      "CHANGELOG: preserve all bullets below lead",
+      "MCP context fixture: keep separate context/reasoning cases and child-bound ephemeral HTTP port",
+      "Offline inventory: retain all 42 scenarios including judge-429",
+      "Quote reply: retain scoped loading-menu updates; ignore late canceled replies",
+      "Plan-chain harness: explicitly resolve read-only quote; verify request before resolution and no provider work after it"
+    ],
+    "schema": 26
+  },
+  {
+    "branch": "fix/v0.8.0-polish-f",
+    "fetched_head": "21763480dbb9aee77b72b31957e24a52ec9f0bf2",
+    "included": true,
+    "conflicts": [
+      "PTY: retain full free/billed/explicit opt-in assertions",
+      "ui.rs: use incoming width-aware scoped completion hints, retaining End back-to-live and exit",
+      "help/palette: retain read-only quote assertions",
+      "Nancy: exact core-export path retained, human display locator required",
+      "polish-D: preserve same-geometry recolour test and clone exact picker state",
+      "PRD interim: assert exact stored path and readable human locator",
+      "Four verdict snapshots: regenerate from parent baseline and inspect all differences"
+    ],
+    "integration_fix": "Explicit Open folder path recovery retains full requested path; routine locators remain compact",
+    "focused_totals": {
+      "passed": 289,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  {
+    "branch": "fix/v0.8.0-chain-c",
+    "fetched_head": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+    "merge_commit": "f8ad7146a0c5bef89982a2be593bad1ba758b02d",
+    "included": true,
+    "conflicts": []
+  },
+  {
+    "branch": "fix/v0.8.0-chain-d",
+    "fetched_head": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+    "merge_commit": "58e619ba8069627fa273ecf21c11a25ecd982708",
+    "included": true,
+    "conflicts": [
+      "CHANGELOG: retain all chain-C and chain-D bullets below lead"
+    ],
+    "integration_fixes": [
+      "Share protocol PRD failure wording with TUI; retain exact cause and no-code assertions",
+      "Require the Enter-only PTY to read a finished -prd.md with Markdown requirements",
+      "Require no numeric price field on any paid pre-quote menu option",
+      "Update exact 44-scenario example inventory",
+      "Allow explicit canonical/spelled root aliases with both safety checks; reject credential aliases",
+      "Control only backend size in ANSI fixture; preserve exact byte and flush assertions"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-polish-g",
+    "fetched_head": "31c237d7",
+    "merge_commit": "319e55198496c5a5ffa1569270b376fbe48118d8",
+    "included": true,
+    "conflicts": [],
+    "focused": {
+      "passed": 539,
+      "failed": 0,
+      "ignored": 1
+    },
+    "snapshots": "Two Nancy snapshots regenerated after inspecting the diff; no hand merge",
+    "proof": "Local full gate9b8015b5 plus focused post-G checks; CI supplies complete post-G proof as explicitly requested"
+  }
+]

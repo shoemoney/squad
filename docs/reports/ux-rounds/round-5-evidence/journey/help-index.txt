@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b7e-93c4-77fc-a154-00e6e9539eee
+┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────┐
+│Room composer                                                                 │
+│/help: Open contextual help                                                   │
+│Address members with @nick or @all, then write your message. Tab offers       │
+│recipients, modes and commands.                                               │
+│Tip: Esc dismisses the outcome bar after overlays and active stop actions.    │
+│Local keys                                                                    │
+│Ctrl+U: Clear to line start                                                   │
+│F6: Focus                                                                     │
+│Tab: Complete                                                                 │
+│Enter: Open / submit                                                          │
+│F1: Help                                                                      │
+│Ctrl+J newline · Enter send                                                   │
+│Ctrl+J: newline                                                               │
+│All topics · 11/48 · / filter:                                                │
+│  Survey claim map report                                                     │
+│  Probe matrix and decision tree                                              │
+│  Missing API key                                                             │
+│  Terminal too small                                                          │
+│> Room composer                                                               │
+│1-13 of 44 · PgDn more                                                        │
+└ / search · Up/Down select · Enter open topic · Tab reader · g globals ───────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

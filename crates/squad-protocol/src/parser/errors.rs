@@ -28,6 +28,7 @@ pub enum Rule {
     TraceMissing,
     RankMissing,
     BlowItUpMissing,
+    NegativeNancyMissing,
     ReadbackMissing,
     DecideOptions,
     RankItems,
@@ -132,7 +133,9 @@ impl Rule {
 
             Self::ModeDisabled => "Command ${verb} is disabled until its implementation lands.",
             Self::ModeCount => "${mode} needs at least three members.",
-            Self::NegotiateCount => "$negotiate needs at least four members.",
+            Self::NegotiateCount => {
+                "$negotiate needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief."
+            }
             Self::ModeJudge => "@judge cannot be used with ${mode}.",
             Self::ForgeMissing => "Add a brief after $forge.",
             Self::ForecastMissing => "Add a question after $forecast.",
@@ -143,6 +146,9 @@ impl Rule {
             Self::RankMissing => "Add what to rank by after $rank.",
             Self::BlowItUpMissing => {
                 "Add something to attack for $blow_it_up: quote one message, paste it, or use @nick for that member's latest reply."
+            }
+            Self::NegativeNancyMissing => {
+                "Use @all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]. Or Ctrl+C when idle to leave."
             }
             Self::ReadbackMissing => {
                 "Add a spec for $readback: quote one message, paste it, or use @nick for that member's latest reply."
@@ -197,7 +203,9 @@ impl Rule {
             Self::AllMixed => "Use @all by itself or name individual recipients.",
             Self::UnknownExclusion => "Unknown recipient: @{nick}.",
             Self::AllEmpty => "@all exclusions must leave at least one recipient.",
-            Self::DebatersRequired => "$debate requires exactly two distinct debaters.",
+            Self::DebatersRequired => {
+                "$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge."
+            }
             Self::RecipientRequired => "Add at least one recipient: @nick or @all.",
             Self::BodyRequired => "Enter message text after the recipients.",
             Self::JudgeBodyRequired => "Enter message text after the recipients.",
@@ -205,14 +213,16 @@ impl Rule {
             Self::TopicMismatch => "Debaters' solutions must answer the same user message.",
             Self::Busy => "A {kind} is already running. Stop it before starting another.",
             Self::GrillRounds => "GRILL_ROUNDS must be an integer from 1 to 10.",
-            Self::TournamentCount => "$tournament needs at least three entrants.",
+            Self::TournamentCount => "$tournament needs at least two entrants.",
             Self::TournamentPrompt => "Add a prompt after $tournament.",
             Self::GrillMissing => "@{nick} has no plan to grill yet. Ask it something first.",
             Self::GrillCount => "$grill needs at least one griller.",
             Self::GrillSelector => "$grill needs a leader or at least two candidates.",
             Self::GrillSelection => "Select exactly one reply from @{nick} as the plan to grill.",
             Self::GrillJudge => "@judge cannot be used with $grill.",
-            Self::DebateCandidates => "$debate needs at least two candidates.",
+            Self::DebateCandidates => {
+                "$debate needs at least two candidates. Use /models to add members; a judged debate also needs a separate judge."
+            }
             Self::GrillCandidates => "$grill needs at least two candidates.",
             Self::DebateQuestion => "Add a question after $debate.",
             Self::GrillQuestion => "Add a question after $grill.",
@@ -227,14 +237,14 @@ impl Rule {
                 "Not enough answers to start. {n} of {m} members answered."
             }
             Self::DailyMax => {
-                "Daily max of ${max} reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow."
+                "This session limit of ${max} cannot cover this step. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back."
             }
             Self::CensusPasses => "CENSUS_PASSES must be an integer from 1 to 5.",
             Self::CensusCount => "$census needs at least three participants.",
             Self::CrosscheckCount => "$crosscheck needs at least three participants.",
             Self::SurveyCount => "Add at least one recipient: @nick or @all.",
             Self::ProbeCount => {
-                "$probe needs at least four members; an odd selection leaves the last member out."
+                "$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out."
             }
             Self::CensusMissing => {
                 "Add a plan for $census: quote one plan, paste it, or use @nick for that member's latest reply."
@@ -288,6 +298,7 @@ impl Rule {
             Self::TraceMissing => ErrorCode::INVALID_COMMAND,
             Self::RankMissing => ErrorCode::INVALID_COMMAND,
             Self::BlowItUpMissing => ErrorCode::INVALID_COMMAND,
+            Self::NegativeNancyMissing => ErrorCode::INVALID_COMMAND,
             Self::ReadbackMissing => ErrorCode::INVALID_COMMAND,
             Self::DecideOptions => ErrorCode::INVALID_COMMAND,
             Self::RankItems => ErrorCode::INVALID_COMMAND,
@@ -371,6 +382,7 @@ impl Rule {
             Self::ProbeBrief => ErrorCode::PROBE_INPUT_REQUIRED,
         }
     }
+    #[allow(clippy::unwrap_used)] // nearest selects a name from VARIABLE_INVENTORY, which is generated from VariableName.
     pub fn error(self, span: Span, values: &[(&str, &str)]) -> ParseError {
         let mut message = self.template().to_owned();
         for (key, value) in values {
@@ -467,7 +479,13 @@ impl std::error::Error for ParseError {}
 
 /// The execution layer shares parser-owned exact diagnostics without formatting its own strings.
 pub fn daily_max(max: f64, span: Span) -> ParseError {
-    Rule::DailyMax.error(span, &[("max", &format!("{max:.2}"))])
+    let amount = crate::human_money::usd(max, crate::human_money::Rounding::Up);
+    let max = amount.strip_prefix('$').unwrap_or(&amount);
+    let mut error = Rule::DailyMax.error(span, &[("max", max)]);
+    // The rule owns its dollar prefix; bounded/unknown displays already own
+    // their complete notation and must not acquire a second currency marker.
+    error.message = error.message.replacen(&format!("${max}"), &amount, 1);
+    error
 }
 pub fn insufficient_answers(answered: usize, candidates: usize, span: Span) -> ParseError {
     Rule::InsufficientAnswers.error(
@@ -512,6 +530,7 @@ pub const ALL_RULES: &[Rule] = &[
     Rule::TraceMissing,
     Rule::RankMissing,
     Rule::BlowItUpMissing,
+    Rule::NegativeNancyMissing,
     Rule::ReadbackMissing,
     Rule::DecideOptions,
     Rule::RankItems,

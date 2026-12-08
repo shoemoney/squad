@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │## Report
+idle W0 L0       │
+member1 · 1      │Investigated the failure
+idle W0 L0       │
+member2 · 2      │Next test: Check again
+idle W0 L0       │
+member3 · 3      │## Suggested patch
+idle W0 L0       │
+member4 · 4      │Correct the DNS configuration
+idle W0 L0       │
+member5 · 5      │Addresses DNS
+idle W0 L0       │/save · /export debug · F7 details
+
+debug · Complete · Next test: Check again
+/save · /export debug · F7 details · Esc dismiss
+F7 expands scores and reports · complete a Debate, Probe, Survey or Decide first
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

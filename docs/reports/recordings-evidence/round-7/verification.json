@@ -1,0 +1,125 @@
+{
+  "pass": true,
+  "clips": [
+    {
+      "clip": "hero",
+      "gif_bytes": 2530318,
+      "mp4_bytes": 998229,
+      "duration": 20.2,
+      "round_6_duration": 19.2,
+      "delta_seconds": 1.0,
+      "payoff": {
+        "name": "elimination",
+        "description": "elimination",
+        "begins": 11.4
+      },
+      "max_words": 15,
+      "credential_matches": 0
+    },
+    {
+      "clip": "guided-start",
+      "gif_bytes": 1792041,
+      "mp4_bytes": 712965,
+      "duration": 19.4,
+      "round_6_duration": 18.0,
+      "delta_seconds": 1.4,
+      "payoff": {
+        "name": "scores",
+        "description": "scores",
+        "begins": 8.5
+      },
+      "max_words": 20,
+      "credential_matches": 0
+    },
+    {
+      "clip": "chain",
+      "gif_bytes": 2106256,
+      "mp4_bytes": 844413,
+      "duration": 21.6,
+      "round_6_duration": 21.6,
+      "delta_seconds": 0.0,
+      "payoff": {
+        "name": "prd-title",
+        "description": "prd-title",
+        "begins": 12.0
+      },
+      "max_words": 15,
+      "credential_matches": 0
+    },
+    {
+      "clip": "themes",
+      "gif_bytes": 2313292,
+      "mp4_bytes": 1005194,
+      "duration": 13.3,
+      "round_6_duration": 12.4,
+      "delta_seconds": 0.9,
+      "payoff": {
+        "name": "light",
+        "description": "light",
+        "begins": 5.4
+      },
+      "max_words": 3,
+      "credential_matches": 0
+    },
+    {
+      "clip": "expert",
+      "gif_bytes": 1353241,
+      "mp4_bytes": 569497,
+      "duration": 12.9,
+      "round_6_duration": 11.4,
+      "delta_seconds": 1.5,
+      "payoff": {
+        "name": "expert",
+        "description": "expert",
+        "begins": 2.4
+      },
+      "max_words": 10,
+      "credential_matches": 0
+    },
+    {
+      "clip": "first-run",
+      "gif_bytes": 1135664,
+      "mp4_bytes": 426312,
+      "duration": 13.4,
+      "round_6_duration": 13.2,
+      "delta_seconds": 0.2,
+      "payoff": {
+        "name": "first-answer",
+        "description": "first-answer",
+        "begins": 5.4
+      },
+      "max_words": 24,
+      "credential_matches": 0
+    },
+    {
+      "clip": "failure",
+      "gif_bytes": 1046748,
+      "mp4_bytes": 353491,
+      "duration": 10.6,
+      "round_6_duration": 10.6,
+      "delta_seconds": 0.0,
+      "payoff": {
+        "name": "cause-and-options",
+        "description": "Clear rejection cause and labelled repair control",
+        "begins": 0.4
+      },
+      "max_words": 10,
+      "credential_matches": 0
+    },
+    {
+      "clip": "mcp",
+      "gif_bytes": 1137210,
+      "mp4_bytes": 406023,
+      "duration": 17.1,
+      "round_6_duration": 16.1,
+      "delta_seconds": 1.0,
+      "payoff": {
+        "name": "result",
+        "description": "result",
+        "begins": 5.9
+      },
+      "max_words": 16,
+      "credential_matches": 0
+    }
+  ]
+}

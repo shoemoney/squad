@@ -1,0 +1,30 @@
+ SQUAD / Design a public status page for
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99 · 1 unknown
+member0 · 0             high / likely · Unauthenticated arbitrary requests · risk score 9 points
+ready                   Any outsider submits requests.
+member1 · 1             Blast radius: All stored data
+replying                Mitigation: Authenticate and authorize each request.
+rate n/a · q0           Rebuttal: survived. Residual: Credentials may still be abused.
+member2 · 2             Blind finders: 3
+ready                   Killed appendix · 0 vectors (collapsed)
+member3 · 3             /save · /export blow_it_up · F7 details
+ready
+                      me · complete
+                        Patch the holes: fixing 1 surviving finding from Blow it up
+                        1 finding · Enter or F7 to view
+
+                      member3 · incomplete · failed
+                        An incomplete patch
+                        Error: The answer was cut off, including after a request for a shorter
+                        patch. Try another member, review the saved plan, or leave.
+                        The output was malformed. To retry: From Input: F6, then ↑/↓ to this
+                        reply, then t.
+                        — Output stopped: this reply did not finish.
+
+                     ▌member1 · streaming
+
+member1 is patching: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+@member3 failed: The answer was cut off, including after a request for a s… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

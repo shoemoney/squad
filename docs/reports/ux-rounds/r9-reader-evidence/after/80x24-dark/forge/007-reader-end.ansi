@@ -1,0 +1,24 @@
+write-a-launch-plan-1.md
+    • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export[39m
+      [38;5;3mforge 01a23966-b068-7794-afd3-8b33412ddd03[39m.
+    [1;3mBorda[0m
+    [1mAuthor     [0m │ [1mMean score[0m │ [1mFirst places[0m │ [1mFlaw voters[0m
+    @member1    │   0.750000 │            3 │           0
+    @member0    │   0.583333 │            0 │           0
+    @perplexity │   0.416667 │            1 │           0
+    @member3    │   0.416667 │            1 │           0
+    @member2    │   0.333333 │            0 │           0
+    [1;3mProvenance[0m
+    [1mElement[0m │ [1mSource draft[0m │ [1mAuthor  [0m
+    Opening │ D1           │ @member2
+    [1;3mSteals and fatal flaws[0m
+    • D2: Clear opening
+    • D3: Clear opening
+    • D1: Clear opening
+    • D4: Clear opening
+    • D5: Clear opening
+    [1;3mJudge reasons and seams[0m
+    • C2: Coherent and direct
+    • C1: Coherent and direct
+    • C3: Coherent and direct
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

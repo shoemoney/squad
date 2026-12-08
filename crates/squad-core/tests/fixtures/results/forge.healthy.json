@@ -1,0 +1,20 @@
+{
+  "label": "Forge",
+  "scope": "forge",
+  "topic": "Write a concise announcement -- Keep it direct",
+  "partial": false,
+  "members": [
+    "member0",
+    "member1",
+    "member2",
+    "member3",
+    "member4",
+    "member5"
+  ],
+  "judge": null,
+  "rounds": null,
+  "cost_usd": 0.0013499999999999992,
+  "date": "2026-12-03",
+  "session_id": "01a22887",
+  "contest_id": "01a239d0-ebbb-71b8-86af-46d8f731731f"
+}

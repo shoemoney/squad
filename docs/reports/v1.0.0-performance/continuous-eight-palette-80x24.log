@@ -1,0 +1,7 @@
+composed_streams workers=8 viewport=80x24
+80x24 startup_ms=601.414
+80x24: rss_elapsed_s=0 RSS KiB: 45184
+80x24: resize_count=6 resize_call_p95_ms=0.071 resize_frame_p95_ms=168.536 resize_frame_max_ms=168.536 visible_verdict_frames=240 historical=false
+80x24: key_p99_ms=105.826 frame_max_ms=168.536
+80x24: elapsed=30.166s frames=1754 deltas=9608 draw_p95_ms=2.632 draw_p99_ms=3.033 key_p95_ms=18.421 cpu_one_core_pct=11.006 RSS KiB: 61488 gate=PASS
+80x24: reducer_plus_draw_p95_ms=2.751 reducer_plus_draw_p99_ms=3.176 load_start= load_end=

@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22b83-8cf8-733a-ba75-18ab7dd8ebe0
+[0m$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+[1mmember0 · 0         [0m│Human review                                                                                      │[1m
+[0;2midle W0 L0[0m          │RUN THE TEST                                                                                      │
+[2mn/a tok · n/a       [0m│/answer O1 the test returned no output                                                            │
+[1mmember1 · 1         [0m│Example above: replace the text with your own observation or decision.                            │
+[2midle W0 L0[0m          │/continue records an unknown test result and advances the investigation.                          │
+[2mn/a tok · n/a       [0m│/stop stops this contest · Ctrl+C exits the room                                                  │
+[1mmember2 · 2         [0m│Read the resolver response                                                                        │
+[2midle W0 L0[0m          │Effort: minutes · Safety: read only                                                               │
+[2mn/a tok · n/a       [0m│/answer O1 <what you saw>                                                                         │
+[1mmember3 · 3         [0m│1. O1: DNS fails                                                                                  │
+[2midle W0 L0[0m          │2. O2: DNS works                                                                                  │
+[2mn/a tok · n/a       [0m│Outcomes: O1, O2                                                                                  │
+[1mmember4 · 4         [0m│/help: Open contextual help                                                                       │
+[2midle W0 L0[0m          │The contest is waiting for your observation or decision. Read your pending question, answer       │
+[2mn/a tok · n/a       [0m│example and the effect of /continue below.                                                        │
+[1mmember5 · 5         [0m│Local keys                                                                                        │
+[2midle W0 L0[0m          │F1: Help                                                                                          │
+[2mn/a tok · n/a       [0m│debug · step 01a22b83-9ab4-745f-89b0-e2154b2f8b27 · version 12                                    │
+[1mperplexity · sonar-p[0m│g: Global keys                                                                                    │
+[2midle W0 L0[0m          │                                                                                                  │
+[2mn/a tok · n/a       [0m│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+[1mdebug · waiting for [0m│                                                                                                  │[1mou saw>[0m
+/answer O1 <what you│Topics: Human review · / search · Tab index                                                       │
+[1;7m─ Input · To squad ·[0m│1-19 of 19 · end                                                                                  │[2m────────────────────
+[0m> [2m@all your question[0m└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

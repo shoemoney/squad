@@ -1,0 +1,35 @@
+//! Cost review is enforced before a loopback generation request or work allocation.
+#[path = "../../squad-agents/tests/support/offline/mod.rs"]
+mod offline;
+use std::process::Stdio;
+
+fn command(root: &std::path::Path, server: &offline::OfflineServer) -> tokio::process::Command {
+    let mut cmd=tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"));
+    cmd.env_clear().env("PATH",std::env::var_os("PATH").unwrap_or_default())
+        .env("HOME",root).env("TERM","dumb").env("NO_COLOR","1")
+        .env("OPENROUTER_API_KEY","fixture-key").env("OPENROUTER_BASE_URL",&server.base_url)
+        .env("SQUAD_CATALOG","off").env("SQUAD_PING","off")
+        .env("SQUAD_ROUNDS","1").env("SQUAD_PRD_HUMAN_REVIEW","0")
+        .env("SQUAD_DAILY_MAX_USD","200").env("SQUAD_DEBATE_CONFIRM_USD","0")
+        .env("SQUAD_JUDGE_MODEL","fixture/judge")
+        .current_dir(root).stdin(Stdio::null()).kill_on_drop(true)
+        .args(["--env-file","/dev/null","--data-dir"]).arg(root.join("data"));
+    for n in 0..6 {cmd.env(format!("SQUAD_MODEL_MEMBER{n}"),format!("fixture/member{n}"));}
+    cmd
+}
+fn work_count(root: &std::path::Path) -> i64 {
+    let paths=std::fs::read_dir(root.join("data/sessions")).unwrap().map(|e|e.unwrap().path().join("squad.db")).filter(|p|p.is_file()).collect::<Vec<_>>();
+    paths.iter().map(|p|rusqlite::Connection::open(p).unwrap().query_row("SELECT COUNT(*) FROM work",[],|r|r.get::<_,i64>(0)).unwrap()).sum()
+}
+#[tokio::test]
+async fn paid_plan_without_terminal_requires_explicit_consent_and_forms_no_work() {
+    let root=tempfile::tempdir().unwrap();
+    let server=offline::OfflineServer::start_sized("happy",0,0,6).await.unwrap();
+    let result=command(root.path(),&server).args(["run","plan","Build a durable queue service","--json"]).output().await.unwrap();
+    assert_eq!(result.status.code(),Some(2),"stdout: {}\nstderr: {}",String::from_utf8_lossy(&result.stdout),String::from_utf8_lossy(&result.stderr));
+    assert!(result.stderr.is_empty());
+    let text=String::from_utf8(result.stdout).unwrap();
+    assert!(text.contains("--max-usd") && text.contains("--yes-paid"),"{text}");
+    assert_eq!(work_count(root.path()),0,"a refused quote must not allocate work");
+    assert!(server.chat_bodies().is_empty(), "a refused quote must not form a provider request");
+}

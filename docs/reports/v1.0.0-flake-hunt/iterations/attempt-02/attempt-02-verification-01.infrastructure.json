@@ -1,0 +1,9 @@
+{
+  "count_as_complete": false,
+  "interrupted_suite": true,
+  "interrupted_tests": [
+    "squad-core::followup_recovery_property$prd_swaps_undersized_members_with_same_class_room_alternatives"
+  ],
+  "reason": "Stopped the owned verification batch after a receipt-day fixture oracle differed from its injected accounting day in Asia/Tokyo.",
+  "real_failures": []
+}

@@ -1,0 +1,7 @@
+{
+  "capture": "ANSI/text only",
+  "native_error": "Grant Screen Recording to the terminal/runner in System Settings > Privacy & Security > Screen & System Audio Recording, then restart that runner. No PNG was substituted.",
+  "geometry": "80x24",
+  "requested_profile": "light",
+  "profile_verified": false
+}

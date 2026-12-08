@@ -1,0 +1,24 @@
+▾ GRILL · failed                                                                
+Leader @ernie · grillers super                                                  
+Shared floor: leader and grillers receive committed plans, questions and        
+answers. Non-participants receive nothing.                                      
+Rounds 1 · round 1 · turn super · plan —                                        
+questions asked 1 · passed 0                                                    
+GRILL ROUND 1                                                                   
+super ▸ grills ▸ ernie · ended without an answer                                
+Angle: reliability                                                              
+Q: What if the queue fails?                                                     
+A:                                                                              
+Plan changes:                                                                   
+▸ QUESTION-AND-ANSWER APPENDIX                                                  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

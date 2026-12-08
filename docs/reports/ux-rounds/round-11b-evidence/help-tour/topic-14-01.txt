@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Checking the models                                                                              ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Squad is checking which models can answer and follow the contest format. Keep waiting is the     ┃
+          ┃ default. Results lead to model selection or the room. Ctrl+C stops the check. Help never         ┃
+          ┃ approves paid checks or starts another scan.                                                     ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ A failed check is explained in the results. Choose a working model or retry after its reported   ┃
+          ┃ problem is repaired. Esc closes help; during setup, Esc or q outside help cancels the check and  ┃
+          ┃ returns to the prior step without saving.                                                        ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help models: Choose models                                                                      ┃
+          ┃ /help startup: Startup checklist                                                                 ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Checking the models · / search · Tab index                                               ┃
+          ┃ 1-16 of 16 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

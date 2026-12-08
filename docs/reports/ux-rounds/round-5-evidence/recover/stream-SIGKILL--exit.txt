@@ -1,0 +1,24 @@
+Your terminal did not report its background colour, so the dark theme is in use.
+If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> /var/tmp/ux5-recover-68f_iim1/launch.sh: line 3: 2050698 Killed
+      env -i PATH=/home/shoemoney/.codex/packages/standalone/releases/0.172.0-x8
+6_64-unknown-linux-musl/codex-path:/home/shoemoney/.local/bin:/home/shoemoney/.c
+odex/tmp/arg0-linux/codex-arg0hNYEZm:/home/shoemoney/.codex/packages/standalone/
+releases/0.172.0-x86_64-unknown-linux-musl/codex-path:/home/shoemoney/.local/bin
+:/home/shoemoney/.opencode/bin:/home/shoemoney/.cargo/bin:/usr/local/bin:/usr/bi
+n:/bin:/usr/sbin:/sbin:/snap/bin HOME=/var/tmp/ux5-recover-68f_iim1/home TERM=xt
+erm-256color OPENROUTER_BASE_URL=http://127.0.0.1:41943/api/v1/ OPENROUTER_API_K
+EY=fixture-key SQUAD_MODEL_MEMBER0=fixture/member0 SQUAD_MODEL_MEMBER1=fixture/m
+ember1 SQUAD_MODEL_MEMBER2=fixture/member2 SQUAD_MODEL_MEMBER3=fixture/member3 S
+QUAD_MODEL_MEMBER4=fixture/member4 SQUAD_MODEL_MEMBER5=fixture/member5 SQUAD_MOD
+EL_PERPLEXITY=perplexity/sonar-pro-search SQUAD_JUDGE_MODEL=fixture/judge SQUAD_
+ROUNDS=1 SQUAD_FX=off SQUAD_DAILY_MAX_USD=200 SQUAD_DEBATE_CONFIRM_USD=100 /home
+/shoemoney/.t3/worktrees/Squad/docs-ux-round-5-recover-51d2a6837197eeab/target/d
+ebug/squad --env-file /dev/null --data-dir /var/tmp/ux5-recover-68f_iim1/data
+
+                                                                             EXI
+T 137
+

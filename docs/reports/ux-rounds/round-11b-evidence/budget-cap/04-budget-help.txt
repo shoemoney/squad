@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Errors and recovery                                                          ┃
+┃ What can I do here?                                                          ┃
+┃ The selected configuration exceeds the remaining funds. Choose a fitting     ┃
+┃ option below, reduce the request, or wait for the next daily reset. Approval ┃
+┃ cannot bypass the daily limit.                                               ┃
+┃ This step may cost up to $0.26; $0.00 is left of today's $0.01 limit. Raise  ┃
+┃ SQUAD_DAILY_MAX_USD, choose cheaper models, or go back. Expected cost        ┃
+┃ $0.169790; reservation $0.254685; daily limit $0.010000. The reservation     ┃
+┃ exceeds the remaining daily budget. Choose fewer or cheaper members, shorten ┃
+┃ the prompt/history, wait until tomorrow, or raise SQUAD_DAILY_MAX_USD.       ┃
+┃ Already held for other work $0.000000; available now $0.009820.              ┃
+┃ Choose a repair: Up/Down changes the highlighted option; Enter chooses it.   ┃
+┃ Esc cancels and keeps the draft.                                             ┃
+┃ > Enter / 1: Edit the draft and retry                                        ┃
+┃   Esc: Cancel; keep the draft                                                ┃
+┃ Tab expands or folds More actions. Offered keys work directly:               ┃
+┃ [1] Edit the draft and retry                                                 ┃
+┃ [Esc] Cancel; keep the draft                                                 ┃
+┃ Topics: Errors and recovery · / search · Tab index                           ┃
+┃ 1-18 of 42 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

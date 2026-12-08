@@ -40,6 +40,10 @@ fn value(name: &VariableName, value: &str, span: Span) -> Result<u8, ParseError>
 }
 
 /// Parse human text. All external facts are supplied by the caller; no I/O occurs.
+#[allow(clippy::unwrap_used)] // has_judge comes from the token search; pick_candidate requires pending_pick.is_some().
+// All token positions originate in lexing this same raw string. Recipient,
+// argument and quote indexing below follows explicit arity/length guards;
+// separator ranges come from enumerate() on the same immutable token vector.
 pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
     if raw.trim().is_empty() {
         return Err(Rule::Empty.error(whole(raw), &[]));
@@ -149,6 +153,20 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
             updates,
         });
     }
+    if tokens
+        .iter()
+        .any(|t| matches!(&t.kind, TokenKind::Mention(n) if n == "peers"))
+        && (command != Some(Verb::Tournament)
+            || tokens
+                .iter()
+                .any(|t| matches!(&t.kind, TokenKind::Mention(n) if n == "judge")))
+    {
+        return Err(ParseError {
+            code: crate::ErrorCode::INVALID_COMMAND,
+            span: whole(raw),
+            message: "Participants judge by default. Use @judge for a single judge. @peers is a Tournament alias and cannot be combined with @judge.".into(),
+        });
+    }
     let has_all = tokens
         .iter()
         .any(|t| matches!(&t.kind, TokenKind::Mention(n) if n == "all"));
@@ -160,6 +178,7 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
         if let TokenKind::Mention(n) = &t.kind
             && n != "all"
             && n != "judge"
+            && n != "peers"
             && !explicit.contains(n)
         {
             explicit.push(n.clone());
@@ -213,13 +232,22 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
         }
         .error(token.span.clone(), &[]));
     }
-    let recipients = resolved?;
+    let mut recipients = resolved?;
+    if command == Some(Verb::Tournament) && !has_all && explicit.is_empty() {
+        recipients.extend(
+            ctx.roster
+                .iter()
+                .take(crate::constants::DEFAULT_TOURNAMENT_FIELD_SIZE)
+                .cloned(),
+        );
+    }
     let pick_candidate = command.is_none()
         && ctx.pending_pick.is_some()
         && ctx.metadata.quote.is_empty()
         && ctx.metadata.reply_to.is_empty()
         && tokens.iter().all(|t| {
-            matches!(&t.kind, TokenKind::Mention(n) if n != "all" && n != "judge" && n != "me")
+            matches!(&t.kind, TokenKind::Mention(n) if n != "all" && n != "judge"
+            && n != "peers" && n != "me")
                 || matches!(t.kind, TokenKind::Text)
                     && raw[t.span.start..t.span.end].trim().is_empty()
         });
@@ -350,8 +378,13 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
             }
         }
         Some(Verb::Tournament) => {
-            if recipients.len() < 3 {
-                return Err(fail(Rule::TournamentCount));
+            if recipients.len() < 2 {
+                let mut error = fail(Rule::TournamentCount);
+                error.message = format!(
+                    "Tournament needs at least 2 entrants; {} selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
+                    recipients.len()
+                );
+                return Err(error);
             }
             if clean.is_empty() {
                 return Err(fail(Rule::TournamentPrompt));
@@ -512,7 +545,7 @@ pub fn resolve_recipients(
     let mut all_span = None;
     for t in tokens {
         match &t.kind {
-            TokenKind::Mention(name) if name == "judge" => {}
+            TokenKind::Mention(name) if name == "judge" || name == "peers" => {}
             TokenKind::Mention(name) if name == "me" => {
                 return Err(Rule::Me.error(t.span.clone(), &[]));
             }
@@ -561,6 +594,7 @@ pub fn resolve_recipients(
     Ok(recipients)
 }
 
+#[allow(clippy::unwrap_used)] // Only lexer-produced tokens reach this private renderer; cursors are UTF-8 boundaries, peek precedes next, and variables come from the registry.
 fn render(raw: &str, tokens: &[Token], vars: &RoomVariables, keep_judge: bool) -> String {
     let range = tokens.first().map_or(0, |t| t.span.start)..tokens.last().map_or(0, |t| t.span.end);
     let protected: Vec<_> = tokens
@@ -692,12 +726,15 @@ pub const SLASH_COMMANDS: &[(&str, &str)] = &[
     ("/regen", "[messageId]"),
     ("/clear", ""),
     ("/who", ""),
+    ("/ping", ""),
+    ("/models", ""),
     ("/help", ""),
     ("/export", "<scope> [contestId] (see scopes below)"),
     ("/save", "[path]"),
     ("/continue", "[\"<plan>\"]"),
     ("/accept", "<cellId…> -- <reason>"),
 ];
+#[allow(clippy::unwrap_used)] // Called only for a nonempty slash command; argument spans come from this same split and /continue is matched before stripping.
 fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
     let mut words = raw.split_whitespace();
     let name = &words.next().unwrap()[1..];
@@ -718,7 +755,7 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
             Span { start, end: offset }
         })
         .collect::<Vec<_>>();
-    let arg_span = |index: usize| spans[index].clone();
+    let arg_span = |index: usize| spans.get(index).cloned().unwrap_or_else(|| whole(raw));
     let invalid_id = |argument: &str, value: &str| {
         Rule::InvalidIdentifier.error(
             arg_span(if argument == "id" { 1 } else { 0 }),
@@ -863,6 +900,7 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
                 "decide" => ExportScope::Decide,
                 "negotiate" => ExportScope::Negotiate,
                 "blow_it_up" => ExportScope::BlowItUp,
+                "negative_nancy" => ExportScope::NegativeNancy,
                 "readback" => ExportScope::Readback,
                 "debug" => ExportScope::Debugging,
                 "trace" => ExportScope::Trace,
@@ -896,13 +934,15 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
                 .first()
                 .map(|first| raw[first.start..].trim_end().to_owned()),
         },
-        "clear" | "who" | "help" => {
+        "clear" | "who" | "help" | "ping" | "models" => {
             if !args.is_empty() && !(name == "help" && args == ["export"]) {
                 return Err(usage(&format!("/{name}")));
             }
             match name {
                 "clear" => SlashAction::Clear,
                 "who" => SlashAction::Who,
+                "ping" => SlashAction::Ping,
+                "models" => SlashAction::Models,
                 _ => SlashAction::Help,
             }
         }
@@ -923,6 +963,8 @@ pub const HELP_EXAMPLES: &[&str] = &[
     "/set CENSUS_PASSES 2",
     "@grok @gemini $debate Compare these @judge",
     "@all $debate Design a backup plan",
+    "@all $tournament Design a useful CLI",
+    "$tournament Design a useful CLI",
     "@all $tournament Design a useful CLI",
     "@grok $grill",
     "@all $grill Design a backup plan",
@@ -1031,7 +1073,9 @@ fn new_mode(
         && recipients.len() == 1
         && matches!(
             kind,
-            crate::ContestKind::BlowItUp | crate::ContestKind::Readback
+            crate::ContestKind::BlowItUp
+                | crate::ContestKind::NegativeNancy
+                | crate::ContestKind::Readback
         );
     let participants = if shortcut {
         ctx.roster.clone()
@@ -1063,7 +1107,74 @@ fn new_mode(
         }
     }
     segments.push(render(raw, &chunk, vars, false));
-    let first = segments.remove(0);
+    let mut first = segments.remove(0);
+    let mut nancy_rounds = 3_u8;
+    let mut nancy_author = None;
+    if kind == crate::ContestKind::NegativeNancy {
+        let mut protected_ranges = Vec::new();
+        for token in tokens
+            .iter()
+            .take_while(|t| !matches!(t.kind, TokenKind::Separator))
+        {
+            if matches!(token.kind, TokenKind::Protected) {
+                let literal = &raw[token.span.start..token.span.end];
+                for (start, _) in first.match_indices(literal) {
+                    protected_ranges.push(start..start + literal.len());
+                }
+            }
+        }
+        let mut words = first.split_whitespace();
+        let mut cursor = 0;
+        let mut removals = vec![];
+        let mut cutoff = first.len();
+        while let Some(word) = words.next() {
+            // words iterates this unchanged first string in order, and cursor
+            // advances to the preceding word's UTF-8 boundary.
+            let start = cursor + first[cursor..].find(word).expect("word span");
+            cursor = start + word.len();
+            if protected_ranges.iter().any(|range| range.contains(&start)) {
+                continue;
+            }
+            if word == "--" {
+                segments.insert(0, first[cursor..].trim().to_owned());
+                cutoff = start;
+                break;
+            }
+            if matches!(word, "--rounds" | "--author") {
+                let value = words
+                    .next()
+                    .ok_or_else(|| Rule::NegativeNancyMissing.error(span.clone(), &[]))?;
+                let value_start = cursor + first[cursor..].find(value).expect("option value span");
+                cursor = value_start + value.len();
+                if word == "--rounds" {
+                    nancy_rounds = value
+                        .parse()
+                        .ok()
+                        .filter(|n| (1..=5).contains(n))
+                        .ok_or_else(|| Rule::NegativeNancyMissing.error(span.clone(), &[]))?;
+                } else {
+                    nancy_author = Some(
+                        value
+                            .trim_start_matches('@')
+                            .parse::<Nick>()
+                            .ok()
+                            .filter(|n| ctx.roster.contains(n))
+                            .ok_or_else(|| Rule::NegativeNancyMissing.error(span.clone(), &[]))?,
+                    );
+                }
+                removals.push(start..cursor);
+            }
+        }
+        first.truncate(cutoff);
+        for range in removals.into_iter().rev() {
+            first.replace_range(range, "");
+        }
+        first = first.trim().to_owned();
+        if shortcut && nancy_author.is_none() {
+            nancy_author = Some(recipients[0].clone());
+        }
+    }
+
     let tail = (!segments.is_empty()).then(|| segments.join("\n--\n"));
     let lines = || {
         tail.as_deref()
@@ -1082,6 +1193,7 @@ fn new_mode(
         crate::ContestKind::Decide => Rule::DecideMissing,
         crate::ContestKind::Negotiate => Rule::NegotiateMissing,
         crate::ContestKind::BlowItUp => Rule::BlowItUpMissing,
+        crate::ContestKind::NegativeNancy => Rule::NegativeNancyMissing,
         crate::ContestKind::Readback => Rule::ReadbackMissing,
         crate::ContestKind::Debugging => Rule::DebugMissing,
         crate::ContestKind::Trace => Rule::TraceMissing,
@@ -1095,6 +1207,10 @@ fn new_mode(
             })
         } else if input.quote.len() > 1 {
             Err(missing.error(span.clone(), &[]))
+        } else if kind == crate::ContestKind::NegativeNancy && !first.is_empty() {
+            Ok(PlanSource::Pasted {
+                text: first.clone(),
+            })
         } else if shortcut {
             Ok(PlanSource::LatestReply {
                 nick: recipients[0].clone(),
@@ -1110,7 +1226,9 @@ fn new_mode(
     if first.is_empty()
         && !matches!(
             kind,
-            crate::ContestKind::BlowItUp | crate::ContestKind::Readback
+            crate::ContestKind::BlowItUp
+                | crate::ContestKind::NegativeNancy
+                | crate::ContestKind::Readback
         )
     {
         return Err(missing.error(span, &[]));
@@ -1161,6 +1279,17 @@ fn new_mode(
                 participants,
                 source,
                 scope: tail,
+            }
+        }
+        crate::ContestKind::NegativeNancy => {
+            let source = source()?;
+            ParsedInput::NegativeNancy {
+                input,
+                participants,
+                source,
+                scope: tail,
+                rounds: nancy_rounds,
+                author: nancy_author,
             }
         }
         crate::ContestKind::Readback => {

@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-catalog-and--40e26a86c602a82b/scripts/update-model-catalog.py", line 91, in <module>
+    main()
+    ~~~~^^
+  File "/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-catalog-and--40e26a86c602a82b/scripts/update-model-catalog.py", line 70, in main
+    updated, added, gone = compare(json.loads(before), json.loads(args.models.read_text()), args.max_missing)
+                           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-catalog-and--40e26a86c602a82b/scripts/update-model-catalog.py", line 45, in compare
+    raise ValueError(f"{len(gone)} curated IDs vanished upstream (limit {max_missing}); "
+    ...<2 lines>...
+                     + ", ".join(gone))
+ValueError: 5 curated IDs vanished upstream (limit 3); refusing to write. Review the saved response and rerun locally with --max-missing only after checking each missing ID: particle-ai/particle-1:free, anthropic/claude-opus-latest, anthropic/claude-fable-latest, openai/gpt-sol-latest, x-ai/grok-latest

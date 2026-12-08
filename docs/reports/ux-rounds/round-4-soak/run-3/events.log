@@ -1,0 +1,163 @@
+     6.4s baseline done
+     6.7s started squad pid=787993 startup=0.3s
+     7.1s ask 1 sent load=1.64 cargo_rustc_procs=0
+    27.1s ask 2 sent load=1.55 cargo_rustc_procs=0
+    47.1s ask 3 sent load=1.46 cargo_rustc_procs=0
+    49.0s paging ask=3 changed=True
+    67.1s ask 4 sent load=1.62 cargo_rustc_procs=0
+    87.1s ask 5 sent load=1.93 cargo_rustc_procs=0
+   107.1s ask 6 sent load=1.82 cargo_rustc_procs=0
+   109.0s paging ask=6 changed=True
+   111.0s resize cycle ask=6
+   127.1s ask 7 sent load=1.73 cargo_rustc_procs=0
+   147.1s ask 8 sent load=1.60 cargo_rustc_procs=0
+   148.7s search ask=8 marker=SOAK-4-2 found=True
+   167.1s ask 9 sent load=1.67 cargo_rustc_procs=0
+   169.0s paging ask=9 changed=True
+   187.1s ask 10 sent load=1.56 cargo_rustc_procs=0
+   207.1s ask 11 sent load=1.77 cargo_rustc_procs=0
+   227.1s ask 12 sent load=1.88 cargo_rustc_procs=0
+   229.0s paging ask=12 changed=True
+   230.2s search ask=12 marker=SOAK-6-2 found=True
+   232.9s resize cycle ask=12
+   247.1s ask 13 sent load=1.63 cargo_rustc_procs=0
+   267.1s ask 14 sent load=1.59 cargo_rustc_procs=0
+   287.1s ask 15 sent load=1.65 cargo_rustc_procs=0
+   289.0s paging ask=15 changed=True
+   307.1s ask 16 sent load=1.61 cargo_rustc_procs=0
+   308.7s search ask=16 marker=SOAK-8-2 found=True
+   327.1s ask 17 sent load=1.43 cargo_rustc_procs=0
+   347.1s ask 18 sent load=1.47 cargo_rustc_procs=0
+   349.0s paging ask=18 changed=True
+   351.0s resize cycle ask=18
+   367.1s ask 19 sent load=1.34 cargo_rustc_procs=0
+   387.1s ask 20 sent load=1.24 cargo_rustc_procs=0
+   388.7s search ask=20 marker=SOAK-10-2 found=True
+   407.1s ask 21 sent load=1.32 cargo_rustc_procs=0
+   409.0s paging ask=21 changed=True
+   427.1s ask 22 sent load=1.23 cargo_rustc_procs=0
+   447.1s ask 23 sent load=1.30 cargo_rustc_procs=0
+   467.1s ask 24 sent load=1.48 cargo_rustc_procs=0
+   469.0s paging ask=24 changed=True
+   470.2s search ask=24 marker=SOAK-12-2 found=True
+   472.8s resize cycle ask=24
+   487.1s ask 25 sent load=1.69 cargo_rustc_procs=0
+   507.1s ask 26 sent load=1.65 cargo_rustc_procs=2
+   527.1s ask 27 sent load=1.78 cargo_rustc_procs=0
+   529.0s paging ask=27 changed=True
+   547.1s ask 28 sent load=1.42 cargo_rustc_procs=0
+   548.7s search ask=28 marker=SOAK-14-2 found=True
+   567.1s ask 29 sent load=1.52 cargo_rustc_procs=0
+   587.1s ask 30 sent load=1.59 cargo_rustc_procs=0
+   589.0s paging ask=30 changed=True
+   591.1s resize cycle ask=30
+   607.1s ask 31 sent load=1.70 cargo_rustc_procs=0
+   627.1s ask 32 sent load=2.34 cargo_rustc_procs=0
+   628.7s search ask=32 marker=SOAK-16-2 found=True
+   647.1s ask 33 sent load=2.17 cargo_rustc_procs=0
+   649.0s paging ask=33 changed=True
+   667.1s ask 34 sent load=2.19 cargo_rustc_procs=0
+   687.1s ask 35 sent load=2.14 cargo_rustc_procs=0
+   707.1s ask 36 sent load=2.03 cargo_rustc_procs=0
+   709.0s paging ask=36 changed=True
+   710.2s search ask=36 marker=SOAK-18-2 found=True
+   712.9s resize cycle ask=36
+   727.1s ask 37 sent load=2.14 cargo_rustc_procs=0
+   747.1s ask 38 sent load=1.94 cargo_rustc_procs=0
+   767.1s ask 39 sent load=2.11 cargo_rustc_procs=0
+   769.0s paging ask=39 changed=True
+   787.1s ask 40 sent load=2.32 cargo_rustc_procs=0
+   788.7s search ask=40 marker=SOAK-20-2 found=True
+   807.1s ask 41 sent load=1.89 cargo_rustc_procs=0
+   827.1s ask 42 sent load=1.86 cargo_rustc_procs=0
+   829.0s paging ask=42 changed=True
+   831.0s resize cycle ask=42
+   847.1s ask 43 sent load=1.96 cargo_rustc_procs=0
+   867.1s ask 44 sent load=1.68 cargo_rustc_procs=0
+   868.7s search ask=44 marker=SOAK-22-2 found=True
+   887.1s ask 45 sent load=1.83 cargo_rustc_procs=0
+   889.0s paging ask=45 changed=True
+   907.1s ask 46 sent load=1.60 cargo_rustc_procs=0
+   908.0s quit status: status=0 signal=
+   908.0s quit; resuming
+   908.2s resumed squad pid=854553 startup=0.3s
+   908.2s resume shows Resumed session 01a22a6c-c736-7062-bc52-ef1e49a87755 · 598 messages
+   927.1s ask 47 sent load=1.85 cargo_rustc_procs=0
+   947.1s ask 48 sent load=1.80 cargo_rustc_procs=0
+   949.0s paging ask=48 changed=True
+   950.2s search ask=48 marker=SOAK-24-2 found=True
+   952.9s resize cycle ask=48
+   967.1s ask 49 sent load=2.01 cargo_rustc_procs=0
+   987.1s ask 50 sent load=1.71 cargo_rustc_procs=0
+  1007.1s ask 51 sent load=1.59 cargo_rustc_procs=0
+  1009.0s paging ask=51 changed=True
+  1027.1s ask 52 sent load=1.14 cargo_rustc_procs=0
+  1028.7s search ask=52 marker=SOAK-26-2 found=True
+  1047.1s ask 53 sent load=0.89 cargo_rustc_procs=0
+  1067.1s ask 54 sent load=1.82 cargo_rustc_procs=5
+  1069.0s paging ask=54 changed=True
+  1071.1s resize cycle ask=54
+  1087.1s ask 55 sent load=2.64 cargo_rustc_procs=3
+  1107.1s ask 56 sent load=2.90 cargo_rustc_procs=4
+  1108.7s search ask=56 marker=SOAK-28-2 found=True
+  1127.1s ask 57 sent load=3.33 cargo_rustc_procs=5
+  1129.0s paging ask=57 changed=True
+  1147.1s ask 58 sent load=3.45 cargo_rustc_procs=3
+  1167.1s ask 59 sent load=5.20 cargo_rustc_procs=6
+  1187.1s ask 60 sent load=6.77 cargo_rustc_procs=6
+  1189.0s paging ask=60 changed=True
+  1190.2s search ask=60 marker=SOAK-30-2 found=True
+  1192.9s resize cycle ask=60
+  1207.1s ask 61 sent load=5.77 cargo_rustc_procs=4
+  1227.1s ask 62 sent load=6.14 cargo_rustc_procs=4
+  1247.1s ask 63 sent load=5.76 cargo_rustc_procs=5
+  1249.0s paging ask=63 changed=True
+  1267.1s ask 64 sent load=5.38 cargo_rustc_procs=5
+  1268.7s search ask=64 marker=SOAK-32-2 found=True
+  1287.1s ask 65 sent load=5.06 cargo_rustc_procs=5
+  1307.1s ask 66 sent load=4.98 cargo_rustc_procs=4
+  1309.0s paging ask=66 changed=True
+  1311.1s resize cycle ask=66
+  1327.1s ask 67 sent load=4.99 cargo_rustc_procs=3
+  1347.1s ask 68 sent load=4.90 cargo_rustc_procs=2
+  1348.7s search ask=68 marker=SOAK-34-2 found=True
+  1367.1s ask 69 sent load=4.11 cargo_rustc_procs=0
+  1369.0s paging ask=69 changed=True
+  1387.1s ask 70 sent load=3.68 cargo_rustc_procs=0
+  1407.1s ask 71 sent load=3.45 cargo_rustc_procs=4
+  1427.1s ask 72 sent load=3.63 cargo_rustc_procs=3
+  1429.0s paging ask=72 changed=True
+  1430.2s search ask=72 marker=SOAK-36-2 found=True
+  1432.9s resize cycle ask=72
+  1447.1s ask 73 sent load=3.88 cargo_rustc_procs=4
+  1467.1s ask 74 sent load=4.13 cargo_rustc_procs=3
+  1487.1s ask 75 sent load=4.54 cargo_rustc_procs=2
+  1489.0s paging ask=75 changed=True
+  1507.1s ask 76 sent load=4.23 cargo_rustc_procs=1
+  1508.7s search ask=76 marker=SOAK-38-2 found=True
+  1527.1s ask 77 sent load=4.30 cargo_rustc_procs=5
+  1547.1s ask 78 sent load=4.72 cargo_rustc_procs=4
+  1549.0s paging ask=78 changed=True
+  1551.0s resize cycle ask=78
+  1567.1s ask 79 sent load=4.77 cargo_rustc_procs=5
+  1587.1s ask 80 sent load=4.62 cargo_rustc_procs=5
+  1588.7s search ask=80 marker=SOAK-40-2 found=True
+  1607.1s ask 81 sent load=4.52 cargo_rustc_procs=5
+  1609.0s paging ask=81 changed=True
+  1627.1s ask 82 sent load=4.66 cargo_rustc_procs=4
+  1647.1s ask 83 sent load=4.47 cargo_rustc_procs=4
+  1667.1s ask 84 sent load=4.33 cargo_rustc_procs=2
+  1669.0s paging ask=84 changed=True
+  1670.2s search ask=84 marker=SOAK-42-2 found=True
+  1672.8s resize cycle ask=84
+  1687.1s ask 85 sent load=3.74 cargo_rustc_procs=0
+  1707.1s ask 86 sent load=2.81 cargo_rustc_procs=0
+  1727.1s ask 87 sent load=2.09 cargo_rustc_procs=0
+  1729.0s paging ask=87 changed=True
+  1747.1s ask 88 sent load=1.56 cargo_rustc_procs=0
+  1748.7s search ask=88 marker=SOAK-44-2 found=True
+  1767.1s ask 89 sent load=1.77 cargo_rustc_procs=3
+  1787.1s ask 90 sent load=2.44 cargo_rustc_procs=4
+  1789.0s paging ask=90 changed=True
+  1791.0s resize cycle ask=90
+  1813.7s summary written

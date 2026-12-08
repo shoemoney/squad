@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Message actions                                                                                  ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Enter on a focused message opens its action menu. Space selects messages; Ctrl+Y copies selected ┃
+          ┃ content.                                                                                         ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Space: Select reply                                                                              ┃
+          ┃ Ctrl+Y: Copy                                                                                     ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Message actions · / search · Tab index                                                   ┃
+          ┃ 1-13 of 13 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

@@ -1,0 +1,24 @@
+Using: the revised plan, 13 words, 1 surviving finding, 2 fixed
+Likely $1.34; at most $3.83. Remaining today: $200.00.
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · at most $3.83
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: cancel / quit

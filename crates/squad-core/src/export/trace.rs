@@ -3,9 +3,27 @@ use squad_protocol::trace::*;
 use squad_protocol::*;
 use std::fmt::Write;
 pub fn report_text(r: &TraceReport, details: bool) -> String {
+    let claim_name = |id: &str| {
+        r.ledger
+            .claims
+            .iter()
+            .position(|claim| claim.claim_id == id)
+            .map_or_else(|| "Unresolved claim".into(), |i| format!("Claim {}", i + 1))
+    };
+    let source_name = |id: &str| {
+        r.sources
+            .iter()
+            .position(|source| source.source_id == id)
+            .map_or_else(
+                || "Unresolved source".into(),
+                |i| format!("Source {}", i + 1),
+            )
+    };
+    // The body explains the outcome; the final audit retains its wire value.
+    let reason = squad_protocol::human::humanize(&r.reason);
     let mut out = format!(
         "# TRACE\n\n{}\n\nResult: {}\n\n## BRIEF\n",
-        r.question, r.reason
+        r.question, reason
     );
     if let Some(b) = &r.brief {
         for s in &b.sections {
@@ -17,7 +35,7 @@ pub fn report_text(r: &TraceReport, details: bool) -> String {
                     p.text,
                     p.claim_ids
                         .iter()
-                        .map(|id| format!("[{id}]"))
+                        .map(|id| format!("[{}]", claim_name(id)))
                         .collect::<Vec<_>>()
                         .join(" ")
                 );
@@ -25,7 +43,7 @@ pub fn report_text(r: &TraceReport, details: bool) -> String {
         }
         out.push_str("\n## Disputed claims\n");
         for d in &b.disputed {
-            let _ = writeln!(out, "- [{}] {}", d.claim_id, d.text);
+            let _ = writeln!(out, "- [{}] {}", claim_name(&d.claim_id), d.text);
         }
         out.push_str("\n## Evidence gaps\n");
         for g in &b.gaps {
@@ -37,7 +55,7 @@ pub fn report_text(r: &TraceReport, details: bool) -> String {
         let _ = writeln!(
             out,
             "\n### [{}] {}\n\nStatus: {}; independent sources: {}; contributing members: {}\n",
-            c.claim_id,
+            claim_name(&c.claim_id),
             c.text,
             squad_protocol::human::label(&c.status),
             c.independent_sources,
@@ -49,7 +67,7 @@ pub fn report_text(r: &TraceReport, details: bool) -> String {
                     out,
                     "- {} {} bytes {}..{}: > {}",
                     if q.counter { "Counter-quote" } else { "Quote" },
-                    q.quote.source_id,
+                    source_name(&q.quote.source_id),
                     span.start,
                     span.end,
                     q.quote.quote
@@ -65,7 +83,12 @@ pub fn report_text(r: &TraceReport, details: bool) -> String {
                 v.note
             );
             if let Some(q) = &v.qualifier_quote {
-                let _ = writeln!(out, "  Qualifier {}: > {}", q.source_id, q.quote);
+                let _ = writeln!(
+                    out,
+                    "  Qualifier {}: > {}",
+                    source_name(&q.source_id),
+                    q.quote
+                );
             }
         }
     }
@@ -79,17 +102,25 @@ pub fn report_text(r: &TraceReport, details: bool) -> String {
         let _ = writeln!(
             out,
             "- [{}] {}: {}",
-            c.claim_id,
+            claim_name(&c.claim_id),
             squad_protocol::human::label(&c.status),
             c.text
         );
     }
     out.push_str("\n## Quotes not found\n");
-    for q in r.quote_checks.iter().filter(|q| q.span.is_none()) {
+    for (index, q) in r
+        .quote_checks
+        .iter()
+        .filter(|q| q.span.is_none())
+        .enumerate()
+    {
         let _ = writeln!(
             out,
-            "- {} / {} / {}: quote_not_found: {}",
-            q.member_label, q.local_id, q.quote.source_id, q.quote.quote
+            "- Quote {} by {} from {}: not found in the source: {}",
+            index + 1,
+            q.member_label,
+            source_name(&q.quote.source_id),
+            q.quote.quote
         );
     }
     out.push_str("\n## Skipped members\n");
@@ -99,7 +130,8 @@ pub fn report_text(r: &TraceReport, details: bool) -> String {
     if details {
         out.push_str("\n## Numbered source packet\n");
         for s in &r.sources {
-            let _ = writeln!(out, "\n### {}\n\n{}\n", s.source_id, s.text);
+            let _ = writeln!(out, "\n### {}\n", source_name(&s.source_id));
+            super::readable::verbatim(&mut out, s.text.as_str());
         }
         out.push_str("\n## Extraction and verification evidence\n");
         // Explicit typed human evidence only: no prompt bundles, seeds or credentials.
@@ -122,6 +154,9 @@ pub fn report_text(r: &TraceReport, details: bool) -> String {
                 );
             }
         }
+    }
+    if details {
+        let _ = write!(out, "\n## Audit reason\n\nResult: {}\n", r.reason);
     }
     out
 }

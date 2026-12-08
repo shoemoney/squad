@@ -1,5 +1,6 @@
 ---
 source: crates/squad-tui/tests/fx_status.rs
+assertion_line: 36
 expression: frames
 ---
 [
@@ -10,14 +11,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "⠋                                       ",
+                "Thinking ⠋                              ",
                 "▃                                       ",
                 "◔                                       ",
                 "▪▪ ▪                                    ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -34,14 +35,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "⠙                                       ",
+                "Thinking ⠙                              ",
                 "▃                                       ",
                 "◑                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -58,14 +59,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "⠹                                       ",
+                "Thinking ⠹                              ",
                 "▃                                       ",
                 "◕                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -82,14 +83,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "⠴                                       ",
+                "Thinking ⠴                              ",
                 "▃                                       ",
                 "●                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -106,14 +107,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "⠴                                       ",
+                "Thinking ⠴                              ",
                 "▃                                       ",
                 "●                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -130,7 +131,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "...                                     ",
+                "Thinking                                ",
                 "24 tok/s                                ",
                 "retry 1s                                ",
                 "q3                                      ",
@@ -147,7 +148,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "...                                     ",
+                "Thinking                                ",
                 "24 tok/s                                ",
                 "retry 1s                                ",
                 "q3                                      ",
@@ -164,7 +165,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "...                                     ",
+                "Thinking                                ",
                 "24 tok/s                                ",
                 "retry 1s                                ",
                 "q3                                      ",
@@ -181,7 +182,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "...                                     ",
+                "Thinking                                ",
                 "24 tok/s                                ",
                 "retry 0s                                ",
                 "q3                                      ",
@@ -198,7 +199,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "...                                     ",
+                "Thinking                                ",
                 "24 tok/s                                ",
                 "retry 0s                                ",
                 "q3                                      ",
@@ -215,14 +216,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "⠋                                       ",
+                "Thinking ⠋                              ",
                 "▃                                       ",
                 "◔                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -239,14 +240,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "⠙                                       ",
+                "Thinking ⠙                              ",
                 "▃                                       ",
                 "◑                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -263,14 +264,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "⠹                                       ",
+                "Thinking ⠹                              ",
                 "▃                                       ",
                 "◕                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -287,14 +288,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "⠴                                       ",
+                "Thinking ⠴                              ",
                 "▃                                       ",
                 "●                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -311,14 +312,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "⠴                                       ",
+                "Thinking ⠴                              ",
                 "▃                                       ",
                 "●                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 10, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -335,7 +336,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "...                                     ",
+                "Thinking                                ",
                 "24 tok/s                                ",
                 "retry 1s                                ",
                 "q3                                      ",
@@ -352,7 +353,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "...                                     ",
+                "Thinking                                ",
                 "24 tok/s                                ",
                 "retry 1s                                ",
                 "q3                                      ",
@@ -369,7 +370,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "...                                     ",
+                "Thinking                                ",
                 "24 tok/s                                ",
                 "retry 1s                                ",
                 "q3                                      ",
@@ -386,7 +387,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "...                                     ",
+                "Thinking                                ",
                 "24 tok/s                                ",
                 "retry 0s                                ",
                 "q3                                      ",
@@ -403,7 +404,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "...                                     ",
+                "Thinking                                ",
                 "24 tok/s                                ",
                 "retry 0s                                ",
                 "q3                                      ",
@@ -420,14 +421,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "T                                       ",
+                "Thinking                                ",
                 "S                                       ",
                 "●                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 8, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -444,14 +445,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "T                                       ",
+                "Thinking                                ",
                 "S                                       ",
                 "●                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 8, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -468,14 +469,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "T                                       ",
+                "Thinking                                ",
                 "S                                       ",
                 "●                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 8, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -492,14 +493,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "T                                       ",
+                "Thinking                                ",
                 "S                                       ",
                 "●                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 8, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -516,14 +517,14 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "T                                       ",
+                "Thinking                                ",
                 "S                                       ",
                 "●                                       ",
                 "▪▪▪                                     ",
             ],
             styles: [
                 x: 0, y: 0, fg: Cyan, bg: Reset, underline: Reset, modifier: DIM,
-                x: 1, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+                x: 8, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 1, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
                 x: 1, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
                 x: 0, y: 2, fg: Cyan, bg: Reset, underline: Reset, modifier: NONE,
@@ -540,7 +541,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "T                                       ",
+                "Thinking                                ",
                 "S                                       ",
                 "retry 1s                                ",
                 "q3                                      ",
@@ -557,7 +558,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "T                                       ",
+                "Thinking                                ",
                 "S                                       ",
                 "retry 1s                                ",
                 "q3                                      ",
@@ -574,7 +575,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "T                                       ",
+                "Thinking                                ",
                 "S                                       ",
                 "retry 1s                                ",
                 "q3                                      ",
@@ -591,7 +592,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "T                                       ",
+                "Thinking                                ",
                 "S                                       ",
                 "retry 0s                                ",
                 "q3                                      ",
@@ -608,7 +609,7 @@ expression: frames
         Buffer {
             area: Rect { x: 0, y: 0, width: 40, height: 4 },
             content: [
-                "T                                       ",
+                "Thinking                                ",
                 "S                                       ",
                 "retry 0s                                ",
                 "q3                                      ",

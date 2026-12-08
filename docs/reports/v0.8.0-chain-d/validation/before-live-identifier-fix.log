@@ -1,0 +1,19 @@
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-cli)
+    Finished `test` profile [unoptimized] target(s) in 1.81s
+     Running tests/offline_fixture.rs (/data/cache/targets/chain-d/debug/deps/offline_fixture-7fa89de90d5e74b2)
+
+running 1 test
+
+thread 'happy_survey' (3102960) panicked at crates/squad-cli/tests/offline_fixture.rs:935:5:
+internal identifier in @all $survey Why test software?: │  SURVEY 01a2368f-56a9-77e0-8732-d094a8e9d85d                                  
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test happy_survey ... FAILED
+
+failures:
+
+failures:
+    happy_survey
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.83s
+
+error: test failed, to rerun pass `-p squad-cli --test offline_fixture`

@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md
+  Tournament: Keep jobs in a bounded queue. Authenticate requests. Retain
+  daily backups.
+  member1 won the tournament after 3 elimination rounds (3 accepted
+  rankings, including replays). Champion's final answer: Deploy a public
+  status page with a bounded request queue, outage alerts and persistent
+  history. Verify recovery with a simulated outage before launc…
+  Full result
+  Champion: member1 · trophies 1
+  Final placements
+  1. member1
+  2. member2
+  3. member0
+  4. perplexity
+  Champion's final answer
+  Deploy a public status page with a bounded request queue, outage alerts and
+  persistent history. Verify recovery with a simulated outage before launch.
+  Supporting evidence
+  Accepted ranking · round 1 · replay 0
+  1. member1 · 8/10 · Strong proposal; add measurable validation.
+  2. member0 · 8/10 · Strong proposal; add measurable validation.
+  3. member2 · 8/10 · Strong proposal; add measurable validation.
+  4. perplexity · 8/10 · Strong proposal; add measurable validation. ·
+55% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

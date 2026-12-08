@@ -1,0 +1,13 @@
+{
+  "capture_source": "e5dcdccf0705d00b6b0ae371ce49d800cda488cd",
+  "binaries": {
+    "squad": {
+      "path": "/data/cache/targets/v080-features/debug/squad",
+      "sha256": "a19b8a48d470e617ad61daeefd8b8b8567956f735246b0762647c78b6223f620"
+    },
+    "mock_openrouter": {
+      "path": "/data/cache/targets/v080-features/debug/examples/mock_openrouter",
+      "sha256": "68dbde257903bea75d214bd56e930f7dabaa9a36a0e69d365d37eb678758efc1"
+    }
+  }
+}

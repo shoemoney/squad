@@ -1,0 +1,36 @@
+answer-in-one-concis-1.md
+               Tune: Answer in one concise sentence
+               Tuned: 0.50 to 1.00 on held-out cases.
+               Read the result and its supporting evidence below.
+               Full result
+               Tuned: 0.50 to 1.00 on held-out cases.
+               Winning prompt
+               PROMPT improved and concise; handle uncertainty.
+               Diff
+               ```diff
+               --- original
+               +++ winner
+               @@ -1,1 +1,1 @@
+               -Answer in one concise sentence
+               \ No newline at end of file
+               +PROMPT improved and concise; handle uncertainty.
+               \ No newline at end of file
+               Lineage
+               Generation 0 · original
+               Generation 1 · member2
+               • Add precision — Avoid incomplete answers (T1)
+               Held-out scores
+               Case         │ Criterion   │ Original │ Winner
+               Hypothesis 1 │ Correctness │        2 │      4
+               Hypothesis 1 │ Conciseness │        2 │      4
+               Hypothesis 2 │ Correctness │        2 │      4
+               Hypothesis 2 │ Conciseness │        2 │      4
+               Hypothesis 3 │ Correctness │        2 │      4
+               Hypothesis 3 │ Conciseness │        2 │      4
+               Supporting evidence
+               Train scores (last sheet)
+               Case │ Criterion   │ Original │ Winner
+               T1   │ Correctness │        2 │      4
+               T1   │ Conciseness │        2 │      4
+               T2   │ Correctness │        2 │      4
+64% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

@@ -1,0 +1,14 @@
+{
+  "reviewed": true,
+  "width": 800,
+  "six_evenly_spaced_frames": true,
+  "contact_sha256": "50eae8c100faed282850bdbe1af03a73f8acba5fa1bf75751dd445de88366a9b",
+  "media_sha256": {
+    ".tape": "bd229967622bea83fba32899ab107f0f2feea8dbb9aa67429d9398438766c839",
+    ".gif": "d8df2d0c4b98d139f3b1fd6f46b13373fa1dee80203bf55057c2e45b7c745cf6",
+    ".mp4": "d2d5dcea694305465ae40001b5faec325b503e44c3aea54e126b96741f525fe8"
+  },
+  "findings": "Readable start choices, preview panel and mode list. Complete card rows; no blank/error frames or flicker; internal cut labelled.",
+  "decoded_gif_reviewed": true,
+  "gif_800_sha256": "c7a45c96365712216feecdcaa69f7e6e8a3be272413ed4dc591d6ae0e42afd03"
+}

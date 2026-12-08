@@ -1,0 +1,95 @@
+{
+  "run_id": 47146631302,
+  "event": "pull_request",
+  "head_sha": "015be34d88a165f906b6dcd626f534d007611590",
+  "scope": "completed Linux partitions only; workflow not qualifying",
+  "partitions": [
+    {
+      "partition": 1,
+      "summaries": [
+        {
+          "seconds": 1510.469,
+          "run": 1976,
+          "passed": 1974,
+          "failed": 2,
+          "skipped": 1772
+        }
+      ],
+      "passed_count": 1974,
+      "failed_count": 2,
+      "failed": [
+        [
+          "squad-core::provider_rejections",
+          "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection"
+        ],
+        [
+          "squad-tui::save",
+          "stopped_contest_save_keeps_subject_and_labels_partial"
+        ]
+      ],
+      "failure_log_occurrences": 4,
+      "failure_log_note": "Nextest repeats failed identities in its final summary; unique failures agree with tests-run summary.",
+      "resources": {
+        "sample_interval_seconds": 0.5,
+        "samples": 3021,
+        "tmpfs_peak_bytes": 115687424,
+        "cgroup_sampled_peak_bytes": null,
+        "cgroup_memory_limit": null,
+        "oom_kill_delta": null
+      },
+      "storage": {
+        "commits": 100,
+        "disk_seconds": 0.01747468199994273,
+        "tmpfs_seconds": 0.0005188730000327268,
+        "tmpfs_capacity_bytes": 4294967296,
+        "test_threads": "2"
+      }
+    },
+    {
+      "partition": 2,
+      "summaries": [
+        {
+          "seconds": 1508.233,
+          "run": 1756,
+          "passed": 1755,
+          "failed": 1,
+          "skipped": 1992
+        }
+      ],
+      "passed_count": 1755,
+      "failed_count": 1,
+      "failed": [
+        [
+          "squad-tui::save",
+          "stopped_pick_saves_only_its_collected_answers_or_reports_none"
+        ]
+      ],
+      "failure_log_occurrences": 2,
+      "failure_log_note": "Nextest repeats failed identities in its final summary; unique failures agree with tests-run summary.",
+      "resources": {
+        "sample_interval_seconds": 0.5,
+        "samples": 3011,
+        "tmpfs_peak_bytes": 119033856,
+        "cgroup_sampled_peak_bytes": null,
+        "cgroup_memory_limit": null,
+        "oom_kill_delta": null
+      },
+      "storage": {
+        "commits": 100,
+        "disk_seconds": 0.028377678000083506,
+        "tmpfs_seconds": 0.001454160000093907,
+        "tmpfs_capacity_bytes": 4294967296,
+        "test_threads": "2"
+      }
+    }
+  ],
+  "selected_count": 3732,
+  "executed_count": 3732,
+  "all_executed_identities_match_selection": true,
+  "observed_job_end_linux2": {
+    "target_usage": "26 GiB",
+    "root_available": "82 GiB",
+    "memory_available": "14 GiB",
+    "limitation": "point-in-time diagnostics, not peak compilation memory"
+  }
+}

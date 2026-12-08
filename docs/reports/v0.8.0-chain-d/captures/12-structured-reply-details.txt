@@ -1,0 +1,24 @@
+ SQUAD / New room                                                               
+Free · paid requests disabled · request limits apply                            
+                 │ultra · complete                                              
+                 │  {                                                           
+                 │  "executiveSummary": "A bounded service",                    
+                 │  "duplicateOf": null                                         
+                 │  }                                                           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit    

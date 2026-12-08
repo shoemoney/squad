@@ -1,0 +1,24 @@
+
+ Request cannot start as configured
+
+ The selected model cannot run this request. Use /models to choose an available
+ model with the required capabilities, then retry.
+
+ A debate needs a judge that is not debating. Add a third model with /models.
+ Eligible judges: 0; required: 1 for 2 debaters.
+
+
+
+
+
+
+
+
+
+
+
+
+ > 1. Choose different models
+   Esc. Cancel; keep the draft
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+

@@ -1,0 +1,566 @@
+[
+  {
+    "file": "after-accounting.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-background-disk-before-full.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-background-disk-full.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-background-disk-help.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-background-disk-next.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-background-disk-reopened.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-budget-help.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-census-help-example.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-cli-doctor.txt",
+    "kind": "stdout",
+    "rows": 56,
+    "columns": null
+  },
+  {
+    "file": "after-cli-help-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-cli-help.txt",
+    "kind": "stdout",
+    "rows": 33,
+    "columns": null
+  },
+  {
+    "file": "after-commands-scopes.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-commands.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-crosscheck-twelve-help.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-crosscheck-twelve.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-diagnostics.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-disk--before.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-disk--freed.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-disk--full.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-disk--help.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-disk--restart.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-doctor-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-empty.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-first-token-barrier.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-first-token-killed.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-first-token-released.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-first-token-resumed.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-fixture-list-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-help-close.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-install-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-install-actual-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-install-actual.txt",
+    "kind": "stdout",
+    "rows": 21,
+    "columns": null
+  },
+  {
+    "file": "after-launcher-first-token.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-launcher-released.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-launcher-resumed.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-models.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-network--before.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-network--down.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-network--next.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-network--restored.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-network--stop.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-palette.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-pick-help.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-prd-help-example.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-readback-help-example.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-readme.txt",
+    "kind": "document-excerpt",
+    "rows": 57,
+    "columns": null
+  },
+  {
+    "file": "after-session-exit.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-session-locked.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-session-palette.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-session-picker-one.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-sessions-list.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-switch-restored-draft.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-switched-first.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "after-tune-help-example.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-accounting.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-barrier-unavailable-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-census-outside.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-cli-doctor.txt",
+    "kind": "stdout",
+    "rows": 57,
+    "columns": null
+  },
+  {
+    "file": "before-cli-help-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-cli-help.txt",
+    "kind": "stdout",
+    "rows": 8,
+    "columns": null
+  },
+  {
+    "file": "before-commands-bottom.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-commands.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-crosscheck-twelve-help.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-crosscheck-twelve.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-crosscheck.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-diagnostics.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-disk--before.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-disk--freed.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-disk--full.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-disk--help.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-disk--restart.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-doctor-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-empty.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-fixture-list-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-fixture-scenarios.txt",
+    "kind": "stdout",
+    "rows": 14,
+    "columns": null
+  },
+  {
+    "file": "before-install-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-install-actual-80.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-install-actual.txt",
+    "kind": "stdout",
+    "rows": 19,
+    "columns": null
+  },
+  {
+    "file": "before-install.txt",
+    "kind": "stdout",
+    "rows": 7,
+    "columns": null
+  },
+  {
+    "file": "before-models.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-mouse-action.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-network--before.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-network--down.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-network--next.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-network--restored.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-network--stop.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-palette.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-pick-help.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-prd.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-readback.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-readme.txt",
+    "kind": "document-excerpt",
+    "rows": 55,
+    "columns": null
+  },
+  {
+    "file": "before-sessions.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-tune.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  },
+  {
+    "file": "before-wait.txt",
+    "kind": "tmux-pane",
+    "rows": 24,
+    "columns": 80
+  }
+]

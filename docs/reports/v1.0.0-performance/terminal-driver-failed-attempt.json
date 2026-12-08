@@ -1,0 +1,137 @@
+[
+  {
+    "metric": "startup",
+    "case": "first-process-filesystem-cold-uncontrolled",
+    "ms": 2157.912,
+    "rss_kib": 31696
+  },
+  {
+    "metric": "startup",
+    "case": "warm-1",
+    "ms": 963.967,
+    "rss_kib": 31696
+  },
+  {
+    "metric": "startup",
+    "case": "warm-2",
+    "ms": 969.034,
+    "rss_kib": 31456
+  },
+  {
+    "metric": "startup",
+    "case": "warm-3",
+    "ms": 1013.036,
+    "rss_kib": 31456
+  },
+  {
+    "metric": "startup",
+    "case": "chain",
+    "ms": 972.67,
+    "rss_kib": 31424
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.start",
+    "cpu_percent": 0.496,
+    "draws": 0,
+    "rss_kib": 31424
+  },
+  {
+    "metric": "enter",
+    "label": "build",
+    "origin": "wizard.start",
+    "next": "wizard.modes",
+    "ms": 18.855
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.modes",
+    "cpu_percent": 0.497,
+    "draws": 0,
+    "rss_kib": 31488
+  },
+  {
+    "metric": "enter",
+    "label": "tournament",
+    "origin": "wizard.modes",
+    "next": "wizard.input",
+    "ms": 18.786
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.input",
+    "cpu_percent": 0.497,
+    "draws": 0,
+    "rss_kib": 32448
+  },
+  {
+    "metric": "enter",
+    "label": "brief",
+    "origin": "wizard.input",
+    "next": "wizard.participants",
+    "ms": 18.789
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.participants",
+    "cpu_percent": 0.497,
+    "draws": 0,
+    "rss_kib": 32672
+  },
+  {
+    "metric": "enter",
+    "label": "start",
+    "origin": "wizard.participants",
+    "next": "room.ready",
+    "ms": 33.41
+  },
+  {
+    "metric": "idle",
+    "screen": "decision.ready",
+    "cpu_percent": 0.497,
+    "draws": 0,
+    "rss_kib": 99904
+  },
+  {
+    "metric": "enter",
+    "label": "chain-0",
+    "origin": "decision.ready",
+    "next": "decision.admission",
+    "ms": 29.384
+  },
+  {
+    "metric": "enter",
+    "label": "admission-0",
+    "origin": "decision.admission",
+    "next": "decision.admission",
+    "ms": 16.114
+  },
+  {
+    "metric": "enter",
+    "label": "admission-0",
+    "origin": "decision.admission",
+    "next": "decision.admission",
+    "ms": 15.866
+  },
+  {
+    "metric": "enter",
+    "label": "chain-1",
+    "origin": "decision.ready",
+    "next": "decision.ready",
+    "ms": 16.557
+  },
+  {
+    "metric": "enter",
+    "label": "chain-2",
+    "origin": "decision.ready",
+    "next": "decision.admission",
+    "ms": 15.557
+  },
+  {
+    "metric": "enter",
+    "label": "admission-2",
+    "origin": "decision.admission",
+    "next": "room.ready",
+    "ms": 11.94
+  }
+]

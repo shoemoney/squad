@@ -1,0 +1,23 @@
+{
+  "gate_source": "a92a6685",
+  "gate_exit": 101,
+  "harness_summaries": 406,
+  "raw_passed": 3138,
+  "raw_failed": 2,
+  "raw_ignored": 16,
+  "failed_target": "squad-cli/free_judge",
+  "repair_code_head": "0d3bb09deec7a839e4896722a07bac3794a44655",
+  "repair_checks": {
+    "free_judge_tests": 3,
+    "failed": 0,
+    "all_twenty_one_extended_pairs_retained": true,
+    "roster_size_and_judge_case_domains_retained": true,
+    "format_exit": 0,
+    "strict_workspace_all_target_clippy_exit": 0
+  },
+  "setup_exit": 0,
+  "doctor_exit": 0,
+  "homebrew_exit": 0,
+  "shellcheck_exit": 0,
+  "scope": "The complete immutable sweep failed only two obsolete data fixtures. Both fixed, an explicit seven-member21-pair regression added, and the entire free_judge target plus strict workspace Clippy pass. This is not a new aggregate workspace test exit0 claim. Final merged-union gate still required."
+}

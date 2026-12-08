@@ -1,0 +1,42 @@
+ SQUAD   / Resumed session 01a22b7e-93c4-77fc-a154-00e6e9539eee · 639 messages
+$0.03 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.96
+member0 · 0          │member1 · complete
+idle W1 L0           │  SOURCE_fixture/member1
+28 tok · $0.000
+member1 · 1          │member10 · complete
+idle W0 L1           │  SOURCE_fixture/member10
+28 tok · $0.000
+member10 · 10        │member11 · complete
+idle W0 L0           │  SOURCE_fixture/member11
+28 tok · $0.000
+member11 · 11        │member2 · complete
+idle W0 L0           │  SOURCE_fixture/member2
+28 tok · $0.000
+member2 · 2          │member3 · complete
+idle W0 L0           │  SOURCE_fixture/member3
+28 tok · $0.000
+member3 · 3          │member4 · complete
+idle W0 L0           │  SOURCE_fixture/member4
+28 tok · $0.000
+member4 · 4          │member5 · complete
+idle W0 L0           │  SOURCE_fixture/member5
+28 tok · $0.000
+member5 · 5          │member6 · complete
+idle W0 L0           │  SOURCE_fixture/member6
+28 tok · $0.000
+member6 · 6          │member7 · complete
+idle W0 L0           │  SOURCE_fixture/member7
+28 tok · $0.000
+member7 · 7          │member8 · complete
+idle W0 L0           │  SOURCE_fixture/member8
+28 tok · $0.000
+                     │member9 · complete
+                     │  SOURCE_fixture/member9
++2 more · scroll
+Your terminal did not report its background colour, so the dark theme is in use. If text is hard to read, restart with SQUAD_THEME=light (or
+SQUAD_THEME=mono).
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

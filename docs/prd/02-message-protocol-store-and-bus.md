@@ -1606,7 +1606,7 @@ A result is accepted only when its work, target, context, attempt, lease fence, 
 
 For new mode work, acceptance also verifies the step and assignment identities, current script state and exact artifact-item coverage. A result cannot write another member’s ballot, review an unassigned cell, change a frozen prediction or advance an unrelated step.
 
-Duplicate provider execution remains possible after an uncertain crash. The protocol guarantees one committed effect, not exactly-once provider billing.
+A started request without a committed local result is not resubmitted automatically after a crash. Preserve its uncertain result and possible charge; another request requires explicit review. Native work and attempt identities deduplicate committed results.
 
 ### Request, result and feed interfaces
 

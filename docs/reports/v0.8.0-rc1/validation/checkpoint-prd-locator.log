@@ -1,0 +1,125 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.87s
+     Running tests/bass_ackwards_prd_view.rs (/data/cache/targets/v080-rc1/debug/deps/bass_ackwards_prd_view-12b85399ad76c30d)
+
+running 1 test
+test view_has_house_dividers_collapsed_trees_last_look_and_saved_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Checking log v0.4.35
+    Checking libc v0.2.191
+    Checking serde_core v1.0.229
+    Checking num-traits v0.2.19
+    Checking zerocopy v0.8.65
+    Checking futures-util v0.3.34
+    Checking indexmap v2.14.2
+    Checking linux-raw-sys v0.12.1
+    Checking tracing-core v0.1.36
+    Checking zeroize v1.9.2
+    Checking lazy_static v1.5.1
+    Checking typenum v1.20.1
+    Checking rustls-pki-types v1.16.0
+    Checking rustix v1.1.6
+    Checking tracing v0.1.44
+    Checking strum v0.28.0
+    Checking num-integer v0.1.47
+    Checking num-complex v0.4.6
+    Checking subtle v2.6.1
+    Checking ratatui-core v0.1.2
+    Checking num-bigint v0.4.8
+    Checking num-iter v0.1.46
+   Compiling derive_more-impl v2.1.1
+    Checking webpki-roots v1.0.12
+    Checking async-stream v0.3.6
+    Checking generic-array v0.14.7
+    Checking errno v0.3.15
+    Checking mio v1.2.5
+    Checking socket2 v0.6.5
+    Checking signal-hook-registry v1.4.8
+    Checking getrandom v0.4.3
+    Checking parking_lot_core v0.9.12
+    Checking getrandom v0.2.17
+    Checking tokio v1.54.1
+    Checking num-rational v0.4.2
+    Checking time v0.3.55
+    Checking parking_lot v0.12.5
+    Checking ring v0.17.14
+    Checking num v0.4.3
+    Checking getrandom v0.3.4
+    Checking fraction v0.15.4
+    Checking rand_core v0.9.5
+    Checking tempfile v3.27.0
+    Checking futures-executor v0.3.34
+    Checking rustls-webpki v0.103.17
+    Checking signal-hook v0.3.18
+    Checking block-buffer v0.10.4
+    Checking crypto-common v0.1.7
+    Checking ppv-lite86 v0.2.21
+    Checking signal-hook-mio v0.2.5
+    Checking futures v0.3.34
+    Checking derive_more v2.1.1
+    Checking rustls v0.23.46
+    Checking digest v0.10.7
+    Checking half v2.7.1
+    Checking crossterm v0.29.0
+    Checking fs2 v0.4.3
+    Checking clap_builder v4.6.10
+    Checking sha2 v0.10.9
+    Checking rand_chacha v0.9.0
+    Checking wait-timeout v0.2.1
+    Checking ciborium-ll v0.2.2
+    Checking num_cpus v1.17.0
+    Checking rand v0.9.5
+    Checking rusty-fork v0.3.1
+    Checking plotters v0.3.7
+    Checking rand v0.10.4
+    Checking console v0.16.6
+    Checking clap v4.6.10
+    Checking proptest v1.12.0
+    Checking ratatui-widgets v0.3.2
+    Checking ratatui-crossterm v0.1.2
+    Checking tachyonfx v0.25.2
+    Checking tokio-util v0.7.20
+    Checking tower v0.5.3
+    Checking tokio-rustls v0.26.6
+    Checking deadpool v0.12.3
+    Checking squad-test-support v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-test-support)
+    Checking tower-http v0.6.11
+    Checking h2 v0.4.21
+    Checking hyper v1.13.0
+    Checking hyper-util v0.1.21
+    Checking serde v1.0.229
+    Checking serde_json v1.0.154
+    Checking uuid v1.29.3
+    Checking serde_path_to_error v0.1.20
+    Checking toml_datetime v1.1.3+spec-1.1.0
+    Checking serde_spanned v1.1.3
+    Checking hyper-rustls v0.27.10
+    Checking toml v1.2.3+spec-1.1.0
+    Checking ratatui-macros v0.7.2
+    Checking ratatui v0.30.2
+    Checking fluent-uri v0.4.1
+    Checking ahash v0.8.13
+    Checking chrono v0.4.45
+    Checking email_address v0.2.10
+    Checking serde_urlencoded v0.7.1
+    Checking plist v1.10.4
+    Checking bincode v1.3.3
+    Checking ciborium v0.2.2
+    Checking insta v1.49.0
+    Checking reqwest v0.12.28
+    Checking assert-json-diff v2.0.2
+    Checking tinytemplate v1.2.1
+    Checking wiremock v0.6.5
+    Checking referencing v0.46.10
+    Checking syntect v5.3.0
+    Checking criterion v0.7.0
+    Checking jsonschema v0.46.10
+    Checking schemars v1.2.3
+    Checking squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-protocol)
+    Checking squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+    Checking squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+    Checking squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+    Checking squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 19.04s

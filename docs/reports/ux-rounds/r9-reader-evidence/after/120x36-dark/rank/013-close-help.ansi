@@ -1,0 +1,36 @@
+impact-for-effort-1.md
+               [1;4mRank: impact for effort[0m
+               [1mResult[0m
+               3 items ranked; the top item is Add icons.
+               [1mFull result[0m
+               [1;3mOrder[0m
+               1. Add icons (score 0.415804223; 4–2)
+               close gap (60.2% implied win chance)
+               2. Improve search (score -0.000000012; 3–3)
+               close gap (60.2% implied win chance)
+               3. Fix data loss (score -0.415804249; 2–4)
+               [1;3mWhy the top items[0m
+               • Add icons: Supported by the pairwise comparisons
+               • Improve search: Supported by the pairwise comparisons
+               • Fix data loss: Supported by the pairwise comparisons
+               Caveats: Close gaps are uncertain
+               [1;3mParticipation[0m
+               Judgments returned: 9/9
+               [1mHow this was produced[0m
+               • [1mMembers:[0m member0, member1, member2, member3, perplexity
+               • [1mCost:[0m $0.0001
+               • [1mDate:[0m 2026-12-03
+               • [1mSession:[0m not recorded
+               [1mAppendix: evidence and provenance[0m
+               [1mSection: Evidence and provenance[0m
+                 • [1mContest ID:[0m [38;5;3m01a23967-86f0-743e-bde4-1d00b9fbef99[39m
+                 • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export rank 01a23967-86f0[39m
+                   [38;5;3m-743e-bde4-1d00b9fbef99[39m.
+                 9 pairwise judgments (full context: /export rank).
+                 [1mAll judgments[0m
+                 • @member0 P2: A=I3 B=I2; winner=A; Greater practical impact
+                 • @member0 P3: A=I3 B=I1; winner=A; Greater practical impact
+                 • @member1 P1: A=I1 B=I2; winner=A; Greater practical impact
+                 • @member1 P2: A=I2 B=I3; winner=A; Greater practical impact
+                 • @member2 P1: A=I2 B=I1; winner=A; Greater practical impact
+89% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

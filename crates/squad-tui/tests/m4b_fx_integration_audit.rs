@@ -65,6 +65,7 @@ async fn new_effects_do_not_gate_moves_barriers_or_change_deliveries_and_export(
             Actor::Me,
             EnvelopePayload::UserMessage(UserMessage {
                 input: UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: MessageId::new(),
                     text: Text::new("@claude durable evidence").unwrap(),
                     quote: None,
@@ -128,9 +129,14 @@ async fn new_effects_do_not_gate_moves_barriers_or_change_deliveries_and_export(
             drop(tx);
         });
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-        event_loop::run(&mut app, room.clone(), &mut terminal, &mut rx)
-            .await
-            .unwrap();
+        squad_test_support::timeout(
+            Duration::from_secs(15),
+            "m4b_fx_integration_audit event loop exits after fixture input closes",
+            event_loop::run(&mut app, room.clone(), &mut terminal, &mut rx),
+        )
+        .await
+        .expect("event loop completion")
+        .unwrap();
         producer.await.unwrap();
         assert!(
             app.now() < Duration::from_secs(5),

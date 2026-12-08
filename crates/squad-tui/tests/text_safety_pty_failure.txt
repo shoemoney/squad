@@ -1,0 +1,33 @@
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; process did not exit; screen was:
+ SQUAD / hello                                                                                      
+$0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.00 · remaining $149.99                                          
+                     ┏ Esc / q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                     ┃   Nothing is running.                                                       ┃
+                     ┃   Try: @all <question>                                                      ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+Cancelling work… Keep this room open for the result and recovery choices. · F7 details · Esc close  
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+> @all your question…                                                                               
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands                           

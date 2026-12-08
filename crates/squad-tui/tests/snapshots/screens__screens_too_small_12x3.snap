@@ -5,11 +5,14 @@ expression: buffer
 Buffer {
     area: Rect { x: 0, y: 0, width: 12, height: 3 },
     content: [
-        "$3.42 /     ",
-        "$20.00 |    ",
-        "Pending     ",
+        "Terminal too",
+        "small: needs",
+        " 80×24, has ",
     ],
     styles: [
-        x: 0, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+        x: 0, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: BOLD,
+        x: 0, y: 2, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+        x: 1, y: 2, fg: Reset, bg: Reset, underline: Reset, modifier: BOLD,
+        x: 11, y: 2, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
     ]
 }

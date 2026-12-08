@@ -32,15 +32,14 @@ impl WorkExecutor for FailsBeforeProvider {
 }
 
 fn holds(f: &Fixture) -> (i64, u32, String) {
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     f.store
-        .call(move |db| {
-            let d = squad_store::accounting::daily(db, &day)?;
-            let status: String =
-                db.query_row("SELECT status FROM work ORDER BY rowid LIMIT 1", [], |r| {
-                    r.get(0)
-                })?;
-            Ok((d.reserved_micros, d.unknown_calls, status))
+        .call(|db| {
+            // The worker settles asynchronously after failing its work. A new
+            // calendar day's empty row cannot prove that old holds were released.
+            db.query_row(
+                "SELECT COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0),(SELECT status FROM work ORDER BY rowid LIMIT 1) FROM spend_daily",
+                [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))
+            ).map_err(Into::into)
         })
         .unwrap()
 }
@@ -62,7 +61,7 @@ async fn executor_error_before_the_provider_releases_the_hold_and_fails_the_work
         context,
         Arc::new(FailsBeforeProvider(ReaderError::NotRunnable)),
     );
-    tokio::time::timeout(Duration::from_secs(10), async {
+    squad_test_support::timeout(Duration::from_secs(10), "pre_provider_release.rs::executor_error_before_the_provider_releases_the_hold_and_fails_the_work", async {
         loop {
             let (reserved, unknown, status) = holds(&f);
             if status == "failed" && reserved == 0 && unknown == 0 {
@@ -72,7 +71,7 @@ async fn executor_error_before_the_provider_releases_the_hold_and_fails_the_work
         }
     })
     .await
-    .unwrap_or_else(|_| panic!("hold leaked: {:?}", holds(&f)));
+    .unwrap_or_else(|timeout| panic!("{timeout}; hold leaked: {:?}", holds(&f)));
     let settled: (String, bool) = f
         .store
         .call(|db| {
@@ -104,9 +103,13 @@ async fn store_outage_inside_an_executor_still_stops_the_worker() {
         message: "down".into(),
     };
     let handle = worker::spawn(context, Arc::new(FailsBeforeProvider(outage)));
-    let result = tokio::time::timeout(Duration::from_secs(10), handle)
-        .await
-        .expect("worker exits")
-        .unwrap();
+    let result = squad_test_support::timeout(
+        Duration::from_secs(10),
+        "pre_provider_release.rs::store_outage_inside_an_executor_still_stops_the_worker",
+        handle,
+    )
+    .await
+    .expect("worker exits")
+    .unwrap();
     assert!(matches!(result, Err(ReaderError::StoreUnavailable { .. })));
 }

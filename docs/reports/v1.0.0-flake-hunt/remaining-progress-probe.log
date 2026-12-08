@@ -1,0 +1,13 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID afffee1c-9092-4d0a-8db2-3944852df676 with nextest profile: ci
+    Starting 7 tests across 5 binaries (34 tests and 403 binaries skipped)
+        PASS [   0.303s] (1/7) squad-core::committed_progress lease_heartbeats_cannot_keep_a_stalled_wait_alive
+        PASS [   0.423s] (2/7) squad-core::committed_progress real_commits_allow_completion_beyond_one_guard_interval
+        PASS [   4.155s] (3/7) squad-core::rank_workflows public_one_shot_dispatch_completes_rank_and_exports
+        PASS [   4.311s] (4/7) squad-core::rank_workflows public_member_invalid_output_gets_one_private_repair
+        PASS [   4.457s] (5/7) squad-core::trace_workflows owned_real_executors_complete_fourteen_calls_and_export
+        PASS [   7.460s] (6/7) squad-core::debugging_workflows public_one_shot_reaches_human_then_isolates_and_exports
+        PASS [  22.994s] (7/7) squad-core::negotiate_workflows public_one_shot_dispatch_completes_and_exports_negotiate
+────────────
+     Summary [  23.039s] 7 tests run: 7 passed, 34 skipped

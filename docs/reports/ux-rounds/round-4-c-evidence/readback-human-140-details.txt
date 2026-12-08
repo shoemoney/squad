@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.36 · remaining $198.63
+member0 · 0          │## Report
+idle W0 L0           │
+n/a tok · n/a        │Investigated the failure
+member1 · 1          │
+idle W0 L0           │Next test: Check again
+n/a tok · n/a        │
+member2 · 2          │## Suggested patch
+idle W0 L0           │
+n/a tok · n/a        │Correct the DNS configuration
+member3 · 3          │
+idle W0 L0           │Addresses DNS
+n/a tok · n/a        │/save · /export debug · F7 details
+member4 · 4
+idle W0 L0           │READBACK
+n/a tok · n/a        │  READBACK
+member5 · 5          │  READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open
+idle W0 L0           │  answer pending
+n/a tok · n/a        │  1. The service retains records.
+                     │  For how long?
+                     │  a. Retain for thirty days (1 members)
+                     │  b. Retain forever (1 members)
+                     │  2. The operator deletes backups.
+                     │  When?
+                     │  a. Delete daily (1 members)
+                     │  b. Delete on request (1 members)
+                     │  3. The client retries requests.
+                     │  Who initiates retries?
+                     │  a. Retry automatically (1 members)
+                     │  b. Retry only on request (1 members)
+                     │  1b 2a or /answer 3: your own reading
+
+readback · waiting for you · READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open
+/answer 1: <your reading> · /continue leaves items open · F1 help
+F7 expands scores and reports · complete a Debate, Probe, Survey or Decide first
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

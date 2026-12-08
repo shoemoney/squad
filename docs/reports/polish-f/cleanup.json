@@ -1,0 +1,9 @@
+{
+  "target": "/Users/shoemoney/squad-targets/polish-e",
+  "removed": true,
+  "allocated_bytes_removed": 55449997312,
+  "available_bytes_before": 173207429120,
+  "available_bytes_after": 228287184896,
+  "net_available_bytes_increase": 55079755776,
+  "temporary_capture_venv_removed": true
+}

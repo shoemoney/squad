@@ -1,0 +1,91 @@
+Before-fix regression observations (all negative runs exited 101).
+Original behavior was restored temporarily in the private worktree, then fixed files restored.
+
+r4l-before-tui.log
+thread 'leftover_export_file_is_private' (4108046) panicked at crates/squad-tui/tests/room_ux.rs:605:5:
+assertion `left == right` failed
+  left: 436
+ right: 384
+test leftover_export_file_is_private ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+thread 'leftover_human_step_reports_progress_and_readable_title' (4108053) panicked at crates/squad-tui/tests/ux_r4_modes.rs:818:5:
+assertion failed: rows.contains(&"2 of 3 answered".into())
+thread 'leftover_forge_without_judge_names_ballot_fallback' (4108052) panicked at crates/squad-tui/tests/ux_r4_modes.rs:848:9:
+assertion failed: text.contains("No judge ruling")
+test leftover_human_step_reports_progress_and_readable_title ... FAILED
+test leftover_forge_without_judge_names_ballot_fallback ... FAILED
+thread 'leftover_tournament_unknown_fields_are_absent' (4108055) panicked at crates/squad-tui/tests/ux_r4_modes.rs:832:5:
+assertion failed: !text.contains("Judge ")
+test leftover_tournament_unknown_fields_are_absent ... FAILED
+thread 'leftover_negotiate_terminal_report_does_not_lose_first_rows_without_state' (4108054) panicked at crates/squad-tui/tests/ux_r4_modes.rs:862:5:
+assertion failed: negotiate::render_width(&v,
+test leftover_negotiate_terminal_report_does_not_lose_first_rows_without_state ... FAILED
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.01s
+thread 'leftover_f7_opens_each_of_eighteen_modes' (4108065) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:675:9:
+test leftover_f7_opens_each_of_eighteen_modes ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.01s
+thread 'leftover_equal_totals_are_a_judge_pick_not_a_score_win' (4108074) panicked at crates/squad-tui/tests/widget_verdict.rs:143:5:
+assertion failed: text.contains("Tie on score · judge picked @claude")
+test leftover_equal_totals_are_a_judge_pick_not_a_score_win ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+r4l-before-extra.log
+thread 'leftover_census_report_does_not_schedule_an_unavailable_estimate_overlay' (22476) panicked at crates/squad-tui/tests/ux_r4_modes.rs:936:5:
+thread 'leftover_readback_uses_one_phase_and_report_title' (22482) panicked at crates/squad-tui/tests/ux_r4_modes.rs:903:5:
+assertion `left == right` failed
+  left: 3
+ right: 2
+test leftover_readback_uses_one_phase_and_report_title ... FAILED
+test leftover_census_report_does_not_schedule_an_unavailable_estimate_overlay ... FAILED
+thread 'leftover_decide_report_has_one_title' (22477) panicked at crates/squad-tui/tests/ux_r4_modes.rs:947:5:
+assertion `left == right` failed
+  left: 2
+ right: 1
+test leftover_decide_report_has_one_title ... FAILED
+thread 'leftover_readback_report_has_one_title' (22481) panicked at crates/squad-tui/tests/ux_r4_modes.rs:914:5:
+assertion `left == right` failed
+  left: 2
+ right: 1
+test leftover_readback_report_has_one_title ... FAILED
+thread 'leftover_tune_phase_is_not_repeated_for_generation_or_stop' (22484) panicked at crates/squad-tui/tests/ux_r4_modes.rs:922:5:
+assertion `left == right` failed
+  left: 2
+ right: 1
+test leftover_tune_phase_is_not_repeated_for_generation_or_stop ... FAILED
+test result: FAILED. 4 passed; 5 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.02s
+thread 'leftover_terminal_tournament_keeps_champion_and_placements_in_card_and_export' (22488) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:724:5:
+test leftover_terminal_tournament_keeps_champion_and_placements_in_card_and_export ... FAILED
+thread 'leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card' (22487) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:762:83:
+test leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card ... FAILED
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.02s
+thread 'leftover_debate_case_describes_committed_phase' (22490) panicked at crates/squad-tui/tests/widget_case.rs:190:9:
+test leftover_debate_case_describes_committed_phase ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+r4l-before-warning-history.log
+thread 'leftover_clearing_recalled_input_ends_history_navigation_and_preserves_draft' (38882) panicked at crates/squad-tui/tests/ux_r4_interactions.rs:237:5:
+assertion `left == right` failed
+  left: Some((2, 2))
+ right: None
+test leftover_clearing_recalled_input_ends_history_navigation_and_preserves_draft ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+thread 'leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card' (38890) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:758:5:
+assertion failed: card.widget_rows.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n").contains("Judge model changed because @a is debating.")
+test leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card ... FAILED
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.06s
+
+r4l-cli-before.log
+thread 'leftover_export_is_private_and_never_loosens_existing_mode' (4211) panicked at crates/squad-cli/tests/export.rs:413:5:
+assertion `left == right` failed
+  left: 436
+ right: 384
+test leftover_export_is_private_and_never_loosens_existing_mode ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.11s
+thread 'leftover_slow_catalog_has_no_completion_delay' (4221) panicked at crates/squad-cli/tests/offline_fixture.rs:511:6:
+test leftover_slow_catalog_has_no_completion_delay ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 1.00s
+
+r4l-tie-bar-before.log
+thread 'leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card' (91705) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:863:5:
+test leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s

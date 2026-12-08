@@ -1,0 +1,21 @@
+{
+  "code_head": "8cb6e52ed2c7e685a404d00fce6983aa0e2c7e92",
+  "incoming": "03a1c305",
+  "merge": "24b4401a",
+  "checks": {
+    "python": 13,
+    "catalog": 14,
+    "tui_proven_models": 5,
+    "cli_library": 74,
+    "onramp": 46,
+    "pty_harness_after_targeted_repair": 50,
+    "distinct_test_instances": 202,
+    "failed_remaining": 0,
+    "strict_cli_tui_agents_all_target_clippy": 0,
+    "format": 0
+  },
+  "conflicts": "Keep shipped roster proof contract plus historical live/vanished proof preservation and live-ID exclusion. Checked judge selection retains Chain F saved paid-judge behavior.",
+  "test_repairs": "Capacity fixture explicitly supplies13 visible distinct candidates; all12-seat/refusal/untick assertions unchanged. Help PTY asserts initial Super then Down to Ultra, preserving exact restored frame, masks, no-rescan/no-save and exit assertions.",
+  "proof_scope": "Worker real-model evidence is historical v0.8.0; parent makes no real provider calls. Defaults are three proven NVIDIA entrants plus a separate Flint judge, only two qualifying providers, not a claimed third.",
+  "catalog_copies_identical": true
+}

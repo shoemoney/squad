@@ -1,0 +1,24 @@
+SQUAD   /   01a22b82-ac3d-7742-a21e-b8cc46048007
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  each message carries enough words to fill several screen
+idle W0 L0       │  rows, with inline code, a list and a quote.
+member1 · 1      │  • first item 0.0
+idle W0 L0       │  • second item with a longer clause that wraps across the
+member10 · 10    │  narrow 80-column layout
+idle W0 L0       │  │ Quoted evidence line 0.0.
+member11 · 11    │  Point 1. Soak marker SOAK-0-1: the fixture answers at
+idle W0 L0       │  length so the transcript has real wrapping, paging and
+member2 · 2      │  search work to do. Latency budgets are only honest when
+idle W0 L0       │  each message carries enough words to fill several screen
+member3 · 3      │  rows, with inline code, a list and a quote.
+idle W0 L0       │  • first item 0.1
+member4 · 4      │  • second item with a longer clause that wraps across the
+idle W0 L0       │  narrow 80-column layout
++5 more · scroll │  │ Quoted evidence line 0.1.
+↓ 13 new · back to live · End
+
+
+End: back to live
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

@@ -1,0 +1,16 @@
+{
+  "rust_source": "b66b2240c923f6f7ed6fd25ca82ff81ab72e73a1",
+  "capture_driver": "b218d392",
+  "binaries": [
+    {
+      "path": "target/debug/squad",
+      "bytes": 674808152,
+      "sha256": "2d829fee442910c3fbe4d1648d66d8232a1c9a957bfd00e85b7830ef4b756549"
+    },
+    {
+      "path": "target/debug/examples/mock_openrouter",
+      "bytes": 329212168,
+      "sha256": "1bbb440e9e62e644dd14debb779b3107c00f0e23d13cc8f442cb626fa872a052"
+    }
+  ]
+}

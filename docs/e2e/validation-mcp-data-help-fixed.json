@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
+  "ownerCommit": "8b300eabded66f591cae3d7dd4507e4d108bc8b1",
+  "test": "squad-tui/help_coverage::checked_in_audit_covers_the_runtime_help_inventory",
+  "exitCode": 0,
+  "oneTestPassed": true,
+  "log": "/tmp/squad-round3-picked-help-isolation.log",
+  "logSha256": "c86a89c051dcecca525b5e4c2dd8d4982c363c4611298bac729aa34b638ab548",
+  "testsUnmodified": true
+}

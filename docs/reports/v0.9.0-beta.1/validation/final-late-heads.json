@@ -1,0 +1,11 @@
+{
+  "observed_utc": "2026-12-02T23:25:28.299683+00:00",
+  "changes": [
+    {
+      "branch": "fix/v0.9.0-no-panics",
+      "before": "3369aa7a9d4634b04bdd31b86bf63f0f8fadff4d",
+      "now": "a3da17a5ea13467925543ee3e2c195a83872dfeb",
+      "merged": false
+    }
+  ]
+}

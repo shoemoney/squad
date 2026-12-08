@@ -1,0 +1,24 @@
+ SQUAD / Choose a reliable queue                                                
+Free · paid requests disabled · request limits apply                            
+                 │TOURNAMENT                                                    
+                 │  Stopped                                                     
+                 │  The contest ended before all work finished.                 
+                 │  Run it again: edit and resubmit the contest command.        
+                 │  /export tournament · F7 details                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+tournament · Stopped · No champion selected                                     
+/export tournament · F7 details · Esc dismiss                                   
+Next: Review results with /export tournament or start a new contes… · F7 details
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

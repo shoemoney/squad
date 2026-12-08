@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Design a bounded offline queue
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mStatus details[0m                                                               [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                          [1m[38;2;255;210;63m┃
+┃[0m Saved material                                                               [1m[38;2;255;210;63m┃
+┃[0m Negative Nancy: using the saved plan and original question                   [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m Original question: Design a bounded offline queue                            [1m[38;2;255;210;63m┃
+┃[0m Saved plan:                                                                  [1m[38;2;255;210;63m┃
+┃[0m PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.       [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [F1] fixed: requests now require authorization.                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m Session: 01a237cc-d283-72c3-8fb7-0d7d147eb3fb                                [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m Esc: return to room · Ctrl+C: cancel / quit                                  [1m[38;2;255;210;63m┃
+┃[0m Read the current session, saved material and call status. Up/Down and        [1m[38;2;255;210;63m┃
+┃[0m PgUp/PgDn scroll the details. Esc closes the details and returns to the      [1m[38;2;255;210;63m┃
+┃[0m room; help closes back to the same status and scroll position. No work       [1m[38;2;255;210;63m┃
+┃[0m starts here.                                                                 [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Status details · / search · Tab index                               [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 33 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━┛
+[0m[38;2;145;149;157m/save · /export bass_ackwards_prd · F7 · Esc back · Ctrl+G mode · Ctrl+C quit

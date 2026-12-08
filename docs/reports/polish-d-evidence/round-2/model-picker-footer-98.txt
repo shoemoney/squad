@@ -1,0 +1,24 @@
+┏ Choose models · 0 proven ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                 ┃
+┃ > [x] member0        FREE ✓ ready            Offline fixture model                             ┃
+┃   [x] member1        FREE ✓ ready            Offline fixture model                             ┃
+┃   [x] member2        FREE ✓ ready            Offline fixture model                             ┃
+┃ PAID  each message is charged to your OpenRouter credits                                       ┃
+┃   [x] member3        PAID ✓ ready            price unavailable; retry scan                     ┃
+┃   [x] member4        PAID ✓ ready            price unavailable; retry scan                     ┃
+┃                                                                                                ┃
+┃                                                                                                ┃
+┃                                                                                                ┃
+┃                                                                                                ┃
+┃                                                                                                ┃
+┃                                                                                                ┃
+┃                                                                                                ┃
+┃                                                                                                ┃
+┃ member0  OpenRouter ID: fixture/member0                                                        ┃
+┃ Strict ballot passed                                                                           ┃
+┃ 5 ticked. You can tick up to 12.                                                               ┃
+┃ 3 free + 2 paid models ticked: each message costs money.                                       ┃
+┃ Ticked replies: about $-0.000 + unpriced models; 500 input + 500 output tokens each.           ┃
+┃                                                                                                ┃
+┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · Esc Back · q Quit · ? Help          ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

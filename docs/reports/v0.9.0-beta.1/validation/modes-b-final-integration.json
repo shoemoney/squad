@@ -1,0 +1,16 @@
+{
+  "incoming": "d3dc39c0",
+  "merge": "b7fbfada",
+  "readiness": "Owner explicitly instructed merge at20:50UTC; worker full gate still not claimed green.",
+  "focused": {
+    "core": 24,
+    "tui": 45,
+    "saved_artifacts": 21,
+    "python": 4,
+    "distinct_passed": 94,
+    "failed": 0
+  },
+  "format_exit": 0,
+  "conflicts": "Combine changelog; keep incoming recognized Census phase labels with integration idle Ctrl+C guidance, readable prose and collapsed/expanded provenance assertions. Snapshot diffs read before resolution.",
+  "zero_test_invocation": "An initial command used save_artifacts under squad-tui; it ran no TUI checks and is not counted. Correct squad-cli target passed21."
+}

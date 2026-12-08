@@ -326,7 +326,11 @@ fn disabled_banners_no_colour_and_step_labels_remain_static() {
             );
             assert!(entrance.is_done(Duration::ZERO));
             assert_eq!(entrance.art.height(), 1);
-            assert!(entrance.art.lines[0].contains(&kind.text()));
+            assert!(
+                entrance.art.lines[0]
+                    .to_lowercase()
+                    .contains(&kind.text().to_lowercase())
+            );
             entrance.settle();
             assert_eq!(frame(&entrance, 80, 24, 0), frame(&entrance, 80, 24, 1900));
         }

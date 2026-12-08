@@ -36,18 +36,22 @@ async fn events(room: &RoomHandle) -> Vec<CommittedEnvelope> {
     room.page_events(None, 500).await.unwrap()
 }
 async fn wait_for(room: &RoomHandle, kind: &str) {
-    tokio::time::timeout(Duration::from_secs(10), async {
-        loop {
-            if events(room)
-                .await
-                .iter()
-                .any(|e| serde_json::to_value(&e.content).unwrap()["kind"] == kind)
-            {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(10),
+        "m4a_conversation_audit.rs::wait_for",
+        async {
+            loop {
+                if events(room)
+                    .await
+                    .iter()
+                    .any(|e| serde_json::to_value(&e.content).unwrap()["kind"] == kind)
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
             }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
 }
@@ -356,7 +360,10 @@ async fn d71_mode_fixtures_restore_preflight_and_cancel_in_order() {
             pending: false,
         };
         assert!(view.model_calls() > 0);
-        assert!(view.text().contains("Y Confirm · N Cancel"));
+        assert!(
+            view.text()
+                .contains("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back")
+        );
         assert!(matches!(
             room.submit(actions::preflight(&preflight, false)).await,
             RequestResult::Accepted { .. }
@@ -588,4 +595,83 @@ async fn d71_mode_fixtures_integrate_completed_results_in_order() {
             .all(|r| r.method.as_str() == "GET")
     );
     room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn input_channel_eof_durably_cancels_a_paid_call_without_resend() {
+    use std::sync::Arc;
+    let fake = FakeOpenRouter::start().await;
+    fake.catalog(catalog()).await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(delayed(Duration::from_secs(120)))
+        .mount(&fake.server)
+        .await;
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = SquadConfig::load_with_env(
+        &config::LoadOptions {
+            env_file: None,
+            data_dir: Some(dir.path().join("data")),
+            working_dir: dir.path().into(),
+            config_dir: None,
+            default_data_dir: dir.path().join("data"),
+        },
+        &BTreeMap::from([("OPENROUTER_API_KEY".into(), "fake-key".into())]),
+    )
+    .unwrap();
+    config.agents.truncate(1);
+    config.agents[0].nick = "alpha".parse().unwrap();
+    config.agents[0].model = MODEL.into();
+    config.judge.model = MODEL.into();
+    config.budget.daily_max_usd = 20.;
+    let open = || {
+        RoomHandle::open_with_client(
+            config.clone(),
+            "main",
+            OpenMode::Interactive,
+            squad_agents::openrouter::OpenRouterClient::new(&fake.base_url(), "fake-key").unwrap(),
+        )
+    };
+    let room = Arc::new(open().await.unwrap());
+    assert!(matches!(
+        send(&room, "@alpha Await EOF").await,
+        RequestResult::Accepted { .. }
+    ));
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "paid request reaches provider",
+        async {
+            while fake.captured_bodies().await.is_empty() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        },
+    )
+    .await
+    .unwrap();
+    let (tx, mut input) = tokio::sync::mpsc::channel(1);
+    drop(tx);
+    let mut app = squad_tui::app::App::new(
+        squad_tui::fx::TerminalCaps::resolve(|_| None, true, (80, 24).into()).unwrap(),
+    );
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    squad_tui::event_loop::run_with_clipboard(
+        &mut app,
+        room,
+        &mut terminal,
+        &mut input,
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap();
+
+    let reopened = open().await.unwrap();
+    let entries = events(&reopened).await;
+    assert!(entries.iter().any(|event| matches!(&event.content,
+        EnvelopePayload::WorkState(work) if work.status == WorkStatus::Cancelled)));
+    assert!(entries.iter().any(|event| matches!(&event.content,
+        EnvelopePayload::UsageRecord(usage) if usage.outcome == UsageOutcome::Cancelled
+            && usage.provider_metadata.get("resultUnknown") == Some(&serde_json::Value::Bool(true)))));
+    assert!(!reopened.has_active_work().await.unwrap());
+    reopened.shutdown().await.unwrap();
+    assert_eq!(fake.captured_bodies().await.len(), 1);
 }

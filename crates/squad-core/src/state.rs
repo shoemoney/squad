@@ -117,14 +117,23 @@ pub(crate) fn contest_activity(db: &Connection, contest_id: ContestId) -> Result
     )?;
     let mut rows = attempts.query([&id])?;
     while let Some(row) = rows.next()? {
-        usage.calls += 1;
+        usage.calls = usage.calls.saturating_add(1);
         if let Some(json) = row.get::<_, Option<String>>(0)? {
             let recorded: Usage = serde_json::from_str(&json)?;
             usage.input_tokens = usage.input_tokens.saturating_add(recorded.input_tokens);
             usage.output_tokens = usage.output_tokens.saturating_add(recorded.output_tokens);
         }
-        cost_micros += row.get::<_, Option<i64>>(1)?.unwrap_or_default() as u128;
-        usage.unknown_calls += u64::from(row.get::<_, bool>(2)?);
+        let cost =
+            u128::try_from(row.get::<_, Option<i64>>(1)?.unwrap_or_default()).map_err(|_| {
+                squad_store::StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "Stored usage cost is negative",
+                )
+            })?;
+        cost_micros = cost_micros.saturating_add(cost);
+        usage.unknown_calls = usage
+            .unknown_calls
+            .saturating_add(u64::from(row.get::<_, bool>(2)?));
     }
     usage.cost_usd = cost_micros as f64 / 1e6;
     Ok(ContestActivity { work, usage })
@@ -187,7 +196,9 @@ pub fn snapshot(
                 nick: if role == "judge" {
                     Actor::Judge
                 } else {
-                    Actor::Member(nick.parse().map_err(|_| StoreError::Unavailable)?)
+                    Actor::Member(
+                        MemberNick::from_saved(&nick).map_err(|_| StoreError::Unavailable)?,
+                    )
                 },
                 requested_slug: Text::new(requested).map_err(|_| StoreError::Unavailable)?,
                 resolved_slug: Text::new(resolved).map_err(|_| StoreError::Unavailable)?,
@@ -211,7 +222,7 @@ pub fn snapshot(
         ))
     })? {
         let (nick, wins, losses, count) = row?;
-        let nick: MemberNick = nick.parse().map_err(|_| StoreError::Unavailable)?;
+        let nick = MemberNick::from_saved(&nick).map_err(|_| StoreError::Unavailable)?;
         trophies.insert(nick.clone(), count as u64);
         scoreboard.push(Score {
             nick,
@@ -222,7 +233,11 @@ pub fn snapshot(
     }
     let mut debates = Vec::new();
     let mut active_contest = None;
-    let mut pending_preflights = Vec::new();
+    let mut pending_preflights =
+        crate::router::questions::prepared::pending(db, chrono::Utc::now())?
+            .into_iter()
+            .map(PendingPreflight::Question)
+            .collect::<Vec<_>>();
     let mut q = db.prepare("SELECT kind,state_json,active,plan_json,expires_at FROM contests WHERE epoch=(SELECT epoch FROM room_meta) ORDER BY rowid")?;
     for row in q.query_map([], |r| {
         Ok((
@@ -269,6 +284,8 @@ pub fn snapshot(
                 serde_json::from_str(&json).map(ContestState::Negotiate)
             } else if kind == "blow_it_up" {
                 serde_json::from_str(&json).map(ContestState::BlowItUp)
+            } else if kind == "negative_nancy" {
+                serde_json::from_str(&json).map(ContestState::NegativeNancy)
             } else if kind == "readback" {
                 serde_json::from_str(&json).map(ContestState::Readback)
             } else if kind == "debug" {
@@ -346,7 +363,9 @@ pub fn snapshot(
             day: spend.day,
             spent_usd: spend.spent_micros as f64 / 1e6,
             reserved_usd: spend.reserved_micros as f64 / 1e6,
-            limit_usd: daily_max_micros as f64 / 1e6,
+            limit_usd: squad_store::accounting::effective_daily_max(db, day, daily_max_micros)?
+                as f64
+                / 1e6,
             unknown_calls: u64::from(spend.unknown_calls),
             has_unreconciled_charges: spend.unknown_calls != 0,
         },

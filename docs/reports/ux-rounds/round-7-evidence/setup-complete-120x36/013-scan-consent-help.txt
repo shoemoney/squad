@@ -1,0 +1,36 @@
+┏ Squad setup · 2 of 3 · Scan models before choosing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Squad as┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         ┃
+┃         ┃ Approve a model scan                                                                             ┃         ┃
+┃ Free sca┃ f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny    ┃         ┃
+┃         ┃ billed checks against your configured daily cap. No paid model is called before approval. Esc    ┃         ┃
+┃ a  Optio┃ returns to the key, q quits, and ? closes help.                                                  ┃         ┃
+┃ Scan pri┃ Tip: Free-tier keys skip this choice and check only free candidates.                             ┃         ┃
+┃ Change i┃ Local keys                                                                                       ┃         ┃
+┃         ┃ f: Scan free models                                                                              ┃         ┃
+┃ No paid ┃ a: Approve paid checks                                                                           ┃         ┃
+┃         ┃ Esc: Back to key                                                                                 ┃         ┃
+┃         ┃ q: Quit                                                                                          ┃         ┃
+┃         ┃ ?: Help                                                                                          ┃         ┃
+┃         ┃ g: Global keys                                                                                   ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃ Topics: Approve a model scan · / search · Tab index                                              ┃         ┃
+┃         ┃ 1-12 of 12 · end                                                                                 ┃         ┃
+┃ Enter/f ┗ PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

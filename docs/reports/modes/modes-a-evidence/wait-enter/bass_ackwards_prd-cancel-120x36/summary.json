@@ -1,0 +1,176 @@
+{
+  "mode": "bass_ackwards_prd",
+  "case": "cancel",
+  "size": "120x36",
+  "completed": true,
+  "input_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "guided-menus"
+  },
+  "default_action": "Rematch",
+  "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+  "result_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "guided-menus"
+  },
+  "mode_help": {
+    "filter_length": 21,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "bass_ackwards_prd"
+  },
+  "read": false,
+  "resume_state": {
+    "action": "Rematch",
+    "help": null,
+    "id": "decision.ready",
+    "mode": null,
+    "quit": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "decision"
+  },
+  "files": [
+    {
+      "name": "squad-export.md",
+      "bytes": 348,
+      "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+    }
+  ],
+  "requests": [
+    {
+      "t": 1204383.187746658,
+      "path": "/api/v1/models",
+      "mode": "happy",
+      "model": null,
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204383.224188305,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member0",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204383.22501969,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member2",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204383.225328607,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member1",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204383.225862651,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member3",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204383.226051817,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/judge",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204386.760461918,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member1",
+      "stream": true
+    },
+    {
+      "t": 1204386.765547416,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member3",
+      "stream": true
+    },
+    {
+      "t": 1204386.769612237,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member2",
+      "stream": true
+    },
+    {
+      "t": 1204386.773100016,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member0",
+      "stream": true
+    },
+    {
+      "t": 1204391.379072198,
+      "path": "/api/v1/models",
+      "mode": "happy",
+      "model": null,
+      "stream": false,
+      "status": 200
+    }
+  ],
+  "work_audit": [
+    {
+      "kind": "bass_ackwards_prd.done",
+      "target": "member0",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "bass_ackwards_prd.done",
+      "target": "member1",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "bass_ackwards_prd.done",
+      "target": "member2",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "bass_ackwards_prd.done",
+      "target": "perplexity",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    }
+  ],
+  "contest_audit": [
+    {
+      "kind": "bass_ackwards_prd",
+      "active": 0,
+      "state": "STOPPED"
+    }
+  ]
+}

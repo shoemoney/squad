@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b85-9a9a-70c2-9d2c-e7faa193c56f
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          ╭ Export ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+idle W0 L0           │ Save Markdown export                                                                                                │
+28 tok · $0.000      │                                                                                                                     │
+member1 · 1          │ Enter a destination path below. Existing files are preserved.                                                       │
+idle W0 L0           │ Enter Save · Esc Cancel                                                                                             │
+28 tok · $0.000      │                                                                                                                     │
+member2 · 2          │                                                                                                                     │
+idle W0 L0           │                                                                                                                     │
+28 tok · $0.000      │                                                                                                                     │
+member3 · 3          │                                                                                                                     │
+idle W0 L0           │                                                                                                                     │
+28 tok · $0.000      │                                                                                                                     │
+member4 · 4          │                                                                                                                     │
+idle W0 L0           │                                                                                                                     │
+28 tok · $0.000      │                                                                                                                     │
+member5 · 5          │                                                                                                                     │
+idle W0 L0           │                                                                                                                     │
+28 tok · $0.000      │                                                                                                                     │
+perplexity · sonar-p │                                                                                                                     │
+idle W0 L0           │                                                                                                                     │
+28 tok · $0.000      │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+survey · Complete · Claim map: 1 consensus · 0 contested
+/save · /export survey · F7 details · Esc dismiss
+> squad-export.md
+
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

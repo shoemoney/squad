@@ -1,0 +1,24 @@
+╭─[1]─Status─╮╭─[0]─Unstaged changes──────────╮╭─Staged changes────────────────╮
+│repo-lazygit││diff --git a/src/main.rs       ▐│diff --git a/src/lib.rs        ▐
+╰────────────╯│b/src/main.rs                  ▐│b/src/lib.rs                   ▐
+╭─[2]─Files ─╮│index 7527576..6e52888 100644  ▐│index b4a2a9e..75cbe2e 100644  ▐
+│▼ /         ││--- a/src/main.rs              ▐│--- a/src/lib.rs               ▐
+│  ?? notes.t││+++ b/src/main.rs              ▐│+++ b/src/lib.rs               ▐
+│  ▼ src     ││@@ -1,3 +1,4 @@                ▐│@@ -1,3 +1,3 @@                ▐
+│    M  lib.r││ fn main() {                   ▐│ pub fn add(a: i32, b: i32) -> ▐
+│     M main.││-    println!("hello");        ▐│i32 {                          ▐
+│            ││+    let name = "squad";       ▐│-    a + b                     ▐
+│            ││+    println!("hello, {name}");▐│+    a.wrapping_add(b)         ▐
+│            ││ }                             ▐│ }                             ▐
+│            ││                               ▐│                               ▐
+╰─────1 of 5─╯│                               ││                               │
+╭─[3]─Local ─╮│                               ││                               │
+│  * main    ││                               ││                               │
+╰─────1 of 2─╯│                               ││                               │
+╭─[4]─Commit─╮│                               ││                               │
+│75626d06 AD ││                               ││                               │
+╰─────1 of 3─╯╰───────────────────────────────╯╰───────────────────────────────╯
+╭─[5]─Stash──╮╭─Command log────────────────────────────────────────────────────╮
+│            ││selecting 'abort'                                               │
+╰─────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+Stage: <space> | Commit: c | Stash: s | Discard: d |  Donate Ask Question 0.66.3

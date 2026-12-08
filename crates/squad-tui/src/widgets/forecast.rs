@@ -10,7 +10,7 @@ pub fn lines(state: &ForecastState) -> Vec<String> {
             ForecastStatus::Aggregating
             | ForecastStatus::Explaining
             | ForecastStatus::Reporting
-            | ForecastStatus::Complete => "POOLED",
+            | ForecastStatus::Complete => "FORECAST",
             _ => "FORECAST",
         }
         .into(),
@@ -50,19 +50,24 @@ impl View {
 }
 pub fn bar(a: &ForecastAggregate) -> String {
     let mut cells = [' '; 51];
-    let at = |p: f64| (p * 50.0).round().clamp(0.0, 50.0) as usize;
-    for c in &mut cells[at(a.low)..=at(a.high)] {
-        *c = '░'
+    let at = |p: f64| (p.clamp(0.0, 1.0) * 50.0).round() as usize;
+    if a.low.is_finite() && a.high.is_finite() {
+        let (low, high) = (at(a.low), at(a.high));
+        for c in &mut cells[low.min(high)..=low.max(high)] {
+            *c = '░';
+        }
     }
     for p in &a.probabilities_pct {
-        cells[at(f64::from(*p) / 100.0)] = '│'
+        cells[at(f64::from(*p) / 100.0)] = '│';
     }
-    cells[at(a.p)] = '█';
+    if a.p.is_finite() {
+        cells[at(a.p)] = '█';
+    }
     format!("0% [{}] 100%", cells.iter().collect::<String>())
 }
 pub fn render(view: &View) -> Vec<String> {
     let Some(state) = &view.state else {
-        return vec![];
+        return vec!["FORECAST".into(), "Waiting for committed state".into()];
     };
     let mut out = lines(state);
     let latest_aggregate = view
@@ -101,7 +106,10 @@ pub fn render(view: &View) -> Vec<String> {
                     if let Ok(e) = validation::decode::<ForecastEstimate>(body) {
                         out.push(format!(
                             "{}: {}%",
-                            squad_protocol::human::actor_label(&a.actor),
+                            a.actor
+                                .as_ref()
+                                .map(ToString::to_string)
+                                .unwrap_or_else(|| "Estimate".into()),
                             e.probability_pct
                         ));
                     }
@@ -110,13 +118,17 @@ pub fn render(view: &View) -> Vec<String> {
                     if let Ok(r) = validation::decode::<ForecastRevision>(body) {
                         out.push(format!(
                             "{}: revised {}%",
-                            squad_protocol::human::actor_label(&a.actor),
+                            a.actor
+                                .as_ref()
+                                .map(ToString::to_string)
+                                .unwrap_or_else(|| "Estimate".into()),
                             r.probability_pct
                         ));
                     }
                 }
                 "forecast.aggregate" => {
                     if let Ok(aggregate) = validation::decode::<ForecastAggregate>(body) {
+                        out.push("POOLED".into());
                         if let Some(split) = &aggregate.split {
                             out.push("The room is split.".into());
                             out.push(format!(

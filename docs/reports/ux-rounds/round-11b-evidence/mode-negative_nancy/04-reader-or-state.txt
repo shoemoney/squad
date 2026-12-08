@@ -1,0 +1,36 @@
+all-requests-are-acc-1.md
+               Negative nancy: All requests are accepted without authentication.
+               1 failure reason remains. Review the findings before using the revised
+               plan.
+               Full result
+               Revised plan
+               Require authenticated requests, staged rollout, capacity checks and a named operator
+               before release.
+               Risks the author proposes to address
+               • Unauthenticated requests expose records: The supplied plan does not bound demand or
+                 prove its release checks under load. Raised by member0, member1, member2, perplexity.
+                 Author proposes to address: The full revision now requires an explicit release check.
+                 Latest evidence: before revision round 3.
+               Risks still open
+               • Capacity can still fail under bursts: The supplied plan does not bound demand or prove
+                 its release checks under load. Raised by member0, member1, member2, perplexity. Author
+                 proposes to address: Unresolved; verify before release. Latest evidence: after revision
+                 round 3.
+               Supporting evidence
+               Target snapshot
+               All requests are accepted without authentication.
+               Scope:
+
+
+
+
+
+
+
+
+
+
+
+
+Result · 100% · End of document
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

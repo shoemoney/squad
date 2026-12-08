@@ -1,0 +1,22 @@
+[
+  {
+    "branch": "fix/v0.8.0-polish-d",
+    "decision": "skip",
+    "head": "99bb3edc",
+    "reason": "No published report recording a green gate at its turn."
+  },
+  {
+    "branch": "perf/v0.8.0-render-path",
+    "decision": "merge",
+    "head": "419ac982",
+    "report": "docs/reports/perf-v080/render-path.md",
+    "reason": "Published exact full gate exit 0; 2814 passed, 0 failed, 15 ignored."
+  },
+  {
+    "branch": "perf/v0.8.0-event-loop",
+    "head": "d1294432a4b58672ec53148b77796ca39fdc6034",
+    "report": "docs/reports/perf-v080/event-loop.md",
+    "decision": "skip",
+    "reason": "Latest published report says the complete gate is being rerun after a Clippy fix; no completed green gate is recorded."
+  }
+]

@@ -1,0 +1,20 @@
+running 1 test
+test exact_topic_title_beats_command_mentions ... FAILED
+
+failures:
+
+---- exact_topic_title_beats_command_mentions stdout ----
+
+thread 'exact_topic_title_beats_command_mentions' (452331) panicked at crates/squad-tui/tests/blind_c.rs:124:5:
+assertion `left == right` failed
+  left: Some(TraceClaim)
+ right: Some(Trace)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    exact_topic_title_beats_command_mentions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p squad-tui --test blind_c`

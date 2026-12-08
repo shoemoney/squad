@@ -1,0 +1,13 @@
+{
+  "source": "789d371f",
+  "merge": "ba039be2",
+  "focused_passed": 506,
+  "failed": 0,
+  "exit": 0,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "test_runner_threads": 8,
+  "deadlines": "unchanged; no test multiplier",
+  "scope": "Frozen-count/protocol state/version guards; agent/CLI libraries, six protocol targets, Grill/Survey/Negotiate/Tune workflows.",
+  "static_review": "No actionable new findings; test changes additive.",
+  "audit_limitation": "Expanded scanner retains2913 pending classifications and disclaims exhaustive certification."
+}

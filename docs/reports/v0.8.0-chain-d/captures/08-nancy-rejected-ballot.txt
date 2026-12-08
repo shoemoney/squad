@@ -1,0 +1,24 @@
+ SQUAD / New room                                                               
+Free · paid requests disabled · request limits apply                            
+                 │  Complete                                                    
+                 │  The contest has finished.                                   
+                 │Reasons this will fail                                        
+                 │                                                              
+                 │Review the findings before release.                           
+                 │                                                              
+                 │                                                              
+                 │REVISED PLAN                                                  
+                 │                                                              
+                 │Bound the queue.                                              
+                 │                                                              
+                 │What the revision fixed                                       
+                 │                                                              
+                 │Ultra's critique was off-task and was not counted             
+                 │                                                              
+                 │Review the findings before release.                           
+                 │Saved report: session folder                                  
+                                                                                
+negative_nancy · Complete · Review the findings before release.                 
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+/save · /export negative_nancy · F7 · Esc back · Ctrl+G mode · Ctrl+C quit      

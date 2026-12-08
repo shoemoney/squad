@@ -1,0 +1,49 @@
+   Compiling squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-protocol)
+   Compiling squad-test-support v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-test-support)
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-store)
+   Compiling squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.04s
+     Running tests/guided_menus.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/guided_menus-143d3c614ab0b087)
+
+running 2 tests
+test guided_initial_model_repair_preflight_defaults_forward_only_after_exact_request_ack ... FAILED
+test guided_initial_review_correlation_rejects_wrong_request_wrong_kind_and_native_preflights ... ok
+
+failures:
+
+---- guided_initial_model_repair_preflight_defaults_forward_only_after_exact_request_ack stdout ----
+
+thread 'guided_initial_model_repair_preflight_defaults_forward_only_after_exact_request_ack' (255996) panicked at crates/squad-tui/tests/guided_menus.rs:1279:9:
+the matching guided initial $tournament must keep forward review
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    guided_initial_model_repair_preflight_defaults_forward_only_after_exact_request_ack
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test guided_menus`
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running tests/guided_menus.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/guided_menus-143d3c614ab0b087)
+
+running 1 test
+test free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward ... FAILED
+
+failures:
+
+---- free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward stdout ----
+
+thread 'free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward' (256018) panicked at crates/squad-tui/tests/guided_menus.rs:1390:5:
+known-free context repair still needs forward explicit review
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test guided_menus`

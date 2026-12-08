@@ -70,8 +70,20 @@ pub fn retain(db: &Connection, event: &CommittedEnvelope) -> Result<()> {
     match &event.content {
         EnvelopePayload::GrillSetup(v) if v == &frozen.setup => {}
         EnvelopePayload::GrillPlan(v) => {
-            v.validate(frozen.plan_words).map_err(|_| invalid())?;
             let initial = v.version == 1 && v.round == 0 && v.text == frozen.setup.initial_plan;
+            // A stored source plan is input, not a newly generated rebuild.
+            let limit = if initial {
+                frozen.plan_words.max(
+                    v.text
+                        .split_whitespace()
+                        .count()
+                        .try_into()
+                        .map_err(|_| invalid())?,
+                )
+            } else {
+                frozen.plan_words
+            };
+            v.validate(limit).map_err(|_| invalid())?;
             if v.leader != current.leader
                 || (!initial
                     && (current.state != GrillStatus::Rebuilding
@@ -91,7 +103,11 @@ pub fn retain(db: &Connection, event: &CommittedEnvelope) -> Result<()> {
                 || v.round != current.round
                 || v.turn != current.turn
                 || v.leader != current.leader
-                || v.griller != current.griller_order[current.turn as usize]
+                || v.griller
+                    != *current
+                        .griller_order
+                        .get(usize::try_from(current.turn).map_err(|_| invalid())?)
+                        .ok_or_else(invalid)?
                 || v.plan_version != current.plan_version
             {
                 return Err(invalid());
@@ -117,7 +133,11 @@ pub fn retain(db: &Connection, event: &CommittedEnvelope) -> Result<()> {
             if current.state != GrillStatus::Questioning
                 || v.round != current.round
                 || v.turn != current.turn
-                || v.griller != current.griller_order[current.turn as usize]
+                || v.griller
+                    != *current
+                        .griller_order
+                        .get(usize::try_from(current.turn).map_err(|_| invalid())?)
+                        .ok_or_else(invalid)?
             {
                 return Err(invalid());
             }
@@ -142,7 +162,7 @@ pub fn retain(db: &Connection, event: &CommittedEnvelope) -> Result<()> {
                 HistoryRole::User,
                 None,
                 serde_json::to_string(&event.content)?,
-            ),
+            )?,
         )?;
     }
     Ok(())
@@ -175,7 +195,7 @@ pub fn projection(
                 HistoryRole::User,
                 None,
                 text,
-            ));
+            )?);
         }
     }
     Ok(result)

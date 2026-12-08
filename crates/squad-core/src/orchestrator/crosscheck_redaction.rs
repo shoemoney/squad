@@ -1,5 +1,5 @@
 //! Deterministic blind-text projection. Never mutate the human's source records.
-use regex::{Regex, RegexBuilder};
+use regex::Regex;
 use squad_protocol::*;
 pub fn tokens(
     config: Option<&SquadConfig>,
@@ -50,10 +50,8 @@ impl Redactor {
             .join("|");
         Self {
             matcher: (!tokens.is_empty()).then(|| {
-                RegexBuilder::new(&pattern)
-                    .case_insensitive(true)
-                    .build()
-                    .expect("escaped tokens")
+                // Configured personas/model names can exceed regex compilation limits.
+                crate::orchestrator::blind::identity_pattern(&format!("(?i:{pattern})"))
             }),
             word: Regex::new(r"\w").expect("unicode words"),
         }

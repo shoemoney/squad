@@ -1,0 +1,36 @@
+ SQUAD / Design a bounded queue · Resumed: 1 message
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          >[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
+ready                 ▾ Judging ended · @judge · Judge: judge
+member1 · 1           Tournament · round 1 · Design a bounded queue
+ready                 Judging failed: No decision from this call: its provider could not complete the request. F7 opens
+member2 · 2           call details.
+ready
+perplexity · 3        ▾ Judging ended · @judge · Judge: judge
+ready                 Tournament · round 1 · Design a bounded queue
+                      Judging failed: No decision from this call: its provider could not complete the request. F7 opens
+                      call details.
+
+                      me · complete
+                        Rematch: using the saved plan and original question
+                        Saved plan · Enter or F7 to view
+
+                      TOURNAMENT
+                        Complete
+                        The contest has finished.
+                        Save the result: /save
+                        Champion: @member1
+                        Champion's final answer: Deploy a public status page with a bounded request queue, outage
+                        alerts and persistent history. Verify recovery with a simulated outage before launch.
+                        Final placements
+                        1. @member1
+                        2. @member0
+                        3. @member2
+                        4. @perplexity
+                        /save · /export tournament · F7 details
+
+tournament · Complete · Champion: @member1 · Deploy a public status page with a bounded request queue, outage alerts…
+/save · /export tournament · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

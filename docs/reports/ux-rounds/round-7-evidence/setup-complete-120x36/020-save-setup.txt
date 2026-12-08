@@ -1,0 +1,36 @@
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  6 of 6 · 0.0s                                                                     ┃
+┃                                                                                                                      ┃
+┃ ✓ Key and members saved to: ~/review.settings · Only you can read it                                                 ┃
+┃ Model list is up to date.                                                                                            ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        FREE ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member1        FREE ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member2        FREE ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] judge2         FREE ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member3        FREE ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] judge          FREE ✓ answered (checked 0 min ago)                                                             ┃
+┃ Free models cost nothing. They may be busy or unavailable.                                                           ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

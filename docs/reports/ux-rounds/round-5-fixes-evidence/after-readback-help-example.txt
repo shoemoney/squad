@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bbf-3cb1-700f-9abe-81d01e2a5f3c
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  • For how long?
+idle W0 L0       │  Result: no_readings_chosen
+member1 · 1      │  Final spec
+idle W0 L0       │  The service retains records.
+member2 · 2      │  Convergence
+idle W0 L0       │  Round │ Version │ Readings │ Entries │ Resolved │ Open │
+member3 · 3      │  Cut
+idle W0 L0       │  1 │ 1 │ 7 │ 1 │ 0 │ 1 │ 0
+member4 · 4      │  Round 1
+idle W0 L0       │  1. For how long?
+member5 · 5      │  │ The service retains records.
+idle W0 L0       │  Records expire or persist
+perplexity · son │  • a. Retain for thirty days — @perplexity
+idle W0 L0       │  • b. Retain forever — @member3
+                 │  Chosen meaning: OPEN
+                 │  /save · /export readback · F7 details
+
+readback · Complete with open items · Final reading: 1 open items
+/save · /export readback · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -92,6 +92,15 @@ impl Router {
                                 super::blow_it_up::transition(tx, group, envelope_id, submission)?;
                                 return Ok(group.accepted(id));
                             }
+                            ContestKind::NegativeNancy => {
+                                super::negative_nancy::transition(
+                                    tx,
+                                    group,
+                                    envelope_id,
+                                    submission,
+                                )?;
+                                return Ok(group.accepted(id));
+                            }
                             ContestKind::Readback => {
                                 super::readback::transition(tx, group, envelope_id, submission)?;
                                 return Ok(group.accepted(id));
@@ -164,6 +173,11 @@ impl Router {
                             EnvelopePayload::BlowItUpSetup(_)
                             | EnvelopePayload::BlowItUpState(_)
                             | EnvelopePayload::BlowItUpPreflight(_) => Some(ContestKind::BlowItUp),
+                            EnvelopePayload::NegativeNancySetup(_)
+                            | EnvelopePayload::NegativeNancyState(_)
+                            | EnvelopePayload::NegativeNancyPreflight(_) => {
+                                Some(ContestKind::NegativeNancy)
+                            }
                             EnvelopePayload::ReadbackSetup(_)
                             | EnvelopePayload::ReadbackState(_)
                             | EnvelopePayload::ReadbackPreflight(_) => Some(ContestKind::Readback),
@@ -196,6 +210,9 @@ impl Router {
                                 }
                                 ContestKind::BlowItUp => {
                                     super::blow_it_up::produce(tx, group, envelope)?
+                                }
+                                ContestKind::NegativeNancy => {
+                                    super::negative_nancy::produce(tx, group, envelope)?
                                 }
                                 ContestKind::Readback => {
                                     super::readback::produce(tx, group, envelope)?
@@ -252,6 +269,10 @@ impl Router {
                                 super::blow_it_up::barrier(tx, group, commit)?;
                                 return Ok(group.accepted(id));
                             }
+                            ContestKind::NegativeNancy => {
+                                super::negative_nancy::barrier(tx, group, commit)?;
+                                return Ok(group.accepted(id));
+                            }
                             ContestKind::Readback => {
                                 super::readback::barrier(tx, group, commit)?;
                                 return Ok(group.accepted(id));
@@ -297,7 +318,19 @@ fn produce(
                 .ok_or_else(super::debates::invalid)?;
             let (work, _) = squad_store::work::template(tx, turn.generation.work_id)?
                 .ok_or_else(super::debates::invalid)?;
-            if record.attempt < 2
+            // A definitive rejection can exhaust a turn on its first send.
+            // An unknown outcome stays paused for reconciliation.
+            let rejected = record
+                .error
+                .as_ref()
+                .is_some_and(|error| matches!(error.provider_status, Some(400 | 404 | 413 | 422)));
+            let unknown = record
+                .error
+                .as_ref()
+                .and_then(|error| error.recovery.as_ref())
+                .is_some_and(|recovery| recovery.details["resultUnknown"] == true);
+            if unknown
+                || (record.attempt < 2 && !rejected)
                 || turn.generation.attempt != record.attempt
                 || turn.generation.trigger_event_id != work.trigger_event_id
                 || record.status != WorkStatus::Failed
@@ -321,7 +354,7 @@ fn produce(
             if score.scores.is_some() {
                 return Err(super::authorization::forbidden());
             }
-            let id:Option<String>=tx.query_row("SELECT work_id FROM work WHERE kind='judge.round' AND debate_id=? AND round=? AND attempt BETWEEN 1 AND 2 AND status='failed'",params![score.debate_id.to_string(),score.round],|r|r.get(0)).optional()?;
+            let id:Option<String>=tx.query_row("SELECT work_id FROM work WHERE kind='judge.round' AND debate_id=? AND round=? AND attempt BETWEEN 1 AND 2 AND status='failed' AND json_type(scheduling_meta,'$.replacedBy') IS NULL",params![score.debate_id.to_string(),score.round],|r|r.get(0)).optional()?;
             let id: WorkId = id
                 .ok_or_else(super::debates::invalid)?
                 .parse()
@@ -347,7 +380,7 @@ fn produce(
                     HistoryRole::Assistant,
                     Some("judge".into()),
                     serde_json::to_string(&score)?,
-                ),
+                )?,
             )?;
         }
         EnvelopePayload::ContestPreflight(plan) => {
@@ -415,12 +448,12 @@ fn produce(
                     tx,
                     &squad_store::history::attributed(
                         &source,
-                        ContextId(nick.to_string()),
+                        super::fresh::context(tx, contest, &nick)?,
                         "debate.opening",
                         HistoryRole::User,
                         None,
                         text.clone(),
-                    ),
+                    )?,
                 )?;
             }
         }
@@ -450,12 +483,12 @@ fn produce(
                     tx,
                     &squad_store::history::attributed(
                         &source,
-                        ContextId(nick.to_string()),
+                        super::fresh::context(tx, contest, &nick)?,
                         "debate.setup",
                         HistoryRole::User,
                         None,
                         text.clone(),
-                    ),
+                    )?,
                 )?;
             }
         }
@@ -485,7 +518,7 @@ fn produce(
                     HistoryRole::User,
                     None,
                     serde_json::to_string(&opened.material)?,
-                ),
+                )?,
             )?;
         }
         EnvelopePayload::ContestArtifact(artifact) => {
@@ -802,7 +835,7 @@ impl Router {
             }
             let case=opened.case_id;produce(tx,group,event)?;
             let source=squad_store::events::by_id(tx,id)?.ok_or(StoreError::Unavailable)?;
-            squad_store::history::project(tx,&squad_store::history::attributed(&source,ContextId(format!("judge:{case}")),"case.bundle",HistoryRole::User,None,serde_json::to_string(&bundle)?))?;
+            squad_store::history::project(tx,&squad_store::history::attributed(&source,ContextId(format!("judge:{case}")),"case.bundle",HistoryRole::User,None,serde_json::to_string(&bundle)?)?)?;
             Ok(group.accepted(id))
         })
     }
@@ -823,6 +856,11 @@ impl Router {
 }
 
 pub(crate) fn queued(tx: &Transaction<'_>, group: &mut CommitGroup, work: &Work) -> Result<()> {
+    let attempt: u32 = tx.query_row(
+        "SELECT attempt FROM work WHERE work_id=?",
+        [work.work_id.to_string()],
+        |r| r.get(0),
+    )?;
     group.push(
         tx,
         super::envelope(
@@ -834,7 +872,7 @@ pub(crate) fn queued(tx: &Transaction<'_>, group: &mut CommitGroup, work: &Work)
                 trigger_event_id: work.trigger_event_id,
                 target: work.target.clone(),
                 context_id: work.context_id.clone(),
-                attempt: 0,
+                attempt,
                 status: WorkStatus::Queued,
                 error: None,
                 debate_id: work.debate_id,

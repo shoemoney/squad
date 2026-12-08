@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b7e-93c4-77fc-a154-00e6e9539eee
+$0.03 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Tournament mode                                                                                   │
+idle W1 L0          │@all $tournament Design a puzzle game: Start (use your configured roster)                         │
+28 tok · $0.000     │/stop: Stop active work                                                                           │
+member1 · 1         │/save: Save selected result                                                                       │
+idle W0 L1          │/export tournament: Export latest contest transcript and evidence for this mode                   │
+28 tok · $0.000     │Elimination rounds choose a winner. Review the preflight, then follow progress and any human      │
+member10 · 10       │prompts in the transcript.                                                                        │
+idle W0 L0          │Tip: Results appear in the transcript. Esc twice within two seconds also stops the active contest.│
+28 tok · $0.000     │Tip: Availability and participant requirements are checked before admission.                      │
+member11 · 11       │Local keys                                                                                        │
+idle W0 L0          │F1: Help                                                                                          │
+28 tok · $0.000     │Esc: Close / stop / dismiss outcome                                                               │
+member2 · 2         │PgUp: Page up                                                                                     │
+idle W0 L0          │PgDn: Page down                                                                                   │
+28 tok · $0.000     │Enter inserts this example as a draft; review before sending.                                     │
+member3 · 3         │g: Global keys                                                                                    │
+idle W0 L0          │                                                                                                  │
+28 tok · $0.000     │                                                                                                  │
+member4 · 4         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+28 tok · $0.000     │                                                                                                  │
+member5 · 5         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+28 tok · $0.000     │                                                                                                  │
+member6 · 6         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+28 tok · $0.000     │                                                                                                  │
+member7 · 7         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+28 tok · $0.000     │                                                                                                  │
+member8 · 8         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+28 tok · $0.000     │                                                                                                  │
+member9 · 9         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+28 tok · $0.000     │                                                                                                  │
+                    │Topics: Tournament mode · / search · Tab index                                                    │
+─ Input · To squad ·│1-16 of 16 · end                                                                                  │────────────────────
+> Backspace         └ Enter insert example · PgUp/PgDn scroll · Tab index · g globals ─────────────────────────────────┘
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

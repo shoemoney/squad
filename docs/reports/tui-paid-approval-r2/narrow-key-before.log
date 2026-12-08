@@ -1,0 +1,64 @@
+warning: variants `Preflight` and `Guided` are never constructed
+ --> crates/squad-tui/src/paid_disclosure.rs:7:5
+  |
+6 | pub(crate) enum ReviewId {
+  |                 -------- variants in this enum
+7 |     Preflight(PlanId),
+  |     ^^^^^^^^^
+8 |     Guided(PlanId),
+  |     ^^^^^^
+  |
+  = note: `ReviewId` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `squad-tui` (lib) generated 1 warning
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.03s
+     Running tests/setup_small_terminals.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/setup_small_terminals-be05e124b6cd2c38)
+
+running 6 tests
+test key_40x24 ... FAILED
+test key_80x15 ... ok
+test key_80x24 ... ok
+test key_120x36 ... ok
+test key_60x20 ... ok
+test key_200x60 ... ok
+
+failures:
+
+---- key_40x24 stdout ----
+
+thread 'key_40x24' (2098973) panicked at crates/squad-tui/tests/setup_small_terminals.rs:142:5:
+recommended key action clipped: ┌ Squad setup · 1 of 3 · Your OpenRoute┐
+│ Squad compares model answers, has    │
+│ models review them, and saves the    │
+│ result.                              │
+│ Your first contest with free models  │
+│ costs $0. An OpenRouter key is       │
+│ required.                            │
+│ Without a key: read help and quit    │
+│ setup; no offline demo is included.  │
+│ Creating a key is free.              │
+│                                      │
+│ Get one here:                        │
+│ https://openrouter.ai/keys           │
+│                                      │
+│ ╭ Key: paste it here ──────────────╮ │
+│ │ ▏                                │ │
+│ ╰──────────────────────────────────╯ │
+│ > [Enter] Check this key (recommende │
+│ Saved only when you finish setup or  │
+│                                      │
+│ Alt+o Open key page                  │
+│ Enter Check key                      │
+│ Esc Quit setup options · F1 Help     │
+└──────────────────────────────────────┘
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    key_40x24
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p squad-tui --test setup_small_terminals`

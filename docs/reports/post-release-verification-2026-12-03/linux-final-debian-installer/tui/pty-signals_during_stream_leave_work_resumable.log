@@ -1,0 +1,32 @@
+
+running 1 test
+
+thread 'signals_during_stream_leave_work_resumable' (5119) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:
+PTY test signals_during_stream_leave_work_resumable failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'signals_during_stream_leave_work_resumable' (5124) panicked at crates/squad-cli/tests/pty.rs:339:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signals_during_stream_leave_work_resumable ... FAILED
+
+failures:
+
+failures:
+    signals_during_stream_leave_work_resumable
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 2.87s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signals_during_stream_leave_work_resumable ... FAILED
+
+failures:
+
+failures:
+    signals_during_stream_leave_work_resumable
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 2.91s
+

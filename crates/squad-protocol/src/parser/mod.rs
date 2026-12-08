@@ -82,6 +82,9 @@ pub fn help_examples() -> Vec<&'static str> {
     if crate::blow_it_up::ENABLED {
         examples.push("@all $blow_it_up brief");
     }
+    if crate::negative_nancy::ENABLED {
+        examples.push("@all $negative_nancy brief");
+    }
     if crate::readback::ENABLED {
         examples.push("@all $readback brief");
     }
@@ -101,4 +104,13 @@ pub fn help_examples() -> Vec<&'static str> {
         examples.push("@all $bass_ackwards_prd end result");
     }
     examples
+}
+
+/// Whether a Tournament draft leaves the field selection to the room.
+pub fn uses_default_tournament_field(raw: &str) -> bool {
+    lexer::tokenize(raw).is_ok_and(|tokens| {
+        !tokens.iter().any(|token| {
+            matches!(&token.kind, lexer::TokenKind::Mention(name) if name != "judge" && name != "peers")
+        })
+    })
 }

@@ -51,6 +51,53 @@ pub const PLAN_WORDS: u32 = 1_200;
 /// Ordinary reply visible output ceiling.
 pub const REPLY_VISIBLE_TOKENS: u32 = 2_048;
 
+/// Complete tournament plans may use a larger visible answer allowance.
+pub const DEFAULT_TOURNAMENT_FIELD_SIZE: usize = 4;
+pub const TOURNAMENT_ENTRY_VISIBLE_TOKENS: u32 = 8_192;
+
+/// Largest visible answer a Patch may be funded for. A Patch rewrites the whole
+/// winning plan, so it must hold the plan plus a disposition per finding.
+pub const PATCH_MAX_VISIBLE_TOKENS: u32 = 64_000;
+
+/// Room beyond the plan itself for the finding dispositions and framing.
+pub const PATCH_HEADROOM_TOKENS: u32 = 4_096;
+
+/// Visible output allowance for a Patch whose saved material (plan plus
+/// findings) is `material_bytes` long. The estimate is deliberately generous
+/// (2 bytes per token, so the complete plan plus its ledger always fits with
+/// real headroom), rounded up to 256, never below an ordinary reply and
+/// never above `PATCH_MAX_VISIBLE_TOKENS`. The quote, the reservation and the
+/// wire `max_tokens` all read this one number.
+pub fn patch_visible_tokens(material_bytes: u64) -> u32 {
+    let wanted = material_bytes
+        .div_ceil(2)
+        .saturating_add(u64::from(PATCH_HEADROOM_TOKENS))
+        .div_ceil(256)
+        .saturating_mul(256)
+        .min(u64::from(PATCH_MAX_VISIBLE_TOKENS));
+    u32::try_from(wanted)
+        .unwrap_or(PATCH_MAX_VISIBLE_TOKENS)
+        .max(REPLY_VISIBLE_TOKENS)
+}
+
+/// Visible allowance for a Negative Nancy revision, which rewrites the whole plan
+/// it was given plus the finding dispositions. Same sizing rule as a Patch, never
+/// below the ordinary tournament entry allowance. Quote, reservation and wire
+/// `max_tokens` all read this one number.
+pub fn nancy_revision_visible_tokens(plan_bytes: u64) -> u32 {
+    patch_visible_tokens(plan_bytes).max(TOURNAMENT_ENTRY_VISIBLE_TOKENS)
+}
+/// Longest generation budget a single sized entry may be granted.
+pub const ENTRY_GENERATION_MAX_MS: u64 = 1_800_000;
+/// Generation budget that grows with the admitted visible allowance: 5 minutes at
+/// the floor, 10 minutes at 8,192 tokens, scaling on (to 30 minutes) for the
+/// larger rewrite allowances. Router lease deadline and transport deadline both
+/// read this.
+pub fn entry_generation_timeout_ms(visible_tokens: u32) -> u64 {
+    (600_000 * u64::from(visible_tokens))
+        .div_ceil(u64::from(TOURNAMENT_ENTRY_VISIBLE_TOKENS))
+        .clamp(TOTAL_TIMEOUT_MS, ENTRY_GENERATION_MAX_MS)
+}
 /// Debate turn visible output ceiling.
 pub const DEBATE_TURN_VISIBLE_TOKENS: u32 = 2_048;
 
@@ -75,10 +122,10 @@ pub const REASONING_HIGH_TOKENS: u32 = 8_192;
 /// Ordinary reply connection timeout in milliseconds.
 pub const CONNECT_TIMEOUT_MS: u64 = 15_000;
 
-/// Ordinary reply first token timeout in milliseconds.
+/// Default initial stream silence timeout; also bounds tiny identity probes.
 pub const FIRST_TOKEN_TIMEOUT_MS: u64 = 90_000;
 
-/// Ordinary reply idle timeout in milliseconds.
+/// Maximum gap between nonempty stream chunks after activity begins.
 pub const IDLE_TIMEOUT_MS: u64 = 30_000;
 
 /// Ordinary reply total timeout in milliseconds.
@@ -102,6 +149,10 @@ pub const TOURNAMENT_JUDGE_DEADLINE_MS: u64 = 120_000;
 
 /// Ordinary reply attempts including one automatic retry.
 pub const REPLY_ATTEMPTS: u8 = 2;
+/// The pre-3abd79123 client used `rate_retries < 3` in
+/// `crates/squad-agents/src/openrouter.rs:1264`: one send plus three retries.
+/// Known zero-cost rate rejections use this wire bound, not REPLY_ATTEMPTS.
+pub const MAX_RATE_LIMIT_SENDS: u32 = 4;
 
 /// Debate turn attempts; orchestrator owns the second.
 pub const DEBATE_TURN_ATTEMPTS: u8 = 2;
@@ -120,12 +171,15 @@ pub fn attempt_limit(kind: &crate::WorkKind) -> u8 {
         return FINAL_JUDGE_ATTEMPTS;
     }
     match kind {
+        WorkKind::Reply => REPLY_ATTEMPTS,
         WorkKind::JudgeRound => ROUND_JUDGE_ATTEMPTS,
+        WorkKind::JudgeTournament => TOURNAMENT_JUDGE_ATTEMPTS,
+        WorkKind::CensusMerge | WorkKind::CensusFinal => FINAL_JUDGE_ATTEMPTS,
         WorkKind::Judge
         | WorkKind::CrosscheckGoal
         | WorkKind::CrosscheckNormalize
         | WorkKind::CrosscheckRule => FINAL_JUDGE_ATTEMPTS,
-        WorkKind::SurveyExtract | WorkKind::SurveyReport => 3,
+        WorkKind::SurveyExtract | WorkKind::SurveyReport => FINAL_JUDGE_ATTEMPTS,
         WorkKind::ProbeReport => FINAL_JUDGE_ATTEMPTS,
         _ => DEBATE_TURN_ATTEMPTS,
     }
@@ -154,6 +208,9 @@ pub const MAX_DEBATE_SOLUTIONS: usize = 2;
 
 /// Default single daily spending cap in USD.
 pub const DEFAULT_DAILY_MAX_USD: f64 = 150.0;
+
+/// Default confirmation threshold for a complete ordinary quote ($2).
+pub const DEFAULT_ORDINARY_CONFIRMATION_MICROS: u64 = 2_000_000;
 
 /// Default debate confirmation threshold in USD.
 pub const DEFAULT_DEBATE_CONFIRM_USD: f64 = 2.0;
@@ -185,7 +242,7 @@ pub const MIN_TOURNAMENT_ENTRANTS: usize = 3;
 pub const NICK_PATTERN: &str = "^[a-z][a-z0-9_]{0,31}$";
 
 /// Nicks reserved for protocol roles and commands.
-pub const RESERVED_NICKS: [&str; 5] = ["me", "all", "judge", "system", "squad"];
+pub const RESERVED_NICKS: [&str; 6] = ["me", "all", "judge", "peers", "system", "squad"];
 
 /// Default member reasoning effort; unsupported implicit defaults are omitted.
 pub const DEFAULT_MEMBER_REASONING_EFFORT: crate::config::ReasoningEffort =
@@ -237,13 +294,57 @@ pub fn reasoning_budget(effort: crate::config::ReasoningEffort) -> u32 {
     }
 }
 
-/// Effort a call actually runs with: `judge.round` is always low, whatever the
-/// judge binding says. Preflight and runtime reservation both read this.
+/// Highest effort, not above `requested`, whose reasoning allowance takes at
+/// most half of the model's published completion limit, so visible output keeps
+/// real room. Models with small limits (Perplexity Sonar Pro Search publishes
+/// 8,000) run at a lower effort instead of being refused for an optional hint.
+/// Quote, reservation and request all call this, so they never disagree.
+pub fn fundable_effort(
+    requested: crate::config::ReasoningEffort,
+    published_limit: u32,
+) -> crate::config::ReasoningEffort {
+    use crate::config::ReasoningEffort::{High, Low, Medium};
+    let fits = |effort| reasoning_budget(effort).saturating_mul(2) <= published_limit;
+    match requested {
+        High if fits(High) => High,
+        High | Medium if fits(Medium) => Medium,
+        _ => Low,
+    }
+}
+
+/// `effective_effort`, lowered to what the model's published completion limit
+/// (when known) can fund. Every reservation and quote reads this one rule.
+pub fn funded_effort(
+    kind: &crate::work::WorkKind,
+    bound: crate::config::ReasoningEffort,
+    published_limit: Option<u32>,
+) -> crate::config::ReasoningEffort {
+    let effort = effective_effort(kind, bound);
+    published_limit.map_or(effort, |limit| fundable_effort(effort, limit))
+}
+
+/// Effort a call actually runs with: `judge.round` is always low, the fixed
+/// judges (tournament, census, crosscheck, survey, probe, new modes) ignore the
+/// binding. Requests, quotes and reservations all read this one function. Preflight and runtime reservation both read this.
 pub fn effective_effort(
     kind: &crate::work::WorkKind,
     bound: crate::config::ReasoningEffort,
 ) -> crate::config::ReasoningEffort {
-    if kind.new_mode_judge() {
+    if *kind == crate::work::WorkKind::JudgeTournament {
+        DEFAULT_FINAL_JUDGE_REASONING_EFFORT
+    } else if *kind == crate::work::WorkKind::NegativeNancyRevision {
+        // A faithful rewrite of a plan the attacks already analysed, like Patch.
+        crate::config::ReasoningEffort::Low
+    } else if kind.new_mode_judge()
+        || kind.census_judge()
+        || kind.is_crosscheck_judge()
+        || matches!(
+            kind,
+            crate::work::WorkKind::SurveyExtract
+                | crate::work::WorkKind::SurveyReport
+                | crate::work::WorkKind::ProbeReport
+        )
+    {
         NEW_MODE_JUDGE_REASONING_EFFORT
     } else if *kind == crate::work::WorkKind::JudgeRound {
         ROUND_JUDGE_REASONING_EFFORT
@@ -256,3 +357,80 @@ pub fn effective_effort(
 pub const TUNE_EXEC_VISIBLE_TOKENS: u32 = 1024;
 /// PRD assembly/revision output cap.
 pub const PRD_VISIBLE_TOKENS: u32 = 8192;
+
+/// A catalog reasoning model may be silent while thinking before streaming.
+pub const REASONING_SILENT_TIMEOUT_MS: u64 = 180_000;
+
+/// Plain duration shared by provider notices and failure messages.
+pub fn timeout_duration(seconds: u64) -> String {
+    if seconds.is_multiple_of(60) {
+        format!("{} minutes", seconds / 60)
+    } else {
+        format!("{seconds} seconds")
+    }
+}
+
+/// Maximum actual rate-limit waiting credited to one tournament attempt.
+pub const TOURNAMENT_WAIT_CREDIT_MS: u64 = 180_000;
+
+#[cfg(test)]
+mod fundable_effort_tests {
+    use super::fundable_effort;
+    use crate::config::ReasoningEffort::{High, Low, Medium};
+
+    #[test]
+    fn effort_drops_until_its_allowance_is_at_most_half_the_output_limit() {
+        assert_eq!(fundable_effort(High, 65_536), High);
+        assert_eq!(fundable_effort(High, 16_384), High);
+        assert_eq!(fundable_effort(High, 8_000), Low);
+        assert_eq!(fundable_effort(High, 8_192), Medium);
+        assert_eq!(fundable_effort(Medium, 8_000), Low);
+        assert_eq!(fundable_effort(Low, 65_536), Low);
+        assert_eq!(fundable_effort(Low, 100), Low);
+    }
+}
+
+#[cfg(test)]
+mod patch_allowance_tests {
+    use super::*;
+
+    #[test]
+    fn patch_allowance_holds_the_plan_with_headroom_and_stays_bounded() {
+        // A short saved plan still gets at least the ordinary reply floor.
+        assert!(patch_visible_tokens(0) >= REPLY_VISIBLE_TOKENS);
+        assert!(patch_visible_tokens(1_000) >= REPLY_VISIBLE_TOKENS);
+        // A flagship-size plan (about 24 KB) is no longer cut at the old 16,384.
+        assert!(
+            patch_visible_tokens(24_000) > 16_384 || patch_visible_tokens(24_000) >= 24_000 / 2
+        );
+        // A long plan (about 27,000 bytes) needs far more than the old 2,048.
+        let long = patch_visible_tokens(27_000);
+        assert!(long >= 27_000 / 2 + PATCH_HEADROOM_TOKENS && long.is_multiple_of(256));
+        // Monotone, never above the cap, and the cap is reached rather than overflowed.
+        let mut last = 0;
+        for bytes in (0..400_000).step_by(997) {
+            let now = patch_visible_tokens(bytes);
+            assert!(now >= last && now <= PATCH_MAX_VISIBLE_TOKENS);
+            last = now;
+        }
+        assert_eq!(patch_visible_tokens(u64::MAX), PATCH_MAX_VISIBLE_TOKENS);
+        // A Nancy revision is never funded below today's entry allowance, and grows with the plan.
+        assert_eq!(
+            nancy_revision_visible_tokens(0),
+            TOURNAMENT_ENTRY_VISIBLE_TOKENS
+        );
+        assert_eq!(
+            nancy_revision_visible_tokens(u64::MAX),
+            PATCH_MAX_VISIBLE_TOKENS
+        );
+        assert!(nancy_revision_visible_tokens(30_000) > TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+        // Its deadline keeps the 5 and 10 minute points and scales past them, bounded.
+        assert_eq!(entry_generation_timeout_ms(2_048), 300_000);
+        assert_eq!(entry_generation_timeout_ms(8_192), 600_000);
+        assert!(entry_generation_timeout_ms(20_736) > 1_000_000);
+        assert_eq!(
+            entry_generation_timeout_ms(PATCH_MAX_VISIBLE_TOKENS),
+            ENTRY_GENERATION_MAX_MS
+        );
+    }
+}

@@ -6,6 +6,7 @@ fn grant() -> ExecutionGrant {
     let step = StepId::new();
     let case = CaseId::new();
     ExecutionGrant {
+        price_ceiling: None,
         binding: ExecutorBinding {
             model: Text::new("frozen/executor").unwrap(),
             effort: ReasoningEffort::High,
@@ -41,7 +42,7 @@ fn both_bare_forms_are_byte_exact_and_use_only_the_frozen_executor() {
     let grant = grant();
     let prompt = "  literal @alice $ROUNDS\ncurly ‘quote’ ";
     let input = "case\n{{nested}} @bob";
-    let request = executor_call(&grant, prompt, input, 16384, false).unwrap();
+    let request = executor_call(&grant, prompt, input, 16384, false, false).unwrap();
     let body = request.body().unwrap();
     assert_eq!(body["model"], "frozen/executor");
     assert_eq!(body["max_tokens"], 1024);
@@ -52,7 +53,7 @@ fn both_bare_forms_are_byte_exact_and_use_only_the_frozen_executor() {
     assert!(body.get("response_format").is_none());
     assert!(body.get("reasoning").is_none());
     let prompt = "prefix\n{{input}}\nSuffix @alice";
-    let body = executor_call(&grant, prompt, input, 16384, false)
+    let body = executor_call(&grant, prompt, input, 16384, false, false)
         .unwrap()
         .body()
         .unwrap();
@@ -60,7 +61,7 @@ fn both_bare_forms_are_byte_exact_and_use_only_the_frozen_executor() {
         body["messages"],
         serde_json::json!([{"role":"user","content":prompt.replacen("{{input}}",input,1)}])
     );
-    assert!(executor_call(&grant, "{{input}} {{input}}", input, 16384, false).is_err());
+    assert!(executor_call(&grant, "{{input}} {{input}}", input, 16384, false, false).is_err());
 }
 #[test]
 fn executor_retries_plain_then_becomes_missing_and_keeps_truncated_text() {
@@ -123,7 +124,7 @@ fn reservation_prices_exactly_two_plain_executor_attempts_per_call() {
     store.call(|db|{
   db.execute("INSERT INTO catalog VALUES('frozen/executor',131072,65536,'{\"prompt\":\"0\",\"completion\":\"0.0009765625\"}','[]','2026-11-26T00:00:00Z')",[])?;
   let bindings=std::collections::BTreeMap::from([("judge".into(),ExecutorBinding{model:Text::new("frozen/executor").unwrap(),effort:ReasoningEffort::High})]);
-  let mut step=Step{kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
+  let mut step=Step{repair_extra:Some(2048),kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
   let priced=price(db,&bindings,&[step.clone()])?;assert_eq!(priced.calls,3);assert_eq!(priced.estimated_usd,3.0);assert_eq!(priced.reserved_micros,6_000_000);
   step.attempts=3;assert!(price(db,&bindings,&[step]).is_err());Ok(())
  }).unwrap();
@@ -136,23 +137,23 @@ fn plan_pricing_refuses_a_missing_catalog_price_instead_of_treating_it_as_free()
     store.call(|db|{
   db.execute("INSERT INTO catalog VALUES('frozen/unpriced',131072,65536,'{}','[]','2026-11-26T00:00:00Z')",[])?;
   let bindings=std::collections::BTreeMap::from([("judge".into(),ExecutorBinding{model:Text::new("frozen/unpriced").unwrap(),effort:ReasoningEffort::High})]);
-  let step=Step{kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
+  let step=Step{repair_extra:Some(2048),kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
   let err=price(db,&bindings,&[step]).unwrap_err();
-  assert!(matches!(err,squad_store::StoreError::Domain(ErrorCode::COST_UNKNOWN,_)),"{err:?}");Ok(())
+  assert_eq!(err.domain_code(),Some(ErrorCode::COST_UNKNOWN));assert!(err.to_string().contains("frozen/unpriced"));Ok(())
  }).unwrap();
 }
 
 #[test]
 fn reasoning_models_get_a_separate_reasoning_allowance_on_top_of_v1_visible_tokens() {
     let grant = grant();
-    let plain = executor_call(&grant, "p", "i", 16384, false)
+    let plain = executor_call(&grant, "p", "i", 16384, false, false)
         .unwrap()
         .body()
         .unwrap();
     assert_eq!(plain["max_tokens"], 1024);
     assert!(plain.get("reasoning").is_none());
     // The grant binds High effort: 8,192 reasoning tokens ride beside 1,024 visible.
-    let reasoning = executor_call(&grant, "p", "i", 16384, true)
+    let reasoning = executor_call(&grant, "p", "i", 16384, true, false)
         .unwrap()
         .body()
         .unwrap();
@@ -170,7 +171,7 @@ fn executor_reservation_includes_the_reasoning_allowance_only_for_reasoning_mode
   }
   let reserved=|slug:&str|{
     let bindings=std::collections::BTreeMap::from([("judge".into(),ExecutorBinding{model:Text::new(slug).unwrap(),effort:ReasoningEffort::High})]);
-    let step=Step{kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
+    let step=Step{repair_extra:Some(2048),kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
     price(db,&bindings,&[step]).unwrap().reserved_micros
   };
   assert_eq!(reserved("frozen/plain"),6_000_000);

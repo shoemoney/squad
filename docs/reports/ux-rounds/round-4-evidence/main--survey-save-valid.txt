@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a02-8fd6-75c1-8455-5eb2532aec6a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+idle W1 L0       │member2 · complete
+member1 · 1      │  SOURCE_fixture/member2
+idle W0 L1
+member2 · 2      │member3 · complete
+idle W0 L0       │  SOURCE_fixture/member3
+member3 · 3
+idle W0 L0       │member4 · complete
+member4 · 4      │  SOURCE_fixture/member4
+idle W0 L0
+member5 · 5      │member5 · complete
+idle W0 L0       │  SOURCE_fixture/member5
+
+survey · Complete · Claim map: 1 consensus · 0 contested
+/save · /export survey · F7 details · Esc dismiss
+Saved Survey result (80 lines) → /tmp/tmp.agMpJ2cuRo/home/why-test-software-1.md
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

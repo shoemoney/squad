@@ -1,0 +1,8 @@
+{
+  "container": "squad-prv-d47e0406f70a",
+  "image": "debian:stable-slim",
+  "network": "bridge",
+  "elapsed_seconds": 310.388,
+  "exit_code": 137,
+  "removed": true
+}

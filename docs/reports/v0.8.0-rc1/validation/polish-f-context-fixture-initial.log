@@ -1,0 +1,58 @@
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.75s
+     Running tests/mcp.rs (/data/cache/targets/v080-rc1/debug/deps/mcp-4d717ac4870ee6f9)
+
+running 30 tests
+Squad MCP HTTP listening on 127.0.0.1:42723/mcp
+Squad MCP HTTP listening on 127.0.0.1:33443/mcp
+test help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner ... ok
+test modes_no_key_refusal_has_next_calls_without_provider_io ... ok
+test modes_unpriced_aliases_are_refused_before_any_resolution_probe ... ok
+test dead_end_direct_mcp_tools_offer_recovery_without_provider_calls ... ok
+Squad MCP HTTP listening on 127.0.0.1:36231/mcp
+test modes_http_generates_private_token_once_and_reuses_it ... ok
+test modes_read_only_roster_does_not_spend_on_configured_startup_pings ... ok
+test modes_context_fit_refusal_keeps_exact_counts_and_options ... FAILED
+test stdio_ordinary_question_expiry_is_durable_and_validates_recipients ... ok
+test streamable_http_requires_bearer_for_discovery_and_calls ... ok
+test stdio_cancels_pending_tournament_without_provider_calls ... ok
+test stdio_read_tools_preserve_expired_preflight_until_next_start ... ok
+test stdio_preconfirmation_still_obeys_the_daily_cap ... ok
+test stdio_ordinary_question_confirms_reopens_and_returns_each_reply ... ok
+test stdio_requires_server_opt_in_for_self_confirmation ... ok
+test modes_file_text_redacts_provider_credential_before_prompting ... ok
+test modes_material_cannot_change_members_rounds_or_commands ... ok
+test modes_tasks_extension_completes_and_cancels ... ok
+test modes_http_tasks_are_bound_to_the_creating_session ... ok
+test modes_http_nancy_progress_and_chain ... ok
+test stdio_tournament_confirms_runs_and_retries_once_per_request ... ok
+test modes_failed_contest_labels_result_and_report_with_terminal_reason ... ok
+test modes_free_default_needs_no_paid_authorization ... ok
+test modes_stdio_nancy_progress_report_chain_and_refusals ... ok
+test modes_cancelled_request_releases_unstarted_reservations ... ok
+test modes_max_usd_covers_all_rounds_and_repairs_before_dispatch ... ok
+test stdio_ordinary_question_confirmation_policy_and_scoped_cancellation ... ok
+test stdio_peer_jury_argument_estimate_and_vote_export ... ok
+test modes_other_fronts_use_existing_engines ... ok
+test modes_grill_preserves_native_ten_round_limit ... ok
+test offline_empty_directory_tournament_estimates_and_resumed_details ... ok
+
+failures:
+
+---- modes_context_fit_refusal_keeps_exact_counts_and_options stdout ----
+
+thread 'modes_context_fit_refusal_keeps_exact_counts_and_options' (2415130) panicked at crates/squad-cli/tests/mcp.rs:1838:5:
+assertion `left == right` failed: {"code":"MODEL_PARAMETER_UNSUPPORTED","fix":"remove SQUAD_REASONING_EFFORT or pick a model that supports it; squad models shows the roster.","message":"a (fixture/reasoner-v1) allows 512 completion tokens, but NegativeNancyAttack reserves 4096 reasoning tokens and needs visible output. Choose a model with a larger output limit, or cancel.","options":[{"call":{"arguments":{"focus":null,"path":null,"rounds":null,"subject":"Plan"},"name":"squad_negative_nancy"},"description":"Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.","label":"Retry with free members","selected":true},{"call":{"arguments":{},"name":"squad_roster"},"label":"Inspect roster and prices"},{"action":"Return to the caller without making another call","label":"Stop here"}],"recovery":{"details":null,"options":[{"action":"models","key":"1","label":"Choose different models","selected":true},{"action":"cancel","key":"Esc","label":"Cancel; keep the draft","selected":false}]}}
+  left: String("MODEL_PARAMETER_UNSUPPORTED")
+ right: "CONTEXT_TOO_LARGE"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    modes_context_fit_refusal_keeps_exact_counts_and_options
+
+test result: FAILED. 29 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s
+
+error: test failed, to rerun pass `-p squad-cli --test mcp`

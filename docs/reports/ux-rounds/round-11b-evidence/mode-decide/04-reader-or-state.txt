@@ -1,0 +1,36 @@
+choose-a-database-1.md
+               Decide: Choose a database
+               2 options ranked. Winner: Build. robust · margin 3.00 points · 4 members
+               rank the leader first
+               Full result
+               Status: complete
+               Options
+               • Build — A service
+               • Buy — A service
+               Rubric
+               • Higher scores are better (weight 60%; support 4): Higher scores are better (weight 60%;
+                 support 4)
+               • Higher scores are better (weight 40%; support 4): Higher scores are better (weight 40%;
+                 support 4)
+               Winner: Build
+               robust · margin 3.00 points · 4 members rank the leader first
+               Option │ Total points
+               Build  │         8.00
+               Buy    │         5.00
+               SCORES (* contested: score range ≥ 4)
+               Criterion                                        │ Build │ Buy
+               Higher scores are better (weight 60%; support 4) │  8.00 │ 5.00
+               Higher scores are better (weight 40%; support 4) │  8.00 │ 5.00
+               What flips it
+               • Removed criterion: Higher scores are better (weight 60%; support 4)
+               • Ranking: Build (8.00 points) > Buy (5.00 points)
+               • Removed criterion: Higher scores are better (weight 40%; support 4)
+               • Ranking: Build (8.00 points) > Buy (5.00 points)
+               Criterion │ Rival │ Overtakes when weight
+               Flip conditions
+               Dissents
+               Evidence gaps
+               • Validate cost estimates
+
+Result · 100% · End of document
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

@@ -24,6 +24,21 @@ pub struct Answers {
     report_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 
+// Picker journeys use real catalog slugs as well as numbered fixture members.
+// Preserve the numbered answers and give every other slug a stable valid one.
+fn model_index(model: &str) -> usize {
+    model
+        .chars()
+        .last()
+        .and_then(|c| c.to_digit(10))
+        .map(|index| index as usize % 6)
+        .unwrap_or_else(|| {
+            model
+                .bytes()
+                .fold(0, |index, byte| (index * 31 + usize::from(byte)) % 6)
+        })
+}
+
 impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
@@ -65,20 +80,13 @@ impl Respond for Answers {
         }
         let value = match stage {
             "propose" if user.contains("propose one explanation") => {
-                serde_json::json!({"explanation":(["Loose connector","Dry bearing","Resonant cover","A vibrating cable","A noisy regulator","An unstable sensor"][body["model"].as_str().unwrap().chars().last().unwrap().to_digit(10).unwrap() as usize]),"keyAssumption":"The component can move","limitations":["Unverified"]})
+                serde_json::json!({"explanation":(["Loose connector","Dry bearing","Resonant cover","A vibrating cable","A noisy regulator","An unstable sensor"][model_index(body["model"].as_str().unwrap())]),"keyAssumption":"The component can move","limitations":["Unverified"]})
             }
             "propose" => {
                 serde_json::json!({"check":"Read the light","procedure":"Observe without touching","measurement":"Light color","outcomes":[{"id":"red","description":"Red light"},{"id":"green","description":"Green light"}],"effort":"One minute","safetyNotes":["Do not open the case"]})
             }
             "predict" if matches!(self.scenario, Scenario::Distinct) => {
-                let index = body["model"]
-                    .as_str()
-                    .unwrap()
-                    .chars()
-                    .last()
-                    .unwrap()
-                    .to_digit(10)
-                    .unwrap();
+                let index = model_index(body["model"].as_str().unwrap());
                 serde_json::json!({"predictions":input["checks"].as_array().unwrap().iter().map(|c|{let ids=c["data"]["outcomes"].as_array().unwrap().iter().enumerate().filter(|(i,_)|match index/2 {0=>*i==0,1=>*i==1,_=>true}).map(|(_,v)|v["id"].clone()).collect::<Vec<_>>();serde_json::json!({"checkId":c["id"],"predictable":true,"expectedOutcomeIds":ids,"expectedObservation":"Record indicator color","reason":"Hypothesis predicts these outcomes"})}).collect::<Vec<_>>()})
             }
             "predict" => {

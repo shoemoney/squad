@@ -1,0 +1,285 @@
+    Checking squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui)
+    Finished `dev` profile [unoptimized] target(s) in 4.89s
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui)
+    Finished `test` profile [unoptimized] target(s) in 2.49s
+     Running tests/app_shell.rs (/data/cache/targets/chain-b/debug/deps/app_shell-877c358661d0ce21)
+
+running 10 tests
+test transient_first_escape_and_confirmation_expiry ... ok
+test invalid_input_and_rejection_keep_draft_and_quotes ... ok
+test debug_is_a_transient_and_escape_does_not_stop_contest ... ok
+test q_edits_in_input_and_quits_outside_it ... ok
+test export_destination_dialog_cancels_without_losing_command ... ok
+test ctrl_r_reinserts_previous_accepted_recipients_without_submitting ... ok
+test variable_assignment_remains_pending_until_acknowledged ... ok
+test accepted_ack_cannot_erase_new_typing_and_recall_is_explicit ... ok
+test transcript_focus_select_and_action_menu_attach_quotes ... ok
+test completion_only_replaces_current_token ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/chain_b.rs (/data/cache/targets/chain-b/debug/deps/chain_b-819c5c919deeb0cf)
+
+running 10 tests
+test work_cards_never_regress_to_running_within_a_settled_attempt ... ok
+test limits_notice_alone_never_keeps_a_live_timer ... ok
+test presence_only_footer_names_the_member_and_stops_after_settlement ... ok
+test settled_debate_and_grill_cards_retire_waiting_and_streaming_rows ... ok
+test replay_and_terminal_tournament_entries_stop_waiting ... ok
+test visible_retry_hint_works_for_every_provider_failure_live_and_resumed ... ok
+test room_footer_hints_work_in_idle_running_and_failed_states ... ok
+test run08_round_two_answer_replay_retires_old_judge_clock ... ok
+test committed_ranking_settles_the_exact_judge_card ... ok
+test terminal_peer_vote_details_never_wait_for_missing_ballots ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/dead_end.rs (/data/cache/targets/chain-b/debug/deps/dead_end-048e7daa1e8f287b)
+
+running 23 tests
+test dead_end_outcome_is_cached_until_state_version_changes ... ok
+test dead_end_accounting_is_dismissible_and_current_error_wins ... ok
+test saved_line_says_where_and_who_can_read_it ... ok
+test typed_recovery_distinguishes_credentials_rate_provider_output_and_cost ... ok
+test escape_hints_follow_the_handler ... ok
+test dismissed_contest_recovery_does_not_reappear ... ok
+test expired_idle_confirmation_does_not_offer_stop ... ok
+test dead_end_missing_key_and_locked_screens_offer_next_action ... ok
+test accounting_wait_is_only_offered_after_provider_execution_ends ... ok
+test session_picker_empty_and_listing_failure_keep_a_way_back ... ok
+test theme_picker_shows_keep_restore_and_exit_without_work ... ok
+test wizard_key_and_empty_picker_show_recovery_at_both_sizes ... ok
+test dead_end_terminal_and_offline_states_render_real_room ... ok
+test dead_end_nancy_complete_failed_stopped_show_options_and_exit ... ok
+test nothing_answered_says_so_and_offers_only_what_can_help_in_every_theme ... ok
+test dead_end_recovery_states_render_with_help_and_exit ... ok
+test dead_end_room_empty_error_cap_unknown_render_real_footer ... ok
+test first_run_screens_stay_readable_and_honest_in_mono_and_at_both_sizes ... ok
+test ping_recovery_always_names_a_way_forward_at_both_sizes ... ok
+test first_run_screens_never_panic_in_tiny_or_odd_terminals ... ok
+test room_ping_table_shows_all_thirteen_roles_and_close_control ... ok
+test dead_end_guided_screens_always_show_next_back_and_exit ... ok
+test dead_end_every_protocol_error_has_visible_recovery ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/failed_work.rs (/data/cache/targets/chain-b/debug/deps/failed_work-1e3de316a6dfecdd)
+
+running 22 tests
+test control_keys_redraw_and_explain_suspend ... ok
+test later_successful_contest_of_same_kind_retires_artifact_only_failure ... ok
+test focused_actions_refresh_after_work_finishes_without_idle_redraws ... ok
+test rate_limit_card_teaches_retry_once ... ok
+test quote_moves_to_composer_and_followup_is_literal ... ok
+test recipient_recall_from_transcript_focuses_composer ... ok
+test recovery_freshness_uses_sequence_even_when_uuid_order_is_reversed ... ok
+test rejected_retry_releases_local_request_guard ... ok
+test cancelled_and_contest_work_offer_supported_actions ... ok
+test unrelated_reply_completion_keeps_local_file_error ... ok
+test provider_help_requires_retryable_work ... ok
+test cancelled_work_never_teaches_the_failed_reply_retry_steps ... ok
+test mouse_click_focuses_composer_and_selects_visible_reply ... ok
+test no_failure_class_teaches_retry_when_a_retry_is_already_pending ... ok
+test sibling_success_keeps_failure_but_later_request_retires_notice ... ok
+test restore_clears_pending_retry_request_from_previous_projection ... ok
+test successful_pick_mode_rerun_retires_selection_failure ... ok
+test reply_actions_follow_eligibility_and_menu_explains_absence ... ok
+test read_only_panels_own_keys_and_paste ... ok
+test contest_work_waits_while_running_and_only_suggests_rerun_after_it_ends ... ok
+test every_failure_class_teaches_retry_exactly_once_when_a_reply_can_be_retried ... ok
+test failed_work_before_tokens_and_partial_are_selectable_and_retryable ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/help_coverage.rs (/data/cache/targets/chain-b/debug/deps/help_coverage-9ac175829d535989)
+
+running 46 tests
+test binding_labels_and_uppercase_confirmation_are_canonical ... ok
+test diagnostics_and_budget_explain_visible_counters ... ok
+test help_coverage_human_identifiers_follow_answer ... ok
+test help_coverage_editing_keys_stay_in_export_path ... ok
+test composer_help_includes_active_mode_and_phase ... ok
+test help_coverage_editing_keys_stay_in_help_filter ... ok
+test help_coverage_command_query_edits_immediately_with_backspace ... ok
+test help_coverage_editing_keys_stay_in_search ... ok
+test help_coverage_error_fix_precedes_diagnostic_and_requires_retry_target ... ok
+test every_help_token_is_registered ... ok
+test help_coverage_current_validation_error_outranks_informational_notice ... ok
+test help_coverage_help_controls_globals_never_insert_a_hidden_example ... ok
+test help_coverage_nancy_is_distinct_from_blow_it_up_and_lists_rounds ... ok
+test help_references_follow_inventories_and_current_values ... ok
+test help_coverage_topic_typeahead ... ok
+test help_coverage_insert_example_preserves_draft_in_history ... ok
+test help_coverage_healthy_accounting_and_live_completion ... ok
+test startup_teaches_ping_recovery_and_free_notice ... ok
+test help_coverage_mode_reference_refreshes_without_resetting_reader ... ok
+test help_coverage_guided_screens_leave_for_normal_help ... ok
+test help_command_body_query_starts_at_first_match ... ok
+test help_coverage_mode_start_examples_parse ... ok
+test help_coverage_queued_provider_work_is_healthy_but_final_unknown_cost_is_not ... ok
+test help_coverage_reader_enter_uses_visible_example_after_leaving_search ... ok
+test mode_example_enters_composer_without_submission ... ok
+test sessions_reference_teaches_open_switch_and_back ... ok
+test human_help_projects_real_choices_labels_and_answer_syntax ... ok
+test question_mark_types_in_help_filter ... ok
+test theme_help_teaches_preview_keep_and_restore ... ok
+test help_coverage_every_lifecycle_has_a_real_next_action ... ok
+test question_marks_belong_to_every_text_editor ... ok
+test help_coverage_filter_and_open_topic ... ok
+test help_coverage_multiline_commands_preserve_separator_rows ... ok
+test help_coverage_open_items_and_stale_human_refresh ... ok
+test help_coverage_modal_preserves_surroundings_and_small_viewport ... ok
+test visible_surfaces_override_sticky_details_and_help_preserves_stop_arm ... ok
+test full_help_search_accepts_paste_and_navigation_does_not_scroll ... ok
+test help_coverage_help_controls_filter_footer_only_offers_working_keys ... ok
+test global_keys_are_explicitly_disclosed ... ok
+test help_coverage_keyboard_audit_is_searchable_and_true ... ok
+test help_coverage_human_examples_parse_and_metadata_is_last ... ok
+test help_coverage_search_ranks_exact_keys_and_commands ... ok
+test help_coverage_answer_first_compact_reader_and_index ... ok
+test help_coverage_f1_escape_and_question_mark_draft ... ok
+test every_binding_drives_real_dispatch ... ok
+test help_coverage_every_context_renders_and_keys_resolve ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.45s
+
+     Running tests/m4_search_copy.rs (/data/cache/targets/chain-b/debug/deps/m4_search_copy-d9aff4e9b9b02127)
+
+running 4 tests
+test unavailable_clipboard_points_at_export ... ok
+test ctrl_y_copies_focused_and_selected_messages_with_unconfirmed_feedback ... ok
+test search_ignores_streaming_text_and_typing_stays_out_of_the_draft ... ok
+test ctrl_f_searches_navigates_wraps_and_reveals_matches ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/now_what.rs (/data/cache/targets/chain-b/debug/deps/now_what-7cb6ab3921eddb53)
+
+running 36 tests
+test menu_keys_preselection_and_escape_exit ... ok
+test reusable_input_step_has_visible_continue_and_back_controls ... ok
+test tenth_and_later_menu_rows_use_aligned_letter_keys_only ... ok
+test typing_a_command_cancels_deferred_return_and_its_waiting_notice ... ok
+test startup_shows_catalog_price_before_enter_and_keeps_normal_admission ... ok
+test failed_contest_with_saved_material_does_not_offer_save_recovery ... ok
+test free_rooms_label_followups_free_and_patch_requires_findings ... ok
+test followups_have_only_the_saved_material_and_original_question ... ok
+test a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen ... ok
+test leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact ... ok
+test expert_offer_waits_until_the_result_menu_is_dismissed ... ok
+test nancy_is_live_in_both_result_menu_and_break_door ... ok
+test icons_and_expert_choices_preserve_unavailable_style_and_reason ... ok
+test failed_champion_reply_has_failure_wording_and_retries_the_same_action ... ok
+test selected_details_do_not_move_action_rows_and_icons_are_single_code_points ... ok
+test expert_paid_confirmation_names_the_approval_and_keeps_its_price ... ok
+test restored_result_keeps_startup_choices_from_covering_its_keys ... ok
+test forging_a_new_plan_retires_findings_about_the_old_plan ... ok
+test one_to_one_actions_use_only_their_recipient_for_context_and_price ... ok
+test failed_reply_and_revision_preselect_and_name_retry_in_both_forms ... ok
+test shared_guidance_setting_controls_result_menus_and_leave_destination ... ok
+test oversized_plan_keeps_choices_and_recovery_changes_input_before_retry ... ok
+test read_result_is_local_scrollable_and_returns_without_losing_choices ... ok
+test background_save_keeps_the_start_menu_open_after_leaving_the_result ... ok
+test cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out ... ok
+test scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work ... ok
+test failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle ... ok
+test saving_menus_keep_options_visible_but_wait_until_followups_are_ready ... ok
+test deterministic_failures_select_repair_and_disable_unchanged_retry ... ok
+test help_coverage_commands_and_palette_leave_the_menu_without_losing_result ... ok
+test a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore ... ok
+test nancy_patch_targets_revised_plan_and_remains_listed_without_findings ... ok
+test suggested_path_follows_findings_then_patch_nancy_and_build_spec ... ok
+test menu_snapshots_all_themes_sizes_and_end_states ... ok
+test every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes ... ok
+test visible_result_menu_hints_execute_in_every_terminal_state_and_mode ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.40s
+
+     Running tests/palette_safety.rs (/data/cache/targets/chain-b/debug/deps/palette_safety-c51c34fbbb4eee0b)
+
+running 14 tests
+test custom_theme_diagnostics_use_toml_spans_for_quoted_and_escaped_role_keys ... ok
+test custom_theme_inheritance_diagnostics_and_starter_roundtrip ... ok
+test bad_startup_theme_falls_back_with_a_notice_and_preserves_no_color_and_light_detection ... ok
+test user_theme_background_infers_light_group_and_basic_terminal_mapping ... ok
+test session_navigation_without_a_host_is_unavailable_and_keeps_draft ... ok
+test theme_picker_previews_restores_and_does_not_submit_or_lose_draft ... ok
+test picker_enter_persists_and_an_invalid_custom_preview_keeps_a_usable_exit ... ok
+test mono_can_preview_colour_again_but_no_color_still_wins_and_groups_stay_correct ... ok
+test markdown_block_roles_change_live_without_reparsing_or_rewrapping ... ok
+test result_palette_keeps_its_context_and_reopens_prd_confirmation_without_approval ... ok
+test grouped_menu_trail_icons_and_nine_choices_fit_and_stay_readable_in_every_theme_tier ... ok
+test all_theme_role_pairs_and_member_colours_meet_contrast_after_downmapping ... ok
+test every_builtin_renders_readable_start_and_picker_at_80_by_24 ... ok
+test no_palette_entry_sends_paid_work_or_loses_a_draft_in_any_context ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.71s
+
+     Running tests/plan_chains.rs (/data/cache/targets/chain-b/debug/deps/plan_chains-0cc60bb16c0502f4)
+
+running 13 tests
+test admitted_script_intent_keeps_lineage_when_later_ordinary_input_is_queued ... ok
+test nine_choices_and_group_labels_fit_and_scroll_without_losing_exit ... ok
+test manifest_restores_chain_pending_action_and_distinct_new_plans ... ok
+test failed_save_resumes_the_same_job_without_losing_path_or_request_identity ... ok
+test scripted_prd_freshness_uses_its_first_state_not_later_workflow_progress ... ok
+test patch_preserves_ledger_and_recommends_patch_while_findings_remain ... ok
+test saved_prd_with_open_findings_recommends_patch_and_groups_revision_under_keep_going ... ok
+test resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_identity ... ok
+test unadmitted_intent_returns_to_choices_without_automatically_repeating_paid_work ... ok
+test corrupt_chain_menu_preserves_file_and_restores_followups ... ok
+test changed_file_and_manifest_write_failure_never_queue_a_followup ... ok
+test resume_settled_patch_reopens_same_menu_default_and_reminds_user ... ok
+test write_prd_is_present_for_every_mode_and_terminal_state ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.66s
+
+     Running tests/tournament.rs (/data/cache/targets/chain-b/debug/deps/tournament-c5cdfa9a58b346a1)
+
+running 1 test
+test committed_states_snapshot_and_replay_cues ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+   Compiling tokio v1.54.1
+   Compiling zerocopy v0.8.65
+   Compiling tokio-util v0.7.20
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling tokio-stream v0.1.19
+   Compiling deadpool v0.12.3
+   Compiling squad-test-support v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-test-support)
+   Compiling tower-http v0.6.11
+   Compiling h2 v0.4.21
+   Compiling rmcp v3.11.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling ahash v0.8.13
+   Compiling rand_chacha v0.9.0
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling rand v0.9.5
+   Compiling referencing v0.46.10
+   Compiling num-bigint-dig v0.8.6
+   Compiling rsa v0.9.10
+   Compiling jsonwebtoken v10.4.0
+   Compiling jsonschema v0.46.10
+   Compiling squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-protocol)
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling axum v0.8.9
+   Compiling wiremock v0.6.5
+   Compiling reqwest v0.12.28
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-agents)
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-store)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-cli)
+    Finished `test` profile [unoptimized] target(s) in 1m 34s
+     Running tests/pty.rs (/data/cache/targets/chain-b/debug/deps/pty-86ee1c1dbf0dbe30)
+
+running 1 test
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 6.69s
+

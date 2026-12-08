@@ -154,6 +154,27 @@ fn judge_work_context_visible_ceiling_and_unique_round_are_enforced() {
     assert!(insert("bad-ceiling", "judge:case", 1536).is_err());
     assert!(insert("good", "judge:case", 512).is_ok());
     assert!(insert("duplicate-round", "judge:case", 512).is_err());
+    assert!(db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy','replacement') WHERE work_id='good'",[]).is_err(),"a live judge cannot relinquish its unique slot");
+    db.execute("UPDATE work SET status='failed' WHERE work_id='good'", [])
+        .unwrap();
+    assert!(
+        insert("failed-slot-duplicate", "judge:case", 512).is_err(),
+        "a failed judge still owns its slot until explicit replacement"
+    );
+    db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy','replacement') WHERE work_id='good'",[]).unwrap();
+    assert!(insert("replacement", "judge:case", 512).is_ok());
+    assert!(insert("replacement-duplicate", "judge:case", 512).is_err());
+    assert!(
+        db.execute("UPDATE work SET status='queued' WHERE work_id='good'", [])
+            .is_err(),
+        "replaced history cannot become runnable again"
+    );
+    db.execute(
+        "UPDATE work SET status='completed' WHERE work_id='replacement'",
+        [],
+    )
+    .unwrap();
+    assert!(db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy','another') WHERE work_id='replacement'",[]).is_err(),"completed judge slots stay unique");
     assert!(db.execute("INSERT INTO round_scores(debate_id,case_id,round,work_id,event_seq,scores_json,tally_json,reason) VALUES('debate','case',1,'good',1,NULL,'{}',NULL)",[]).is_err());
     db.execute("INSERT INTO round_scores(debate_id,case_id,round,work_id,event_seq,scores_json,tally_json,reason) VALUES('debate','case',1,'good',1,NULL,'{}','unscored')",[]).unwrap();
 }

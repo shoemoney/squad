@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a05-256d-768b-b260-a719b542f02e
+┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+│Room composer                                                                                     │
+│/help: Open contextual help                                                                       │
+│Address members with @nick or @all, then write your message. Tab offers recipients, modes and     │
+│commands.                                                                                         │
+│Tip: Esc dismisses the outcome bar after overlays and active stop actions.                        │
+│Local keys                                                                                        │
+│Ctrl+U: Clear to line start                                                                       │
+│F6: Focus                                                                                         │
+│Tab: Complete                                                                                     │
+│Enter: Open / submit                                                                              │
+│F1: Help                                                                                          │
+│Ctrl+J newline · Enter send                                                                       │
+│Ctrl+J: newline                                                                                   │
+│Alt+Enter: newline                                                                                │
+│Up / Down: Recall previous / next submitted input on the first / last line                        │
+│Esc: Put your draft back after recalling history                                                  │
+│Ctrl+A: Select all input                                                                          │
+│Shift+Left: Extend selection left                                                                 │
+│Shift+Right: Extend selection right                                                               │
+│Shift+Up: Extend selection up                                                                     │
+│Shift+Down: Extend selection down                                                                 │
+│Shift+Home: Select to line start                                                                  │
+│Shift+End: Select to line end                                                                     │
+│Shift+Tab: Previous suggestion                                                                    │
+│Topics: Room composer · / search · Tab index                                                      │
+│1-24 of 44 · PgDn more                                                                            │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

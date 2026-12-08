@@ -8,6 +8,7 @@ use support::*;
 fn all_mode_preflights_keep_script_estimates_warnings_and_reused_inputs() {
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     let mut output = Output {
+        quiet: false,
         json: true,
         stdout: &mut stdout,
         stderr: &mut stderr,
@@ -55,6 +56,7 @@ fn late_round_scores_unscored_markers_and_pick_metadata_keep_shared_shapes() {
     for json in [true, false] {
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         let mut output = Output {
+            quiet: false,
             json,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -71,7 +73,10 @@ fn late_round_scores_unscored_markers_and_pick_metadata_keep_shared_shapes() {
             insta::assert_snapshot!("shared_json", text);
         } else {
             assert!(text.contains("unscored"));
-            assert!(text.contains("skippedMembers"));
+            assert!(text.contains("Unavailable members:"));
+            assert!(text.contains("Choose 2 members: alpha, beta"));
+            assert!(!text.contains(ID));
+            assert!(!text.contains("{\""));
             insta::assert_snapshot!("shared_human", text);
         }
     }
@@ -81,13 +86,14 @@ fn late_round_scores_unscored_markers_and_pick_metadata_keep_shared_shapes() {
 fn ack_does_not_fabricate_a_cursor_or_message_identity() {
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     Output {
+        quiet: false,
         json: true,
         stdout: &mut stdout,
         stderr: &mut stderr,
     }
     .ack(ID.parse().unwrap(), vec![], None)
     .unwrap();
-    insta::assert_snapshot!(String::from_utf8(stdout).unwrap(), @r#"{"eventIds":[],"requestId":"01900000-0000-7000-8000-000000000001","type":"ack"}
+    insta::assert_snapshot!(String::from_utf8(stdout).unwrap(), @r#"{"eventIds":[],"requestId":"01900000-0000-7000-8000-000000000001","schemaVersion":1,"type":"ack"}
 "#);
 }
 
@@ -100,6 +106,7 @@ fn human_scores_explicitly_label_late_rounds() {
     );
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     Output {
+        quiet: false,
         json: false,
         stdout: &mut stdout,
         stderr: &mut stderr,
@@ -118,6 +125,7 @@ fn topic_mismatch_explains_shared_question_in_human_and_json_errors() {
     for json in [false, true] {
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         squad_cli::output::Output {
+            quiet: false,
             json,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -130,7 +138,7 @@ fn topic_mismatch_explains_shared_question_in_human_and_json_errors() {
         )
         .unwrap();
         let text = String::from_utf8(if json { stdout } else { stderr }).unwrap();
-        assert!(text.contains("Send one shared question to both debaters"));
+        assert!(text.contains("Prepare one shared question for both debaters"));
         assert!(text.contains("wait for both replies"));
     }
 }
@@ -287,6 +295,7 @@ fn saved_prd_prints_path_and_emits_export_ready() {
     for json in [true, false] {
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         Output {
+            quiet: false,
             json,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -297,11 +306,50 @@ fn saved_prd_prints_path_and_emits_export_ready() {
         if json {
             assert_eq!(
                 serde_json::from_str::<serde_json::Value>(&text).unwrap(),
-                serde_json::json!({"type":"export.ready","scope":"bass_ackwards_prd","filename":"prd-demo.md","path":"/room/exports/prd-demo.md"})
+                serde_json::json!({"schemaVersion":1,"type":"export.ready","scope":"bass_ackwards_prd","filename":"prd-demo.md","path":"/room/exports/prd-demo.md"})
             );
         } else {
             assert_eq!(text, "PRD saved to /room/exports/prd-demo.md\n");
         }
         assert!(stderr.is_empty());
+    }
+}
+
+#[test]
+fn billing_notices_reach_human_quiet_and_json_output() {
+    for code in [
+        "BILLING_CONSERVATIVE_FINALIZATION",
+        "BILLING_CORRECTION_OVER_LIMIT",
+    ] {
+        let notice = event(
+            1,
+            "system.notice",
+            json!({"code":code,"text":"Retained billing warning: estimated charge; review the saved receipt or cancel."}),
+        );
+        for quiet in [false, true] {
+            for json in [false, true] {
+                let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+                Output {
+                    quiet,
+                    json,
+                    stdout: &mut stdout,
+                    stderr: &mut stderr,
+                }
+                .event(&notice)
+                .unwrap();
+                if json {
+                    let value: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+                    assert_eq!(value["event"]["payload"]["code"], code);
+                    assert!(stderr.is_empty());
+                } else {
+                    let text = String::from_utf8(stderr).unwrap();
+                    assert!(
+                        text.contains("Retained billing warning"),
+                        "quiet={quiet}, code={code}: {text}"
+                    );
+                    assert!(!text.contains(code), "raw notice code is not human copy");
+                }
+            }
+        }
     }
 }

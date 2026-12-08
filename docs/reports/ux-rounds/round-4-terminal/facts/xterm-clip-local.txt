@@ -1,0 +1,6 @@
+clipboard before: [STALE-CLIPBOARD-MARKER]
+shot: xterm-clip-local--J-focused.png (the member0 reply focused (heavy bar marks the transcript) before Ctrl+Y)
+shot: xterm-clip-local--K-copied.png (after Ctrl+Y: the notice says delivery is not confirmed)
+env [none]
+host clipboard after Ctrl+Y = [SOURCE_fixture/member0]
+RESULT: sentinel arrived on the host clipboard

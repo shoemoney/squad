@@ -1,0 +1,53 @@
+{
+  "status": "final",
+  "application_commit": "baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43",
+  "scores": [
+    {
+      "area": "First-run clarity",
+      "score": 9,
+      "justification": "Key entry and consent are clear; the advertised setup Expert key has no visible effect (F12)."
+    },
+    {
+      "area": "In-app help",
+      "score": 7,
+      "justification": "Fenced-plan instructions, modal occlusion and normal-work error help misdirect users (F5, F3, F6)."
+    },
+    {
+      "area": "No dead ends",
+      "score": 8,
+      "justification": "Recovery exists, but following plan-input help requires manual repair and some Enter affordances fail (F5, F4, F10)."
+    },
+    {
+      "area": "Failure recovery",
+      "score": 7,
+      "justification": "Preflight cancellation hides the editable request in history; empty human input gets unrelated repair advice (F11, F4)."
+    },
+    {
+      "area": "Visual polish against references",
+      "score": 8,
+      "justification": "Themes and highlighted choices read well; overlapping help, raw markup and clipped words remain (F3, F2, F7)."
+    },
+    {
+      "area": "Keyboard consistency",
+      "score": 8,
+      "justification": "Ordinary letters stay in editors, but suggested Enter continuations and the setup Expert key are inconsistent (F4, F10, F12)."
+    },
+    {
+      "area": "Readability of results and saved files",
+      "score": 7,
+      "justification": "Zero-finding menus contradict reports; document readers retain markup and unexplained identifiers (F1, F2)."
+    },
+    {
+      "area": "Speed for a repeat user",
+      "score": 8,
+      "justification": "The Enter-only chain is efficient; live picks and cancellation-history recovery add detours (F4, F11)."
+    },
+    {
+      "area": "Accessibility and plain mode",
+      "score": 7,
+      "justification": "Unicode, NO_COLOR and resize recovery hold; plain output floods JSON and modal help is obscured (F9, F3, F10)."
+    }
+  ],
+  "overall": 7.7,
+  "aggregation": "arithmetic mean, rounded to one decimal"
+}

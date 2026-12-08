@@ -1,0 +1,24 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+[0;1m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1mErrors and recovery[0m                                                          [1m┃
+┃[0m Wait for accounting to settle, or press Esc to dismiss this notice. Cost     [1m┃
+┃[0m unknown: pending is a held reserve, unknown counts calls without a final     [1m┃
+┃[0m cost. Use /help participants for the budget terms before another run.        [1m┃
+┃[0m Call limits                                                                  [1m┃
+┃[0m super: each model has up to 10 min                                           [1m┃
+┃[0m Each attempt: up to 600 s total; first visible output within 600 s. Before   [1m┃
+┃[0m any response: stop after 90 s of silence. After a response: stop after 30 s  [1m┃
+┃[0m without provider activity. Model cooldown can add up to 180 s per attempt.   [1m┃
+┃[0m ultra: each model has up to 10 min                                           [1m┃
+┃[0m Each attempt: up to 600 s total; first visible output within 600 s. Before   [1m┃
+┃[0m any response: stop after 90 s of silence. After a response: stop after 30 s  [1m┃
+┃[0m without provider activity. Model cooldown can add up to 180 s per attempt.   [1m┃
+┃[0m F7 opens call details; Esc closes help.                                      [1m┃
+┃[0m /help: Open contextual help                                                  [1m┃
+┃[0m Read the diagnostic before retrying. Only failed ordinary replies that have  [1m┃
+┃[0m not been retried offer t; cancelled replies: send again (Up recalls it);     [1m┃
+┃[0m contest work: wait while it runs, or rerun after it ends; /help lists        [1m┃
+┃[0m [2mTopics: Errors and recovery · / search · Tab index                          [0m [1m┃
+┃[0m [2m1-18 of 39 · PgDn more                                                      [0m [1m┃
+┗[2m PgUp/PgDn scroll · Tab index · / search · g globals [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0;2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

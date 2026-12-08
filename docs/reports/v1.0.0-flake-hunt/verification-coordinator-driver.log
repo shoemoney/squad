@@ -1,0 +1,16 @@
+{"event": "start", "run": 2, "threads": 16, "active_test_slots": 16, "epoch": 1796320521.7447054}
+{"event": "start", "run": 4, "threads": 4, "active_test_slots": 20, "epoch": 1796320521.7524865}
+START verification-02 threads=16 TZ=Pacific/Honolulu stress=True slow=False midnight=False
+START verification-04 threads=4 TZ=UTC stress=True slow=False midnight=True
+END verification-02 exit=0 seconds=797.186
+{"event": "finish", "run": 2, "active_test_slots": 4, "epoch": 1796321319.1843715}
+{"event": "start", "run": 3, "threads": 16, "active_test_slots": 20, "epoch": 1796321319.1936357}
+START verification-03 threads=16 TZ=Asia/Tokyo stress=True slow=False midnight=False
+END verification-03 exit=0 seconds=749.003
+{"event": "finish", "run": 3, "active_test_slots": 4, "epoch": 1796322068.8927407}
+{"event": "start", "run": 5, "threads": 16, "active_test_slots": 20, "epoch": 1796322068.8976998}
+START verification-05 threads=16 TZ=UTC stress=True slow=True midnight=True
+END verification-04 exit=0 seconds=2258.912
+{"event": "finish", "run": 4, "active_test_slots": 16, "epoch": 1796322780.8307796}
+END verification-05 exit=0 seconds=1822.768
+{"event": "finish", "run": 5, "active_test_slots": 0, "epoch": 1796323892.0659378}

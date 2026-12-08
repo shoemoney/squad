@@ -366,23 +366,27 @@ impl DebatePreflight {
         if self.judge_only {
             return 1;
         }
-        2 * (self.rounds + u32::from(self.opening_round_required))
-            + if self.judge_requested {
-                self.rounds + 1
+        self.rounds
+            .saturating_add(u32::from(self.opening_round_required))
+            .saturating_mul(2)
+            .saturating_add(if self.judge_requested {
+                self.rounds.saturating_add(1)
             } else {
                 0
-            }
+            })
     }
     pub fn reserved_calls(&self) -> u32 {
         if self.judge_only {
             return u32::from(constants::FINAL_JUDGE_ATTEMPTS);
         }
-        4 * (self.rounds + u32::from(self.opening_round_required))
-            + if self.judge_requested {
-                2 * self.rounds + 3
+        self.rounds
+            .saturating_add(u32::from(self.opening_round_required))
+            .saturating_mul(4)
+            .saturating_add(if self.judge_requested {
+                self.rounds.saturating_mul(2).saturating_add(3)
             } else {
                 0
-            }
+            })
     }
     pub fn validate(&self) -> crate::validation::ValidationResult {
         self.estimate.validate()?;

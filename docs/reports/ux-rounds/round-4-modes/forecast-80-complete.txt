@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a5e-08f3-758e-b74b-7bdd671e2766
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  member0 │ 20% │ 55% │ revised
+idle W1 L0       │  member1 │ 30% │ 55% │ revised
+member1 · 1      │  member2 │ 40% │ 55% │ revised
+idle W0 L1       │  member3 │ 50% │ 55% │ revised
+member2 · 2      │  member4 │ 60% │ 55% │ revised
+idle W0 L0       │  member5 │ 70% │ 55% │ revised
+member3 · 3      │  Cruxes
+idle W0 L0       │  • Readiness (higher: F3; lower: F5)
+member4 · 4      │  Update if you see
+idle W0 L0       │  • Public beta — up, by 2027-06-30
+member5 · 5      │  Shared assumptions
+idle W0 L0       │  Models share training data and blind spots.
+                 │  • The project continues
+                 │  Weak evidence
+                 │  • No verified reference class
+                 │  /save · /export forecast · F7 details
+
+forecast · Complete · Pooled probability: 55%
+/save · /export forecast · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,71 @@
+{
+  "fixture": "peer-showcase, five entrants, delay 1200ms",
+  "contest_attempts": 34,
+  "completed_contest_attempts": 34,
+  "contest_cost_usd": 0.00153,
+  "contest_unsettled": 0,
+  "models": {
+    "fixture/member0": 8,
+    "fixture/member1": 8,
+    "fixture/member2": 7,
+    "fixture/member4": 5,
+    "fixture/member3": 6
+  },
+  "final_budget": {
+    "seq": 499,
+    "day": "2026-11-30",
+    "estimatedUsd": 0.0,
+    "limitUsd": 200.0,
+    "reservedUsd": 0.0,
+    "spentUsd": 0.0018,
+    "unknownCalls": 0,
+    "unresolvedAttempts": 0
+  },
+  "first_unknown_budget": {
+    "seq": 17,
+    "day": "2026-11-30",
+    "estimatedUsd": 0.0,
+    "limitUsd": 200.0,
+    "reservedUsd": 1.231051,
+    "spentUsd": 0.00027,
+    "unknownCalls": 5,
+    "unresolvedAttempts": 5
+  },
+  "usage_example_started": {
+    "attempt": 1,
+    "caseId": "01a22e9a-7ba9-71ac-846a-b422e9dd72c2",
+    "contestId": "01a22e9a-6300-70b9-9ab9-2fa74898abe8",
+    "contextId": "judge:01a22e9a-7ba9-71ac-846a-b422e9dd72c2",
+    "day": "2026-11-30",
+    "model": "fixture/member0",
+    "outcome": "unknown",
+    "responseModel": null,
+    "startedAt": "2026-11-30T22:36:45.872505439Z",
+    "target": "judge",
+    "usage": null,
+    "workId": "01a22e9a-7baa-700f-bee1-2b3245ac76ea"
+  },
+  "usage_example_final": {
+    "attempt": 1,
+    "caseId": "01a22e9b-4b53-7653-bb98-07c1ea560a1c",
+    "contestId": "01a22e9a-6300-70b9-9ab9-2fa74898abe8",
+    "contextId": "judge:01a22e9b-4b53-7653-bb98-07c1ea560a1c",
+    "day": "2026-11-30",
+    "endedAt": "2026-11-30T22:37:41.156512758Z",
+    "model": "fixture/member4",
+    "outcome": "completed",
+    "providerRequestId": "gen-fixture-1",
+    "responseModel": "fixture/member4",
+    "startedAt": "2026-11-30T22:37:39.038069166Z",
+    "target": "judge",
+    "usage": {
+      "costUsd": 4.5e-05,
+      "inputTokens": 11,
+      "outputTokens": 17
+    },
+    "workId": "01a22e9b-4b54-7409-bfe2-f7e55c6035ee"
+  },
+  "entry_calls": 14,
+  "voter_calls": 20,
+  "fallback_judge_calls": 0
+}

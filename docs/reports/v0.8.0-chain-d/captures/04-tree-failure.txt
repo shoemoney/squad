@@ -1,0 +1,24 @@
+ SQUAD / New room                                                               
+Free · paid requests disabled · request limits apply                            
+                 │CONTEST                                                       
+                 │  BASS ACKWARDS                                               
+                 │  building trees                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+  nano · PRD tree failed: its answer could not be used for this step. F7        
+  details.Next: The contest continues; remaining work is still running. · F7    
+  details · Esc close                                                           
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

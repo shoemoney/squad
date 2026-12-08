@@ -1,0 +1,197 @@
+{
+  "full_sweep_source": "66bce3dd851fef42597b719306aebd4da59852d2",
+  "full_sweep": {
+    "suites": 387,
+    "passed": 2817,
+    "failed": 26,
+    "ignored": 15
+  },
+  "full_sweep_exit": 101,
+  "full_sweep_failed_suites": [
+    {
+      "suite": "Running tests/pty.rs (/data/cache/targets/polish-d/debug/deps/pty-899b971d69f0c939)",
+      "passed": 18,
+      "failed": 14,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/free_room_wording.rs (/data/cache/targets/polish-d/debug/deps/free_room_wording-f6a18fa5d19fa63c)",
+      "passed": 3,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/guided_menus.rs (/data/cache/targets/polish-d/debug/deps/guided_menus-874f317f9a4eb680)",
+      "passed": 14,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/m4_incomplete.rs (/data/cache/targets/polish-d/debug/deps/m4_incomplete-074cc8fde696119b)",
+      "passed": 2,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/m4a_audit.rs (/data/cache/targets/polish-d/debug/deps/m4a_audit-ffdca52c4029f712)",
+      "passed": 4,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/negative_nancy_view.rs (/data/cache/targets/polish-d/debug/deps/negative_nancy_view-3514fb6a4382f62c)",
+      "passed": 2,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/render_budget.rs (/data/cache/targets/polish-d/debug/deps/render_budget-030c954af1f35dd0)",
+      "passed": 2,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/room_ux.rs (/data/cache/targets/polish-d/debug/deps/room_ux-30a464b2bf74d80b)",
+      "passed": 21,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/snapshots.rs (/data/cache/targets/polish-d/debug/deps/snapshots-4fc6797992cdb357)",
+      "passed": 0,
+      "failed": 2,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/typeahead.rs (/data/cache/targets/polish-d/debug/deps/typeahead-4d26e07099631e40)",
+      "passed": 20,
+      "failed": 2,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/ui_composed.rs (/data/cache/targets/polish-d/debug/deps/ui_composed-cd92cdc1273d3413)",
+      "passed": 2,
+      "failed": 1,
+      "ignored": 0
+    }
+  ],
+  "final_source": "b1293bb901aa6082248ba312cf4f4af620011af9",
+  "final_affected_checks": {
+    "suites": 18,
+    "passed": 244,
+    "failed": 0,
+    "ignored": 0
+  },
+  "affected_checks_method": "Affected rechecks with the PTY target replaced by its final 32/0/0 rerun; the workspace sweep was not repeated.",
+  "final_affected_suites": [
+    {
+      "suite": "Running tests/pty.rs (/data/cache/targets/polish-d/debug/deps/pty-899b971d69f0c939)",
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/dead_end.rs (/data/cache/targets/polish-d/debug/deps/dead_end-f8bcf750de4f3fbe)",
+      "passed": 23,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/dirty_cards.rs (/data/cache/targets/polish-d/debug/deps/dirty_cards-f3f2d5f17ee94840)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/free_room_wording.rs (/data/cache/targets/polish-d/debug/deps/free_room_wording-f6a18fa5d19fa63c)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/guided_menus.rs (/data/cache/targets/polish-d/debug/deps/guided_menus-874f317f9a4eb680)",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/help_coverage.rs (/data/cache/targets/polish-d/debug/deps/help_coverage-0df5ac1880288062)",
+      "passed": 46,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/m4_incomplete.rs (/data/cache/targets/polish-d/debug/deps/m4_incomplete-074cc8fde696119b)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/m4a_audit.rs (/data/cache/targets/polish-d/debug/deps/m4a_audit-ffdca52c4029f712)",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/negative_nancy_view.rs (/data/cache/targets/polish-d/debug/deps/negative_nancy_view-3514fb6a4382f62c)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/now_what.rs (/data/cache/targets/polish-d/debug/deps/now_what-43756adc13b1a2e1)",
+      "passed": 35,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/palette_safety.rs (/data/cache/targets/polish-d/debug/deps/palette_safety-baa8d87352b39aa5)",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/polish_d.rs (/data/cache/targets/polish-d/debug/deps/polish_d-03c71bb39f516365)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/render_budget.rs (/data/cache/targets/polish-d/debug/deps/render_budget-030c954af1f35dd0)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/room_ux.rs (/data/cache/targets/polish-d/debug/deps/room_ux-30a464b2bf74d80b)",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/round6_status.rs (/data/cache/targets/polish-d/debug/deps/round6_status-83528f1310cee206)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/snapshots.rs (/data/cache/targets/polish-d/debug/deps/snapshots-4fc6797992cdb357)",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/typeahead.rs (/data/cache/targets/polish-d/debug/deps/typeahead-4d26e07099631e40)",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Running tests/ui_composed.rs (/data/cache/targets/polish-d/debug/deps/ui_composed-cd92cdc1273d3413)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "final_format_and_clippy_exit": 0
+}

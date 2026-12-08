@@ -1,0 +1,15 @@
+{
+  "fixturePidsStopped": [
+    5958,
+    5967,
+    5971,
+    8110,
+    8930,
+    77923,
+    80089,
+    20420
+  ],
+  "ownAppPidsRemaining": [],
+  "terminalWindows": "missing value, 2035, missing value, 2031, missing value, 2025, 32, 33, 35, 36, 37, missing value",
+  "cargoTargetRemoved": true
+}

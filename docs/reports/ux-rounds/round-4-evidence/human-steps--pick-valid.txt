@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a05-0576-76ef-b2fe-52fc7eb447c8
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  SOURCE_fixture/member2
+idle W0 L0
+member1 · 1      │member3 · complete
+idle W0 L0       │  SOURCE_fixture/member3
+member2 · 2
+idle W0 L0       │member5 · complete
+member3 · 3      │  SOURCE_fixture/member5
+idle W0 L0
+member4 · 4      │member4 · complete
+idle W0 L0       │  SOURCE_fixture/member4
+member5 · 5
+idle W0 L0       │CHOOSE YOUR DEBATE BROS
+                 │Select: @member0 @member1 · names only · Esc to cancel
+                 │Adding text sends an ordinary message; quotes are not picks.
+                 │CHOOSE YOUR DEBATE BROS
+                 │pick pending
+                 │▸ @member0 · answered · eligible
+                 │▸ @member1 · answered · eligible
+                 │▸ @member2 · answered · eligible
+                 │▸ @member3 · answered · eligible
+                 │▸ @member4 · answered · eligible
+                 │▸ @member5 · answered · eligible
+
+debate · waiting for you · Choose participants
+Choose 2: @member0 @member1 @member2 @member3 @member4 @member5 · F1 help
+─ Input · To squad · Pick: @member0 @member1 @member2 @member3 @member4 @member5 · quotes 0 ────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

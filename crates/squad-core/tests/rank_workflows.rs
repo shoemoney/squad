@@ -1,3 +1,5 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -491,7 +493,9 @@ async fn judge_transport_exhaustion_keeps_fitted_order() {
         .and(wiremock::matchers::body_partial_json(
             serde_json::json!({"model":"fixture/judge"}),
         ))
-        .respond_with(ResponseTemplate::new(503))
+        .respond_with(
+            ResponseTemplate::new(503).set_body_json(serde_json::json!({"usage":{"cost":0}})),
+        )
         .with_priority(1)
         .mount(&f.fake.server)
         .await;
@@ -608,25 +612,28 @@ async fn public_run(f: &Fixture, expected_calls: usize) {
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    let state = tokio::time::timeout(std::time::Duration::from_secs(30), async {
-        loop {
-            let db = rusqlite::Connection::open(f.config.data_dir.join("squad.db")).unwrap();
-            let raw: String = db
-                .query_row(
-                    "SELECT state_json FROM contests WHERE kind='rank'",
-                    [],
-                    |r| r.get(0),
-                )
-                .unwrap();
-            let state: RankState = serde_json::from_str(&raw).unwrap();
-            if state.state.is_terminal() {
-                break state;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
-    })
+    let progress_db = rusqlite::Connection::open(f.config.data_dir.join("squad.db")).unwrap();
+    let load = || -> RankState {
+        let raw: String = progress_db
+            .query_row(
+                "SELECT state_json FROM contests WHERE kind='rank'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        serde_json::from_str(&raw).unwrap()
+    };
+    committed_progress::wait(
+        &progress_db,
+        std::time::Duration::from_secs(30),
+        "Rank completion committed progress",
+        || load().state.is_terminal(),
+        || {},
+        std::time::Duration::from_millis(20),
+    )
     .await
     .expect("public Rank workflow stalled");
+    let state = load();
     assert_eq!(state.state, RankStatus::Complete, "{state:?}");
     let exported = room
         .export(ExportScope::Rank, Some(state.contest_id))

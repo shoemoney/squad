@@ -1,0 +1,24 @@
+    1  //! A tiny inventory library.
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                                                              394/394 │
+    │──────────────────────────────────────────────────────────────────────│
+    │   name                        bindings  doc                          │
+    │ > no_op                                 Do nothing                   │
+    │   move_char_left              <left> h  Move left                    │
+    │   move_char_right             <right> l Move right                   │
+    │   move_line_up                gk        Move up                      │
+   1│   move_line_down              gj        Move down                    │
+   1│   move_visual_line_up         <up> k    Move up                      │
+   1│   move_visual_line_down       <down> j  Move down                    │
+   1│   extend_char_left                      Extend left                  │
+   1│   extend_char_right                     Extend right                 │
+   1│   extend_line_up                        Extend up                    │
+   1│   extend_line_down                      Extend down                  │
+   1│   extend_visual_line_up                 Extend up                    │
+   1│   extend_visual_line_down               Extend down                  │
+   1│   copy_selection_on_next_line C         Copy selection on next line  │
+   2└──────────────────────────────────────────────────────────────────────┘
+   21          let entry = self.items.entry(name.to_string()).or_insert(Item {
+   22              name: name.to_string(),
+ NOR   src/main.rs                                                   1 sel  1:1
+

@@ -24,12 +24,15 @@ pub fn reply(n: u32, content: &str) -> CommittedEnvelope {
 #[serde(rename_all = "camelCase")]
 pub struct State {
     pub room: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub daily_spend: Option<serde_json::Value>,
     #[serde(skip)]
     pub context: ParseContext,
     #[serde(skip)]
     pub progress: Progress,
 }
 pub struct FakeRoom {
+    pub export_text: Option<String>,
     pub requests: RefCell<Vec<Request>>,
     /// Requests that arrived through the commit-only (`--no-wait`) path.
     pub commit_only: RefCell<Vec<Request>>,
@@ -40,11 +43,18 @@ pub struct FakeRoom {
     pub context: ParseContext,
     pub progress: Cell<Progress>,
     pub fail_shutdown: Cell<bool>,
+    pub stall_stop: Cell<bool>,
+    pub checks: Option<squad_core::ping::PingReport>,
+    pub daily_spend: Option<serde_json::Value>,
+    pub daily_spend_after_result: Option<serde_json::Value>,
     pub feed: broadcast::Sender<FeedItem>,
+    /// Hand out receivers whose sender is already gone.
+    pub close_feed: Cell<bool>,
 }
 impl Default for FakeRoom {
     fn default() -> Self {
         Self {
+            export_text: None,
             requests: RefCell::default(),
             commit_only: RefCell::default(),
             results: RefCell::default(),
@@ -57,13 +67,29 @@ impl Default for FakeRoom {
             },
             progress: Cell::new(Progress::Succeeded),
             fail_shutdown: Cell::new(false),
+            stall_stop: Cell::new(false),
+            checks: None,
+            daily_spend: None,
+            daily_spend_after_result: None,
             feed: broadcast::channel(1).0,
+            close_feed: Cell::new(false),
         }
     }
 }
 impl RoomApi for FakeRoom {
+    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
+        self.checks.clone()
+    }
     type State = State;
     async fn submit(&self, request: Request) -> RequestResult {
+        if self.stall_stop.get() && matches!(request, Request::Stop { .. }) {
+            println!("\nSTOP_WAIT");
+            use std::io::Write;
+            std::io::stdout().flush().unwrap();
+            // Model a synchronous filesystem stall on the runtime thread.
+            std::thread::sleep(std::time::Duration::from_secs(30));
+            std::future::pending::<()>().await;
+        }
         self.requests.borrow_mut().push(request);
         self.events
             .borrow_mut()
@@ -82,6 +108,9 @@ impl RoomApi for FakeRoom {
         self.submit(request).await
     }
     fn subscribe(&self) -> broadcast::Receiver<FeedItem> {
+        if self.close_feed.get() {
+            return broadcast::channel(1).1;
+        }
         self.feed.subscribe()
     }
     async fn page_events(
@@ -109,12 +138,23 @@ impl RoomApi for FakeRoom {
     async fn state(&self) -> State {
         State {
             room: "main",
+            daily_spend: if self.results.borrow().is_empty() {
+                self.daily_spend_after_result
+                    .as_ref()
+                    .or(self.daily_spend.as_ref())
+            } else {
+                self.daily_spend.as_ref()
+            }
+            .cloned(),
             context: self.context.clone(),
             progress: self.progress.get(),
         }
     }
     async fn export(&self, _: ExportScope, _: Option<ContestId>) -> Result<String, RoomError> {
-        Ok("# Export\n".into())
+        Ok(self
+            .export_text
+            .clone()
+            .unwrap_or_else(|| "# Export\n".into()))
     }
     async fn shutdown(&self) -> Result<(), RoomError> {
         self.shutdowns.set(self.shutdowns.get() + 1);
@@ -141,11 +181,9 @@ impl RoomApi for FakeRoom {
 pub fn args(message: &str, json: bool, no_wait: bool) -> squad_cli::args::Send {
     squad_cli::args::Send {
         message: message.into(),
-        quote: vec![],
-        yes: false,
         json,
         no_wait,
-        verbose: false,
+        ..Default::default()
     }
 }
 pub async fn send(
@@ -158,6 +196,7 @@ pub async fn send(
         room,
         args,
         &mut squad_cli::output::Output {
+            quiet: false,
             json: args.json,
             stdout: &mut stdout,
             stderr: &mut stderr,

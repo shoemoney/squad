@@ -530,6 +530,9 @@ impl PromptPack {
             Some(ContestKind::BlowItUp) => {
                 super::inputs_blow_it_up::inputs(self, work, data, repair)
             }
+            Some(ContestKind::NegativeNancy) => {
+                super::inputs_negative_nancy::inputs(self, work, data, repair)
+            }
             Some(ContestKind::Readback) => super::inputs_readback::inputs(self, work, data, repair),
             Some(ContestKind::Debugging) => {
                 super::inputs_debugging::inputs(self, work, data, repair)

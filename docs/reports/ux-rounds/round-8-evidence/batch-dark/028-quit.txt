@@ -1,0 +1,24 @@
+ SQUAD / Design a bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   • Unauthenticated requests expose records: The supplied plan does not bound
+   demand or prove its release checks under load. Raised by member0, member1,
+   member2, perplexity. The full revision now requires an explicit release
+   check.
+   Risks still open
+       ┏ Discard unsaved draft? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+       ┃ Unsaved text will be lost.                                     ┃
+       ┃                                                                ┃
+       ┃ ▶ [Enter / Esc / n] Keep editing                               ┃
+       ┃   [y] Discard and quit · F1 / ? Help                           ┃
+       ┃                                                                ┃
+       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+   • Every DoD item served: false
+   • No missing dependency: true
+   • No dependency cycle: true
+   • Uncovered DoD: D3
+   PRD saved to status-page-01a237c…-9b10c46085ed-prd.md
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> ?
+DIALOG · Enter / Esc / n keep editing · y discard and quit · Ctrl+P commands

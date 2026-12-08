@@ -1,0 +1,56 @@
+
+running 1 test
+
+thread 'wizard_free_path_and_room_picker_work_at_both_sizes' (735222) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test wizard_free_path_and_room_picker_work_at_both_sizes failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'wizard_free_path_and_room_picker_work_at_both_sizes' (735227) panicked at crates/squad-cli/tests/pty.rs:244:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; room after picker cancel; screen was:
+ Squad setup · Choose models                       
+                                                    
+ Free-tier key: paid models need credits and start unticked.
+>(x) ernie      FREE ok (checked 0 min ago) baidu/ernie-5.5-f smartest free one
+ (x) super      FREE ok (checked 0 min ago) nvidia/nemot reads images and video
+ (x) ultra      FREE ok (checked 0 min ago) nvidia/nemo big open model, popular
+ (x) lightning  FREE ok (checked 0 min ago) nvidia/nemotron-3. open model, fast
+ (x) gemma      FREE ok (checked 0 min ago) google Google open model, good chat
+ (x) particle   FREE ok (checked 0 min ago) particle new, quick, lightly tested
+ (x) flint      FREE ok (checked 0 min ago) recursive/flint-v1 built for coding
+ ( ) free8      PAID needs credits nvidia/nemotron-3-nano-omni-30b-a3b-reasoni
+ ( ) claude     PAID needs credits ~anthropic/claude-opus-latest
+ ( ) free9      PAID needs credits google/gemma-4-26b-a4b-it:free
+ ( ) fable      PAID needs credits ~anthropic/claude-fable-latest
+ ( ) openai     PAID needs credits ~openai/gpt-sol-latest
+ ( ) gemini     PAID needs credits google/gemini-4-neon       
+ ( ) grok       PAID needs credits ~x-ai/grok-latest
+ ( ) muse       PAID needs credits meta/muse-wonder
+
+Using free models. Have fun, but they are limited and not reliable.
+
+ ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
+ r Retry scan · Esc Back · q Quit · ? Help
+                        
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test wizard_free_path_and_room_picker_work_at_both_sizes ... FAILED
+
+failures:
+
+failures:
+    wizard_free_path_and_room_picker_work_at_both_sizes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 31.27s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test wizard_free_path_and_room_picker_work_at_both_sizes ... FAILED
+
+failures:
+
+failures:
+    wizard_free_path_and_room_picker_work_at_both_sizes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 31.29s
+

@@ -1,0 +1,93 @@
+OFFLINE FIXTURE CAPTURE: synthetic answers and prices; no real model proof.
+$ squad --env-file /dev/null catalog prove --free
+
+Proof budget: at most $0.000000; no automatic repair calls.
+MODEL  BALLOT  ATTACK  RULING  REVISE
+fixture/judge  true  true  true  true
+fixture/member0  true  true  true  true
+fixture/member1  true  true  true  true
+fixture/member2  true  true  true  true
+fixture/member3  true  true  true  true
+fixture/member4  true  true  true  true
+fixture/member5  true  true  true  true
+perplexity/sonar-pro-search  true  true  true  true
+
+RFC 7396 JSON merge patch for catalog.json:
+{
+  "models": {
+    "fixture/judge": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true
+      }
+    },
+    "fixture/member0": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true
+      }
+    },
+    "fixture/member1": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true
+      }
+    },
+    "fixture/member2": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true
+      }
+    },
+    "fixture/member3": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true
+      }
+    },
+    "fixture/member4": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true
+      }
+    },
+    "fixture/member5": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true
+      }
+    },
+    "perplexity/sonar-pro-search": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true
+      }
+    }
+  },
+  "proof_version": 1
+}
+Next: review and apply the patch (recommended), prove more IDs with a budget, or leave.

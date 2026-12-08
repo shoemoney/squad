@@ -1,0 +1,24 @@
+ SQUAD / Design a reliable job queue for                                        
+Free · paid requests disabled · request limits apply                            
+alice            ┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━┓
+ready            ┃   Saved plan section 185                                    ┃
+bob              ┃   Saved plan section 186                                    ┃
+ready            ┃   Saved plan section 187                                    ┃
+                 ┃   Saved plan section 188                                    ┃
+                 ┃   Saved plan section 189                                    ┃
+                 ┃   Saved plan section 190                                    ┃
+                 ┃   Saved plan section 191                                    ┃
+                 ┃   Saved plan section 192                                    ┃
+                 ┃   Saved plan section 193                                    ┃
+                 ┃   Saved plan section 194                                    ┃
+                 ┃   Saved plan section 195                                    ┃
+                 ┃   Saved plan section 196                                    ┃
+                 ┃   Saved plan section 197                                    ┃
+                 ┃   Saved plan section 198                                    ┃
+                 ┃   Saved plan section 199                                    ┃
+                 ┃   LAST SAVED SECTION                                        ┃
+                 ┃   Esc: return to room · Ctrl+C: exit                        ┃
+                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

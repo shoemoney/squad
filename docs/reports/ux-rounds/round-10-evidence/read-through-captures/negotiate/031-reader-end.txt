@@ -1,0 +1,24 @@
+agree-reliable-deliv-1.md
+    • gets:
+      • Delivery reliability
+    • gives:
+      • Payment timing
+    • opener: Ask for schedule
+    • walk away: Prefer fallback
+  • member1:
+    • gets:
+      • Delivery reliability
+    • gives:
+      • Payment timing
+    • opener: Ask for schedule
+    • walk away: Prefer fallback
+  Run details
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0004
+  • Date: 2026-12-03
+  • Session: not recorded
+  • Contest ID: 01a23a79-538f-76e0-a4bf-d84808a191a3
+  • Complete transcript and evidence: in the original room, run /export
+    negotiate 01a23a79-538f-76e0-a4bf-d84808a191a3.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

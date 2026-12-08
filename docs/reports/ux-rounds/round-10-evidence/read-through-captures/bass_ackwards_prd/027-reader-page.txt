@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md
+  Serves: Done item 1
+  Phase 1 of milestone 1 — Build
+  • [ ] Task 1 — Deploy the public status page (owner: Developer; needs: Host
+    available; after: ; done: Done item 1; risk: Host outage)
+  Milestone 2 — Alerts
+  Goal: Notify operators
+  Serves: Done item 2
+  Phase 1 of milestone 2 — Notify
+  • [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page
+    available; after: Task 1; done: Done item 2; risk: Delivery failure)
+  Validation checks
+  Checks
+  • Every line maps to DoD: true
+  • Every DoD item served: false
+  • No missing dependency: true
+  • No dependency cycle: true
+  • Uncovered DoD: Done item 3
+  Provenance
+  • Foundation: member1 — From member tree
+  • Alerts: member1 — From member tree
+  Run details
+  How this was produced
+86% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

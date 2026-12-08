@@ -1,0 +1,11 @@
+{
+  "count_as_complete": false,
+  "interrupted_suite": true,
+  "interrupted_tests": [
+    "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts"
+  ],
+  "reason": "Stopped the owned verification batch to fix the observed wizard readiness-cache race before five fresh complete runs.",
+  "real_failures": [
+    "squad-cli::pty$wizard_paid_scan_needs_consent_and_defaults_to_free_seats"
+  ]
+}

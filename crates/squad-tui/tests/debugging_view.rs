@@ -118,13 +118,25 @@ async fn composed_differential_greys_only_eliminated_rows() {
         })
         .collect();
         let caps = TerminalCaps::resolve(
-            |k| (k == "SQUAD_FX").then(|| "off".into()),
+            |k| match k {
+                "SQUAD_FX" => Some("off".into()),
+                // This assertion checks the theme's unquantized quiet-text pair.
+                "COLORTERM" => Some("truecolor".into()),
+                _ => None,
+            },
             true,
             (140, 60).into(),
         )
         .unwrap();
         let mut app = App::new(caps);
         app.session.restore(snapshot);
+        let quiet = app
+            .theme
+            .quiet_chrome()
+            .fg
+            .expect("explicit quiet foreground");
+        let background = app.theme.body().bg.expect("explicit background");
+        assert!(matches!(quiet, Color::Rgb(..)));
         let mut terminal = Terminal::new(TestBackend::new(140, 60)).unwrap();
         terminal
             .draw(|f| ui::render(&mut app, f, Duration::ZERO))
@@ -141,12 +153,27 @@ async fn composed_differential_greys_only_eliminated_rows() {
                 })
                 .expect("differential row missing");
             for offset in 0..text.len() as u16 {
-                assert_eq!(
-                    buffer[(x + offset, y)].fg == Color::DarkGray,
-                    dim,
-                    "{kind}/{text}"
-                );
+                let cell = &buffer[(x + offset, y)];
+                assert_eq!(cell.fg == quiet, dim, "{kind}/{text}");
+                assert!(matches!(cell.fg, Color::Rgb(..)), "{kind}/{text}");
+                assert_eq!(cell.bg, background, "{kind}/{text}");
             }
         }
     }
+}
+
+#[test]
+fn settled_reason_is_readable() {
+    let state = DebuggingState {
+        contest_id: ContestId::new(),
+        state_version: 1,
+        state: DebuggingStatus::Failed,
+        step_id: None,
+        round: 1,
+        artifact_event_ids: vec![],
+        terminal_reason: Some("judge_failed".parse().unwrap()),
+    };
+    let text = lines(&state).join("\n");
+    assert!(text.contains("The judge could not finish this step."));
+    assert!(!text.contains("judge_failed"));
 }

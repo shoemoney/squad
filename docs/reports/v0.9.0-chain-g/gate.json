@@ -1,0 +1,22 @@
+{
+  "source": "5cf6fcbd3c6d9c1ff12f8813249d8c9e03d9f780",
+  "flow": "c48147c36aee146c724e3d4c1dfa31bd74f58dc4",
+  "host": "dev3",
+  "startedUtc": "2026-12-03T02:24:43Z",
+  "finishedUtc": "2026-12-03T02:52:13Z",
+  "exit": 0,
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "lock": "/data/cache/targets/squad-dev3-cargo.lock",
+  "cargoJobs": 6,
+  "target": "/data/cache/targets/chain-g",
+  "fmt": "pass",
+  "clippy": "pass",
+  "workspaceTests": "pass",
+  "testResultGroups": 409,
+  "passed": 3575,
+  "failed": 0,
+  "ignored": 16,
+  "focusedPassed": 227,
+  "rawLogSha256": "b2d73de8adefe1f28c0d8e5b10e06d1fe1c846e59f641430c5f4f0ea18abd15a",
+  "omittedCredentialPrefixLines": 0
+}

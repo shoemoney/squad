@@ -1,0 +1,24 @@
+the-service-retains-1.md
+  Readback: The service retains records. The operator deletes backups. The
+  client retries requests.
+  Complete with 3 open items. 3 open questions to settle before building
+  from this spec.
+  Full result
+  Complete with 3 open items
+  • For how long?
+  • When?
+  • Who initiates retries?
+  Final spec
+  The service retains records. The operator deletes backups. The client
+  retries requests.
+  Convergence
+  Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+      1 │       1 │        4 │       3 │        0 │    3 │   0
+  Supporting evidence
+  1. For how long?
+  │ The service retains records.
+  Records expire or persist
+  • a. Retain for thirty days — @member2
+  • b. Retain forever — @member0
+Result · 61%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

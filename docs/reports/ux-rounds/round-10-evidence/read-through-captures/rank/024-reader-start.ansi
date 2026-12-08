@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0mimpact-for-effort-1.md
+  [1;4mRank: impact for effort[0m[38;2;255;255;255m[48;2;0;0;0m
+  3 items ranked; the top item is Improve search.
+  Read the result and its supporting evidence below.
+  [1mFull result[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1;3mOrder[0m[38;2;255;255;255m[48;2;0;0;0m
+  1. Improve search (score 0.42 points; 4 wins, 2 losses)
+  close gap (60.2% implied win chance)
+  2. Fix data loss (score 0.00 points; 3 wins, 3 losses)
+  close gap (60.2% implied win chance)
+  3. Add icons (score -0.42 points; 2 wins, 4 losses)
+  [1;3mWhy the top items[0m[38;2;255;255;255m[48;2;0;0;0m
+  • Improve search: Supported by the pairwise comparisons
+  • Fix data loss: Supported by the pairwise comparisons
+  • Add icons: Supported by the pairwise comparisons
+  Caveats: Close gaps are uncertain
+  [1;3mParticipation[0m[38;2;255;255;255m[48;2;0;0;0m
+  Judgments returned: 9/9
+  [1mSupporting evidence[0m[38;2;255;255;255m[48;2;0;0;0m
+  9 pairwise judgments (full context: /export rank).
+  • Claim 1-2-3: Item 1 → Item 2 → Item 3 → Item 1 (margin 5)
+  [1mAll judgments[0m[38;2;255;255;255m[48;2;0;0;0m
+  • @member0: Compared “Fix data loss” with “Add icons”; chose “Fix data loss
+45% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

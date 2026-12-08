@@ -1,0 +1,24 @@
+impact-for-effort-1.md
+    ”: Greater practical impact
+  • @member0: Compared “Improve search” with “Add icons”; chose “Improve
+    search”: Greater practical impact
+  • @member1: Compared “Fix data loss” with “Improve search”; chose “Fix data
+    loss”: Greater practical impact
+  • @member1: Compared “Add icons” with “Fix data loss”; chose “Add icons”:
+    Greater practical impact
+  • @member1: Compared “Improve search” with “Add icons”; chose “Improve
+    search”: Greater practical impact
+  • @member2: Compared “Fix data loss” with “Improve search”; chose “Fix data
+    loss”: Greater practical impact
+  • @member2: Compared “Improve search” with “Add icons”; chose “Improve
+    search”: Greater practical impact
+  • @perplexity: Compared “Improve search” with “Fix data loss”; chose “
+    Improve search”: Greater practical impact
+  • @perplexity: Compared “Add icons” with “Fix data loss”; chose “Add icons”:
+    Greater practical impact
+  Run details
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0001
+  • Date: 2026-12-03
+91% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

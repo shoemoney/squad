@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b86-6519-7052-90c3-8d5bd84068c5
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Rank mode                                                                                         │
+idle W0 L0          │@all $rank impact for effort                                                                      │
+n/a tok · n/a       │--                                                                                                │
+member1 · 1         │feature A                                                                                         │
+idle W0 L0          │feature B                                                                                         │
+n/a tok · n/a       │feature C: Start (use your configured roster)                                                     │
+member2 · 2         │/stop: Stop active work                                                                           │
+idle W0 L0          │/save: Save selected result                                                                       │
+n/a tok · n/a       │/export rank: Export latest contest transcript and evidence for this mode                         │
+member3 · 3         │Order items through pairwise comparisons. Review the preflight, then follow progress and any human│
+idle W0 L0          │prompts in the transcript.                                                                        │
+n/a tok · n/a       │Tip: Results appear in the transcript. Esc twice within two seconds also stops the active contest.│
+member4 · 4         │Tip: Availability and participant requirements are checked before admission.                      │
+idle W0 L0          │Local keys                                                                                        │
+n/a tok · n/a       │F1: Help                                                                                          │
+member5 · 5         │Esc: Close / stop / dismiss outcome                                                               │
+idle W0 L0          │PgUp: Page up                                                                                     │
+n/a tok · n/a       │PgDn: Page down                                                                                   │
+perplexity · sonar-p│Enter inserts this example as a draft; review before sending.                                     │
+idle W0 L0          │g: Global keys                                                                                    │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Rank mode · / search · Tab index                                                          │
+─ Input · To squad ·│1-20 of 20 · end                                                                                  │────────────────────
+> @all your question└ Enter insert example · PgUp/PgDn scroll · Tab index · g globals ─────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

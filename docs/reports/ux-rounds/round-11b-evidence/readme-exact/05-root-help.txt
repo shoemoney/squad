@@ -1,0 +1,24 @@
+ SQUAD / New room · FREE: Super, Ultra, Nano
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose a task                                                                ┃
+┃ What can I do here?                                                          ┃
+┃ Choose Build a plan to create or compare plans, Break something to review    ┃
+┃ existing material, or Just chat to ask a question. A PRD is a product        ┃
+┃ requirements document: a build spec saved as a file. Arrows move the         ┃
+┃ preselected choice; Enter chooses it. Esc returns to the normal prompt.      ┃
+┃ Local keys                                                                   ┃
+┃ Up: Previous                                                                 ┃
+┃ Down: Next                                                                   ┃
+┃ Enter: Open / submit                                                         ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ Ctrl+C: Cancel running work; otherwise quit                                  ┃
+┃ If this went wrong                                                           ┃
+┃ If a choice is refused, keep the material and follow its repair text before  ┃
+┃ retrying. Esc closes help and returns to this step with your selection and   ┃
+┃ material kept.                                                               ┃
+┃ Related topics                                                               ┃
+┃ /help guided-menus: Guided menus and expert mode                             ┃
+┃ Topics: Choose a task · / search · Tab index                                 ┃
+┃ 1-18 of 20 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+

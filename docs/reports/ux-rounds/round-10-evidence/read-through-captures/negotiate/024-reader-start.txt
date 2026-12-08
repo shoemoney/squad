@@ -1,0 +1,24 @@
+agree-reliable-deliv-1.md
+  Negotiate: Agree reliable delivery
+  A rehearsal across 2 tables against modelled counterparts; the playbook
+  opens: Ask about priorities. These are hypothetical counterparts, not
+  facts.
+  Full result
+  Rehearsal with modelled counterparts. Hypothetical counterpart, not a fact.
+  Strategy sheet
+  Protect the fallback supplier option
+  Public scenario
+  Public supplier delivery negotiation
+  Assumptions to confirm
+  • Cash pressure is inferred
+  PLAYBOOK
+  Opening
+  Ask about priorities
+  Walk-away line
+  Prefer fallback
+  Anchors
+  • Predictable delivery
+  Concession ladder — give only for
+  • Item 1:
+    • give: Earlier payment
+27% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

@@ -1,0 +1,15 @@
+{
+  "source": "806a3e8f",
+  "merge": "2b8adec8",
+  "worker_gate": "Full workspace format/clippy/tests exit0 at f72b1ceb; receipt doc806a3e8f,3033 raw passes0failed14ignored (not independentlyrerun beforemerge).",
+  "distinct_passes": 132,
+  "help": 82,
+  "dead_end": 28,
+  "palette_safety": 15,
+  "live_help_pty": 3,
+  "private_paste_pty": 2,
+  "fixture_inventory": 1,
+  "telemetry_privacy": 1,
+  "failed_after_repair": 0,
+  "notes": "Preserved both appendedhelp+securitytestsets, everyexactscenario once inclrecordingfixtures, wizardprivatepasteguard and guarded/helpcommandqueries. Strengthened2livePTY successfulshutdownasserts. Updatedstale /quit deadendexpectation toactualidleCtrlC plusnegativeassert."
+}

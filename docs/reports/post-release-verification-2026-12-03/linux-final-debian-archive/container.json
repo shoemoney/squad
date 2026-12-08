@@ -1,0 +1,10 @@
+{
+  "container": "squad-prv-4ed7faab655c",
+  "image": "debian:stable-slim",
+  "network": "bridge",
+  "controller_commit": "2ee2f30721f3dbd6acb83ccd6f6e90a3d20f67d7",
+  "controller_sha256": "b5034c8427244ad1536c594771907e1f8d9131b53e018bbbc0185462608c78c0",
+  "elapsed_seconds": 153.651,
+  "exit_code": 137,
+  "removed": true
+}

@@ -124,3 +124,27 @@ fn parser_switch_schema_and_minimum_members() {
         assert!(output_schema(&k).is_some());
     }
 }
+
+#[test]
+fn saved_rehearsals_reject_zero_or_excessive_rounds() {
+    let mut state = NegotiateState {
+        contest_id: ContestId::new(),
+        state_version: 1,
+        state: NegotiateStatus::Rehearsing,
+        step_id: None,
+        round: 1,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    };
+    assert!(state.validate().is_ok());
+    for round in [0, 7, u32::MAX] {
+        state.round = round;
+        assert!(
+            state
+                .validate()
+                .unwrap_err()
+                .message
+                .contains("negotiate round")
+        );
+    }
+}

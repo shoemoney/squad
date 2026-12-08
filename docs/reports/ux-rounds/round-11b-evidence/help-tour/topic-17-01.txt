@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Account credits                                                                                  ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ A selected model needs account credits. This screen only shows the OpenRouter credits link; it   ┃
+          ┃ does not make a payment or start another check. Enter or Esc returns to the recovery options. q  ┃
+          ┃ also returns to the recovery options; Ctrl+C exits when no work is running.                      ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Back to recovery options                                                                  ┃
+          ┃ Esc: Back to recovery options                                                                    ┃
+          ┃ q: Quit                                                                                          ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Exit                                                                                     ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ After adding credits in your browser, return to the recovery options and retry. You can choose   ┃
+          ┃ different models instead of adding credits.                                                      ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help startup: Startup checklist                                                                 ┃
+          ┃ /help models: Choose models                                                                      ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Account credits · / search · Tab index                                                   ┃
+          ┃ 1-18 of 18 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

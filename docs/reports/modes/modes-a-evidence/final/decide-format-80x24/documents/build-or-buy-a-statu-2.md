@@ -1,0 +1,99 @@
+# Decide: Build or buy a status-page service
+
+## Result
+
+Winner: Build (o1). robust · margin 3.0000 · 3 members rank the leader first
+
+## Full result
+
+Status: complete (complete)
+
+**Options**
+- o1: Build —
+- o2: Buy —
+
+**Rubric**
+
+| Criterion | Definition | Weight | Support |
+|---|---|---:|---:|
+| c1: Cost | Higher scores are better | 60% | 3 |
+| c2: Reliability | Higher scores are better | 40% | 3 |
+
+Winner: o1
+robust · margin 3.0000 · 3 members rank the leader first
+
+| Option | Total |
+|---|---:|
+| o1 | 8.0000 |
+| o2 | 5.0000 |
+
+SCORES (* contested: score range ≥ 4)
+
+| Criterion | o1 | o2 |
+|---|---:|---:|
+| c1 | 8.00 | 5.00 |
+| c2 | 8.00 | 5.00 |
+
+**What flips it**
+
+| Removed criterion | Ranking |
+|---|---|
+| c1 | o1 (8.0000) > o2 (5.0000) |
+| c2 | o1 (8.0000) > o2 (5.0000) |
+
+| Criterion | Rival | Overtakes when weight |
+|---|---|---:|
+
+Dropped criteria
+
+Flip conditions
+
+Dissents
+
+Evidence gaps
+- Validate cost estimates
+
+Skipped members
+- member0: decide.criteria
+- member0: decide.score
+
+## How this was produced
+
+- **Members:** member0, member1, member2, perplexity
+- **Cost:** $0.0002
+- **Date:** 2026-12-02
+- **Session:** 01a2382c
+
+## Appendix: evidence and provenance
+
+<details>
+<summary>Evidence and provenance</summary>
+
+- **Contest ID:** `01a2382c-26ee-737e-be2f-75dbed61f1a9`
+- **Complete transcript and evidence:** in the original room, run `/export decide 01a2382c-26ee-737e-be2f-75dbed61f1a9`.
+
+### decide.criteria · perplexity
+
+- **Criteria:**
+  | Definition | Local id | Name | Weight |
+  |---|---|---|---|
+  | Lower cost is better | a | Cost | 60 |
+  | More reliable is better | b | Reliability | 40 |
+
+### decide.criteria · member2
+
+- **Criteria:**
+  | Definition | Local id | Name | Weight |
+  |---|---|---|---|
+  | Lower cost is better | a | Cost | 60 |
+  | More reliable is better | b | Reliability | 40 |
+
+### decide.criteria · member1
+
+- **Criteria:**
+  | Definition | Local id | Name | Weight |
+  |---|---|---|---|
+  | Lower cost is better | a | Cost | 60 |
+  | More reliable is better | b | Reliability | 40 |
+
+</details>

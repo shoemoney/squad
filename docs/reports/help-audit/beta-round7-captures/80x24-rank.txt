@@ -1,0 +1,24 @@
+ SQUAD / New room                                                               
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Rank mode                                                                    ┃
+┃ What can I do here?                                                          ┃
+┃ Enter material for Rank mode.                                                ┃
+┃ Ranking criterion, then a line --, then one item per line.                   ┃
+┃ Ctrl+J: insert a newline, or paste multiple lines.                           ┃
+┃ Choose the participants after entering the material. The next preview checks ┃
+┃ the format and cost.                                                         ┃
+┃ Enter: review participants next. Esc: return to mode selection with your     ┃
+┃ material kept. Close help first to edit; opening help never submits.         ┃
+┃ If the format is refused, keep the draft and correct the named missing       ┃
+┃ section.                                                                     ┃
+┃ Order items through pairwise comparisons. Choose it to order existing items  ┃
+┃ pairwise; choose Decide for an explicit scoring rubric. Review the order and ┃
+┃ explanations.                                                                ┃
+┃ Local keys                                                                   ┃
+┃ Enter: Continue to participants                                              ┃
+┃ Ctrl+J: Insert a newline                                                     ┃
+┃ Esc: Return to mode selection                                                ┃
+┃ Topics: Rank mode · / search · Tab index                                     ┃
+┃ 1-18 of 49 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

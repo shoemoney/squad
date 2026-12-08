@@ -1,0 +1,36 @@
+write-a-launch-plan-1.md
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Read the result                                                                                  ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃                                                                                                  ┃
+          ┃ Tab expands or folds More actions. All offered keys work directly:                               ┃
+          ┃ 1 [b] Blow it up                                                                                 ┃
+          ┃ 2 [n] Negative Nancy                                                                             ┃
+          ┃ 3 [p] Patch the holes                                                                            ┃
+          ┃ 4 [g] Grill the plan                                                                             ┃
+          ┃ 5 [f] Forge it                                                                                   ┃
+          ┃ 6 [r] Rematch                                                                                    ┃
+          ┃ 7 [a] Ask the champion                                                                           ┃
+          ┃ 8 [w] Write the PRD (build spec)                                                                 ┃
+          ┃ 9 [v] Read the result                                                                            ┃
+          ┃ 10 [q] Back to the room                                                                          ┃
+          ┃ You are reading the retained result inside its action menu. Up/Down or j and k scroll one line;  ┃
+          ┃ PageUp/PageDown move one page; Home or g goes to the start, End or G to the end. The footer      ┃
+          ┃ shows position and the end of the document. Esc or v returns to the same options. q leaves the   ┃
+          ┃ result for the start menu or room. Ctrl+C exits Squad.                                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Read earlier lines                                                                           ┃
+          ┃ Down: Read later lines                                                                           ┃
+          ┃ PgUp: Read the previous page                                                                     ┃
+          ┃ PgDn: Read the next page                                                                         ┃
+          ┃ Home: Start of document (also g)                                                                 ┃
+          ┃ g: Start of document                                                                             ┃
+          ┃ End: End of document (also G)                                                                    ┃
+          ┃ G: End of document                                                                               ┃
+          ┃ Esc: Back to result options                                                                      ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Exit Squad                                                                               ┃
+          ┃ Topics: Read the result · / search · Tab index                                                   ┃
+          ┃ 1-30 of 37 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+73% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

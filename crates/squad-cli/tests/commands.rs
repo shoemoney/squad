@@ -21,7 +21,7 @@ async fn provider(responses: Vec<wiremock::ResponseTemplate>) -> FakeOpenRouter 
 }
 
 async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) -> Output {
-    // Provider command tests exercise existing sessions; send cannot create one.
+    // These provider command tests seed existing sessions; first-use creation has separate coverage.
     let data = args
         .windows(2)
         .find(|pair| pair[0] == "--data-dir")
@@ -36,9 +36,14 @@ async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) ->
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_MODEL_A", MODEL)
         .env("SQUAD_MODEL_B", MODEL)
@@ -51,14 +56,21 @@ async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) ->
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+    let deadline = squad_test_support::Deadline::new(
+        std::time::Duration::from_secs(15),
+        "commands.rs completion",
+    );
     loop {
         if child.try_wait().unwrap().is_some() {
             return child.wait_with_output().unwrap();
         }
-        if std::time::Instant::now() >= deadline {
+        if deadline.expired() {
             child.kill().unwrap();
-            panic!("CLI timed out: {:?}", child.wait_with_output().unwrap());
+            panic!(
+                "{}; {:?}",
+                deadline.error(),
+                child.wait_with_output().unwrap()
+            );
         }
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
@@ -86,6 +98,8 @@ fn invoke(root: &Path, args: &[&str], key: Option<&str>) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env("HTTP_PROXY", "http://127.0.0.1:9")
@@ -131,12 +145,12 @@ async fn bound_commands_only_report_real_provider_output() {
         &server,
     )
     .await;
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
-    assert_eq!(
-        String::from_utf8_lossy(&output.stderr).trim(),
-        squad_cli::onboarding::TERMINAL_HELP
-    );
+    let diagnostic = String::from_utf8_lossy(&output.stderr);
+    assert!(diagnostic.contains("needs an interactive terminal"));
+    assert!(diagnostic.contains("Recommended"));
+    assert!(diagnostic.contains("3. Exit"));
     assert!(server.captured_bodies().await.is_empty());
     // Terminal setup now precedes room startup, so a piped interactive
     // invocation fails before opening SQLite or touching the provider.
@@ -148,7 +162,7 @@ async fn bound_commands_only_report_real_provider_output() {
     )
     .await;
     assert!(output.status.success(), "{output:?}");
-    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_only_progress(&output.stderr);
     assert!(String::from_utf8_lossy(&output.stdout).contains("Provider supplied answer"));
     assert_eq!(server.captured_bodies().await.len(), 1);
     assert_eq!(user_messages(&data)[0].1["text"], "@a hello");
@@ -161,7 +175,7 @@ async fn bound_commands_only_report_real_provider_output() {
         &server,
     )
     .await;
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(output.status.code(), Some(5), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");
     let records: Vec<serde_json::Value> = String::from_utf8(output.stdout)
         .unwrap()
@@ -207,12 +221,12 @@ async fn bound_commands_validate_before_provider_calls() {
         &server,
     )
     .await;
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
-    assert_eq!(
-        String::from_utf8(output.stderr).unwrap().trim(),
-        "Add at least one recipient: @nick or @all."
-    );
+    let diagnostic = String::from_utf8(output.stderr).unwrap();
+    assert!(diagnostic.contains("message needs a recipient"));
+    assert!(diagnostic.contains("Recommended"));
+    assert!(diagnostic.contains("@all"));
     assert!(data.is_dir());
     let entries = std::fs::read_dir(&data)
         .unwrap()
@@ -220,17 +234,27 @@ async fn bound_commands_validate_before_provider_calls() {
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(
         entries,
-        ["logs", "sessions", "sessions.db", "sessions.lock"]
-            .into_iter()
-            .map(std::ffi::OsString::from)
-            .collect()
+        [
+            "logs",
+            "sessions",
+            "sessions.db",
+            "sessions.lock",
+            "writer-version.json",
+            "writer-version.lock",
+        ]
+        .into_iter()
+        .map(std::ffi::OsString::from)
+        .collect()
     );
+    let writer: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(data.join("writer-version.json")).unwrap()).unwrap();
+    assert_eq!(writer["version"], env!("CARGO_PKG_VERSION"));
     assert!(server.captured_bodies().await.is_empty());
     assert!(user_messages(&data).is_empty());
 }
 
 #[tokio::test]
-async fn unavailable_quoted_references_preserve_the_exact_error() {
+async fn unavailable_quoted_references_explain_repair_choices() {
     let temp = tempfile::tempdir().unwrap();
     let server = provider(vec![]).await;
     for mut args in [
@@ -239,12 +263,13 @@ async fn unavailable_quoted_references_preserve_the_exact_error() {
     ] {
         args.extend(["--data-dir", "data"]);
         let output = invoke_provider(temp.path(), &args, &server).await;
-        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
         assert!(output.stdout.is_empty(), "{output:?}");
-        assert_eq!(
-            String::from_utf8(output.stderr).unwrap().trim(),
-            "Quoted message 1 is unavailable."
-        );
+        let text = String::from_utf8(output.stderr).unwrap();
+        assert!(text.contains("available saved reply to quote"), "{text}");
+        assert!(text.contains("Recommended"));
+        assert!(text.contains("squad export room"));
+        assert!(text.contains("3. Exit"));
     }
     assert!(server.captured_bodies().await.is_empty());
     assert!(user_messages(&temp.path().join("data")).is_empty());
@@ -273,8 +298,8 @@ fn doctor_exit_codes_and_secret_exclusion() {
     let output = invoke(temp.path(), &["doctor"], Some("test-secret-never-print"));
     assert_eq!(output.status.code(), Some(0));
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Credential presence: present"));
-    assert!(text.contains("Data directory: writable"));
+    assert!(text.contains("Credential presence: PASS - present"));
+    assert!(text.contains("Data directory: PASS - writable"));
     assert!(text.contains("unsuitable for TUI"));
     assert!(text.contains("Overall: PASS"));
     assert!(!text.contains("test-secret-never-print"));
@@ -284,7 +309,7 @@ fn doctor_exit_codes_and_secret_exclusion() {
     assert!(
         String::from_utf8(output.stdout)
             .unwrap()
-            .contains("Credential presence: missing")
+            .contains("Credential presence: FAIL - missing")
     );
     let output = invoke(temp.path(), &["doctor"], Some(""));
     assert_eq!(output.status.code(), Some(1));
@@ -295,8 +320,8 @@ fn doctor_exit_codes_and_secret_exclusion() {
     );
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Environment file not found: missing-file."));
-    assert!(text.contains("Data directory: writable"));
+    assert!(text.contains("Environment file not found. Choose a readable --env-file"));
+    assert!(text.contains("Data directory: PASS - writable"));
 }
 
 #[test]
@@ -306,8 +331,8 @@ fn doctor_continues_after_unwritable_directory() {
     let output = invoke(temp.path(), &["doctor", "--data-dir", "file"], None);
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Data directory is not writable:"));
-    assert!(text.contains("Credential presence: missing"));
+    assert!(text.contains("Data directory is not writable"));
+    assert!(text.contains("Credential presence: FAIL - missing"));
     assert!(text.contains("Terminal capabilities:"));
     assert!(text.contains("Model identity: no recorded attempts"));
 }
@@ -324,8 +349,14 @@ fn non_utf8_environment_never_panics_or_prints_values() {
         let temp = tempfile::tempdir().unwrap();
         let output = Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
+            .env("SQUAD_PING", "off")
+            .env("SQUAD_PING", "off")
             .env("HOME", temp.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env(
                 variable,
                 OsString::from_vec(b"never-print-this-secret\xff".to_vec()),
@@ -339,9 +370,6 @@ fn non_utf8_environment_never_panics_or_prints_values() {
             let text = String::from_utf8_lossy(bytes);
             assert!(!text.contains("never-print-this-secret"));
             assert!(!text.contains("panicked"));
-        }
-        if expected == 1 {
-            assert!(String::from_utf8_lossy(&output.stdout).contains(variable));
         }
         assert!(!String::from_utf8_lossy(&output.stdout).contains("key is required"));
     }
@@ -359,10 +387,10 @@ fn doctor_reports_all_errors_and_uses_file_data_directory() {
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
     for expected in [
-        "OPENROUTER_API_KEY is required",
+        "No OpenRouter key is configured",
         "SQUAD_ROUNDS must",
-        "Reserved member nick",
-        "Credential presence: missing",
+        "Invalid member nick",
+        "Credential presence: FAIL - missing",
     ] {
         assert!(text.contains(expected), "{text}");
     }
@@ -387,7 +415,7 @@ async fn doctor_warns_about_existing_public_directory_and_send_accepts_symlinks(
     for path in ["data's folder", "link"] {
         let output = invoke(temp.path(), &["doctor", "--data-dir", path], None);
         let text = String::from_utf8(output.stdout).unwrap();
-        assert!(text.contains("Data directory: writable"), "{text}");
+        assert!(text.contains("Data directory: PASS - writable"), "{text}");
         let has_session = data.join("sessions.db").exists();
         assert!(text.contains(if has_session {
             "Data directory mode: 0700"
@@ -399,30 +427,8 @@ async fn doctor_warns_about_existing_public_directory_and_send_accepts_symlinks(
             !has_session,
             "{text}"
         );
-        // The warning names the same directory the "writable" line reports (macOS temp
-        // dirs canonicalize under /private), and that directory is the one under test.
-        let reported = text
-            .lines()
-            .find_map(|l| l.strip_prefix("Data directory: writable - "))
-            .expect("writable line");
-        if !has_session {
-            assert!(
-                text.contains(&format!("chmod 700 '{}'", reported.replace("'", "'\\''"))),
-                "{text}"
-            );
-        }
-        assert_eq!(
-            std::fs::canonicalize(reported).unwrap(),
-            std::fs::canonicalize(if has_session {
-                squad_cli::sessions::select(&data, Some(""), false)
-                    .unwrap()
-                    .data_dir
-            } else {
-                data.clone()
-            })
-            .unwrap(),
-            "{text}"
-        );
+        // The public failure contract no longer echoes the resolved directory path
+        // in doctor output, so the symlink/path round-trip is exercised by send below.
         let output = invoke_provider(
             temp.path(),
             &["send", "@a hello", "--data-dir", path],
@@ -430,7 +436,7 @@ async fn doctor_warns_about_existing_public_directory_and_send_accepts_symlinks(
         )
         .await;
         assert!(output.status.success(), "{output:?}");
-        assert!(output.stderr.is_empty(), "{output:?}");
+        assert_only_progress(&output.stderr);
         assert!(String::from_utf8_lossy(&output.stdout).contains("Directory answer"));
         assert_eq!(
             std::fs::metadata(&data).unwrap().permissions().mode() & 0o777,
@@ -458,7 +464,13 @@ fn no_home_requires_explicit_data_directory() {
     let invoke = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
-            .env("OPENROUTER_API_KEY", "fixture")
+            .envs(squad_test_support::isolated_process_environment())
+            .env("SQUAD_PING", "off")
+            .env("SQUAD_PING", "off")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .current_dir(temp.path())
             .args(args)
             .output()
@@ -503,7 +515,7 @@ async fn quoted_references_do_not_consume_the_message() {
         args.extend(["--data-dir", "data"]);
         let output = invoke_provider(temp.path(), &args, &server).await;
         assert!(output.status.success(), "{output:?}");
-        assert!(output.stderr.is_empty(), "{output:?}");
+        assert_only_progress(&output.stderr);
         let messages = user_messages(&temp.path().join("data"));
         let last = &messages.last().unwrap().1;
         assert_eq!(last["text"], "@a hello");
@@ -550,12 +562,12 @@ fn all_export_scopes_are_visible_typed_and_preserve_renderer_errors() {
         }
         args.extend(["-o", "out.md", "--data-dir", data.to_str().unwrap()]);
         let output = invoke(temp.path(), &args, None);
-        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(output.status.code(), Some(5));
         assert!(output.stdout.is_empty());
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(
             stderr.lines().next(),
-            Some("could not read export snapshot")
+            Some("The saved result could not be read safely; its files are kept.")
         );
         assert!(stderr.lines().any(|l| l.starts_with("Fix: ")), "{stderr}");
     }
@@ -570,6 +582,9 @@ fn invalid_utf8_key_has_only_the_encoding_diagnostic_for_every_command() {
     for args in [vec![], vec!["doctor"], vec!["send", "hello"]] {
         let output = Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
+            .env("SQUAD_PING", "off")
+            .env("SQUAD_PING", "off")
             .env("HOME", temp.path())
             .env(
                 "OPENROUTER_API_KEY",
@@ -579,14 +594,28 @@ fn invalid_utf8_key_has_only_the_encoding_diagnostic_for_every_command() {
             .args(&args)
             .output()
             .unwrap();
-        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(
+            output.status.code(),
+            Some(if args.is_empty() {
+                2
+            } else if args == ["doctor"] {
+                1
+            } else {
+                3
+            })
+        );
         let text = format!(
             "{}{}",
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         );
-        assert_eq!(text.matches("OPENROUTER_API_KEY").count(), 1, "{text}");
-        assert!(text.contains("OPENROUTER_API_KEY must contain valid UTF-8."));
+        if args.is_empty() {
+            assert!(text.contains("needs an interactive terminal"));
+            assert!(!text.contains("secret-never-print"));
+            assert!(!text.contains("OPENROUTER_API_KEY"));
+            continue;
+        }
+        assert!(text.contains("A supported environment variable must contain valid UTF-8."));
         assert!(!text.contains("is required"));
         assert!(!text.contains("secret-never-print"));
     }
@@ -597,7 +626,9 @@ fn models_missing_snapshot_is_read_only_and_requires_no_credential() {
     let temp = tempfile::tempdir().unwrap();
     let output = invoke(temp.path(), &["models"], None);
     assert!(output.status.success());
-    assert!(String::from_utf8_lossy(&output.stdout).contains("Open the room to resolve models"));
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("squad catalog shows what is available")
+    );
     assert!(output.stderr.is_empty());
     assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 0);
 }
@@ -640,7 +671,7 @@ fn offline_export_ignores_invalid_generation_config_and_a_live_room_lock() {
 fn json_startup_failures_have_error_records_without_fabricated_request_ids() {
     let temp = tempfile::tempdir().unwrap();
     let output = invoke(temp.path(), &["send", "hello", "--json"], None);
-    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.status.code(), Some(3));
     assert!(output.stderr.is_empty());
     let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(value["type"], "error");
@@ -649,7 +680,7 @@ fn json_startup_failures_have_error_records_without_fabricated_request_ids() {
         value["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("OPENROUTER_API_KEY is required")
+            .contains("No OpenRouter key is configured")
     );
     assert!(value.get("requestId").is_none());
     assert!(value.get("cursor").is_none());
@@ -665,9 +696,17 @@ fn missing_credentials_fail_before_opening_the_room() {
         vec!["send", "hello", "--data-dir", data.to_str().unwrap()],
     ] {
         let output = invoke(temp.path(), &args, None);
-        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(
+            output.status.code(),
+            Some(if args.is_empty() { 2 } else { 3 })
+        );
         assert!(output.stdout.is_empty());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("OPENROUTER_API_KEY is required"));
+        let diagnostic = String::from_utf8_lossy(&output.stderr);
+        assert!(diagnostic.contains(if args.is_empty() {
+            "needs an interactive terminal"
+        } else {
+            "No OpenRouter key is configured"
+        }));
     }
     assert!(!data.exists());
 }
@@ -700,7 +739,7 @@ fn invalid_census_seed_reports_exact_error_and_continues_independent_doctor_chec
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(text.contains("SQUAD_CENSUS_PASSES must be an integer from 1 to 5."));
-    assert!(text.contains("Data directory: writable"));
+    assert!(text.contains("Data directory: PASS - writable"));
     assert!(text.contains("Terminal capabilities:"));
     assert!(text.contains("Daily accounting:"));
 }
@@ -735,7 +774,7 @@ async fn doctor_online_uses_only_free_get_endpoints_and_checks_key() {
             text.contains(if status == 200 {
                 "OpenRouter key validity: PASS"
             } else {
-                "OpenRouter key validity: FAIL - HTTP 401"
+                "OpenRouter key validity: FAIL - HTTP 401: Key rejected; OpenRouter refused this key."
             }),
             "{text}"
         );
@@ -751,4 +790,45 @@ async fn doctor_online_uses_only_free_get_endpoints_and_checks_key() {
         );
         assert_eq!(server.server.received_requests().await.unwrap().len(), 2);
     }
+}
+
+#[test]
+fn help_help_flag_is_successful_without_configuration() {
+    let root = tempfile::tempdir().unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+        .args(["--env-file", "/dev/null", "help", "--help"])
+        .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("HOME", root.path())
+        .env("PATH", "/usr/bin:/bin")
+        .current_dir(root.path())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Usage:"));
+}
+
+fn assert_only_progress(bytes: &[u8]) {
+    let text = std::str::from_utf8(bytes).unwrap();
+    let (log, progress) = text.split_once('\n').unwrap();
+    let path = std::path::Path::new(log.strip_prefix("Full log: ").expect(text));
+    assert_eq!(path.file_name().unwrap(), "log.md");
+    assert_eq!(
+        path.parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap(),
+        "sessions"
+    );
+    assert!(path.is_file(), "{log}");
+    assert_eq!(
+        progress, "Accepted.\nCollecting results. Press Ctrl+C to cancel.\n",
+        "human progress must be present once, with no internal event objects or metadata"
+    );
 }

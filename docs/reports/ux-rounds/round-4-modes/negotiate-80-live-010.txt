@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a52-4eec-772d-ae8f-495351f624b6
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.06 · remaining $197.92
+member0 · 0      │  SOURCE_fixture/member5
+think W1 L0
+member1 · 1      │CONTEST
+think W0 L1      │  NEGOTIATE
+member2 · 2      │  rehearsing
+think W0 L0      │  PREP
+member3 · 3      │  TABLE 1: @member1 negotiator / @member4 counterpart
+idle W0 L0       │  TABLE 2: @member0 negotiator / @member5 counterpart
+member4 · 4      │  TABLE 3: @member2 negotiator / @member3 counterpart
+idle W0 L0       │  TABLE 1
+member5 · 5      │  R1 negotiator: TABLE_1_ONLY round 1
+idle W0 L0       │  R1 counterpart: Discuss delivery
+                 │  TABLE 2
+                 │  R1 negotiator: TABLE_2_ONLY round 1
+                 │  R1 counterpart: Discuss delivery
+                 │  TABLE 3
+                 │  R1 negotiator: TABLE_3_ONLY round 1
+                 │  R1 counterpart: Discuss delivery
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

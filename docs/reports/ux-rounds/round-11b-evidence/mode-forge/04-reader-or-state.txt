@@ -1,0 +1,36 @@
+write-a-concise-anno-1.md
+               Forge: Write a concise announcement -- Keep it direct
+               1 winning draft selected. Fusion by @member2 beat the best draft.
+               Read the result and its supporting evidence below.
+               Full result
+               Fused deliverable with the best opening.
+               Supporting evidence
+               Borda
+               Author      │ Mean points │ First places │ Flaw voters
+               @member0    │        0.83 │            2 │           0
+               @member2    │        0.50 │            1 │           0
+               @perplexity │        0.50 │            1 │           0
+               @member1    │        0.17 │            0 │           0
+               Steals and fatal flaws
+               • Draft by @member0: Clear opening
+               • Draft by @member2: Clear opening
+               • Draft by @member1: Clear opening
+               • Draft by @perplexity: Clear opening
+               Judge reasons and seams
+               • Candidate 1: Coherent and direct
+               • Candidate 2: Coherent and direct
+               • Candidate 3: Coherent and direct
+               Brief
+               Write a concise announcement -- Keep it direct
+
+
+
+
+
+
+
+
+
+
+Result · 100% · End of document
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

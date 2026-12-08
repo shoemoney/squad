@@ -1,0 +1,24 @@
+ SQUAD / New room                                                               
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00                      
+Members · member0 · member1 · member2                                           
+╭ Start here ──────────────────────────────────────────────────────────────╮    
+│ Ask everyone: @all <question>                                            │    
+│ Ask one: @member0 …                                                      │    
+│ Run a contest: type $ to see 19 modes                                    │    
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │    
+       ┏ Discard unsaved draft? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓       
+       ┃ Unsaved text will be lost.                                     ┃       
+       ┃                                                                ┃       
+       ┃ ▶ [Enter / Esc / n] Keep editing                               ┃       
+       ┃   [y] Discard and quit · F1 / ? Help                           ┃       
+       ┃                                                                ┃       
+       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Next: Write @all and a question, then press Enter. · F7 details                 
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> keep this draft                                                               
+DIALOG · Enter / Esc / n keep editing · y discard and quit · Ctrl+P commands    

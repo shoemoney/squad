@@ -1,0 +1,20 @@
+{
+  "source_width": 1312,
+  "source_height": 900,
+  "raw_frame_count": 124,
+  "fps": 10,
+  "anchors": {
+    "title": {
+      "raw_frame": 0,
+      "tape_line": 32,
+      "match_error": 0.40485209235209235,
+      "key_moment": false
+    },
+    "content": {
+      "raw_frame": 65,
+      "tape_line": 36,
+      "match_error": 0.3172799422799423,
+      "key_moment": false
+    }
+  }
+}

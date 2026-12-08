@@ -1,5 +1,6 @@
 ---
 source: crates/squad-protocol/src/parser/parser_tests.rs
+assertion_line: 175
 expression: snapshots
 ---
 [
@@ -818,7 +819,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "$debate requires exactly two distinct debaters.",
+        "message": "$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.",
         "span": {
           "end": 13,
           "start": 0
@@ -1238,26 +1239,32 @@ expression: snapshots
   },
   {
     "result": {
-      "Err": {
-        "code": "TOURNAMENT_ENTRANTS_REQUIRED",
-        "message": "$tournament needs at least three entrants.",
-        "span": {
-          "end": 45,
-          "start": 0
-        }
+      "Ok": {
+        "entrants": [
+          "grok",
+          "gemini"
+        ],
+        "kind": "tournament",
+        "prompt": "Design a useful CLI",
+        "quote": [],
+        "raw": "@grok @gemini $tournament Design a useful CLI",
+        "variableUpdates": []
       }
     },
     "row": 83
   },
   {
     "result": {
-      "Err": {
-        "code": "TOURNAMENT_ENTRANTS_REQUIRED",
-        "message": "$tournament needs at least three entrants.",
-        "span": {
-          "end": 51,
-          "start": 0
-        }
+      "Ok": {
+        "entrants": [
+          "grok",
+          "gemini"
+        ],
+        "kind": "tournament",
+        "prompt": "Design a useful CLI",
+        "quote": [],
+        "raw": "@grok @grok @gemini $tournament Design a useful CLI",
+        "variableUpdates": []
       }
     },
     "row": 84
@@ -2371,7 +2378,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "PROBE_PARTICIPANTS_REQUIRED",
-        "message": "$probe needs at least four members; an odd selection leaves the last member out.",
+        "message": "$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out.",
         "span": {
           "end": 50,
           "start": 0

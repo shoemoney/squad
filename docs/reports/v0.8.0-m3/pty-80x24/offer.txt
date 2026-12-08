@@ -1,0 +1,24 @@
+ SQUAD   /   01a2316f-18a9-774a-8e99-a4d86ece2953                               
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00                      
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ You seem to know your way around. Switch to expert mode?                     │
+│ > [y] yes                                                                    │
+│   [n] not now                                                                │
+│   [d] don't ask again                                                        │
+│ Enter chooses · Esc keeps guidance · Ctrl+C exits                            │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

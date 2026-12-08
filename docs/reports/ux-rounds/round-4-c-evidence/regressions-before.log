@@ -1,0 +1,114 @@
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-c-outcomes-110e1281937e384d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 11s
+     Running tests/ux_r4_outcomes.rs (target/debug/deps/ux_r4_outcomes-ab696bcec20462de)
+
+running 8 tests
+test stopped_forecast_reports_partial_probability_without_duplicate_pool ... FAILED
+test rank_details_have_one_mode_heading_and_readable_score_precision ... FAILED
+test older_mode_result_actions_include_the_owning_id ... FAILED
+test every_mode_without_accepted_results_is_explicit_in_all_terminal_states ... FAILED
+test trace_counts_supported_ledger_entries_not_topic_or_empty_headings ... FAILED
+test terminal_debug_uses_final_differential_once ... FAILED
+test rank_requires_fitted_order_and_names_winner_or_tie ... FAILED
+test report_shaped_private_and_malformed_artifacts_cannot_claim_a_result ... FAILED
+
+failures:
+
+---- stopped_forecast_reports_partial_probability_without_duplicate_pool stdout ----
+
+thread 'stopped_forecast_reports_partial_probability_without_duplicate_pool' (2363681) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:349:5:
+assertion `left == right` failed: Pooled probability: **55.0%**
+
+Spread of the room: 55.0%–55.0%; individual range: 55%–55%.
+The pool is not extremised. This spread is not a confidence interval.
+
+
+# FORECAST
+
+Launch?
+
+Resolution: 2027-12-31 — Launch
+Source: Release log
+Void rule: None
+
+Pooled probability: **55.0%**
+
+Spread of the room: 55.0%–55.0%; individual range: 55%–55%.
+The pool is not extremised. This spread is not a confidence interval.
+
+
+| Member | First | Final | Revision |
+|---|---:|---:|---|
+
+  left: 2
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rank_details_have_one_mode_heading_and_readable_score_precision stdout ----
+
+thread 'rank_details_have_one_mode_heading_and_readable_score_precision' (2363678) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:307:13:
+1. I1 — Repair data loss (score 1.929144707; 6–0)
+
+---- older_mode_result_actions_include_the_owning_id stdout ----
+
+thread 'older_mode_result_actions_include_the_owning_id' (2363677) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:275:5:
+assertion failed: action_row(&session, &older).contains(&format!("/export rank {old_id}"))
+
+---- every_mode_without_accepted_results_is_explicit_in_all_terminal_states stdout ----
+
+thread 'every_mode_without_accepted_results_is_explicit_in_all_terminal_states' (2363676) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:147:13:
+debate/COMPLETE: debate · Complete
+/save · /export debate · F7 details · Esc dismiss
+
+---- trace_counts_supported_ledger_entries_not_topic_or_empty_headings stdout ----
+
+thread 'trace_counts_supported_ledger_entries_not_topic_or_empty_headings' (2363683) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:257:5:
+trace · Complete · Supported claims: Retention
+/save · /export trace · F7 details · Esc dismiss
+
+---- terminal_debug_uses_final_differential_once stdout ----
+
+thread 'terminal_debug_uses_final_differential_once' (2363682) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:339:5:
+# DEBUG
+
+Result: stopped
+
+## Brief
+
+A failure
+
+Limits: Read only
+
+## DIFFERENTIAL
+
+| ID | Cause | Status | Consistent results | Failed prediction |
+| --- | --- | --- | --- | --- |
+
+No patch: the evidence does not yet isolate a cause.
+
+---- rank_requires_fitted_order_and_names_winner_or_tie stdout ----
+
+thread 'rank_requires_fitted_order_and_names_winner_or_tie' (2363679) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:203:9:
+rank · Complete · Top choice: Criterion: prioritize by user impact
+/save · /export rank · F7 details · Esc dismiss
+
+---- report_shaped_private_and_malformed_artifacts_cannot_claim_a_result stdout ----
+
+thread 'report_shaped_private_and_malformed_artifacts_cannot_claim_a_result' (2363680) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:360:9:
+rank · Failed
+/save · /export rank · F7 details · Esc dismiss
+
+
+failures:
+    every_mode_without_accepted_results_is_explicit_in_all_terminal_states
+    older_mode_result_actions_include_the_owning_id
+    rank_details_have_one_mode_heading_and_readable_score_precision
+    rank_requires_fitted_order_and_names_winner_or_tie
+    report_shaped_private_and_malformed_artifacts_cannot_claim_a_result
+    stopped_forecast_reports_partial_probability_without_duplicate_pool
+    terminal_debug_uses_final_differential_once
+    trace_counts_supported_ledger_entries_not_topic_or_empty_headings
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+error: test failed, to rerun pass `-p squad-tui --test ux_r4_outcomes`

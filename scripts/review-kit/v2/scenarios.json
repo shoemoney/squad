@@ -1,0 +1,62 @@
+{
+  "no-judge": {
+    "implemented": true,
+    "requires": "roster without judge",
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[no-judge]"
+  },
+  "one-member": {
+    "implemented": true,
+    "requires": "roster with one member",
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[one-member]"
+  },
+  "malformed": {
+    "implemented": true,
+    "requires": "mock malformed",
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[malformed]"
+  },
+  "setup-all-fail": {
+    "implemented": true,
+    "requires": "setup scan HTTP 503",
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[setup-all-fail]"
+  },
+  "paid-scan": {
+    "implemented": true,
+    "requires": "paid catalog and explicit approval",
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[paid-scan]"
+  },
+  "save-repair": {
+    "implemented": true,
+    "requires": "deny save then choose writable path",
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[save-repair]"
+  },
+  "credential-repair": {
+    "implemented": true,
+    "requires": "401 then replacement fixture credential",
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[credential-repair]"
+  },
+  "cost-confirmation": {
+    "implemented": true,
+    "requires": "confirmation threshold below fixture quote",
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[cost-confirmation]"
+  },
+  "post-init-panic": {
+    "implemented": true,
+    "requires": "fixture-only external fault injection",
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[post-init-panic]"
+  },
+  "chaos-chain": {
+    "implemented": true,
+    "requires": "per-step rotating member failure",
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[chaos-chain]"
+  }
+}

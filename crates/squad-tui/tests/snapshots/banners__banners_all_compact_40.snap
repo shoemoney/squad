@@ -2,71 +2,41 @@
 source: crates/squad-tui/tests/banners.rs
 expression: "paint(&every_banner(), mode, width, &palette)"
 ---
-── Opening · Compact · 4 rows
-     ___  ___ ___ _  _ ___ _  _  ___
-    / _ \| _ \ __| \| |_ _| \| |/ __|
-   | (_) |  _/ _|| .` || || .` | (_ |
-    \___/|_| |___|_|\_|___|_|\_|\___|
-── Round(2) · Compact · 4 rows
-    ___  ___  _   _ _  _ ___    ___
-   | _ \/ _ \| | | | \| |   \  |_  )
-   |   / (_) | |_| | .` | |) |  / /
-   |_|_\\___/ \___/|_|\_|___/  /___|
+── Opening · Divider · 1 rows
+Opening ────────────────────────────────
+── Round(2) · Divider · 1 rows
+Round 2 ────────────────────────────────
 ── FinalRound · Divider · 1 rows
-         ──── FINAL ROUND ────
-── Verdict · Compact · 4 rows
-   __   _____ ___ ___ ___ ___ _____
-   \ \ / / __| _ \   \_ _/ __|_   _|
-    \ V /| _||   / |) | | (__  | |
-     \_/ |___|_|_\___/___\___| |_|
+Final round ────────────────────────────
+── Verdict · Divider · 1 rows
+Verdict ────────────────────────────────
 ── Tournament · Divider · 1 rows
-          ──── TOURNAMENT ────
+Tournament ─────────────────────────────
 ── TournamentRound { round: 1, remaining: 8 } · Divider · 1 rows
-      ──── ROUND 1 · 8 REMAIN ────
-── TournamentRound { round: 3, remaining: 2 } · Compact · 4 rows
-        ___ ___ _  _   _   _
-       | __|_ _| \| | /_\ | |
-       | _| | || .` |/ _ \| |__
-       |_| |___|_|\_/_/ \_\____|
-── Final · Compact · 4 rows
-        ___ ___ _  _   _   _
-       | __|_ _| \| | /_\ | |
-       | _| | || .` |/ _ \| |__
-       |_| |___|_|\_/_/ \_\____|
+Round 1 · 8 remain ─────────────────────
+── TournamentRound { round: 3, remaining: 2 } · Divider · 1 rows
+Final ──────────────────────────────────
+── Final · Divider · 1 rows
+Final ──────────────────────────────────
 ── Champion · Divider · 1 rows
-           ──── CHAMPION ────
-── Grill · Compact · 4 rows
-          ___ ___ ___ _    _
-         / __| _ \_ _| |  | |
-        | (_ |   /| || |__| |__
-         \___|_|_\___|____|____|
+Champion ───────────────────────────────
+── Grill · Divider · 1 rows
+Grill ──────────────────────────────────
 ── GrillRound(2) · Divider · 1 rows
-        ──── GRILL ROUND 2 ────
+Grill round 2 ──────────────────────────
 ── FinalPlan · Divider · 1 rows
-          ──── FINAL PLAN ────
-── Survived · Compact · 4 rows
- ___ _   _ _____   _______   _____ ___
-/ __| | | | _ \ \ / /_ _\ \ / / __|   \
-\__ \ |_| |   /\ V / | | \ V /| _|| |) |
-|___/\___/|_|_\ \_/ |___| \_/ |___|___/
+Final plan ─────────────────────────────
+── Survived · Divider · 1 rows
+Survived ───────────────────────────────
 ── ChooseDebate · Divider · 1 rows
-   ──── CHOOSE YOUR DEBATE BROS ────
+Choose your debate bros ────────────────
 ── ChooseGrill · Divider · 1 rows
-   ──── CHOOSE WHO GETS GRILLED ────
-── Census · Compact · 4 rows
-       ___ ___ _  _ ___ _   _ ___
-      / __| __| \| / __| | | / __|
-     | (__| _|| .` \__ \ |_| \__ \
-      \___|___|_|\_|___/\___/|___/
+Choose who gets grilled ────────────────
+── Census · Divider · 1 rows
+Census ─────────────────────────────────
 ── Crosscheck · Divider · 1 rows
-          ──── CROSSCHECK ────
-── Survey · Compact · 4 rows
-     ___ _   _ _____   _______   __
-    / __| | | | _ \ \ / / __\ \ / /
-    \__ \ |_| |   /\ V /| _| \ V /
-    |___/\___/|_|_\ \_/ |___| |_|
-── Probe · Compact · 4 rows
-         ___ ___  ___  ___ ___
-        | _ \ _ \/ _ \| _ ) __|
-        |  _/   / (_) | _ \ _|
-        |_| |_|_\\___/|___/___|
+Crosscheck ─────────────────────────────
+── Survey · Divider · 1 rows
+Survey ─────────────────────────────────
+── Probe · Divider · 1 rows
+Probe ──────────────────────────────────

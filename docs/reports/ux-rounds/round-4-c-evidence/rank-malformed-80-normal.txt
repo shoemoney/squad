@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a24-fbdb-7604-990d-0f7c2a228ccd
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  Result: Too few valid comparisons were returned to rank
+idle W0 L0       │  the items.
+member1 · 1      │  Design: Q = 3, v = 3, 9 planned judgments.
+idle W0 L0       │  • @member0: 1 judgments
+member2 · 2      │  • @member1: 2 judgments
+idle W0 L0       │  • @member2: 1 judgments
+member3 · 3      │  • @member3: 1 judgments
+idle W0 L0       │  • @member4: 2 judgments
+member4 · 4      │  • @member5: 2 judgments
+idle W0 L0       │  No fitted order: insufficient accepted comparisons or
+member5 · 5      │  stopped before aggregation.
+idle W0 L0       │  /save · /export rank · F7 details
+
+rank · Failed · No ranking produced
+/save · /export rank · F7 details · Esc dismiss
+@member1 failed: Invalid rank response
+Next: Rerun the contest.
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

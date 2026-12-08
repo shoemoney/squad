@@ -1,0 +1,27 @@
+{
+  "source": "82da5fbf5810fb36b00724b4fb494ddd33eb6d4e",
+  "incoming": "4440adb059bb5850634a2ca15def9a98362cf355",
+  "merge": "d6cf85de",
+  "checks": {
+    "r9-writer-regressions-before": 0,
+    "r9-writer-regressions-after": 0,
+    "r9-writer-focused": 0,
+    "r9-writer-edge-before": 101,
+    "r9-writer-final-focused": 0,
+    "r9-writer-parser-focused": 0
+  },
+  "negative_control": "Initial before-driver exit0 means both command groups failed as expected; edge-before exits101 for three reproduced failures.",
+  "focused_passed": 195,
+  "failed": 0,
+  "ignored": 0,
+  "mcp_passed": 39,
+  "pty_passed": 54,
+  "save_artifacts_passed": 26,
+  "fmt_exit": 0,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "runner_threads": 8,
+  "timeout_multiplier": null,
+  "dependency": "Reuse existing TUI pulldown-cmark0.13 with default-features=false; Cargo.lock only adds the existing dependency to squad-core.",
+  "snapshots": "Existing snapshots passed unchanged; no regeneration.",
+  "review": "Initial literal-protection review found three edge cases, each reproduced and fixed; parser now supplies literal ranges rather than a separate delimiter grammar."
+}

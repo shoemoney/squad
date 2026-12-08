@@ -255,3 +255,36 @@ pathlib.Path(sys.argv[1]).write_text(str(child.pid))
     assert!(result.status.success(), "{:?}", result);
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
 }
+
+#[cfg(unix)]
+#[test]
+fn accepted_checkpoints_cannot_extend_the_supervised_process_deadline() {
+    let script = r#"
+import os, pathlib, time
+checkpoint = pathlib.Path(os.environ['SQUAD_PTY_PROGRESS_FILE'])
+print('accepted checkpoint fixture ready', flush=True)
+end = time.monotonic() + 10
+while time.monotonic() < end:
+    checkpoint.write_text('accepted progress')
+    time.sleep(0.02)
+"#;
+    let started = std::time::Instant::now();
+    let result = std::process::Command::new("python3")
+        .args([
+            "-c",
+            include_str!("../../squad-agents/tests/support/pty_deadline.py"),
+            "2",
+        ])
+        .args(["python3", "-c", script])
+        .env("SQUAD_PTY_PROGRESS_WATCHDOG", "1")
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(124), "{result:?}");
+    assert!(started.elapsed() < std::time::Duration::from_secs(8));
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    assert!(
+        stderr.contains("accepted checkpoint fixture ready"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("PTY overall deadline exceeded"), "{stderr}");
+}

@@ -1,0 +1,152 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.54s
+     Running unittests src/lib.rs (/data/cache/targets/v080-rc1/debug/deps/squad_cli-d756d7f755ca4ddd)
+
+running 66 tests
+test adapter::tests::relevance_follows_execution_identity_across_correlations ... ok
+test adapter::tests::crosscheck_waits_for_script_terminal_even_between_model_steps ... ok
+test adapter::tests::unscored_round_judging_does_not_fail_the_submission ... ok
+test adapter::tests::completed_human_answer_waits_for_the_next_script_transition ... ok
+test adapter::tests::addressed_executions_wait_for_every_terminal_result_and_keep_failure ... ok
+test adapter::tests::regeneration_waits_for_replacement_without_inheriting_old_failure ... ok
+test buslog::tests::a_planted_symlink_is_refused_and_its_target_untouched ... ok
+test buslog::tests::non_regular_files_are_refused_and_regular_ones_truncated_to_0600 ... ok
+test catalog::tests::picker_uses_discovered_inventory_without_resurrecting_retired_free_models ... ok
+test explain::tests::catalog_down_explains_cause_cache_retry_and_doctor ... ok
+test explain::tests::existing_fix_lines_are_kept_not_doubled ... ok
+test explain::tests::retry_command_quotes_what_the_user_ran ... ok
+test mcp::backend::command_tests::tournament_jury_is_separate_from_question_text ... ok
+test explain::tests::every_error_code_has_a_fix_line ... ok
+test mcp::context_recovery_tests::structured_admission_refusal_preserves_numbers_and_options ... ok
+test mcp::backend::modes::tests::recovery_calls_separate_conflicting_material_and_reduce_context_rounds ... ok
+test explain::tests::no_fix_or_explanation_contains_debug_formatting ... ok
+test mcp::http::tests::remote_bind_requires_explicit_opt_in_and_https ... ok
+test mcp::http::tests::generated_bearer_is_private_and_not_replaced ... ok
+test mcp::http::tests::bearer_token_requires_at_least_32_bytes ... ok
+test mcp::http::tests::authority_requires_the_public_hostname_and_port ... ok
+test mcp::http::tests::authorization_requires_one_bearer_header ... ok
+test mcp::http::tests::bearer_file_rejects_public_permissions_and_symlinks ... ok
+test args::tests::globals_work_before_and_after_subcommands ... ok
+test mcp::backend::modes::tests::implicit_filesystem_home_and_data_roots_require_explicit_project_root ... ok
+test mcp::ping_error_tests::failed_models_are_structured_in_mcp_errors ... ok
+test mcp::tasks::tests::running_task_limit_refuses_before_starting_more_work ... ok
+test explain::tests::fixes_name_only_real_commands_and_flags ... ok
+test mcp::backend::modes::tests::paths_confine_symlinks_traversal_allow_roots_and_reject_environment ... ok
+test sessions::tests::session_lease_unlocks_while_an_inherited_descriptor_is_still_open ... ok
+test wizard::alias_judge_recheck::judge_selection_compares_resolved_alias_identities ... ok
+test wizard::scan_price_tests::estimate_covers_identity_retry_ping_ballot_repair_and_fixed_fees ... ok
+test wizard::scan_price_tests::unsupported_candidate_and_unrelated_expensive_model_do_not_erase_estimate ... ok
+test args::resume_tests::resume_help_and_documentation_use_space_form ... ok
+test sessions::tests::invalid_copy_is_rejected ... ok
+test wizard::tests::catalog_load_quits_without_waiting_for_network ... ok
+test wizard::recheck_tests::small_rosters_prefer_a_working_judge_outside_the_room ... ok
+test args::resume_tests::expert_and_guided_flags_are_global_and_exclusive ... ok
+test wizard::tests::setup_quit_ignores_keyboard_release_events ... ok
+test args::tests::clap_definition_is_consistent ... ok
+test wizard::tests::replacement_scan_uses_accepted_credential_and_destination_settings ... ok
+test wizard::tests::malformed_key_repair_preserves_budget_and_ping_policy_without_writing_a_key ... ok
+test mcp::backend::modes::tests::file_policy_refuses_sensitive_names_binary_oversize_and_nonregular_files ... ok
+test sessions::tests::missing_migration_source_is_never_created_empty ... ok
+test args::resume_tests::resume_never_consumes_commands_or_messages ... ok
+test args::resume_tests::resume_accepts_space_separated_ids_and_equals ... ok
+test args::tests::mcp_transports_require_complete_auth_configuration ... ok
+test args::tests::rejects_invalid_combinations ... ok
+test args::tests::parses_every_command ... ok
+test mcp::tasks::tests::tasks_are_private_and_finished_retention_is_bounded_by_count_and_age ... ok
+test mcp::backend::modes::tests::named_pipe_is_refused_without_waiting_for_a_writer ... ok
+test async_runtime::tests::default_pool_is_bounded_and_explicit_override_is_preserved ... ok
+test sessions::tests::migration_validates_and_syncs_before_publication ... ok
+test sessions::tests::startup_discard_receipt_finishes_index_cleanup_after_folder_removal ... ok
+test sessions::tests::migration_notice_explains_older_binary_behavior ... ok
+test sessions::tests::interrupted_rename_reuses_migration_id ... ok
+test sessions::tests::interrupted_rename_cleans_empty_sidecars_but_preserves_data ... ok
+test sessions::tests::hard_startup_exit_is_pruned_after_the_room_lock_is_released ... ok
+test sessions::tests::review_live_startup_survives_discovery_before_room_lock ... ok
+test sessions::tests::rebuild_keeps_bad_stores_and_missing_metadata_visible ... ok
+test sessions::tests::normal_select_reuses_index_and_folder_changes_rebuild ... ok
+test send::diagnostic_tests::low_spend_reservation_refusal_does_not_claim_cap_was_spent ... ok
+test mcp::http::oauth::tests::accepts_only_owner_access_tokens_for_this_resource_with_30_second_skew ... ok
+test wizard::tests::setup_after_session_migration_scans_in_the_session_it_will_open ... ok
+test mcp::http::oauth::tests::unknown_kid_refreshes_early_without_blocking_known_keys_and_is_rate_limited ... ok
+test wizard::scan_price_tests::stalled_price_catalog_can_quit_and_times_out_to_consent_fallback ... ok
+
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.07s
+
+     Running tests/mcp.rs (/data/cache/targets/v080-rc1/debug/deps/mcp-34609dcfaf7339e8)
+
+running 30 tests
+Squad MCP HTTP listening on Squad MCP HTTP listening on 127127..00..00..11:33275:/mcp
+45521/mcp
+test modes_no_key_refusal_has_next_calls_without_provider_io ... ok
+test help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner ... ok
+test modes_unpriced_aliases_are_refused_before_any_resolution_probe ... ok
+test dead_end_direct_mcp_tools_offer_recovery_without_provider_calls ... ok
+Squad MCP HTTP listening on 127.0.0.1:34669/mcp
+test modes_http_generates_private_token_once_and_reuses_it ... ok
+test modes_read_only_roster_does_not_spend_on_configured_startup_pings ... ok
+test modes_context_fit_refusal_keeps_exact_counts_and_options ... ok
+test stdio_cancels_pending_tournament_without_provider_calls ... ok
+test streamable_http_requires_bearer_for_discovery_and_calls ... ok
+test stdio_ordinary_question_expiry_is_durable_and_validates_recipients ... ok
+test stdio_read_tools_preserve_expired_preflight_until_next_start ... ok
+test stdio_preconfirmation_still_obeys_the_daily_cap ... ok
+test stdio_ordinary_question_confirms_reopens_and_returns_each_reply ... ok
+test modes_file_text_redacts_provider_credential_before_prompting ... ok
+test stdio_requires_server_opt_in_for_self_confirmation ... ok
+test modes_material_cannot_change_members_rounds_or_commands ... ok
+test modes_tasks_extension_completes_and_cancels ... ok
+test modes_http_tasks_are_bound_to_the_creating_session ... ok
+test stdio_tournament_confirms_runs_and_retries_once_per_request ... ok
+test modes_http_nancy_progress_and_chain ... ok
+test modes_failed_contest_labels_result_and_report_with_terminal_reason ... ok
+test modes_free_default_needs_no_paid_authorization ... ok
+test modes_stdio_nancy_progress_report_chain_and_refusals ... ok
+test modes_cancelled_request_releases_unstarted_reservations ... ok
+test stdio_ordinary_question_confirmation_policy_and_scoped_cancellation ... ok
+test modes_max_usd_covers_all_rounds_and_repairs_before_dispatch ... ok
+test stdio_peer_jury_argument_estimate_and_vote_export ... ok
+test modes_other_fronts_use_existing_engines ... ok
+test modes_grill_preserves_native_ten_round_limit ... ok
+test offline_empty_directory_tournament_estimates_and_resumed_details ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.82s
+
+     Running tests/pty.rs (/data/cache/targets/v080-rc1/debug/deps/pty-208c4ead6811f7b5)
+
+running 32 tests
+test stdin_eof_from_start_exits ... ok
+test default_roster_upgrade_notice_stays_visible_before_any_provider_call ... ok
+test foreground_browser_opener_does_not_block_wizard_quit ... ok
+test missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving ... ok
+test startup_draws_before_catalog_and_ctrl_c_cancels_and_restores ... ok
+test master_close_during_startup_exits ... ok
+test wizard_all_failed_picker_has_retry_back_and_quit ... ok
+test wizard_rejected_key_retries_and_quit_leaves_no_config ... ok
+test startup_signals_discard_empty_new_sessions ... ok
+test sigint_exits_130_after_restoring_the_terminal ... ok
+test too_small_terminal_shows_the_resize_message_and_recovers_on_resize ... ok
+test setup_command_with_a_valid_key_opens_the_picker_then_the_room ... ok
+test at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal ... ok
+test wizard_paid_scan_needs_consent_and_defaults_to_free_seats ... ok
+test signal_mid_stream_restart_accounts_each_provider_call_once ... ok
+test hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers ... ok
+test a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden ... ok
+test startup_reports_each_seat_before_the_last_probe_finishes ... ok
+test master_close_idle_and_overlay_exit_without_a_signal ... ok
+test no_color_renders_without_colour_and_colour_is_the_default ... ok
+test guided_pty::guided_pty_back_escape_expert_and_saved_offer ... ok
+test guided_pty::guided_pty_each_door_starts_a_real_offline_contest ... ok
+test session_switch_then_models_keeps_destination_and_scan_ledger ... ok
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... ok
+test a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer ... ok
+test signals_during_stream_leave_work_resumable ... ok
+test an_explicit_theme_or_no_color_never_asks_the_terminal_anything ... ok
+test terminating_signals_after_master_close_are_bounded ... ok
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... ok
+test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back ... ok
+test startup_ping_recovery_cases_at_both_sizes ... ok
+test wizard_free_path_and_room_picker_work_at_both_sizes ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.55s
+

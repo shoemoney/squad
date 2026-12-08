@@ -28,7 +28,7 @@ The optional `SQUAD_CENSUS_PASSES` seeds the room’s `CENSUS_PASSES` only when 
 
 ### Model registry and configuration
 
-`crates/squad-agents/src/registry.rs` consumes the validated roster from `SquadConfig` and defines the six defaults:
+`crates/squad-agents/src/registry.rs` consumes the validated roster from `SquadConfig` and defines the seven defaults:
 
 | Default nick | Configured slug |
 |---|---|
@@ -38,8 +38,9 @@ The optional `SQUAD_CENSUS_PASSES` seeds the room’s `CENSUS_PASSES` only when 
 | `gemini` | `google/gemini-4-neon` |
 | `grok` | `~x-ai/grok-latest` |
 | `muse` | `meta/muse-wonder` |
+| `perplexity` | `perplexity/sonar-pro-search` |
 
-The roster consists of the `SQUAD_MODEL_<NICK>` variables in file order, subject to the Foundations configuration contract. If none is set, use the six defaults. Any available OpenRouter slug may be assigned to a valid unique nick. Multiple members may use the same model with different personas. Each nick retains separate history, work, queue, presence, and accounting identity.
+The roster consists of the `SQUAD_MODEL_<NICK>` variables in file order, subject to the Foundations configuration contract. If none is set, use the seven defaults. Any available OpenRouter slug may be assigned to a valid unique nick. Multiple members may use the same model with different personas. Each nick retains separate history, work, queue, presence, and accounting identity.
 
 Roster additions, removals, renames, personas, and model selections take effect on restart. Concrete slugs select a specific model; aliases track releases at startup. There is no pattern-based model selection or substitution of a historical slug.
 
@@ -49,7 +50,7 @@ Validate request parameters against the resolved model’s capabilities. A membe
 
 Judge calls for census, crosscheck, survey, and probe use medium effort independently of `SQUAD_JUDGE_REASONING_EFFORT`. For a reasoning-capable model, reserve the medium reasoning budget of 4,096 tokens in addition to the effective visible ceiling, which is no greater than 4,096 tokens. These calls use the judge system prompt, no member persona, and the owning mode-specific task prompt and strict JSON schema.
 
-Every output ceiling limits visible answer tokens. For a reasoning-capable model, select the compile-time reasoning budget for the effective effort and send `max_tokens = effective visible ceiling + reasoning budget`, with `reasoning.max_tokens` equal to that budget. OpenAI, xAI and Anthropic models ignore a reasoning token budget (live, 2026-11-25: Fable 5.2 spent 5,121 to 8,191 reasoning tokens against a 4,096 budget and ended `length`), so they receive `reasoning.effort` instead (OpenRouter rejects both together); `max_tokens` is unchanged. Google models also ignore it and exhausted the ceiling at medium effort, so they receive effort `low`. Anthropic models receive no `response_format` (prompt-only JSON, validated locally): live, constrained decoding answered Opus with an empty schema-shaped placeholder in six of eight census hunts. For a model without reasoning support, send only the effective visible ceiling as `max_tokens`. The effective visible ceiling cannot exceed the canonical ceiling or the portion of the published output limit remaining after the reasoning reservation. Do not dispatch a request whose published limit cannot accommodate its required reservation. There is no output-cap environment override in v1. Startup probes use the separate probe contract below.
+Every output ceiling limits visible answer tokens. For a reasoning-capable model, select the compile-time reasoning budget for the effective effort and send `max_tokens = effective visible ceiling + reasoning budget`, with `reasoning.max_tokens` equal to that budget. OpenAI, xAI and Anthropic models ignore a reasoning token budget (live, 2026-11-25: Fable 5.2 spent 5,121 to 8,191 reasoning tokens against a 4,096 budget and ended `length`), so they receive `reasoning.effort` instead (OpenRouter rejects both together); `max_tokens` is unchanged. Google models also ignore it and exhausted the ceiling at medium effort, so they receive effort `low`. Perplexity models also receive no `response_format` because it is absent from their supported parameters; prompt JSON is locally validated and repaired. No tools, tool_choice or stop parameters are sent to members. Anthropic models receive no `response_format` (prompt-only JSON, validated locally): live, constrained decoding answered Opus with an empty schema-shaped placeholder in six of eight census hunts. For a model without reasoning support, send only the effective visible ceiling as `max_tokens`. The effective visible ceiling cannot exceed the canonical ceiling or the portion of the published output limit remaining after the reasoning reservation. Do not dispatch a request whose published limit cannot accommodate its required reservation. There is no output-cap environment override in v1. Startup probes use the separate probe contract below.
 
 Word limits come from `SQUAD_ROOM_WORDS`, `SQUAD_TURN_WORDS`, `SQUAD_FINAL_TURN_WORDS`, and optional `SQUAD_PLAN_WORDS` through `SquadConfig` and the Prompt pack. Daily spend and confirmation values come from `SQUAD_DAILY_MAX_USD` and `SQUAD_DEBATE_CONFIRM_USD`.
 

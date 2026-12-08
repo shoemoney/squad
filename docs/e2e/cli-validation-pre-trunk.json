@@ -1,0 +1,84 @@
+{
+  "recordedAt": "2026-12-03T14:21:49.606669+00:00",
+  "testedSourceCommit": "a82265be7094a872b5056e0786a02291c39fc451",
+  "integrationCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/shoemoney/squad-targets/e2e-cli",
+    "CARGO_BUILD_JOBS": "6",
+    "RUST_TEST_THREADS": "6"
+  },
+  "gateExitCode": 101,
+  "format": "PASS",
+  "clippy": "PASS",
+  "workspaceTests": "FAIL",
+  "nativeTests": {
+    "passed": 3732,
+    "failed": 4,
+    "ignored": 16,
+    "completedTargets": 417
+  },
+  "expectedFailures": [
+    {
+      "defect": "MCP-HTTP-DEADLINE-001",
+      "status": "XFAIL",
+      "actualStatus": "FAIL",
+      "test": "conformance_http_every_direct_tool_schema_validity_and_refusals",
+      "paths": [
+        "crates/squad-cli/tests/mcp.rs"
+      ],
+      "observation": "MCP HTTP JSON-RPC body remained pending at the 5-second deadline."
+    },
+    {
+      "defect": "MCP-GRILL-DEADLINE-001",
+      "status": "XFAIL",
+      "actualStatus": "FAIL",
+      "test": "modes_grill_preserves_native_ten_round_limit",
+      "paths": [
+        "crates/squad-cli/tests/mcp.rs"
+      ],
+      "observation": "tools/call remained pending at the 10-second deadline."
+    },
+    {
+      "defect": "CORE-TOURNAMENT-DEADLINE-001",
+      "status": "XFAIL",
+      "actualStatus": "FAIL",
+      "test": "every_round_replay_with_maximum_entries_stays_within_bounds_and_shares",
+      "paths": [
+        "crates/squad-core/tests/context_fit.rs"
+      ],
+      "observation": "15-second deadline; final reply still running, with earlier JUDGE_INVALID_VERDICT records."
+    },
+    {
+      "defect": "CORE-PROVIDER-LIMIT-DEADLINE-001",
+      "status": "XFAIL",
+      "actualStatus": "FAIL",
+      "test": "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+      "paths": [
+        "crates/squad-core/tests/provider_rejections.rs"
+      ],
+      "observation": "15-second deadline while waiting for the seed reply to complete; also reproduced standalone."
+    }
+  ],
+  "log": "cli-workspace-final.log.gz",
+  "logSha256": "77955143000c3ffb36e93d97aed98705761a232d904982036105186a1450bf4c",
+  "portableTests": {
+    "passed": 41,
+    "failed": 0,
+    "runnerExitCode": 1,
+    "featuresPassed": 352,
+    "featuresDelegated": 408,
+    "gaps": [
+      "env.APPDATA",
+      "env.LOCALAPPDATA"
+    ]
+  },
+  "shellcheck": {
+    "version": "0.12.0",
+    "status": "PASS",
+    "file": "scripts/e2e/run-all.sh"
+  },
+  "inventoryCheck": "PASS",
+  "diffCheck": "PASS",
+  "targetCleanup": "PASS: dedicated target and copied artifact removed after all owned processes exited"
+}

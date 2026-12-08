@@ -1,0 +1,73 @@
+OFFLINE FIXTURE CAPTURE: synthetic answers and prices; no real model proof.
+$ squad --env-file /dev/null doctor
+
+Configuration: PASS - /dev/null; process environment overrides file values; parsing and references validated
+  member0: fixture/member0
+  member1: fixture/member1
+  member2: fixture/member2
+  member3: fixture/member3
+  member4: fixture/member4
+  member5: fixture/member5
+  perplexity: perplexity/sonar-pro-search
+  rounds: 1; grill rounds: 2; daily max USD: 200; judge model: fixture/judge
+SQUAD_PING: effective on; source built-in default; default on; accepted on, off, force
+SQUAD_PING_CACHE_TTL_SECONDS: effective 900; default 900
+SQUAD_PING_TIMEOUT_SECONDS: effective 15; default 15; accepted 1..=60
+SQUAD_CATALOG: effective off; source process environment; default on; accepted on, off (0/false also disable)
+SQUAD_BANNERS: effective on; source built-in default; default on; accepted on, compact, off
+SQUAD_FX: effective off; source process environment; default full; accepted full, lite, off
+SQUAD_TIPS: effective on; source built-in default; default on; accepted on, off
+SQUAD_DAILY_MAX_USD: effective 200; source process environment; default 150; accepted nonnegative finite number
+SQUAD_PLAN_WORDS: effective 1200; source built-in default; default 1200; accepted positive integer
+SQUAD_FX_DEBUG: effective unset; source built-in default; default unset; accepted 1 shows the effects-grade tag
+SQUAD_ROUNDS seed: 1 (default 10, range 1..=20; stored ROUNDS takes precedence) — Debate argument rounds
+SQUAD_ROUNDS: effective 1; source process environment; default 10; accepted 1..=20
+SQUAD_GRILL_ROUNDS seed: 2 (default 2, range 1..=10; stored GRILL_ROUNDS takes precedence) — Grill questioning rounds
+SQUAD_GRILL_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=10
+SQUAD_CENSUS_PASSES seed: 2 (default 2, range 1..=5; stored CENSUS_PASSES takes precedence) — Census refinement passes
+SQUAD_CENSUS_PASSES: effective 2; source built-in default; default 2; accepted 1..=5
+SQUAD_NEGOTIATE_ROUNDS seed: 3 (default 3, range 1..=6; stored NEGOTIATE_ROUNDS takes precedence) — Negotiation rehearsal rounds
+SQUAD_NEGOTIATE_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+SQUAD_READBACK_ROUNDS seed: 2 (default 2, range 1..=4; stored READBACK_ROUNDS takes precedence) — Spec clarification rounds
+SQUAD_READBACK_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=4
+SQUAD_DEBUG_ROUNDS seed: 3 (default 3, range 1..=6; stored DEBUG_ROUNDS takes precedence) — Debugging experiment rounds
+SQUAD_DEBUG_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+SQUAD_TUNE_GENERATIONS seed: 3 (default 3, range 1..=6; stored TUNE_GENERATIONS takes precedence) — Prompt evolution generations
+SQUAD_TUNE_GENERATIONS: effective 3; source built-in default; default 3; accepted 1..=6
+SQUAD_PRD_HUMAN_REVIEW seed: 0 (default 0, range 0..=1; stored PRD_HUMAN_REVIEW takes precedence) — Pause PRD for human review (1 enables)
+SQUAD_PRD_HUMAN_REVIEW: effective 0; source built-in default; default 0; accepted 0..=1
+SQUAD_REASONING_EFFORT_MEMBER0: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_MEMBER1: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_MEMBER2: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_MEMBER3: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_MEMBER4: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_MEMBER5: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_PERPLEXITY: effective unset; source built-in default; default unset; accepted low, medium, high
+Credential presence: present
+Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
+Online checks not run (use --online).
+Data directory: writable - /tmp/squad-proof-cli-dlrfvhw6/data/sessions/01a23580-371f-77e6-88fd-8a1f823f426f
+Data directory mode: 0700
+Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: none; size: 80x24
+Store integrity: ok.
+Daily accounting: 2026-12-02; actual $0.00; reserved $0.00; effective max $200.00; unknown-cost calls: 0
+Model identity: no recorded response-model mismatches.
+Storage: 0.9 MiB used of 1024.0 MiB (0.1%)
+CENSUS_PASSES: effective 2; source persisted room value; SQUAD_CENSUS_PASSES seed 2; default 2; range 1..=5; persisted room value takes precedence.
+Cached model resolution:
+MODEL READINESS (7-day contest check)
+member0 (member): fixture/member0 -> fixture/member0 free=true readiness=ready
+member1 (member): fixture/member1 -> fixture/member1 free=true readiness=ready
+member2 (member): fixture/member2 -> fixture/member2 free=true readiness=ready
+member3 (member): fixture/member3 -> fixture/member3 free=true readiness=ready
+member4 (member): fixture/member4 -> fixture/member4 free=true readiness=ready
+member5 (member): fixture/member5 -> fixture/member5 free=true readiness=ready
+perplexity (member): perplexity/sonar-pro-search -> perplexity/sonar-pro-search free=true readiness=ready
+judge (judge): fixture/judge -> fixture/judge free=true readiness=ready
+Using free models. Have fun, but they are limited and not reliable.
+Judge selection: fixture/judge
+Judge fallbacks: member0, member1, member2, member3, member4, member5, perplexity
+
+Model catalog: Model list updates are off. Using the list on this computer.
+Overall: PASS
+Offline checks passed; online checks were not run. Run `squad doctor --online` to test your key before starting `squad`.

@@ -1,0 +1,203 @@
+{
+  "exact_gate": {
+    "source": "fbb574f5f91cff68e6a4467a8c462c9611e15ae9",
+    "command": [
+      "env",
+      "-u",
+      "NO_COLOR",
+      "-u",
+      "COLORTERM",
+      "-u",
+      "SQUAD_THEME",
+      "-u",
+      "COLORFGBG",
+      "bash",
+      "-c",
+      "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+    ],
+    "started_utc": "2026-12-03T23:17:55.684274+00:00",
+    "driver_pid": 1140742,
+    "build_jobs": "8",
+    "test_runner_threads": "8",
+    "timeout_multiplier": null,
+    "child_pid": 1140744,
+    "exit_code": 0,
+    "finished_utc": "2026-12-04T00:06:06.988661+00:00",
+    "completed_harness_summaries": 434,
+    "reported_passed": 4592,
+    "reported_failed": 0,
+    "reported_ignored": 17,
+    "count_scope": "reported harness totals; may include nested harness output"
+  },
+  "script_checks": [
+    {
+      "source": "fbb574f5f91cff68e6a4467a8c462c9611e15ae9",
+      "command": [
+        "bash",
+        "scripts/test-setup.sh"
+      ],
+      "started_utc": "2026-12-04T00:10:46.524185+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:10:50.160930+00:00"
+    },
+    {
+      "source": "fbb574f5f91cff68e6a4467a8c462c9611e15ae9",
+      "command": [
+        "bash",
+        "scripts/test-setup-doctor.sh"
+      ],
+      "started_utc": "2026-12-04T00:10:50.161145+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:11:49.643493+00:00"
+    },
+    {
+      "source": "fbb574f5f91cff68e6a4467a8c462c9611e15ae9",
+      "command": [
+        "bash",
+        "scripts/test-update-homebrew-tap.sh"
+      ],
+      "started_utc": "2026-12-04T00:11:49.653951+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:11:50.272561+00:00"
+    },
+    {
+      "source": "fbb574f5f91cff68e6a4467a8c462c9611e15ae9",
+      "command": [
+        "/data/cache/targets/rc09/tools/shellcheck-v0.12.0/shellcheck",
+        "install.sh",
+        "setup.sh",
+        "scripts/ci-ensure-nextest.sh",
+        "scripts/install-ci-linux.sh",
+        "scripts/install-ci-macos.sh",
+        "scripts/offline-room.sh",
+        "scripts/perf-active-stream-pair.sh",
+        "scripts/property-tests-long.sh",
+        "scripts/propose-model-catalog.sh",
+        "scripts/test-install.sh",
+        "scripts/test-installer-unit.sh",
+        "scripts/test-setup-doctor.sh",
+        "scripts/test-setup.sh",
+        "scripts/test-update-homebrew-tap.sh",
+        "scripts/update-homebrew-tap.sh",
+        "scripts/ux-render-profile.sh",
+        "scripts/ux-soak.sh",
+        "scripts/ux-speed.sh",
+        "scripts/demo/preflight.sh",
+        "scripts/demo/prepare-session.sh"
+      ],
+      "started_utc": "2026-12-04T00:11:50.272741+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:11:51.006329+00:00"
+    }
+  ],
+  "first_run_merge": "52d8419af6b8e274ca44a183614d97b7634167c0",
+  "first_run_focus": [
+    {
+      "source": "52d8419af6b8e274ca44a183614d97b7634167c0",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-agents",
+        "--lib",
+        "--test",
+        "catalog"
+      ],
+      "started_utc": "2026-12-04T00:13:49.781674+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:14:05.816456+00:00",
+      "reported_passed": 62,
+      "reported_failed": 0,
+      "reported_ignored": 0,
+      "completed_targets": 2
+    },
+    {
+      "source": "52d8419af6b8e274ca44a183614d97b7634167c0",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-core",
+        "--lib",
+        "--test",
+        "captured_c_budget",
+        "--test",
+        "attack_demo_replies",
+        "--test",
+        "prd_demo_c_replies",
+        "--test",
+        "followup_recovery_property"
+      ],
+      "started_utc": "2026-12-04T00:14:05.816961+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:16:01.806651+00:00",
+      "reported_passed": 139,
+      "reported_failed": 0,
+      "reported_ignored": 0,
+      "completed_targets": 5
+    },
+    {
+      "source": "52d8419af6b8e274ca44a183614d97b7634167c0",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-tui",
+        "--test",
+        "now_what",
+        "--test",
+        "now_what_workflows",
+        "--test",
+        "guided_chain_forecast",
+        "--test",
+        "help_coverage",
+        "--test",
+        "picker_current_status"
+      ],
+      "started_utc": "2026-12-04T00:16:01.806885+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:19:28.910730+00:00",
+      "reported_passed": 199,
+      "reported_failed": 0,
+      "reported_ignored": 0,
+      "completed_targets": 5
+    },
+    {
+      "source": "52d8419af6b8e274ca44a183614d97b7634167c0",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-cli",
+        "--test",
+        "onramp",
+        "--test",
+        "stage_admission",
+        "--test",
+        "pty"
+      ],
+      "started_utc": "2026-12-04T00:19:28.910956+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:20:57.677503+00:00",
+      "reported_passed": 142,
+      "reported_failed": 0,
+      "reported_ignored": 0,
+      "completed_targets": 3
+    }
+  ],
+  "static_review": "No actionable integration finding; source-only review. Parent containment, hard deadlines, property configuration and complete PTY bodies preserved.",
+  "ci": {
+    "source": "fbb574f5f91cff68e6a4467a8c462c9611e15ae9",
+    "url": "https://github.com/shoemoney/squad/actions/runs/47234208795",
+    "status": "running; not yet accepted"
+  },
+  "limits": [
+    "No full workspace gate on the first-run union yet.",
+    "No final-head real-provider, installed-artifact, or accessibility claim.",
+    "Hx3 cancelled; no result counted."
+  ]
+}

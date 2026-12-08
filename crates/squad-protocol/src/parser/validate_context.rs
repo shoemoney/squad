@@ -120,6 +120,7 @@ pub(crate) fn validate_snapshot(parsed: &ParsedInput, ctx: &ParserSnapshot) -> P
         | ParsedInput::Decide { participants, .. }
         | ParsedInput::Negotiate { participants, .. }
         | ParsedInput::BlowItUp { participants, .. }
+        | ParsedInput::NegativeNancy { participants, .. }
         | ParsedInput::Readback { participants, .. }
         | ParsedInput::Debugging { participants, .. }
         | ParsedInput::Trace { participants, .. }
@@ -222,7 +223,7 @@ pub(crate) fn validate_snapshot(parsed: &ParsedInput, ctx: &ParserSnapshot) -> P
                 return Err(Rule::GrillMissing.error(span.clone(), &[("nick", leader.as_str())]));
             }
         }
-        ParsedInput::BlowItUp {source,input,..} | ParsedInput::Readback {source,input,..} => {
+        ParsedInput::NegativeNancy {source,input,..} | ParsedInput::BlowItUp {source,input,..} | ParsedInput::Readback {source,input,..} => {
             let valid=match source {PlanSource::Pasted{text}=>!text.trim().is_empty() && input.quote.is_empty(),PlanSource::Quoted{event_id}=>input.quote.len()==1 && ctx.record(*event_id).is_some_and(eligible_plan),PlanSource::LatestReply{nick}=>ctx.has_latest_reply(nick)};
             if !valid {return Err(Rule::InvalidIdentifier.error(span.clone(),&[("argument","source"),("value","unavailable")]));}
         }
@@ -270,6 +271,7 @@ pub(crate) fn validate_snapshot(parsed: &ParsedInput, ctx: &ParserSnapshot) -> P
             ParsedInput::Decide { .. } => ContestKind::Decide,
             ParsedInput::Negotiate { .. } => ContestKind::Negotiate,
             ParsedInput::BlowItUp { .. } => ContestKind::BlowItUp,
+            ParsedInput::NegativeNancy { .. } => ContestKind::NegativeNancy,
             ParsedInput::Readback { .. } => ContestKind::Readback,
             ParsedInput::Debugging { .. } => ContestKind::Debugging,
             ParsedInput::Trace { .. } => ContestKind::Trace,

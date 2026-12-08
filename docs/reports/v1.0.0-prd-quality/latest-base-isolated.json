@@ -1,0 +1,79 @@
+{
+  "source": "5a142ea132ef8b8f0106d3bab159529102ca98fe",
+  "buildJobs": 6,
+  "testThreads": 6,
+  "results": [
+    {
+      "package": "squad-cli",
+      "target": "onramp",
+      "test": "every_onramp_state_keeps_warnings_and_controls_at_80_columns",
+      "exitCode": 101,
+      "command": "cargo test -j 6 -p squad-cli --test onramp every_onramp_state_keeps_warnings_and_controls_at_80_columns -- --exact",
+      "log": "prd-quality-latest-base-every_onramp_state_keeps_warnings_and_controls_at_80_columns.log.gz",
+      "failureSummary": "Missing full line: Saved only after you choose models, where only you can read it:"
+    },
+    {
+      "package": "squad-cli",
+      "target": "pty",
+      "test": "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster",
+      "exitCode": 0,
+      "command": "cargo test -j 6 -p squad-cli --test pty fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster -- --exact",
+      "log": "prd-quality-latest-base-fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster.log.gz",
+      "failureSummary": null
+    },
+    {
+      "package": "squad-cli",
+      "target": "stage_admission",
+      "test": "every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices",
+      "exitCode": 101,
+      "command": "cargo test -j 6 -p squad-cli --test stage_admission every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices -- --exact",
+      "log": "prd-quality-latest-base-every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices.log.gz",
+      "failureSummary": "Patch: sample-price review cannot dispatch work before approval"
+    },
+    {
+      "package": "squad-tui",
+      "target": "now_what_workflows",
+      "test": "every_patch_member_rate_limited_returns_to_failure_menu",
+      "exitCode": 101,
+      "command": "cargo test -j 6 -p squad-tui --test now_what_workflows every_patch_member_rate_limited_returns_to_failure_menu -- --exact",
+      "log": "prd-quality-latest-base-every_patch_member_rate_limited_returns_to_failure_menu.log.gz",
+      "failureSummary": "Internal(FollowupQuote { estimate: DebateEstimate { estimated_usd: 0.0, reserved_usd: 0.0, remaining_usd: 0.0, model_calls: 8 }, approval: None })"
+    },
+    {
+      "package": "squad-tui",
+      "target": "now_what_workflows",
+      "test": "full_and_short_plan_chains_write_prd_from_saved_context_after_resume",
+      "exitCode": 101,
+      "command": "cargo test -j 6 -p squad-tui --test now_what_workflows full_and_short_plan_chains_write_prd_from_saved_context_after_resume -- --exact",
+      "log": "prd-quality-latest-base-full_and_short_plan_chains_write_prd_from_saved_context_after_resume.log.gz",
+      "failureSummary": "Internal(FollowupQuote { estimate: DebateEstimate { estimated_usd: 0.002771, reserved_usd: 0.3192, remaining_usd: 199.99775, model_calls: 8 }, approval: None })"
+    },
+    {
+      "package": "squad-tui",
+      "target": "now_what_workflows",
+      "test": "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+      "exitCode": 101,
+      "command": "cargo test -j 6 -p squad-tui --test now_what_workflows offline_each_menu_option_chains_saves_and_uses_fresh_provider_context -- --exact",
+      "log": "prd-quality-latest-base-offline_each_menu_option_chains_saves_and_uses_fresh_provider_context.log.gz",
+      "failureSummary": "Internal(FollowupQuote { estimate: DebateEstimate { estimated_usd: 0.0022389999999999997, reserved_usd: 0.28512, remaining_usd: 199.998875, model_calls: 8 }, approval: None })"
+    },
+    {
+      "package": "squad-tui",
+      "target": "now_what_workflows",
+      "test": "rate_limited_champion_fails_over_and_guided_chain_saves_prd",
+      "exitCode": 101,
+      "command": "cargo test -j 6 -p squad-tui --test now_what_workflows rate_limited_champion_fails_over_and_guided_chain_saves_prd -- --exact",
+      "log": "prd-quality-latest-base-rate_limited_champion_fails_over_and_guided_chain_saves_prd.log.gz",
+      "failureSummary": "Internal(FollowupQuote { estimate: DebateEstimate { estimated_usd: 0.0, reserved_usd: 0.0, remaining_usd: 0.0, model_calls: 8 }, approval: None })"
+    },
+    {
+      "package": "squad-tui",
+      "target": "now_what_workflows",
+      "test": "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+      "exitCode": 101,
+      "command": "cargo test -j 6 -p squad-tui --test now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts -- --exact",
+      "log": "prd-quality-latest-base-realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts.log.gz",
+      "failureSummary": "Internal(FollowupQuote { estimate: DebateEstimate { estimated_usd: 0.005365999999999999, reserved_usd: 0.67762, remaining_usd: 199.99847, model_calls: 10 }, approval: None })"
+    }
+  ]
+}

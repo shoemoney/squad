@@ -1,0 +1,97 @@
+{
+  "passed": true,
+  "clips": [
+    {
+      "clip": "hero",
+      "passed": true,
+      "isolated_flash_frames": [],
+      "gif": {
+        "bytes": 3438123,
+        "frames": 269,
+        "seconds": 28.8
+      },
+      "mp4": {
+        "bytes": 1185051,
+        "frames": 288,
+        "seconds": 28.8
+      }
+    },
+    {
+      "clip": "chain",
+      "passed": true,
+      "isolated_flash_frames": [],
+      "gif": {
+        "bytes": 3639717,
+        "frames": 281,
+        "seconds": 32.4
+      },
+      "mp4": {
+        "bytes": 1241119,
+        "frames": 324,
+        "seconds": 32.4
+      }
+    },
+    {
+      "clip": "member-failover",
+      "passed": true,
+      "isolated_flash_frames": [],
+      "gif": {
+        "bytes": 1036265,
+        "frames": 88,
+        "seconds": 11.6
+      },
+      "mp4": {
+        "bytes": 396049,
+        "frames": 116,
+        "seconds": 11.6
+      }
+    },
+    {
+      "clip": "result-reader",
+      "passed": true,
+      "isolated_flash_frames": [],
+      "gif": {
+        "bytes": 1120553,
+        "frames": 110,
+        "seconds": 11.6
+      },
+      "mp4": {
+        "bytes": 416078,
+        "frames": 116,
+        "seconds": 11.6
+      }
+    },
+    {
+      "clip": "start-menu",
+      "passed": true,
+      "isolated_flash_frames": [],
+      "gif": {
+        "bytes": 1350857,
+        "frames": 98,
+        "seconds": 11.2
+      },
+      "mp4": {
+        "bytes": 365628,
+        "frames": 112,
+        "seconds": 11.2
+      }
+    },
+    {
+      "clip": "setup",
+      "passed": true,
+      "isolated_flash_frames": [],
+      "gif": {
+        "bytes": 965764,
+        "frames": 72,
+        "seconds": 9.7
+      },
+      "mp4": {
+        "bytes": 325107,
+        "frames": 97,
+        "seconds": 9.7
+      }
+    }
+  ],
+  "readme_untouched": true,
+  "real_provider_calls": false
+}

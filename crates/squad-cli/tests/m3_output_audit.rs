@@ -12,6 +12,7 @@ async fn mode_artifacts_reports_and_export_ready_scopes_keep_shared_schema() {
     for mode in ["census", "crosscheck", "survey", "probe"] {
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         let mut output = Output {
+            quiet: false,
             json: true,
             stdout: &mut stdout,
             stderr: &mut stderr,

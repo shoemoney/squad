@@ -1,0 +1,42 @@
+ SQUAD   /   01a22ad4-9a0d-770a-aca3-33b20c3a7a9c
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │  The contest has finished.
+idle W1 L0           │  Save the result: /save
+28 tok · $0.000      │  Compare release approaches @judge
+member1 · 1          │  Round 1 · @member0
+idle W0 L0           │  CURRENT_TURN_fixture/member0
+28 tok · $0.000      │  Round 1 · @perplexity
+member2 · 2          │  CURRENT_TURN_perplexity/sonar-pro-search
+idle W0 L0           │  /save · /export debate · F7 details
+28 tok · $0.000
+member3 · 3          │me · complete
+idle W0 L0           │  Compare release approaches @judge
+28 tok · $0.000
+member4 · 4          │▾ Accepted verdict · @judge · fixture/judge
+idle W0 L0           │Follow-up to accepted verdict
+28 tok · $0.000      │Debate · Compare release approaches @judge
+member5 · 5          │Ask a follow-up with @judge
+idle W0 L0           │[Follow up] · quotes this verdict to @judge only
+28 tok · $0.000
+perplexity · sonar-p │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+idle W0 L1           ││VERDICT                                                                                                             │
+28 tok · $0.000      ││                                    __  __ _____ __  __ ____  _____ ____   ___                                      │
+                     ││                                   |  \/  | ____|  \/  | __ )| ____|  _ \ / _ \                                     │
+                     ││                                   | |\/| |  _| | |\/| |  _ \|  _| | |_) | | | |                                    │
+                     ││                                   | |  | | |___| |  | | |_) | |___|  _ <| |_| |                                    │
+                     ││                                   |_|  |_|_____|_|  |_|____/|_____|_| \_\\___/                                     │
+                     ││Winner: @member0                                                                                                    │
+                     ││Weighted score                                                                                                      │
+                     ││member0 5.00 : 5.00 perplexity                                                                                      │
+                     ││Round tally 7 : 7 · Judge fixture/judge                                                                             │
+                     ││Decision                                                                                                            │
+                     ││Tie breaker                                                                                                         │
+                     ││Takeaway · What to steal from the loser                                                                             │
+                     ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
+                     │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Winner: @member0
+/save · /export debate · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

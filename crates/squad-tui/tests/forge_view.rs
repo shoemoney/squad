@@ -36,15 +36,11 @@ fn committed_view_collapses_drafts_and_ignores_stale_state() {
     view.apply(event, &EnvelopePayload::ContestArtifact(a.clone()));
     view.apply(event, &EnvelopePayload::ContestArtifact(a));
     let lines = render(&view).join("\n");
-    for d in [
-        "FORGE",
-        "DRAFTS",
-        "RANKING",
-        "FUSION",
-        "VERDICT",
-        "collapsed",
-    ] {
+    for d in ["FORGE", "DRAFTS", "collapsed"] {
         assert!(lines.contains(d));
+    }
+    for empty in ["BALLOTS", "FUSION", "VERDICT"] {
+        assert!(!lines.contains(empty));
     }
     assert!(!lines.contains("private draft text"));
     assert_eq!(view.artifacts.len(), 1);

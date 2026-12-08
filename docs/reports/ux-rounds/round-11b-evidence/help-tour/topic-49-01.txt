@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Trace sources                                                                                    ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ F9 advances the selected trace claim. Inspect its quoted sources in the transcript.              ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F9: Trace claim                                                                                  ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Supported: The source supports this claim. Read the quotation in its original context before     ┃
+          ┃ relying on it.                                                                                   ┃
+          ┃ Disputed: Sources or reviewers disagree about this claim. Compare quotations and qualify your    ┃
+          ┃ conclusion.                                                                                      ┃
+          ┃ Unsupported: The supplied source does not support this claim. Remove it or supply better source  ┃
+          ┃ material.                                                                                        ┃
+          ┃ Unverified: This claim has not been verified. Keep it uncertain until a source check succeeds.   ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Trace sources · / search · Tab index                                                     ┃
+          ┃ 1-17 of 17 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

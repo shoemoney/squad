@@ -88,8 +88,8 @@ async fn composed_screens() {
             let output = screen(&mut app, width, height);
             if stage == "pick" {
                 assert!(
-                    app.composed.outcome_bar.is_empty(),
-                    "prior result during a new pick: {output}"
+                    app.composed.outcome_bar[0].starts_with("grill · waiting for you"),
+                    "new pick must show its own pending lifecycle: {output}"
                 );
             }
             assert!(!output.contains("RoundRunning"));
@@ -112,7 +112,7 @@ async fn composed_screens() {
             insta::assert_snapshot!(format!("composed_{stage}_{width}x{height}"), output);
             app.escape(Duration::ZERO);
             assert_eq!(
-                screen(&mut app, width, height).contains("Press Esc again within 2 s"),
+                screen(&mut app, width, height).contains("Enter: keep running"),
                 matches!(stage, "debate" | "pick")
             );
             app.expire(Duration::from_secs(3));
@@ -131,6 +131,7 @@ async fn composed_screens() {
                 assert!(expanded.contains("Winner: @claude"), "{expanded}");
                 assert!(expanded.contains("Weighted score"), "{expanded}");
                 assert!(expanded.contains("End: back to live"));
+                assert!(expanded.contains("Ctrl+C quit"));
                 let anchor = app.composed.anchor;
                 let resized = screen(&mut app, if width == 80 { 140 } else { 80 }, height);
                 assert_eq!(app.composed.anchor, anchor);
@@ -198,9 +199,9 @@ async fn duplicate_finals_replay_and_inline_turns() {
     let mut app = App::new(caps);
     app.session.restore(state);
     screen(&mut app, 140, 42);
-    assert_eq!(app.session.transcript.cards.len(), 16);
-    // Six ordinary answers, the user question, one debate, one verdict, and grill answer.
-    assert_eq!(app.composed.transcript.len(), 11);
+    assert_eq!(app.session.transcript.cards.len(), 17);
+    // Seven ordinary answers, the user question, one debate, one verdict, and grill answer.
+    assert_eq!(app.composed.transcript.len(), 12);
     assert!(app.fx.queue_mut().is_empty());
     let before = app.session.transcript.cards.len();
     let mut q = squad_tui::fx::FxQueue::new();
@@ -219,7 +220,7 @@ async fn startup_identities_and_focused_details_are_available_before_replies() {
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
     let room = FakeRoom::new();
     let state = room.state().await;
-    assert_eq!(state.models.len(), 6);
+    assert_eq!(state.models.len(), 7);
     let caps = TerminalCaps::resolve(
         |key| (key == "SQUAD_FX").then(|| "off".into()),
         true,
@@ -229,7 +230,15 @@ async fn startup_identities_and_focused_details_are_available_before_replies() {
     let mut app = App::new(caps);
     app.session.restore(state);
     let output = screen(&mut app, 80, 24);
-    for nick in ["claude", "fable", "openai", "gemini", "grok", "muse"] {
+    for nick in [
+        "claude",
+        "fable",
+        "openai",
+        "gemini",
+        "grok",
+        "muse",
+        "perplexity",
+    ] {
         assert!(output.contains(nick), "{output}");
     }
     assert!(!output.contains("more · scroll"));
@@ -238,11 +247,110 @@ async fn startup_identities_and_focused_details_are_available_before_replies() {
         Event::Key(KeyEvent::new(KeyCode::F(8), KeyModifiers::NONE)),
         Duration::ZERO,
     );
-    assert!(screen(&mut app, 80, 24).contains("~anthropic/claude-opus-latest"));
+    assert!(screen(&mut app, 80, 24).contains("anthropic/claude-opus-5.5"));
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
         Duration::ZERO,
     );
     assert_eq!(app.composed.participants.focused, 1);
-    assert!(screen(&mut app, 80, 24).contains("~anthropic/claude-fable-latest"));
+    assert!(screen(&mut app, 80, 24).contains("anthropic/claude-fable-5.2"));
+}
+
+#[test]
+fn captured_c_superseded_refusal_replaces_a_previously_cached_failed_history_card() {
+    use squad_tui::fx::{ColorTier, FeedOrigin, FxQueue, Palette};
+    let fixtures: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "fixtures/demo-c/prd-refusal-and-admission.json"
+    ))
+    .unwrap();
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+    let palette = Palette::new(ColorTier::NoColor);
+    let original: ContestId = fixtures[0]["payload"]["contestId"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let message: MessageId = original.to_string().parse().unwrap();
+    let mut before = None;
+    for item in fixtures {
+        let payload = match item["kind"].as_str().unwrap() {
+            "bass_ackwards_prd.state" => EnvelopePayload::BassAckwardsPrdState(
+                serde_json::from_value(item["payload"].clone()).unwrap(),
+            ),
+            "bass_ackwards_prd.setup" => EnvelopePayload::BassAckwardsPrdSetup(
+                serde_json::from_value(item["payload"].clone()).unwrap(),
+            ),
+            "contest.preflight" => EnvelopePayload::ContestPreflight(
+                serde_json::from_value(item["payload"].clone()).unwrap(),
+            ),
+            "contest.preflight.result" => EnvelopePayload::ContestPreflightResult(
+                serde_json::from_value(item["payload"].clone()).unwrap(),
+            ),
+            _ => panic!("unreviewed captured event"),
+        };
+        let now = std::time::SystemTime::now().into();
+        let event = CommittedEnvelope {
+            base: EnvelopeBase {
+                version: 1,
+                id: EventId::new(),
+                room_id: MainRoom::Main,
+                correlation_id: EventId::new(),
+                causation_id: None,
+                sender: Actor::System,
+                recipients: vec![Recipient::Me],
+                created_at: now,
+            },
+            content: payload,
+            commit: CommitFields {
+                seq: Cursor::new(item["seq"].as_i64().unwrap()).unwrap(),
+                accepted_at: now,
+                commit_index: 0,
+                commit_size: 1,
+            },
+        };
+        app.session.reduce(
+            FeedItem::Committed(event),
+            FeedOrigin::Live,
+            Duration::ZERO,
+            &mut FxQueue::new(),
+        );
+        if item["seq"] == 791 {
+            app.composed.prepare(&app.session, 120, &palette);
+            let card = app.composed.transcript.message(message).unwrap();
+            let text = format!(
+                "{}\n{}\n{}",
+                card.status,
+                card.source,
+                card.widget_rows
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            );
+            assert!(text.contains("Failed"), "{text}");
+            before = Some(app.composed.terminal_exports);
+        }
+    }
+    app.composed.prepare(&app.session, 120, &palette);
+    let card = app.composed.transcript.message(message).unwrap();
+    let text = format!(
+        "{}\n{}\n{}",
+        card.status,
+        card.source,
+        card.widget_rows
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    assert!(
+        text.contains("Superseded"),
+        "old cached failure must be retired: {text}"
+    );
+    assert!(!text.lines().any(|line| line.trim() == "Failed"), "{text}");
+    assert!(
+        !text.to_ascii_lowercase().contains("retry"),
+        "a superseded refusal must not offer another retry: {text}"
+    );
+    assert!(app.composed.terminal_exports > before.unwrap());
 }

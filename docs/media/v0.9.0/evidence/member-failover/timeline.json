@@ -1,0 +1,443 @@
+{
+  "schema": 7,
+  "source_width": 1312,
+  "source_height": 900,
+  "published_body_height": 420,
+  "fps": 10,
+  "raw_frame_count": 228,
+  "output_frame_count": 116,
+  "anchors": {
+    "cost": {
+      "raw_frame": 0,
+      "tape_line": 39,
+      "match_error": 0.1626984126984127,
+      "key_moment": true,
+      "output_frame": 8,
+      "source_anchor": "cost",
+      "spotlight_box": [
+        65,
+        240,
+        1181,
+        67
+      ],
+      "render_cell_px": 22.64046525,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            252,
+            1157,
+            43
+          ],
+          "render_cell_px": 22.64046525
+        }
+      ]
+    },
+    "takeover": {
+      "raw_frame": 80,
+      "tape_line": 48,
+      "match_error": 0.30952380952380953,
+      "key_moment": true,
+      "output_frame": 44,
+      "source_anchor": "progress-03",
+      "spotlight_box": [
+        65,
+        201,
+        1181,
+        146
+      ],
+      "render_cell_px": 25.874817428571426,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            213,
+            1157,
+            56
+          ],
+          "render_cell_px": 25.874817428571426
+        },
+        {
+          "box": [
+            77,
+            279,
+            1157,
+            56
+          ],
+          "render_cell_px": 25.874817428571426
+        }
+      ]
+    },
+    "saved": {
+      "raw_frame": 184,
+      "tape_line": 69,
+      "match_error": 0.13158369408369408,
+      "key_moment": true,
+      "output_frame": 82,
+      "source_anchor": "tail",
+      "spotlight_box": [
+        65,
+        218,
+        1181,
+        111
+      ],
+      "render_cell_px": 20.124857999999996,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            230,
+            1157,
+            87
+          ],
+          "render_cell_px": 20.124857999999996
+        }
+      ]
+    },
+    "progress-01": {
+      "raw_frame": 60,
+      "tape_line": 44,
+      "match_error": 0.25117243867243866,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-02": {
+      "raw_frame": 70,
+      "tape_line": 46,
+      "match_error": 0.30934343434343436,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-03": {
+      "raw_frame": 80,
+      "tape_line": 48,
+      "match_error": 0.30952380952380953,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-04": {
+      "raw_frame": 90,
+      "tape_line": 50,
+      "match_error": 0.3083513708513709,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-05": {
+      "raw_frame": 100,
+      "tape_line": 52,
+      "match_error": 0.3079906204906205,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-06": {
+      "raw_frame": 110,
+      "tape_line": 54,
+      "match_error": 0.3083513708513709,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-07": {
+      "raw_frame": 120,
+      "tape_line": 56,
+      "match_error": 0.30844155844155846,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-08": {
+      "raw_frame": 130,
+      "tape_line": 58,
+      "match_error": 0.3078102453102453,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-09": {
+      "raw_frame": 140,
+      "tape_line": 60,
+      "match_error": 0.307449494949495,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-10": {
+      "raw_frame": 150,
+      "tape_line": 62,
+      "match_error": 0.34613997113997114,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-11": {
+      "raw_frame": 160,
+      "tape_line": 64,
+      "match_error": 0.2620851370851371,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "progress-12": {
+      "raw_frame": 170,
+      "tape_line": 66,
+      "match_error": 52.36525974025974,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "tail": {
+      "raw_frame": 190,
+      "tape_line": 69,
+      "match_error": 0.13158369408369408,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 36,
+      "end_frame": 80,
+      "removed_seconds": 4.4,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 36
+    },
+    {
+      "start_frame": 118,
+      "end_frame": 184,
+      "removed_seconds": 6.6,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 74
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "cost",
+      "start": 0.0,
+      "end": 3.6,
+      "stable_start": 0.4,
+      "stable_end": 3.2,
+      "stable_seconds": 2.8,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 4,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            45,
+            132,
+            800,
+            30
+          ],
+          "source_anchor": "cost",
+          "source_frame": 0,
+          "ocr_text": "Follow-up worst case: free",
+          "words": 4,
+          "scale_width": 800,
+          "dynamic": true,
+          "scale": 1.44625,
+          "top": 12,
+          "height": 43,
+          "render_cell_px": 22.64046525
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 22.64046525,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 67,
+      "card_box": [
+        65,
+        176,
+        1181,
+        67
+      ]
+    },
+    {
+      "moment": "takeover",
+      "start": 3.6,
+      "end": 7.4,
+      "stable_start": 4.0,
+      "stable_end": 7.0,
+      "stable_seconds": 3,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 5,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            45,
+            739,
+            235,
+            34
+          ],
+          "source_anchor": "progress-03",
+          "source_frame": 80,
+          "ocr_text": "@gemini failed:",
+          "words": 2,
+          "scale_width": 700,
+          "dynamic": true,
+          "scale": 1.6528571428571428,
+          "top": 12,
+          "height": 56,
+          "render_cell_px": 25.874817428571426
+        },
+        {
+          "box": [
+            45,
+            708,
+            295,
+            34
+          ],
+          "source_anchor": "progress-03",
+          "source_frame": 80,
+          "ocr_text": "openai is patching:",
+          "words": 3,
+          "scale_width": 700,
+          "dynamic": true,
+          "scale": 1.6528571428571428,
+          "top": 78,
+          "height": 56,
+          "render_cell_px": 25.874817428571426
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 25.874817428571426,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 146,
+      "card_box": [
+        65,
+        137,
+        1181,
+        146
+      ]
+    },
+    {
+      "moment": "saved",
+      "start": 7.4,
+      "end": 11.6,
+      "stable_start": 7.800000000000001,
+      "stable_end": 11.6,
+      "stable_seconds": 3.8,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 8,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            45,
+            65,
+            900,
+            68
+          ],
+          "source_anchor": "tail",
+          "source_frame": 184,
+          "ocr_text": "Champion patched the plan\n@ findings remain -: 1 fixed",
+          "words": 8,
+          "scale_width": 900,
+          "dynamic": true,
+          "scale": 1.2855555555555556,
+          "top": 12,
+          "height": 87,
+          "render_cell_px": 20.124857999999996
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 20.124857999999996,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 111,
+      "card_box": [
+        65,
+        154,
+        1181,
+        111
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 0.0,
+      "end": 3.6,
+      "text": "Cost preview"
+    },
+    {
+      "start": 3.6,
+      "end": 7.4,
+      "text": "Replacement model"
+    },
+    {
+      "start": 7.4,
+      "end": 11.6,
+      "text": "Patch complete"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "cost",
+      "source_anchor": "cost",
+      "raw_start": 0,
+      "raw_end": 36,
+      "output_start": 0,
+      "output_end": 36,
+      "kind": "spotlight",
+      "words": 4,
+      "stable_seconds": 2.8,
+      "context_y": 0
+    },
+    {
+      "moment": "takeover",
+      "source_anchor": "progress-03",
+      "raw_start": 80,
+      "raw_end": 118,
+      "output_start": 36,
+      "output_end": 74,
+      "kind": "spotlight",
+      "words": 5,
+      "stable_seconds": 3,
+      "context_y": 0
+    },
+    {
+      "moment": "saved",
+      "source_anchor": "tail",
+      "raw_start": 184,
+      "raw_end": 226,
+      "output_start": 74,
+      "output_end": 116,
+      "kind": "spotlight",
+      "words": 8,
+      "stable_seconds": 3.8,
+      "context_y": 0
+    }
+  ],
+  "payoff": {
+    "name": "takeover",
+    "description": "takeover",
+    "begins": 4.0
+  },
+  "source_capture_sha256": "e5bde4912db5c02cbe920aabb3733fe62e41a6cefa51df4b1966f116b07c2eba",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

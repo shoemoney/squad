@@ -22,7 +22,7 @@ pub fn save(
         |r| r.get(0),
     )?;
     let seq = group.push(tx, carrier(id, EnvelopePayload::ProbeState(state.clone())))?;
-    squad_store::probe::save(tx, state, state.state_version - 1, seq)?;
+    squad_store::probe::save(tx, state, state.state_version.saturating_sub(1), seq)?;
     squad_store::contests::associate(tx, state.contest_id, ContestKind::Probe, seq)?;
     if pending && state.state.is_terminal() {
         let (plan, expires): (String, String) = tx.query_row(
@@ -76,6 +76,7 @@ pub fn steps(
     let mut push =
         |kind, target: &str, composition: &str, schema, data, visible, attempts| -> Result<()> {
             out.push(Step {
+                repair_extra: Some(2048),
                 kind,
                 target: target.into(),
                 alternatives: vec![],
@@ -164,7 +165,7 @@ pub fn prepare(
     if participants.len() < 4 {
         return Err(StoreError::Domain(
             ErrorCode::INVALID_COMMAND,
-            "Probe needs at least four participating members",
+            "Probe needs four participating models; the judge is separate. Choose at least four in /models, then retry your brief.",
         ));
     }
     let contest_id = ContestId::new();
@@ -210,8 +211,10 @@ pub fn prepare(
     let worst = priced.reserved_usd();
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     let reserve = priced.reserved_micros;
-    if let Err(StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)) =
-        squad_store::accounting::admit(tx, &day, reserve, max)
+    if let Err(
+        StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+        | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
+    ) = squad_store::accounting::admit(tx, &day, reserve, max)
     {
         return Ok(RequestResult::Rejected {
             request_id: id,
@@ -252,15 +255,18 @@ pub fn prepare(
             estimate: DebateEstimate {
                 estimated_usd: nominal,
                 reserved_usd: worst,
-                remaining_usd: (max - spend.spent_micros - spend.reserved_micros) as f64 / 1e6,
+                remaining_usd: (max
+                    .saturating_sub(spend.spent_micros)
+                    .saturating_sub(spend.reserved_micros)) as f64
+                    / 1e6,
                 model_calls: setup.calls(),
             },
             participants,
-            confirmation_required: nominal > threshold && !preconfirmed,
+            confirmation_required: priced.requires_confirmation(threshold) && !preconfirmed,
             warning: setup.sitting_out.as_ref().map(|n| {
                 Text::new(format!("@{n} sits out to keep equal groups")).expect("nonempty")
             }),
-            settings: serde_json::json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"scriptVersion":"probe-v1","packVersion":pack.version(),"prompts":frozen_prompts,"bindings":bindings,"roomWords":config.map(|c|c.prompts.limits.room_words).unwrap_or(300),"planWords":config.map(|c|c.prompts.limits.plan_words).unwrap_or(1500)}),
+            settings: serde_json::json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"selectedPriceClasses":priced.price_classes,"scriptVersion":"probe-v1","packVersion":pack.version(),"prompts":frozen_prompts,"bindings":bindings,"roomWords":config.map(|c|c.prompts.limits.room_words).unwrap_or(300),"planWords":config.map(|c|c.prompts.limits.plan_words).unwrap_or(1500)}),
         },
         reserved_attempts: setup.attempts(),
         setup: setup.clone(),
@@ -392,7 +398,7 @@ pub fn resolve(
     if state.state != ProbeStatus::Preflight {
         return Err(invalid());
     }
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     state.state = if cancel {
         ProbeStatus::Stopped
     } else if group.accepted_at >= preflight.base.expires_at {
@@ -582,7 +588,7 @@ pub fn allocate(
     if state.state == ProbeStatus::WaitingForParticipants {
         state.state = ProbeStatus::Proposing;
     }
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state)?;
     Ok(group.accepted(id))
 }
@@ -779,7 +785,7 @@ pub fn barrier(
     squad_store::contest_steps::barrier(tx, commit.step_id, seq)?;
     squad_store::contests::associate(tx, state.contest_id, ContestKind::Probe, seq)?;
     state.step_id = None;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state)
 }
 pub fn redact(text: &str, tokens: &[String]) -> String {
@@ -879,7 +885,7 @@ pub fn transition(
         })
         .expect("literal"),
     );
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state)?;
     tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE contest_id=? AND status IN ('queued','running')",[state.contest_id.to_string()])?;
     Ok(())

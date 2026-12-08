@@ -1,0 +1,8 @@
+{
+  "binary_sha256": "412351828ed9d6f8e12a5d062dbbe37a47e3c8f1d287f438ea564b4935051e5d",
+  "source_commit": "84b18a0867c26f0706d0379159d30941ad38f764",
+  "capture_backend": "native",
+  "capture_reason": "Screen Recording and Automation preflight succeeded",
+  "font": "recorded per native window; Menlo 14 for labelled raster fallback",
+  "started_utc": "2026-12-03T06:58:52Z"
+}

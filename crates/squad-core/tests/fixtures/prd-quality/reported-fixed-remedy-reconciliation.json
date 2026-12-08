@@ -1,0 +1,9 @@
+{
+  "description": "Own-word regression modelled on the round-five report; not a saved paid PRD.",
+  "remedies": [
+    "Restore file limit is 5 MB.",
+    "Snapshot rollback retains a two-slot last/prev ring."
+  ],
+  "finalTask": "Restore file limit is 16 MB. Implement one-step revert and clear the snapshot after use.",
+  "reconciliation": "The old restore file limit of 5 MB is replaced by 16 MB. The two-slot snapshot ring is superseded by a one-step snapshot cleared after use."
+}

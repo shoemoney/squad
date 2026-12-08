@@ -1,0 +1,24 @@
+🏆 Congratulations! Member1 is your champion.                                   
+0 findings remain · 0 fixed                                                     
+Saved to design-a-bounded-off-1.md                                              
+Now what?                                                                       
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD                        
+                                                                                
+Keep going                                                                      
+> 1. [b] 💣 Blow it up · quote at start                                         
+  2. [n] !  Negative Nancy · quote at start                                     
+  3. [p] ✎  Patch the holes · up to $6.00                                       
+  4. [g] ♨  Grill the plan · up to $60.00                                       
+  5. [f] ⚒  Forge it · quote at start                                           
+  6. [r] ↻  Rematch · up to $198.00                                             
+  7. [a] ?  Ask the champion · up to $6.00                                      
+                                                                                
+Finish                                                                          
+  8. [w] ▤  Write the PRD (build spec) · quote at start                         
+  9. [v] ▤  Read the result · free                                              
+     [q] →  Back to the room · free                                             
+                                                                                
+                                                                                
+    Everyone attacks the plan; keep the holes that survive                      
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad        
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept        

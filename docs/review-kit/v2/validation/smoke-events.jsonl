@@ -1,0 +1,3 @@
+{"t_ns": 103136417, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 1260846917, "kind": "state-reached", "state": {"elapsed_ns": 511500, "input_origin": null, "state": {"action": null, "help": null, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}, "geometry": "80x24"}
+{"t_ns": 1268824042, "kind": "dispatch", "control": "interrupt"}

@@ -1,0 +1,36 @@
+answer-in-one-concis-1.md
+               • Add precision — Avoid incomplete answers (T1)
+               Held-out scores
+               Case         │ Criterion   │ Original │ Winner
+               Hypothesis 1 │ Correctness │        2 │      4
+               Hypothesis 1 │ Conciseness │        2 │      4
+               Hypothesis 2 │ Correctness │        2 │      4
+               Hypothesis 2 │ Conciseness │        2 │      4
+               Hypothesis 3 │ Correctness │        2 │      4
+               Hypothesis 3 │ Conciseness │        2 │      4
+               Supporting evidence
+               Train scores (last sheet)
+               Case │ Criterion   │ Original │ Winner
+               T1   │ Correctness │        2 │      4
+               T1   │ Conciseness │        2 │      4
+               T2   │ Correctness │        2 │      4
+               T2   │ Conciseness │        2 │      4
+               T3   │ Correctness │        2 │      4
+               T3   │ Conciseness │        2 │      4
+               Generations
+               Generation │ Champion │ Best variant │ Promoted
+                        1 │     0.50 │         1.00 │ true
+               Dropped case Comparison 4:a: duplicate
+               Dropped case Comparison 4:b: duplicate
+               Dropped case Comparison 5:a: duplicate
+               Dropped case Comparison 5:b: duplicate
+               Run details
+               How this was produced
+               • Members: member0, member1, member2, member3, perplexity
+               • Cost: $0.0027
+               • Date: 2026-12-03
+               • Session: not recorded
+               • Contest ID: 01a23a66-b682-726d-b213-9c0b181843ed
+               • Complete transcript and evidence: in the original room, run /export tune 01a23a66-b682-
+                 726d-b213-9c0b181843ed.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

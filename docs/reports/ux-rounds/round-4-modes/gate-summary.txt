@@ -1,0 +1,13 @@
+Implementation head: f79dc1059aaed51af0393ab5c6036e3577303222
+Command: cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast
+Unset: NO_COLOR COLORTERM SQUAD_THEME COLORFGBG
+Cargo jobs: 8
+Rust test threads: 1
+Dev/test debug information: disabled
+Final uninterrupted command exit: 0
+Raw Cargo summary totals: 2142 passed, 0 failed, 4 ignored
+Raw totals include the separately printed WAL subprocess success.
+New ux_r4_modes regressions: 27 passed, 0 failed
+Original implementations with compatibility API adapters: 0 passed, 27 failed
+Final offline checks: Census, Debate, Grill, Survey, Negotiate, Forecast COMPLETE at 80x24 and 140x42
+The report documents earlier review interruptions, snapshot mismatches, and the independent canonical PTY acknowledgement race.

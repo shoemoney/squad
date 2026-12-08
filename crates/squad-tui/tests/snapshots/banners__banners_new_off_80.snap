@@ -3,10 +3,10 @@ source: crates/squad-tui/tests/banners.rs
 expression: text
 ---
 ── Census · Label · 1 rows
-                                     CENSUS
+Census
 ── Crosscheck · Label · 1 rows
-                                   CROSSCHECK
+Crosscheck
 ── Survey · Label · 1 rows
-                                     SURVEY
+Survey
 ── Probe · Label · 1 rows
-                                     PROBE
+Probe

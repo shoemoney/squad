@@ -1,49 +1,50 @@
 ---
 source: crates/squad-tui/tests/census.rs
+assertion_line: 93
 expression: result
 ---
 Hunting
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · hunting
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
-Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Missing: @member0 · gap search
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
 Rating
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · rating
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
-Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Missing: @member0 · gap search
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
 WaitingForPlan
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · waiting for plan
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
-Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Missing: @member0 · gap search
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
@@ -51,47 +52,47 @@ Send singletons to $grill.
 contest claim.
 Stopped
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · stopped
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
-Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Missing: @member0 · gap search
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
 Failed
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · failed
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
-Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Missing: @member0 · gap search
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
 Complete
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · complete
 Pass limit reached
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
-Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Missing: @member0 · gap search
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.

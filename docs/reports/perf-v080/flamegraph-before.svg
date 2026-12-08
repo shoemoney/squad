@@ -1,0 +1,3106 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="598" onload="init(evt)" viewBox="0 0 1200 598" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+		if (currentSearchTerm === null) return;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="598.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >Squad render path baseline: warm frames, P-core cycles</text>
+<text id="details" x="10.00" y="581" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="581" > </text>
+<g id="frames">
+<g >
+<title>[libc.so.6] (9,363,210 samples, 0.09%)</title><rect x="1057.1" y="293" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="1060.11" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::collections::vec_deque::iter::Iter&lt;usize&gt; as core::iter::traits::iterator::Iterator&gt;::position::&lt;&lt;squad_tui::widgets::transcript::TranscriptView&gt;::touch_layout::{closure#0}&gt; (9,009,541 samples, 0.09%)</title><rect x="684.0" y="501" width="1.1" height="15.0" fill="rgb(230,119,28)" rx="2" ry="2" />
+<text  x="687.04" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::_::InternalBitFlags&gt;::difference (8,953,899 samples, 0.09%)</title><rect x="1087.9" y="421" width="1.1" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="1090.95" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::next (1,123,323,266 samples, 11.38%)</title><rect x="465.9" y="421" width="134.3" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="468.93" y="431.5" >&lt;unicode_segment..</text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::raw_vec::RawVec&lt;ratatui_core::text::span::Span&gt;&gt; (9,158,668 samples, 0.09%)</title><rect x="1188.1" y="293" width="1.0" height="15.0" fill="rgb(220,72,17)" rx="2" ry="2" />
+<text  x="1191.05" y="303.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (35,699,157 samples, 0.36%)</title><rect x="611.0" y="213" width="4.2" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="613.95" y="223.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::str_width::&lt;core::str::iter::Chars&gt; (9,153,110 samples, 0.09%)</title><rect x="620.6" y="437" width="1.1" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="623.64" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;compact_str::repr::inline::InlineBuffer&gt;::new (81,277,450 samples, 0.82%)</title><rect x="838.8" y="437" width="9.7" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="841.82" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare (13,912,565 samples, 0.14%)</title><rect x="682.4" y="517" width="1.6" height="15.0" fill="rgb(233,128,30)" rx="2" ry="2" />
+<text  x="685.37" y="527.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;[ratatui_core::text::span::Span]&gt; (146,321,322 samples, 1.48%)</title><rect x="1170.6" y="245" width="17.5" height="15.0" fill="rgb(219,67,16)" rx="2" ry="2" />
+<text  x="1173.57" y="255.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as core::clone::Clone&gt;::clone (8,956,065 samples, 0.09%)</title><rect x="685.1" y="453" width="1.1" height="15.0" fill="rgb(247,195,46)" rx="2" ry="2" />
+<text  x="688.11" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer&gt;::get_mut (97,901,106 samples, 0.99%)</title><rect x="736.1" y="501" width="11.7" height="15.0" fill="rgb(226,98,23)" rx="2" ry="2" />
+<text  x="739.06" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0} as core::ops::function::FnMut&lt; (8,993,544 samples, 0.09%)</title><rect x="988.0" y="357" width="1.1" height="15.0" fill="rgb(239,158,37)" rx="2" ry="2" />
+<text  x="990.98" y="367.5" ></text>
+</g>
+<g >
+<title>cfree (36,706,637 samples, 0.37%)</title><rect x="1183.7" y="53" width="4.4" height="15.0" fill="rgb(223,86,20)" rx="2" ry="2" />
+<text  x="1186.67" y="63.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::next_boundary (264,970,940 samples, 2.68%)</title><rect x="863.6" y="485" width="31.6" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="866.58" y="495.5" >&lt;u..</text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::ptr::&lt;ratatui_core::buffer::cell::Cell&gt; (15,470,773 samples, 0.16%)</title><rect x="779.3" y="389" width="1.9" height="15.0" fill="rgb(205,0,0)" rx="2" ry="2" />
+<text  x="782.34" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;compact_str::CompactString&gt;::try_new::&lt;&amp;str&gt; (518,680,602 samples, 5.25%)</title><rect x="787.6" y="469" width="62.0" height="15.0" fill="rgb(241,165,39)" rx="2" ry="2" />
+<text  x="790.59" y="479.5" >&lt;compa..</text>
+</g>
+<g >
+<title>&lt;core::ops::range::Range&lt;u16&gt; as core::iter::traits::iterator::Iterator&gt;::next (26,568,346 samples, 0.27%)</title><rect x="1081.6" y="469" width="3.1" height="15.0" fill="rgb(215,49,11)" rx="2" ry="2" />
+<text  x="1084.56" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec (8,842,636 samples, 0.09%)</title><rect x="853.6" y="437" width="1.1" height="15.0" fill="rgb(235,140,33)" rx="2" ry="2" />
+<text  x="856.62" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::widgets::transcript::TranscriptView&gt;::touch_layout (17,965,606 samples, 0.18%)</title><rect x="684.0" y="517" width="2.2" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="687.04" y="527.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::vec::set_len_on_drop::SetLenOnDrop&gt; (8,692,566 samples, 0.09%)</title><rect x="686.2" y="341" width="1.0" height="15.0" fill="rgb(207,12,3)" rx="2" ry="2" />
+<text  x="689.18" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::borrow::Cow&lt;str&gt; as core::clone::Clone&gt;::clone (9,057,150 samples, 0.09%)</title><rect x="732.8" y="437" width="1.1" height="15.0" fill="rgb(232,126,30)" rx="2" ry="2" />
+<text  x="735.80" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;str as core::ops::index::Index&lt;core::ops::range::Range&lt;usize&gt;&gt;&gt;::index (18,175,447 samples, 0.18%)</title><rect x="1070.7" y="373" width="2.2" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="1073.72" y="383.5" ></text>
+</g>
+<g >
+<title>squad_tui::markdown::wrap_lines_policy (8,842,636 samples, 0.09%)</title><rect x="853.6" y="485" width="1.1" height="15.0" fill="rgb(213,39,9)" rx="2" ry="2" />
+<text  x="856.62" y="495.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::borrow::Cow&lt;str&gt;&gt; (2,004,008 samples, 0.02%)</title><rect x="986.6" y="293" width="0.3" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="989.65" y="303.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::derived_property::InCB_Extend (11,161,880 samples, 0.11%)</title><rect x="621.7" y="437" width="1.4" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="624.74" y="447.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::gen::lookup_width (17,738,773 samples, 0.18%)</title><rect x="989.1" y="501" width="2.1" height="15.0" fill="rgb(227,101,24)" rx="2" ry="2" />
+<text  x="992.06" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;usize&gt;::wrapping_add (11,325,066 samples, 0.11%)</title><rect x="666.9" y="421" width="1.3" height="15.0" fill="rgb(243,175,42)" rx="2" ry="2" />
+<text  x="669.86" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;u8&gt;&gt;::with_capacity_in (9,057,150 samples, 0.09%)</title><rect x="732.8" y="341" width="1.1" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="735.80" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;usize&gt;::wrapping_add_signed (11,325,066 samples, 0.11%)</title><rect x="666.9" y="437" width="1.3" height="15.0" fill="rgb(234,133,31)" rx="2" ry="2" />
+<text  x="669.86" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::double_ended::DoubleEndedIterator&gt;::rfold::&lt; (71,925,024 samples, 0.73%)</title><rect x="661.8" y="469" width="8.6" height="15.0" fill="rgb(250,208,49)" rx="2" ry="2" />
+<text  x="664.79" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as unicode_width::UnicodeWidthStr&gt;::width (90,319,447 samples, 0.91%)</title><rect x="659.6" y="517" width="10.8" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="662.59" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::widgets::transcript::TranscriptView&gt;::touch_layout::{closure#0} (9,009,541 samples, 0.09%)</title><rect x="684.0" y="421" width="1.1" height="15.0" fill="rgb(237,150,35)" rx="2" ry="2" />
+<text  x="687.04" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer&gt;::get_mut (35,973,833 samples, 0.36%)</title><rect x="623.1" y="517" width="4.3" height="15.0" fill="rgb(226,98,23)" rx="2" ry="2" />
+<text  x="626.07" y="527.5" ></text>
+</g>
+<g >
+<title>core::ptr::copy_nonoverlapping::&lt;u8&gt; (81,277,450 samples, 0.82%)</title><rect x="838.8" y="421" width="9.7" height="15.0" fill="rgb(247,196,47)" rx="2" ry="2" />
+<text  x="841.82" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter_map::FilterMap&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;ratatui_core::text::span::Span&gt;, ratatui_core::text::line::spans_after_width::{closure#0}&gt;, ratatui_core::text::line::spans_after_width::{closure#1}&gt;, ratatui_core::text::line::spans_after_width::{closure#2}&gt; as core::iter::traits::iterator::Iterator&gt;::next (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="501" width="4.4" height="15.0" fill="rgb(240,162,38)" rx="2" ry="2" />
+<text  x="1060.11" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;u8 as &lt;[_]&gt;::to_vec_in::ConvertVec&gt;::to_vec::&lt;alloc::alloc::Global&gt; (9,057,150 samples, 0.09%)</title><rect x="732.8" y="357" width="1.1" height="15.0" fill="rgb(232,128,30)" rx="2" ry="2" />
+<text  x="735.80" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (266,494,905 samples, 2.70%)</title><rect x="1061.5" y="501" width="31.8" height="15.0" fill="rgb(206,5,1)" rx="2" ry="2" />
+<text  x="1064.45" y="511.5" >&lt;r..</text>
+</g>
+<g >
+<title>&lt;core::slice::iter::Iter&lt;usize&gt; as core::iter::traits::iterator::Iterator&gt;::fold::&lt; (8,692,566 samples, 0.09%)</title><rect x="686.2" y="405" width="1.0" height="15.0" fill="rgb(222,82,19)" rx="2" ry="2" />
+<text  x="689.18" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt; as core::ops::deref::DerefMut&gt;::deref_mut (15,470,773 samples, 0.16%)</title><rect x="779.3" y="453" width="1.9" height="15.0" fill="rgb(248,200,47)" rx="2" ry="2" />
+<text  x="782.34" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;[ratatui_core::buffer::cell::Cell] as core::ops::index::IndexMut&lt;usize&gt;&gt;::index_mut (45,148,805 samples, 0.46%)</title><rect x="631.5" y="469" width="5.4" height="15.0" fill="rgb(222,80,19)" rx="2" ry="2" />
+<text  x="634.53" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::realloc (28,402,030 samples, 0.29%)</title><rect x="983.1" y="469" width="3.4" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="986.13" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;str&gt;::contains::&lt;&lt;char&gt;::is_control&gt; (8,993,544 samples, 0.09%)</title><rect x="988.0" y="325" width="1.1" height="15.0" fill="rgb(220,72,17)" rx="2" ry="2" />
+<text  x="990.98" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::text::line::Line&gt;&gt;::push (8,927,487 samples, 0.09%)</title><rect x="677.0" y="501" width="1.0" height="15.0" fill="rgb(237,150,36)" rx="2" ry="2" />
+<text  x="679.96" y="511.5" ></text>
+</g>
+<g >
+<title>core::str::validations::next_code_point_reverse::&lt;core::slice::iter::Iter&lt;u8&gt;&gt; (33,661,332 samples, 0.34%)</title><rect x="661.8" y="437" width="4.0" height="15.0" fill="rgb(234,134,32)" rx="2" ry="2" />
+<text  x="664.79" y="447.5" ></text>
+</g>
+<g >
+<title>core::iter::traits::iterator::Iterator::find::check::&lt;&amp;str, &amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;::{closure#0} (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="389" width="2.2" height="15.0" fill="rgb(213,39,9)" rx="2" ry="2" />
+<text  x="1076.97" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;core::range::Range&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::get (6,451,792 samples, 0.07%)</title><rect x="854.7" y="437" width="0.7" height="15.0" fill="rgb(206,7,1)" rx="2" ry="2" />
+<text  x="857.68" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;[ (175,818,064 samples, 1.78%)</title><rect x="874.2" y="437" width="21.0" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="877.24" y="447.5" ></text>
+</g>
+<g >
+<title>cfree (18,145,216 samples, 0.18%)</title><rect x="1091.1" y="309" width="2.2" height="15.0" fill="rgb(223,86,20)" rx="2" ry="2" />
+<text  x="1094.13" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::global::GlobalAlloc&gt;::alloc (121,581,689 samples, 1.23%)</title><rect x="1002.0" y="469" width="14.5" height="15.0" fill="rgb(220,71,17)" rx="2" ry="2" />
+<text  x="1005.01" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::with_capacity_in (9,057,150 samples, 0.09%)</title><rect x="732.8" y="309" width="1.1" height="15.0" fill="rgb(245,186,44)" rx="2" ry="2" />
+<text  x="735.80" y="319.5" ></text>
+</g>
+<g >
+<title>std::rt::lang_start::&lt; (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="517" width="18.5" height="15.0" fill="rgb(235,139,33)" rx="2" ry="2" />
+<text  x="1173.57" y="527.5" ></text>
+</g>
+<g >
+<title>cfree (9,158,668 samples, 0.09%)</title><rect x="1188.1" y="181" width="1.0" height="15.0" fill="rgb(223,86,20)" rx="2" ry="2" />
+<text  x="1191.05" y="191.5" ></text>
+</g>
+<g >
+<title>core::sync::atomic::atomic_add::&lt;usize, usize&gt; (90,639,798 samples, 0.92%)</title><rect x="991.2" y="453" width="10.8" height="15.0" fill="rgb(219,67,16)" rx="2" ry="2" />
+<text  x="994.18" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::Range&lt;u16&gt; as core::iter::range::RangeIteratorImpl&gt;::spec_next (26,568,346 samples, 0.27%)</title><rect x="1081.6" y="453" width="3.1" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="1084.56" y="463.5" ></text>
+</g>
+<g >
+<title>alloc::alloc::dealloc_nonnull (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="325" width="3.2" height="15.0" fill="rgb(217,56,13)" rx="2" ry="2" />
+<text  x="1093.09" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global as core::alloc::Allocator&gt;::deallocate (2,004,008 samples, 0.02%)</title><rect x="986.6" y="197" width="0.3" height="15.0" fill="rgb(227,103,24)" rx="2" ry="2" />
+<text  x="989.65" y="207.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::grow_amortized (9,022,040 samples, 0.09%)</title><rect x="601.3" y="485" width="1.0" height="15.0" fill="rgb(245,185,44)" rx="2" ry="2" />
+<text  x="604.26" y="495.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::str_width::&lt;core::str::iter::Chars&gt;::{closure#0} (38,263,692 samples, 0.39%)</title><rect x="665.8" y="453" width="4.6" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="668.81" y="463.5" ></text>
+</g>
+<g >
+<title>realloc (18,000,453 samples, 0.18%)</title><rect x="602.3" y="437" width="2.2" height="15.0" fill="rgb(246,189,45)" rx="2" ry="2" />
+<text  x="605.34" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::enumerate::Enumerate&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt;&gt; as core::iter::traits::iterator::Iterator&gt;::next (123,064,627 samples, 1.25%)</title><rect x="1066.9" y="469" width="14.7" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="1069.85" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::borrow::Cow&lt;str&gt; as core::clone::Clone&gt;::clone (135,160,409 samples, 1.37%)</title><rect x="604.5" y="453" width="16.1" height="15.0" fill="rgb(232,126,30)" rx="2" ry="2" />
+<text  x="607.49" y="463.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (9,057,150 samples, 0.09%)</title><rect x="732.8" y="197" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="735.80" y="207.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::markdown::MarkdownRenderer&gt;::update (9,137,078 samples, 0.09%)</title><rect x="670.4" y="517" width="1.1" height="15.0" fill="rgb(214,41,10)" rx="2" ry="2" />
+<text  x="673.38" y="527.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (91,549,227 samples, 0.93%)</title><rect x="1172.7" y="37" width="11.0" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="1175.73" y="47.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::enumerate::Enumerate&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt;&gt; as core::iter::traits::iterator::Iterator&gt;::next (8,993,544 samples, 0.09%)</title><rect x="988.0" y="453" width="1.1" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="990.98" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System&gt;::alloc_impl (268,352,620 samples, 2.72%)</title><rect x="919.0" y="421" width="32.0" height="15.0" fill="rgb(248,198,47)" rx="2" ry="2" />
+<text  x="921.97" y="431.5" >&lt;s..</text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::_::InternalBitFlags&gt;::union (18,119,848 samples, 0.18%)</title><rect x="640.2" y="453" width="2.1" height="15.0" fill="rgb(242,172,41)" rx="2" ry="2" />
+<text  x="643.16" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::_::InternalBitFlags&gt;::difference (17,656,906 samples, 0.18%)</title><rect x="643.2" y="453" width="2.1" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="646.21" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global as core::alloc::Allocator&gt;::deallocate (137,262,557 samples, 1.39%)</title><rect x="1171.6" y="117" width="16.5" height="15.0" fill="rgb(227,103,24)" rx="2" ry="2" />
+<text  x="1174.65" y="127.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;usize&gt;, &lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::fold::&lt; (8,692,566 samples, 0.09%)</title><rect x="686.2" y="421" width="1.0" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="689.18" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;u8&gt; as core::ops::drop::Drop&gt;::drop (137,262,557 samples, 1.39%)</title><rect x="1171.6" y="149" width="16.5" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="1174.65" y="159.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::width_in_generic::&lt;false&gt; (9,153,110 samples, 0.09%)</title><rect x="620.6" y="373" width="1.1" height="15.0" fill="rgb(253,223,53)" rx="2" ry="2" />
+<text  x="623.64" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer&gt;::reset (191,137,838 samples, 1.94%)</title><rect x="747.8" y="501" width="22.8" height="15.0" fill="rgb(232,128,30)" rx="2" ry="2" />
+<text  x="750.76" y="511.5" >&lt;..</text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec_in::&lt;alloc::alloc::Global&gt; (9,057,150 samples, 0.09%)</title><rect x="732.8" y="373" width="1.1" height="15.0" fill="rgb(209,18,4)" rx="2" ry="2" />
+<text  x="735.80" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (7,408,111 samples, 0.08%)</title><rect x="683.2" y="389" width="0.8" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="686.15" y="399.5" ></text>
+</g>
+<g >
+<title>__rustc::__rust_realloc (8,818,816 samples, 0.09%)</title><rect x="1048.8" y="517" width="1.0" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="1051.75" y="527.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::vec::Vec&lt;u8&gt;&gt; (20,109,122 samples, 0.20%)</title><rect x="657.2" y="357" width="2.4" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="660.19" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;squad_tui::markdown::MarkdownBlock&gt;&gt;::retain::&lt;&lt;squad_tui::markdown::MarkdownRenderer&gt;::update::{closure#0}&gt; (9,137,078 samples, 0.09%)</title><rect x="670.4" y="501" width="1.1" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="673.38" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::layout::rect::Rect&gt;::contains (42,979,331 samples, 0.44%)</title><rect x="742.6" y="453" width="5.2" height="15.0" fill="rgb(244,182,43)" rx="2" ry="2" />
+<text  x="745.63" y="463.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::util::bsearch_range_table (11,161,880 samples, 0.11%)</title><rect x="621.7" y="421" width="1.4" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="624.74" y="431.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::raw_vec::RawVec&lt;u8&gt;&gt; (137,262,557 samples, 1.39%)</title><rect x="1171.6" y="165" width="16.5" height="15.0" fill="rgb(209,21,5)" rx="2" ry="2" />
+<text  x="1174.65" y="175.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::raw_vec::RawVec&lt;u8&gt;&gt; (20,109,122 samples, 0.20%)</title><rect x="657.2" y="341" width="2.4" height="15.0" fill="rgb(209,21,5)" rx="2" ry="2" />
+<text  x="660.19" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::ptr::&lt;u8&gt; (25,343,302 samples, 0.26%)</title><rect x="1120.4" y="453" width="3.1" height="15.0" fill="rgb(230,118,28)" rx="2" ry="2" />
+<text  x="1123.42" y="463.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;ratatui_core::text::span::Span&gt; (2,004,008 samples, 0.02%)</title><rect x="986.6" y="309" width="0.3" height="15.0" fill="rgb(208,15,3)" rx="2" ry="2" />
+<text  x="989.65" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::try_allocate_in (8,842,636 samples, 0.09%)</title><rect x="853.6" y="341" width="1.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="856.62" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; as core::iter::traits::iterator::Iterator&gt;::next (1,123,323,266 samples, 11.38%)</title><rect x="465.9" y="469" width="134.3" height="15.0" fill="rgb(231,121,29)" rx="2" ry="2" />
+<text  x="468.93" y="479.5" >&lt;core::iter::ada..</text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::deallocate (2,004,008 samples, 0.02%)</title><rect x="986.6" y="213" width="0.3" height="15.0" fill="rgb(239,159,38)" rx="2" ry="2" />
+<text  x="989.65" y="223.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::Range&lt;u16&gt; as core::iter::range::RangeIteratorImpl&gt;::spec_next (18,137,435 samples, 0.18%)</title><rect x="629.4" y="485" width="2.1" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="632.36" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec_in::&lt;alloc::alloc::Global&gt; (135,160,409 samples, 1.37%)</title><rect x="604.5" y="389" width="16.1" height="15.0" fill="rgb(209,18,4)" rx="2" ry="2" />
+<text  x="607.49" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;fn (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="485" width="18.5" height="15.0" fill="rgb(206,6,1)" rx="2" ry="2" />
+<text  x="1173.57" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (8,986,072 samples, 0.09%)</title><rect x="723.7" y="453" width="1.1" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="726.74" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::global::GlobalAlloc&gt;::realloc (9,162,298 samples, 0.09%)</title><rect x="985.4" y="453" width="1.1" height="15.0" fill="rgb(231,123,29)" rx="2" ry="2" />
+<text  x="988.43" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;u8&gt; as core::ops::drop::Drop&gt;::drop (2,004,008 samples, 0.02%)</title><rect x="986.6" y="229" width="0.3" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="989.65" y="239.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::deallocate (20,109,122 samples, 0.20%)</title><rect x="657.2" y="309" width="2.4" height="15.0" fill="rgb(239,159,38)" rx="2" ry="2" />
+<text  x="660.19" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;[squad_tui::widgets::transcript::AnchorRows]&gt;::get::&lt;usize&gt; (6,504,454 samples, 0.07%)</title><rect x="682.4" y="501" width="0.8" height="15.0" fill="rgb(219,65,15)" rx="2" ry="2" />
+<text  x="685.37" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::next_boundary (18,239,961 samples, 0.18%)</title><rect x="733.9" y="437" width="2.2" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="736.88" y="447.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_in_place::&lt;[ratatui_core::text::span::Span]&gt; (20,109,122 samples, 0.20%)</title><rect x="657.2" y="437" width="2.4" height="15.0" fill="rgb(248,200,48)" rx="2" ry="2" />
+<text  x="660.19" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;*mut [ratatui_core::text::line::Line]&gt;::drop_in_place (3,006,012 samples, 0.03%)</title><rect x="986.5" y="453" width="0.4" height="15.0" fill="rgb(243,179,42)" rx="2" ry="2" />
+<text  x="989.53" y="463.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::grapheme::grapheme_category (26,870,848 samples, 0.27%)</title><rect x="693.6" y="501" width="3.3" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="696.64" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::double_ended::DoubleEndedIterator&gt;::rfold::&lt; (8,970,396 samples, 0.09%)</title><rect x="896.3" y="437" width="1.1" height="15.0" fill="rgb(250,208,49)" rx="2" ry="2" />
+<text  x="899.34" y="447.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (1,002,004 samples, 0.01%)</title><rect x="986.8" y="37" width="0.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="989.77" y="47.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::next_boundary (9,022,614 samples, 0.09%)</title><rect x="1072.9" y="373" width="1.1" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="1075.89" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::Range&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::index (9,153,626 samples, 0.09%)</title><rect x="895.2" y="325" width="1.1" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="898.25" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as core::clone::Clone&gt;::clone (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="437" width="4.4" height="15.0" fill="rgb(247,195,46)" rx="2" ry="2" />
+<text  x="1060.11" y="447.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;[ratatui_core::text::line::Line]&gt; (3,006,012 samples, 0.03%)</title><rect x="986.5" y="421" width="0.4" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="989.53" y="431.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (9,057,150 samples, 0.09%)</title><rect x="732.8" y="213" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="735.80" y="223.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::markdown::MarkdownRenderer&gt;::visible_rows_with_palette (91,168,862 samples, 0.92%)</title><rect x="671.5" y="517" width="10.9" height="15.0" fill="rgb(247,193,46)" rx="2" ry="2" />
+<text  x="674.48" y="527.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (26,855,409 samples, 0.27%)</title><rect x="605.6" y="325" width="3.2" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="608.57" y="335.5" ></text>
+</g>
+<g >
+<title>core::slice::index::get_offset_len_noubcheck::&lt;u16&gt; (9,035,541 samples, 0.09%)</title><rect x="724.8" y="405" width="1.1" height="15.0" fill="rgb(228,108,25)" rx="2" ry="2" />
+<text  x="727.81" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::next (297,288,599 samples, 3.01%)</title><rect x="859.7" y="501" width="35.5" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="862.72" y="511.5" >&lt;un..</text>
+</g>
+<g >
+<title>&lt;core::slice::iter::Iter&lt;u8&gt; as core::iter::traits::iterator::Iterator&gt;::next (22,564,592 samples, 0.23%)</title><rect x="1164.6" y="453" width="2.7" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="1167.62" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;*const u8&gt;::copy_to_nonoverlapping (8,956,065 samples, 0.09%)</title><rect x="685.1" y="341" width="1.1" height="15.0" fill="rgb(233,131,31)" rx="2" ry="2" />
+<text  x="688.11" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;usize&gt; as core::iter::traits::collect::Extend&lt;usize&gt;&gt;::extend::&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;usize&gt;, &lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare::{closure#1}&gt;&gt; (8,692,566 samples, 0.09%)</title><rect x="686.2" y="485" width="1.0" height="15.0" fill="rgb(218,59,14)" rx="2" ry="2" />
+<text  x="689.18" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec_in::&lt;alloc::alloc::Global&gt; (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="357" width="4.4" height="15.0" fill="rgb(209,18,4)" rx="2" ry="2" />
+<text  x="1060.11" y="367.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;[ratatui_core::text::span::Span]&gt; (2,004,008 samples, 0.02%)</title><rect x="986.6" y="325" width="0.3" height="15.0" fill="rgb(219,67,16)" rx="2" ry="2" />
+<text  x="989.65" y="335.5" ></text>
+</g>
+<g >
+<title>__rustc::__rust_dealloc (269,468,615 samples, 2.73%)</title><rect x="1016.5" y="517" width="32.3" height="15.0" fill="rgb(210,24,5)" rx="2" ry="2" />
+<text  x="1019.54" y="527.5" >__..</text>
+</g>
+<g >
+<title>&lt;core::option::Option&lt;unicode_segmentation::tables::grapheme::GraphemeCat&gt;&gt;::is_none (16,927,240 samples, 0.17%)</title><rect x="508.8" y="373" width="2.0" height="15.0" fill="rgb(243,175,42)" rx="2" ry="2" />
+<text  x="511.82" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::double_ended::DoubleEndedIterator&gt;::rfold::&lt; (45,023,403 samples, 0.46%)</title><rect x="651.8" y="437" width="5.4" height="15.0" fill="rgb(250,208,49)" rx="2" ry="2" />
+<text  x="654.81" y="447.5" ></text>
+</g>
+<g >
+<title>core::str::validations::next_code_point::&lt;core::slice::iter::Iter&lt;u8&gt;&gt; (64,038,171 samples, 0.65%)</title><rect x="495.7" y="373" width="7.6" height="15.0" fill="rgb(233,130,31)" rx="2" ry="2" />
+<text  x="498.66" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::find::&lt;&amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; (1,123,323,266 samples, 11.38%)</title><rect x="465.9" y="453" width="134.3" height="15.0" fill="rgb(207,13,3)" rx="2" ry="2" />
+<text  x="468.93" y="463.5" >&lt;unicode_segment..</text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::cell::Cell&gt;::set_style::&lt;ratatui_core::style::Style&gt; (43,221,995 samples, 0.44%)</title><rect x="640.2" y="501" width="5.1" height="15.0" fill="rgb(241,168,40)" rx="2" ry="2" />
+<text  x="643.16" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::grapheme_category (16,449,908 samples, 0.17%)</title><rect x="872.3" y="469" width="1.9" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="875.27" y="479.5" ></text>
+</g>
+<g >
+<title>core::io::write::default_write_fmt::&lt;std::fs::File&gt; (9,157,759 samples, 0.09%)</title><rect x="690.4" y="501" width="1.1" height="15.0" fill="rgb(220,73,17)" rx="2" ry="2" />
+<text  x="693.40" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer&gt;::index_of (8,986,656 samples, 0.09%)</title><rect x="781.2" y="469" width="1.1" height="15.0" fill="rgb(214,43,10)" rx="2" ry="2" />
+<text  x="784.19" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::next_boundary (11,161,880 samples, 0.11%)</title><rect x="621.7" y="453" width="1.4" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="624.74" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::realloc (8,818,816 samples, 0.09%)</title><rect x="1048.8" y="485" width="1.0" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="1051.75" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::pattern::MultiCharEqSearcher&lt;&lt;char&gt;::is_control&gt; as core::str::pattern::Searcher&gt;::next_match (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="293" width="2.2" height="15.0" fill="rgb(231,121,29)" rx="2" ry="2" />
+<text  x="1076.97" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::line::Line&gt;::render_with_alignment (8,948,766 samples, 0.09%)</title><rect x="850.7" y="501" width="1.0" height="15.0" fill="rgb(223,87,20)" rx="2" ry="2" />
+<text  x="853.65" y="511.5" ></text>
+</g>
+<g >
+<title>alloc::alloc::alloc (26,977,686 samples, 0.27%)</title><rect x="1058.2" y="213" width="3.3" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="1061.23" y="223.5" ></text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec_in::&lt;alloc::alloc::Global&gt; (8,842,636 samples, 0.09%)</title><rect x="853.6" y="421" width="1.1" height="15.0" fill="rgb(209,18,4)" rx="2" ry="2" />
+<text  x="856.62" y="431.5" ></text>
+</g>
+<g >
+<title>core::intrinsics::unlikely (9,137,078 samples, 0.09%)</title><rect x="670.4" y="453" width="1.1" height="15.0" fill="rgb(236,147,35)" rx="2" ry="2" />
+<text  x="673.38" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global as core::alloc::Allocator&gt;::allocate (99,229,045 samples, 1.01%)</title><rect x="608.8" y="293" width="11.8" height="15.0" fill="rgb(225,96,22)" rx="2" ry="2" />
+<text  x="611.78" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;[u8] as alloc::borrow::ToOwned&gt;::to_owned (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="389" width="4.4" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="1060.11" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (18,239,961 samples, 0.18%)</title><rect x="733.9" y="469" width="2.2" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="736.88" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::markdown::MarkdownRenderer&gt;::update (15,925,391 samples, 0.16%)</title><rect x="852.8" y="501" width="1.9" height="15.0" fill="rgb(214,41,10)" rx="2" ry="2" />
+<text  x="855.77" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;core::sync::atomic::Atomic&lt;usize&gt;&gt;::fetch_add (111,761,895 samples, 1.13%)</title><rect x="1016.5" y="469" width="13.4" height="15.0" fill="rgb(224,91,21)" rx="2" ry="2" />
+<text  x="1019.54" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;usize&gt;::wrapping_add_signed (17,857,020 samples, 0.18%)</title><rect x="654.0" y="405" width="2.1" height="15.0" fill="rgb(234,133,31)" rx="2" ry="2" />
+<text  x="656.97" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::_::InternalBitFlags&gt;::remove (25,102,147 samples, 0.25%)</title><rect x="642.3" y="469" width="3.0" height="15.0" fill="rgb(240,161,38)" rx="2" ry="2" />
+<text  x="645.32" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::dealloc (250,256,276 samples, 2.53%)</title><rect x="951.0" y="485" width="30.0" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="954.04" y="495.5" >&lt;&amp;..</text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;squad_tui::markdown::MarkdownBlock&gt;, &lt;squad_tui::markdown::MarkdownRenderer&gt;::row_count::{closure#0}&gt; as core::iter::traits::iterator::Iterator&gt;::sum::&lt;usize&gt; (26,579,524 samples, 0.27%)</title><rect x="687.2" y="469" width="3.2" height="15.0" fill="rgb(248,199,47)" rx="2" ry="2" />
+<text  x="690.22" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;ratatui_core::text::line::Line as ratatui_core::widgets::widget::Widget&gt;::render (45,023,403 samples, 0.46%)</title><rect x="651.8" y="501" width="5.4" height="15.0" fill="rgb(239,160,38)" rx="2" ry="2" />
+<text  x="654.81" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::try_allocate_in (99,229,045 samples, 1.01%)</title><rect x="608.8" y="309" width="11.8" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="611.78" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::Allocator&gt;::allocate (268,352,620 samples, 2.72%)</title><rect x="919.0" y="437" width="32.0" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="921.97" y="447.5" >&lt;s..</text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::Allocator&gt;::allocate (121,581,689 samples, 1.23%)</title><rect x="1002.0" y="453" width="14.5" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="1005.01" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::non_null::&lt;ratatui_core::buffer::cell::Cell&gt; (9,031,974 samples, 0.09%)</title><rect x="639.1" y="389" width="1.1" height="15.0" fill="rgb(250,210,50)" rx="2" ry="2" />
+<text  x="642.08" y="399.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;ratatui_core::text::text::Text&gt; (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="421" width="18.5" height="15.0" fill="rgb(212,36,8)" rx="2" ry="2" />
+<text  x="1173.57" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::deallocate_impl_runtime (20,109,122 samples, 0.20%)</title><rect x="657.2" y="261" width="2.4" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="660.19" y="271.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::Modifier&gt;::remove (25,102,147 samples, 0.25%)</title><rect x="642.3" y="485" width="3.0" height="15.0" fill="rgb(232,125,29)" rx="2" ry="2" />
+<text  x="645.32" y="495.5" ></text>
+</g>
+<g >
+<title>ratatui_core::text::line::render_spans (9,153,626 samples, 0.09%)</title><rect x="895.2" y="485" width="1.1" height="15.0" fill="rgb(224,87,21)" rx="2" ry="2" />
+<text  x="898.25" y="495.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::width_in_str (9,153,110 samples, 0.09%)</title><rect x="620.6" y="389" width="1.1" height="15.0" fill="rgb(225,96,23)" rx="2" ry="2" />
+<text  x="623.64" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; as core::iter::traits::iterator::Iterator&gt;::next (38,923,940 samples, 0.39%)</title><rect x="725.9" y="453" width="4.6" height="15.0" fill="rgb(231,121,29)" rx="2" ry="2" />
+<text  x="728.89" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::next_boundary (7,408,111 samples, 0.08%)</title><rect x="683.2" y="357" width="0.8" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="686.15" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::text::span::Span&gt; as core::ops::drop::Drop&gt;::drop (20,109,122 samples, 0.20%)</title><rect x="657.2" y="469" width="2.4" height="15.0" fill="rgb(230,117,28)" rx="2" ry="2" />
+<text  x="660.19" y="479.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::vec::Vec&lt;ratatui_core::text::line::Line&gt;&gt; (3,006,012 samples, 0.03%)</title><rect x="986.5" y="485" width="0.4" height="15.0" fill="rgb(220,70,16)" rx="2" ry="2" />
+<text  x="989.53" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;u8 as &lt;[_]&gt;::to_vec_in::ConvertVec&gt;::to_vec::&lt;alloc::alloc::Global&gt; (8,842,636 samples, 0.09%)</title><rect x="853.6" y="405" width="1.1" height="15.0" fill="rgb(232,128,30)" rx="2" ry="2" />
+<text  x="856.62" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::is_boundary (61,263,212 samples, 0.62%)</title><rect x="508.8" y="389" width="7.3" height="15.0" fill="rgb(232,127,30)" rx="2" ry="2" />
+<text  x="511.82" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::double_ended::DoubleEndedIterator&gt;::rfold::&lt; (9,153,110 samples, 0.09%)</title><rect x="620.6" y="421" width="1.1" height="15.0" fill="rgb(250,208,49)" rx="2" ry="2" />
+<text  x="623.64" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;compact_str::repr::Repr&gt;::new (27,348,320 samples, 0.28%)</title><rect x="648.5" y="469" width="3.3" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="651.54" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::ptr::non_null::NonNull&lt;u8&gt; as core::cmp::PartialEq&gt;::eq (22,564,592 samples, 0.23%)</title><rect x="1164.6" y="437" width="2.7" height="15.0" fill="rgb(233,130,31)" rx="2" ry="2" />
+<text  x="1167.62" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;[ (11,161,880 samples, 0.11%)</title><rect x="621.7" y="405" width="1.4" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="624.74" y="415.5" ></text>
+</g>
+<g >
+<title>alloc::alloc::alloc (8,842,636 samples, 0.09%)</title><rect x="853.6" y="277" width="1.1" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="856.62" y="287.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (8,986,072 samples, 0.09%)</title><rect x="723.7" y="469" width="1.1" height="15.0" fill="rgb(206,5,1)" rx="2" ry="2" />
+<text  x="726.74" y="479.5" ></text>
+</g>
+<g >
+<title>core::hint::select_unpredictable::&lt;usize&gt; (598,512,007 samples, 6.06%)</title><rect x="527.6" y="341" width="71.5" height="15.0" fill="rgb(254,228,54)" rx="2" ry="2" />
+<text  x="530.57" y="351.5" >core::hi..</text>
+</g>
+<g >
+<title>unicode_segmentation::tables::util::bsearch_range_table::{closure#0} (15,824,936 samples, 0.16%)</title><rect x="893.4" y="421" width="1.8" height="15.0" fill="rgb(249,205,49)" rx="2" ry="2" />
+<text  x="896.36" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::borrow::Cow&lt;str&gt; as core::ops::deref::Deref&gt;::deref (9,131,543 samples, 0.09%)</title><rect x="709.2" y="485" width="1.1" height="15.0" fill="rgb(212,36,8)" rx="2" ry="2" />
+<text  x="712.23" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::deallocate_impl_runtime (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="341" width="3.2" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="1093.09" y="351.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::grapheme::grapheme_category (9,035,541 samples, 0.09%)</title><rect x="724.8" y="453" width="1.1" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="727.81" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare (6,451,792 samples, 0.07%)</title><rect x="854.7" y="501" width="0.7" height="15.0" fill="rgb(233,128,30)" rx="2" ry="2" />
+<text  x="857.68" y="511.5" ></text>
+</g>
+<g >
+<title>alloc::alloc::realloc_nonnull (18,000,453 samples, 0.18%)</title><rect x="602.3" y="453" width="2.2" height="15.0" fill="rgb(226,100,23)" rx="2" ry="2" />
+<text  x="605.34" y="463.5" ></text>
+</g>
+<g >
+<title>std::sys::alloc::unix::alloc (8,971,209 samples, 0.09%)</title><rect x="1015.5" y="421" width="1.0" height="15.0" fill="rgb(233,131,31)" rx="2" ry="2" />
+<text  x="1018.47" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::buffer::buffer::Buffer&gt;::set_stringn&lt;alloc::string::String, ratatui_core::style::Style&gt;::{closure#0}&gt; as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (18,239,961 samples, 0.18%)</title><rect x="733.9" y="485" width="2.2" height="15.0" fill="rgb(208,15,3)" rx="2" ry="2" />
+<text  x="736.88" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;usize&gt;::unchecked_add (17,852,862 samples, 0.18%)</title><rect x="688.3" y="405" width="2.1" height="15.0" fill="rgb(216,54,13)" rx="2" ry="2" />
+<text  x="691.27" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::iterator::Iterator&gt;::next (24,597,691 samples, 0.25%)</title><rect x="868.6" y="469" width="2.9" height="15.0" fill="rgb(228,110,26)" rx="2" ry="2" />
+<text  x="871.56" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;char&gt;::is_control (159,839,190 samples, 1.62%)</title><rect x="1139.4" y="501" width="19.1" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="1142.38" y="511.5" ></text>
+</g>
+<g >
+<title>core::mem::replace::&lt;core::option::Option&lt;unicode_segmentation::tables::grapheme::GraphemeCat&gt;&gt; (8,961,281 samples, 0.09%)</title><rect x="490.6" y="373" width="1.0" height="15.0" fill="rgb(235,139,33)" rx="2" ry="2" />
+<text  x="493.57" y="383.5" ></text>
+</g>
+<g >
+<title>core::str::traits::check_range (6,451,792 samples, 0.07%)</title><rect x="854.7" y="421" width="0.7" height="15.0" fill="rgb(208,17,4)" rx="2" ry="2" />
+<text  x="857.68" y="431.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::width_in_str (18,170,634 samples, 0.18%)</title><rect x="668.2" y="437" width="2.2" height="15.0" fill="rgb(225,96,23)" rx="2" ry="2" />
+<text  x="671.21" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;usize&gt;::wrapping_add (17,857,020 samples, 0.18%)</title><rect x="654.0" y="389" width="2.1" height="15.0" fill="rgb(243,175,42)" rx="2" ry="2" />
+<text  x="656.97" y="399.5" ></text>
+</g>
+<g >
+<title>core::hint::select_unpredictable::&lt;usize&gt; (9,164,412 samples, 0.09%)</title><rect x="621.7" y="389" width="1.1" height="15.0" fill="rgb(254,228,54)" rx="2" ry="2" />
+<text  x="624.74" y="399.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_in_place::&lt;[ratatui_core::text::line::Line]&gt; (3,006,012 samples, 0.03%)</title><rect x="986.5" y="437" width="0.4" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="989.53" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer&gt;::index_of (52,134,156 samples, 0.53%)</title><rect x="741.5" y="485" width="6.3" height="15.0" fill="rgb(214,43,10)" rx="2" ry="2" />
+<text  x="744.53" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;u16 as core::cmp::PartialOrd&gt;::lt (26,568,346 samples, 0.27%)</title><rect x="1081.6" y="437" width="3.1" height="15.0" fill="rgb(239,157,37)" rx="2" ry="2" />
+<text  x="1084.56" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::buffer::buffer::Buffer&gt;::set_stringn&lt;&amp;alloc::string::String, ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::buffer::buffer::Buffer&gt;::set_stringn&lt;&amp;alloc::string::String, ratatui_core::style::Style&gt;::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (18,239,961 samples, 0.18%)</title><rect x="733.9" y="501" width="2.2" height="15.0" fill="rgb(251,215,51)" rx="2" ry="2" />
+<text  x="736.88" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global as core::alloc::Allocator&gt;::deallocate (9,158,668 samples, 0.09%)</title><rect x="1188.1" y="245" width="1.0" height="15.0" fill="rgb(227,103,24)" rx="2" ry="2" />
+<text  x="1191.05" y="255.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global as core::alloc::Allocator&gt;::deallocate (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="373" width="3.2" height="15.0" fill="rgb(227,103,24)" rx="2" ry="2" />
+<text  x="1093.09" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::try_allocate_in (26,977,686 samples, 0.27%)</title><rect x="1058.2" y="277" width="3.3" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1061.23" y="287.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::Range&lt;u16&gt; as core::iter::range::RangeIteratorImpl&gt;::spec_next (10,176,513 samples, 0.10%)</title><rect x="776.0" y="469" width="1.2" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="778.96" y="479.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::vec::Vec&lt;ratatui_core::text::span::Span&gt;&gt; (20,109,122 samples, 0.20%)</title><rect x="657.2" y="485" width="2.4" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="660.19" y="495.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::vec::Vec&lt;ratatui_core::text::span::Span&gt;&gt; (3,006,012 samples, 0.03%)</title><rect x="986.5" y="389" width="0.4" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="989.53" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::deallocate_impl_runtime (9,158,668 samples, 0.09%)</title><rect x="1188.1" y="213" width="1.0" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="1191.05" y="223.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (7,408,111 samples, 0.08%)</title><rect x="683.2" y="469" width="0.8" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="686.15" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::_::InternalBitFlags&gt;::insert (18,119,848 samples, 0.18%)</title><rect x="640.2" y="469" width="2.1" height="15.0" fill="rgb(244,183,43)" rx="2" ry="2" />
+<text  x="643.16" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;u8&gt;&gt;::with_capacity_in (8,842,636 samples, 0.09%)</title><rect x="853.6" y="373" width="1.1" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="856.62" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::decision (9,022,614 samples, 0.09%)</title><rect x="1072.9" y="341" width="1.1" height="15.0" fill="rgb(209,21,5)" rx="2" ry="2" />
+<text  x="1075.89" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::collections::vec_deque::iter::Iter&lt;usize&gt; as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (9,009,541 samples, 0.09%)</title><rect x="684.0" y="485" width="1.1" height="15.0" fill="rgb(223,85,20)" rx="2" ry="2" />
+<text  x="687.04" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::non_null::&lt;ratatui_core::buffer::cell::Cell&gt; (15,470,773 samples, 0.16%)</title><rect x="779.3" y="373" width="1.9" height="15.0" fill="rgb(250,210,50)" rx="2" ry="2" />
+<text  x="782.34" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;*mut [ratatui_core::text::span::Span]&gt;::drop_in_place (20,109,122 samples, 0.20%)</title><rect x="657.2" y="453" width="2.4" height="15.0" fill="rgb(214,44,10)" rx="2" ry="2" />
+<text  x="660.19" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::find::&lt;&amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; (8,993,544 samples, 0.09%)</title><rect x="988.0" y="405" width="1.1" height="15.0" fill="rgb(207,13,3)" rx="2" ry="2" />
+<text  x="990.98" y="415.5" ></text>
+</g>
+<g >
+<title>core::str::traits::check_range (9,153,626 samples, 0.09%)</title><rect x="895.2" y="277" width="1.1" height="15.0" fill="rgb(208,17,4)" rx="2" ry="2" />
+<text  x="898.25" y="287.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::finish_grow (18,000,453 samples, 0.18%)</title><rect x="602.3" y="517" width="2.2" height="15.0" fill="rgb(252,220,52)" rx="2" ry="2" />
+<text  x="605.34" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::alloc_impl (99,229,045 samples, 1.01%)</title><rect x="608.8" y="277" width="11.8" height="15.0" fill="rgb(243,178,42)" rx="2" ry="2" />
+<text  x="611.78" y="287.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::line::Line as core::clone::Clone&gt;::clone (36,359,285 samples, 0.37%)</title><rect x="678.0" y="501" width="4.4" height="15.0" fill="rgb(226,99,23)" rx="2" ry="2" />
+<text  x="681.03" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::text::line::Line&gt; as core::ops::drop::Drop&gt;::drop (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="389" width="18.5" height="15.0" fill="rgb(209,21,5)" rx="2" ry="2" />
+<text  x="1173.57" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::deallocate (137,262,557 samples, 1.39%)</title><rect x="1171.6" y="133" width="16.5" height="15.0" fill="rgb(239,159,38)" rx="2" ry="2" />
+<text  x="1174.65" y="143.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::_::InternalBitFlags&gt;::insert (17,909,453 samples, 0.18%)</title><rect x="782.3" y="453" width="2.1" height="15.0" fill="rgb(244,183,43)" rx="2" ry="2" />
+<text  x="785.26" y="463.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;core::iter::adapters::map::map_fold&lt;&amp;usize, usize,  (8,692,566 samples, 0.09%)</title><rect x="686.2" y="389" width="1.0" height="15.0" fill="rgb(210,24,5)" rx="2" ry="2" />
+<text  x="689.18" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::grow_impl (18,000,453 samples, 0.18%)</title><rect x="602.3" y="485" width="2.2" height="15.0" fill="rgb(234,137,32)" rx="2" ry="2" />
+<text  x="605.34" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::find::&lt;&amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; (7,408,111 samples, 0.08%)</title><rect x="683.2" y="405" width="0.8" height="15.0" fill="rgb(207,13,3)" rx="2" ry="2" />
+<text  x="686.15" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::alloc (448,673,739 samples, 4.54%)</title><rect x="897.4" y="485" width="53.6" height="15.0" fill="rgb(208,14,3)" rx="2" ry="2" />
+<text  x="900.42" y="495.5" >&lt;&amp;sta..</text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::next (38,923,940 samples, 0.39%)</title><rect x="725.9" y="405" width="4.6" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="728.89" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::next (1,123,323,266 samples, 11.38%)</title><rect x="465.9" y="485" width="134.3" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="468.93" y="495.5" >&lt;core::iter::ada..</text>
+</g>
+<g >
+<title>&lt;core::result::Result&lt;compact_str::repr::Repr, compact_str::ReserveError&gt;&gt;::map::&lt;compact_str::CompactString, compact_str::CompactString&gt; (8,763,779 samples, 0.09%)</title><rect x="848.5" y="453" width="1.1" height="15.0" fill="rgb(212,36,8)" rx="2" ry="2" />
+<text  x="851.53" y="463.5" ></text>
+</g>
+<g >
+<title>std::sys::helpers::small_c_string::run_with_cstr_stack::&lt;core::option::Option&lt;std::ffi::os_str::OsString&gt;&gt; (7,117,045 samples, 0.07%)</title><rect x="1189.1" y="485" width="0.9" height="15.0" fill="rgb(216,50,12)" rx="2" ry="2" />
+<text  x="1192.15" y="495.5" ></text>
+</g>
+<g >
+<title>__rustc::__rust_alloc (448,673,739 samples, 4.54%)</title><rect x="897.4" y="501" width="53.6" height="15.0" fill="rgb(208,17,4)" rx="2" ry="2" />
+<text  x="900.42" y="511.5" >__rus..</text>
+</g>
+<g >
+<title>&lt;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::alloc (212,221,487 samples, 2.15%)</title><rect x="991.2" y="485" width="25.3" height="15.0" fill="rgb(253,224,53)" rx="2" ry="2" />
+<text  x="994.18" y="495.5" >&lt;..</text>
+</g>
+<g >
+<title>&lt;str as alloc::borrow::ToOwned&gt;::to_owned (8,842,636 samples, 0.09%)</title><rect x="853.6" y="469" width="1.1" height="15.0" fill="rgb(205,4,0)" rx="2" ry="2" />
+<text  x="856.62" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec_in::&lt;alloc::alloc::Global&gt; (8,705,461 samples, 0.09%)</title><rect x="855.4" y="453" width="1.1" height="15.0" fill="rgb(209,18,4)" rx="2" ry="2" />
+<text  x="858.45" y="463.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;[ratatui_core::text::span::Span]&gt; (20,109,122 samples, 0.20%)</title><rect x="657.2" y="421" width="2.4" height="15.0" fill="rgb(219,67,16)" rx="2" ry="2" />
+<text  x="660.19" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::enumerate::Enumerate&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt;&gt; as core::iter::traits::iterator::Iterator&gt;::next (9,153,626 samples, 0.09%)</title><rect x="895.2" y="437" width="1.1" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="898.25" y="447.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::util::bsearch_range_table (175,818,064 samples, 1.78%)</title><rect x="874.2" y="453" width="21.0" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="877.24" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::cell::Cell&gt;::set_style::&lt;ratatui_core::style::Style&gt; (27,148,043 samples, 0.27%)</title><rect x="782.3" y="485" width="3.2" height="15.0" fill="rgb(241,168,40)" rx="2" ry="2" />
+<text  x="785.26" y="495.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;squad_tui::markdown::MarkdownBlock&gt; (3,006,012 samples, 0.03%)</title><rect x="986.5" y="501" width="0.4" height="15.0" fill="rgb(251,212,50)" rx="2" ry="2" />
+<text  x="989.53" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::widgets::transcript::TranscriptMessage as core::clone::Clone&gt;::clone (8,705,461 samples, 0.09%)</title><rect x="855.4" y="501" width="1.1" height="15.0" fill="rgb(245,184,44)" rx="2" ry="2" />
+<text  x="858.45" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::cell::Cell&gt;::set_style::&lt;ratatui_core::style::Style&gt; (35,833,675 samples, 0.36%)</title><rect x="1084.7" y="469" width="4.3" height="15.0" fill="rgb(241,168,40)" rx="2" ry="2" />
+<text  x="1087.74" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;str&gt;::is_char_boundary (9,167,638 samples, 0.09%)</title><rect x="503.3" y="341" width="1.1" height="15.0" fill="rgb(217,56,13)" rx="2" ry="2" />
+<text  x="506.31" y="351.5" ></text>
+</g>
+<g >
+<title>squad_tui::markdown::render_events (7,082,755 samples, 0.07%)</title><rect x="852.8" y="469" width="0.8" height="15.0" fill="rgb(247,196,47)" rx="2" ry="2" />
+<text  x="855.77" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::iterator::Iterator&gt;::next (64,038,171 samples, 0.65%)</title><rect x="495.7" y="389" width="7.6" height="15.0" fill="rgb(228,110,26)" rx="2" ry="2" />
+<text  x="498.66" y="399.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::vec::Vec&lt;u8&gt;&gt; (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="437" width="3.2" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="1093.09" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::Range&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::index (18,175,447 samples, 0.18%)</title><rect x="1070.7" y="357" width="2.2" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="1073.72" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::fold::&lt;usize, &lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::count::{closure#0}&gt; (7,408,111 samples, 0.08%)</title><rect x="683.2" y="485" width="0.8" height="15.0" fill="rgb(254,229,54)" rx="2" ry="2" />
+<text  x="686.15" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::global::GlobalAlloc&gt;::dealloc (136,331,956 samples, 1.38%)</title><rect x="964.7" y="453" width="16.3" height="15.0" fill="rgb(222,79,18)" rx="2" ry="2" />
+<text  x="967.66" y="463.5" ></text>
+</g>
+<g >
+<title>alloc::alloc::alloc (9,057,150 samples, 0.09%)</title><rect x="732.8" y="229" width="1.1" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="735.80" y="239.5" ></text>
+</g>
+<g >
+<title>&lt;core::slice::iter::IterMut&lt;ratatui_core::buffer::cell::Cell&gt; as core::iter::traits::iterator::Iterator&gt;::next (27,322,522 samples, 0.28%)</title><rect x="751.0" y="485" width="3.3" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="754.04" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;core::range::Range&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::index (9,153,626 samples, 0.09%)</title><rect x="895.2" y="309" width="1.1" height="15.0" fill="rgb(211,28,6)" rx="2" ry="2" />
+<text  x="898.25" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;[u8] as alloc::borrow::ToOwned&gt;::to_owned (8,956,065 samples, 0.09%)</title><rect x="685.1" y="405" width="1.1" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="688.11" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;u8&gt;&gt;::ptr (25,343,302 samples, 0.26%)</title><rect x="1120.4" y="469" width="3.1" height="15.0" fill="rgb(211,30,7)" rx="2" ry="2" />
+<text  x="1123.42" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::deallocate_impl (20,109,122 samples, 0.20%)</title><rect x="657.2" y="277" width="2.4" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="660.19" y="287.5" ></text>
+</g>
+<g >
+<title>&lt;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::dealloc (250,256,276 samples, 2.53%)</title><rect x="951.0" y="469" width="30.0" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="954.04" y="479.5" >&lt;s..</text>
+</g>
+<g >
+<title>squad_tui::markdown::parse_blocks (7,082,755 samples, 0.07%)</title><rect x="852.8" y="485" width="0.8" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="855.77" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;core::slice::iter::Iter&lt;squad_tui::markdown::MarkdownBlock&gt; as core::iter::traits::iterator::Iterator&gt;::fold::&lt;usize, core::iter::adapters::map::map_fold&lt;&amp;squad_tui::markdown::MarkdownBlock, usize, usize, &lt;squad_tui::markdown::MarkdownRenderer&gt;::row_count::{closure#0}, &lt;usize as core::iter::traits::accum::Sum&gt;::sum&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;squad_tui::markdown::MarkdownBlock&gt;, &lt;squad_tui::markdown::MarkdownRenderer&gt;::row_count::{closure#0}&gt;&gt;::{closure#0}&gt;::{closure#0}&gt; (26,579,524 samples, 0.27%)</title><rect x="687.2" y="421" width="3.2" height="15.0" fill="rgb(232,125,30)" rx="2" ry="2" />
+<text  x="690.22" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span&gt;::styled_graphemes::&lt;ratatui_core::style::Style&gt;::{closure#0} (8,993,544 samples, 0.09%)</title><rect x="988.0" y="341" width="1.1" height="15.0" fill="rgb(221,78,18)" rx="2" ry="2" />
+<text  x="990.98" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::Range&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::index (6,451,792 samples, 0.07%)</title><rect x="854.7" y="469" width="0.7" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="857.68" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::dealloc (269,468,615 samples, 2.73%)</title><rect x="1016.5" y="485" width="32.3" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="1019.54" y="495.5" >&lt;s..</text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer as core::ops::index::IndexMut&lt; (42,557,989 samples, 0.43%)</title><rect x="777.2" y="485" width="5.1" height="15.0" fill="rgb(248,198,47)" rx="2" ry="2" />
+<text  x="780.18" y="495.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_in_place::&lt;[ratatui_core::text::span::Span]&gt; (2,004,008 samples, 0.02%)</title><rect x="986.6" y="341" width="0.3" height="15.0" fill="rgb(248,200,48)" rx="2" ry="2" />
+<text  x="989.65" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;std::fs::File as core::io::write::Write&gt;::write_fmt (9,157,759 samples, 0.09%)</title><rect x="690.4" y="517" width="1.1" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="693.40" y="527.5" ></text>
+</g>
+<g >
+<title>ratatui_core::text::line::render_spans (18,162,447 samples, 0.18%)</title><rect x="986.9" y="501" width="2.2" height="15.0" fill="rgb(224,87,21)" rx="2" ry="2" />
+<text  x="989.89" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;u16 as core::cmp::PartialOrd&gt;::lt (9,146,323 samples, 0.09%)</title><rect x="630.4" y="469" width="1.1" height="15.0" fill="rgb(239,157,37)" rx="2" ry="2" />
+<text  x="633.44" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::text::span::Span&gt; as core::ops::drop::Drop&gt;::drop (146,321,322 samples, 1.48%)</title><rect x="1170.6" y="293" width="17.5" height="15.0" fill="rgb(230,117,28)" rx="2" ry="2" />
+<text  x="1173.57" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;[u16]&gt;::get::&lt;core::ops::range::Range&lt;usize&gt;&gt; (9,035,541 samples, 0.09%)</title><rect x="724.8" y="437" width="1.1" height="15.0" fill="rgb(252,220,52)" rx="2" ry="2" />
+<text  x="727.81" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::enumerate::Enumerate&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt;&gt; as core::iter::traits::iterator::Iterator&gt;::next (7,408,111 samples, 0.08%)</title><rect x="683.2" y="453" width="0.8" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="686.15" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::needs_to_grow (56,339,160 samples, 0.57%)</title><rect x="1113.7" y="421" width="6.7" height="15.0" fill="rgb(209,19,4)" rx="2" ry="2" />
+<text  x="1116.69" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;str as unicode_width::UnicodeWidthStr&gt;::width (71,925,024 samples, 0.73%)</title><rect x="661.8" y="501" width="8.6" height="15.0" fill="rgb(251,211,50)" rx="2" ry="2" />
+<text  x="664.79" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeState as core::cmp::PartialEq&gt;::eq (8,963,195 samples, 0.09%)</title><rect x="510.8" y="373" width="1.1" height="15.0" fill="rgb(248,198,47)" rx="2" ry="2" />
+<text  x="513.85" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span&gt;::styled_graphemes::&lt;ratatui_core::style::Style&gt;::{closure#1} (18,132,527 samples, 0.18%)</title><rect x="1076.2" y="405" width="2.2" height="15.0" fill="rgb(215,48,11)" rx="2" ry="2" />
+<text  x="1079.19" y="415.5" ></text>
+</g>
+<g >
+<title>__rustc::__rust_dealloc (250,256,276 samples, 2.53%)</title><rect x="951.0" y="501" width="30.0" height="15.0" fill="rgb(210,24,5)" rx="2" ry="2" />
+<text  x="954.04" y="511.5" >__..</text>
+</g>
+<g >
+<title>&lt;&amp;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (1,148,397,042 samples, 11.63%)</title><rect x="464.0" y="517" width="137.3" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="467.00" y="527.5" >&lt;&amp;ratatui_core::t..</text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (52,540,670 samples, 0.53%)</title><rect x="1069.9" y="405" width="6.3" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="1072.91" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;[ (703,139,015 samples, 7.12%)</title><rect x="516.1" y="357" width="84.1" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="519.15" y="367.5" >&lt;[</text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::deallocate (9,158,668 samples, 0.09%)</title><rect x="1188.1" y="261" width="1.0" height="15.0" fill="rgb(239,159,38)" rx="2" ry="2" />
+<text  x="1191.05" y="271.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::alloc_impl_runtime (8,842,636 samples, 0.09%)</title><rect x="853.6" y="293" width="1.1" height="15.0" fill="rgb(243,175,41)" rx="2" ry="2" />
+<text  x="856.62" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;core::slice::iter::Iter&lt;usize&gt; as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (9,009,541 samples, 0.09%)</title><rect x="684.0" y="469" width="1.1" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="687.04" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;usize as core::slice::index::SliceIndex&lt;[ratatui_core::buffer::cell::Cell]&gt;&gt;::index_mut (18,100,560 samples, 0.18%)</title><rect x="777.2" y="437" width="2.1" height="15.0" fill="rgb(243,177,42)" rx="2" ry="2" />
+<text  x="780.18" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; as core::iter::traits::iterator::Iterator&gt;::next (7,408,111 samples, 0.08%)</title><rect x="683.2" y="421" width="0.8" height="15.0" fill="rgb(231,121,29)" rx="2" ry="2" />
+<text  x="686.15" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::line::Line as core::clone::Clone&gt;::clone (27,182,634 samples, 0.28%)</title><rect x="1167.3" y="501" width="3.3" height="15.0" fill="rgb(226,99,23)" rx="2" ry="2" />
+<text  x="1170.32" y="511.5" ></text>
+</g>
+<g >
+<title>squad_tui::markdown::wrap_lines_policy (8,970,396 samples, 0.09%)</title><rect x="896.3" y="485" width="1.1" height="15.0" fill="rgb(213,39,9)" rx="2" ry="2" />
+<text  x="899.34" y="495.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;core::option::Option&lt;compact_str::CompactString&gt;&gt; (100,202,014 samples, 1.01%)</title><rect x="758.6" y="453" width="12.0" height="15.0" fill="rgb(236,147,35)" rx="2" ry="2" />
+<text  x="761.63" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (230,652,646 samples, 2.34%)</title><rect x="1061.5" y="485" width="27.5" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="1064.45" y="495.5" >&lt;..</text>
+</g>
+<g >
+<title>&lt;str as core::ops::index::Index&lt;core::ops::range::RangeFrom&lt;usize&gt;&gt;&gt;::index (7,079,749 samples, 0.07%)</title><rect x="727.5" y="373" width="0.9" height="15.0" fill="rgb(250,207,49)" rx="2" ry="2" />
+<text  x="730.53" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (8,993,544 samples, 0.09%)</title><rect x="988.0" y="485" width="1.1" height="15.0" fill="rgb(206,5,1)" rx="2" ry="2" />
+<text  x="990.98" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt;&gt;::as_mut_slice (27,017,115 samples, 0.27%)</title><rect x="636.9" y="453" width="3.3" height="15.0" fill="rgb(248,202,48)" rx="2" ry="2" />
+<text  x="639.93" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;u8 as &lt;[_]&gt;::to_vec_in::ConvertVec&gt;::to_vec::&lt;alloc::alloc::Global&gt; (8,705,461 samples, 0.09%)</title><rect x="855.4" y="437" width="1.1" height="15.0" fill="rgb(232,128,30)" rx="2" ry="2" />
+<text  x="858.45" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::option::Option&lt; (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="485" width="4.4" height="15.0" fill="rgb(209,19,4)" rx="2" ry="2" />
+<text  x="1060.11" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::grapheme_category (27,675,387 samples, 0.28%)</title><rect x="505.5" y="389" width="3.3" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="508.52" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::decide (9,066,504 samples, 0.09%)</title><rect x="733.9" y="421" width="1.1" height="15.0" fill="rgb(210,23,5)" rx="2" ry="2" />
+<text  x="736.88" y="431.5" ></text>
+</g>
+<g >
+<title>ratatui_core::text::line::render_spans (302,835,801 samples, 3.07%)</title><rect x="1057.1" y="517" width="36.2" height="15.0" fill="rgb(224,87,21)" rx="2" ry="2" />
+<text  x="1060.11" y="527.5" >rat..</text>
+</g>
+<g >
+<title>core::sync::atomic::atomic_add::&lt;usize, usize&gt; (1,002,004 samples, 0.01%)</title><rect x="986.6" y="69" width="0.2" height="15.0" fill="rgb(219,67,16)" rx="2" ry="2" />
+<text  x="989.65" y="79.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt;&gt;::as_mut_ptr (9,031,974 samples, 0.09%)</title><rect x="639.1" y="437" width="1.1" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="642.08" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::set_len_on_drop::SetLenOnDrop as core::ops::drop::Drop&gt;::drop (8,692,566 samples, 0.09%)</title><rect x="686.2" y="325" width="1.0" height="15.0" fill="rgb(247,193,46)" rx="2" ry="2" />
+<text  x="689.18" y="335.5" ></text>
+</g>
+<g >
+<title>render_path::main (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="469" width="18.5" height="15.0" fill="rgb(225,93,22)" rx="2" ry="2" />
+<text  x="1173.57" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::line::Line as ratatui_core::widgets::widget::Widget&gt;::render (65,132,525 samples, 0.66%)</title><rect x="651.8" y="517" width="7.8" height="15.0" fill="rgb(235,139,33)" rx="2" ry="2" />
+<text  x="654.81" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::iterator::Iterator&gt;::next (8,993,544 samples, 0.09%)</title><rect x="988.0" y="229" width="1.1" height="15.0" fill="rgb(228,110,26)" rx="2" ry="2" />
+<text  x="990.98" y="239.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as unicode_width::UnicodeWidthStr&gt;::width (8,799,939 samples, 0.09%)</title><rect x="851.7" y="501" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="854.72" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::text::span::Span&gt; as core::clone::Clone&gt;::clone (9,057,150 samples, 0.09%)</title><rect x="732.8" y="501" width="1.1" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="735.80" y="511.5" ></text>
+</g>
+<g >
+<title>alloc::alloc::alloc (99,229,045 samples, 1.01%)</title><rect x="608.8" y="245" width="11.8" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="611.78" y="255.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer&gt;::set_style::&lt;ratatui_core::style::Style&gt; (150,210,031 samples, 1.52%)</title><rect x="627.4" y="517" width="17.9" height="15.0" fill="rgb(225,92,22)" rx="2" ry="2" />
+<text  x="630.37" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::find::&lt;&amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; (9,153,626 samples, 0.09%)</title><rect x="895.2" y="389" width="1.1" height="15.0" fill="rgb(207,13,3)" rx="2" ry="2" />
+<text  x="898.25" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;str as core::ops::index::Index&lt;core::ops::range::RangeFrom&lt;usize&gt;&gt;&gt;::index (9,167,638 samples, 0.09%)</title><rect x="503.3" y="389" width="1.1" height="15.0" fill="rgb(250,207,49)" rx="2" ry="2" />
+<text  x="506.31" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::next (18,239,961 samples, 0.18%)</title><rect x="733.9" y="453" width="2.2" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="736.88" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;core::sync::atomic::Atomic&lt;usize&gt;&gt;::fetch_add (9,005,852 samples, 0.09%)</title><rect x="984.4" y="453" width="1.0" height="15.0" fill="rgb(224,91,21)" rx="2" ry="2" />
+<text  x="987.36" y="463.5" ></text>
+</g>
+<g >
+<title>alloc::alloc::dealloc_nonnull (20,109,122 samples, 0.20%)</title><rect x="657.2" y="245" width="2.4" height="15.0" fill="rgb(217,56,13)" rx="2" ry="2" />
+<text  x="660.19" y="255.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt; as core::ops::index::IndexMut&lt;usize&gt;&gt;::index_mut (45,766,950 samples, 0.46%)</title><rect x="736.1" y="485" width="5.4" height="15.0" fill="rgb(244,179,43)" rx="2" ry="2" />
+<text  x="739.06" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as unicode_width::UnicodeWidthStr&gt;::width (45,023,403 samples, 0.46%)</title><rect x="651.8" y="485" width="5.4" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="654.81" y="495.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::width_in_generic::&lt;false&gt; (18,170,634 samples, 0.18%)</title><rect x="668.2" y="421" width="2.2" height="15.0" fill="rgb(253,223,53)" rx="2" ry="2" />
+<text  x="671.21" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;core::option::Option&lt;unicode_segmentation::tables::grapheme::GraphemeCat&gt;&gt;::take (8,961,281 samples, 0.09%)</title><rect x="490.6" y="389" width="1.0" height="15.0" fill="rgb(249,203,48)" rx="2" ry="2" />
+<text  x="493.57" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;[ (9,173,457 samples, 0.09%)</title><rect x="735.0" y="389" width="1.1" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="737.97" y="399.5" ></text>
+</g>
+<g >
+<title>core::sync::atomic::atomic_add::&lt;usize, usize&gt; (180,321,119 samples, 1.83%)</title><rect x="897.4" y="437" width="21.6" height="15.0" fill="rgb(219,67,16)" rx="2" ry="2" />
+<text  x="900.42" y="447.5" >c..</text>
+</g>
+<g >
+<title>&lt;u8 as &lt;[_]&gt;::to_vec_in::ConvertVec&gt;::to_vec::&lt;alloc::alloc::Global&gt; (8,956,065 samples, 0.09%)</title><rect x="685.1" y="357" width="1.1" height="15.0" fill="rgb(232,128,30)" rx="2" ry="2" />
+<text  x="688.11" y="367.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::grapheme::bsearch_range_value_table (26,870,848 samples, 0.27%)</title><rect x="693.6" y="485" width="3.3" height="15.0" fill="rgb(218,64,15)" rx="2" ry="2" />
+<text  x="696.64" y="495.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::borrow::Cow&lt;str&gt;&gt; (146,321,322 samples, 1.48%)</title><rect x="1170.6" y="213" width="17.5" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="1173.57" y="223.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::Modifier&gt;::insert (18,119,848 samples, 0.18%)</title><rect x="640.2" y="485" width="2.1" height="15.0" fill="rgb(237,147,35)" rx="2" ry="2" />
+<text  x="643.16" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;u8&gt; as core::clone::Clone&gt;::clone (8,705,461 samples, 0.09%)</title><rect x="855.4" y="469" width="1.1" height="15.0" fill="rgb(219,65,15)" rx="2" ry="2" />
+<text  x="858.45" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::option::Option&lt;unicode_segmentation::tables::grapheme::GraphemeCat&gt;&gt;::is_some (16,927,240 samples, 0.17%)</title><rect x="508.8" y="357" width="2.0" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="511.82" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as &lt;[_]&gt;::to_vec_in::ConvertVec&gt;::to_vec::&lt;alloc::alloc::Global&gt; (9,057,150 samples, 0.09%)</title><rect x="732.8" y="469" width="1.1" height="15.0" fill="rgb(244,179,42)" rx="2" ry="2" />
+<text  x="735.80" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer&gt;::set_stringn::&lt;&amp;str, ratatui_core::style::Style&gt; (9,157,759 samples, 0.09%)</title><rect x="690.4" y="485" width="1.1" height="15.0" fill="rgb(240,163,39)" rx="2" ry="2" />
+<text  x="693.40" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;usize&gt;, &lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::for_each::&lt;&lt;alloc::vec::Vec&lt;usize&gt;&gt;::extend_trusted&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;usize&gt;, &lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare::{closure#1}&gt;&gt;::{closure#0}&gt; (8,692,566 samples, 0.09%)</title><rect x="686.2" y="437" width="1.0" height="15.0" fill="rgb(247,193,46)" rx="2" ry="2" />
+<text  x="689.18" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::RangeFrom&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::index (7,079,749 samples, 0.07%)</title><rect x="727.5" y="357" width="0.9" height="15.0" fill="rgb(218,62,15)" rx="2" ry="2" />
+<text  x="730.53" y="367.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;&lt;alloc::vec::Vec&lt;usize&gt;&gt;::extend_trusted&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;usize&gt;, &lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare::{closure#1}&gt;&gt;::{closure#0}&gt; (8,692,566 samples, 0.09%)</title><rect x="686.2" y="357" width="1.0" height="15.0" fill="rgb(246,191,45)" rx="2" ry="2" />
+<text  x="689.18" y="367.5" ></text>
+</g>
+<g >
+<title>core::sync::atomic::atomic_add::&lt;usize, usize&gt; (9,005,852 samples, 0.09%)</title><rect x="984.4" y="437" width="1.0" height="15.0" fill="rgb(219,67,16)" rx="2" ry="2" />
+<text  x="987.36" y="447.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (53,862,958 samples, 0.55%)</title><rect x="608.8" y="229" width="6.4" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="611.78" y="239.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (8,956,065 samples, 0.09%)</title><rect x="685.1" y="309" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="688.11" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec_in::&lt;alloc::alloc::Global&gt; (8,956,065 samples, 0.09%)</title><rect x="685.1" y="373" width="1.1" height="15.0" fill="rgb(209,18,4)" rx="2" ry="2" />
+<text  x="688.11" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::next (9,153,626 samples, 0.09%)</title><rect x="895.2" y="357" width="1.1" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="898.25" y="367.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::grapheme::check_pair (35,372,777 samples, 0.36%)</title><rect x="511.9" y="373" width="4.2" height="15.0" fill="rgb(236,145,34)" rx="2" ry="2" />
+<text  x="514.92" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::peekable::Peekable&lt;core::str::iter::Chars&gt; as core::iter::traits::iterator::Iterator&gt;::next (73,866,356 samples, 0.75%)</title><rect x="1158.5" y="501" width="8.8" height="15.0" fill="rgb(225,94,22)" rx="2" ry="2" />
+<text  x="1161.49" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;compact_str::repr::Repr&gt;::new (509,916,823 samples, 5.16%)</title><rect x="787.6" y="453" width="60.9" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="790.59" y="463.5" >&lt;compa..</text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::_::InternalBitFlags&gt;::union (17,909,453 samples, 0.18%)</title><rect x="782.3" y="437" width="2.1" height="15.0" fill="rgb(242,172,41)" rx="2" ry="2" />
+<text  x="785.26" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::deallocate_impl (137,262,557 samples, 1.39%)</title><rect x="1171.6" y="101" width="16.5" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="1174.65" y="111.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::borrow::Cow&lt;str&gt;&gt; (20,109,122 samples, 0.20%)</title><rect x="657.2" y="389" width="2.4" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="660.19" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;squad_tui::markdown::MarkdownBlock&gt;, &lt;squad_tui::markdown::MarkdownRenderer&gt;::row_count::{closure#0}&gt; as core::iter::traits::iterator::Iterator&gt;::fold::&lt;usize, &lt;usize as core::iter::traits::accum::Sum&gt;::sum&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;squad_tui::markdown::MarkdownBlock&gt;, &lt;squad_tui::markdown::MarkdownRenderer&gt;::row_count::{closure#0}&gt;&gt;::{closure#0}&gt; (26,579,524 samples, 0.27%)</title><rect x="687.2" y="437" width="3.2" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="690.22" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;usize as core::slice::index::SliceIndex&lt;[squad_tui::widgets::transcript::AnchorRows]&gt;&gt;::get (6,504,454 samples, 0.07%)</title><rect x="682.4" y="485" width="0.8" height="15.0" fill="rgb(208,18,4)" rx="2" ry="2" />
+<text  x="685.37" y="495.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::raw_vec::RawVec&lt;u8&gt;&gt; (2,004,008 samples, 0.02%)</title><rect x="986.6" y="245" width="0.3" height="15.0" fill="rgb(209,21,5)" rx="2" ry="2" />
+<text  x="989.65" y="255.5" ></text>
+</g>
+<g >
+<title>&lt;core::fmt::Formatter&gt;::write_fmt (7,082,755 samples, 0.07%)</title><rect x="852.8" y="405" width="0.8" height="15.0" fill="rgb(234,134,32)" rx="2" ry="2" />
+<text  x="855.77" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;str as unicode_width::UnicodeWidthStr&gt;::width (9,153,110 samples, 0.09%)</title><rect x="620.6" y="453" width="1.1" height="15.0" fill="rgb(251,211,50)" rx="2" ry="2" />
+<text  x="623.64" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as unicode_width::UnicodeWidthStr&gt;::width (9,153,110 samples, 0.09%)</title><rect x="620.6" y="469" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="623.64" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::markdown::MarkdownRenderer&gt;::row_count (26,579,524 samples, 0.27%)</title><rect x="687.2" y="485" width="3.2" height="15.0" fill="rgb(209,21,5)" rx="2" ry="2" />
+<text  x="690.22" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;compact_str::CompactString&gt;::try_new::&lt;&amp;str&gt; (27,348,320 samples, 0.28%)</title><rect x="648.5" y="485" width="3.3" height="15.0" fill="rgb(241,165,39)" rx="2" ry="2" />
+<text  x="651.54" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::Modifier&gt;::remove (8,953,899 samples, 0.09%)</title><rect x="1087.9" y="453" width="1.1" height="15.0" fill="rgb(232,125,29)" rx="2" ry="2" />
+<text  x="1090.95" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;str as alloc::borrow::ToOwned&gt;::to_owned (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="405" width="4.4" height="15.0" fill="rgb(205,4,0)" rx="2" ry="2" />
+<text  x="1060.11" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer&gt;::index_of_opt (52,134,156 samples, 0.53%)</title><rect x="741.5" y="469" width="6.3" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="744.53" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::RangeFrom&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::get (9,167,638 samples, 0.09%)</title><rect x="503.3" y="357" width="1.1" height="15.0" fill="rgb(214,41,9)" rx="2" ry="2" />
+<text  x="506.31" y="367.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::str_width::&lt;core::str::iter::Chars&gt; (8,970,396 samples, 0.09%)</title><rect x="896.3" y="453" width="1.1" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="899.34" y="463.5" ></text>
+</g>
+<g >
+<title>__rustc::__rust_no_alloc_shim_is_unstable_v2 (18,257,386 samples, 0.18%)</title><rect x="981.0" y="501" width="2.1" height="15.0" fill="rgb(240,164,39)" rx="2" ry="2" />
+<text  x="983.95" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare (35,272,090 samples, 0.36%)</title><rect x="686.2" y="501" width="4.2" height="15.0" fill="rgb(233,128,30)" rx="2" ry="2" />
+<text  x="689.18" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;core::range::Range&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::index (6,451,792 samples, 0.07%)</title><rect x="854.7" y="453" width="0.7" height="15.0" fill="rgb(211,28,6)" rx="2" ry="2" />
+<text  x="857.68" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;char&gt;::len_utf8 (9,115,642 samples, 0.09%)</title><rect x="1123.5" y="485" width="1.0" height="15.0" fill="rgb(251,213,51)" rx="2" ry="2" />
+<text  x="1126.45" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::next (34,017,624 samples, 0.34%)</title><rect x="1069.9" y="389" width="4.1" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="1072.91" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::cur_cursor (6,492,326 samples, 0.07%)</title><rect x="862.8" y="485" width="0.8" height="15.0" fill="rgb(251,212,50)" rx="2" ry="2" />
+<text  x="865.80" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::enumerate (8,973,785 samples, 0.09%)</title><rect x="600.2" y="501" width="1.1" height="15.0" fill="rgb(236,143,34)" rx="2" ry="2" />
+<text  x="603.18" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;u8&gt;&gt;::with_capacity_in (9,057,150 samples, 0.09%)</title><rect x="732.8" y="325" width="1.1" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="735.80" y="335.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_in_place::&lt;[ratatui_core::text::line::Line]&gt; (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="357" width="18.5" height="15.0" fill="rgb(227,105,25)" rx="2" ry="2" />
+<text  x="1173.57" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::enumerate::Enumerate&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt;&gt; as core::iter::traits::iterator::Iterator&gt;::next (38,923,940 samples, 0.39%)</title><rect x="725.9" y="485" width="4.6" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="728.89" y="495.5" ></text>
+</g>
+<g >
+<title>std::sys::backtrace::__rust_begin_short_backtrace::&lt;fn (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="501" width="18.5" height="15.0" fill="rgb(253,223,53)" rx="2" ry="2" />
+<text  x="1173.57" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::alloc_impl_runtime (26,977,686 samples, 0.27%)</title><rect x="1058.2" y="229" width="3.3" height="15.0" fill="rgb(243,175,41)" rx="2" ry="2" />
+<text  x="1061.23" y="239.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (20,314,990 samples, 0.21%)</title><rect x="620.6" y="485" width="2.5" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="623.64" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;str as core::ops::index::Index&lt;core::ops::range::RangeFrom&lt;usize&gt;&gt;&gt;::index (6,409,768 samples, 0.06%)</title><rect x="871.5" y="469" width="0.8" height="15.0" fill="rgb(250,207,49)" rx="2" ry="2" />
+<text  x="874.50" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0} as core::ops::function::FnMut&lt; (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="373" width="2.2" height="15.0" fill="rgb(239,158,37)" rx="2" ry="2" />
+<text  x="1076.97" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::deallocate_impl (9,158,668 samples, 0.09%)</title><rect x="1188.1" y="229" width="1.0" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="1191.05" y="239.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;ratatui_core::text::line::Line&gt; (20,109,122 samples, 0.20%)</title><rect x="657.2" y="501" width="2.4" height="15.0" fill="rgb(237,149,35)" rx="2" ry="2" />
+<text  x="660.19" y="511.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_in_place::&lt;[ratatui_core::text::span::Span]&gt; (146,321,322 samples, 1.48%)</title><rect x="1170.6" y="261" width="17.5" height="15.0" fill="rgb(248,200,48)" rx="2" ry="2" />
+<text  x="1173.57" y="271.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::derived_property::InCB_Extend (9,173,457 samples, 0.09%)</title><rect x="735.0" y="421" width="1.1" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="737.97" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::_::InternalBitFlags&gt;::remove (9,238,590 samples, 0.09%)</title><rect x="784.4" y="453" width="1.1" height="15.0" fill="rgb(240,161,38)" rx="2" ry="2" />
+<text  x="787.41" y="463.5" ></text>
+</g>
+<g >
+<title>std::sys::alloc::unix::dealloc (1,002,004 samples, 0.01%)</title><rect x="986.8" y="53" width="0.1" height="15.0" fill="rgb(235,138,33)" rx="2" ry="2" />
+<text  x="989.77" y="63.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::vec::Vec&lt;u8&gt;&gt; (2,004,008 samples, 0.02%)</title><rect x="986.6" y="261" width="0.3" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="989.65" y="271.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt;&gt;::as_mut_slice (45,766,950 samples, 0.46%)</title><rect x="736.1" y="453" width="5.4" height="15.0" fill="rgb(248,202,48)" rx="2" ry="2" />
+<text  x="739.06" y="463.5" ></text>
+</g>
+<g >
+<title>ratatui_core::text::line::spans_after_width::{closure#2} (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="453" width="4.4" height="15.0" fill="rgb(214,43,10)" rx="2" ry="2" />
+<text  x="1060.11" y="463.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::borrow::Cow&lt;str&gt;&gt; (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="469" width="3.2" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
+<text  x="1093.09" y="479.5" ></text>
+</g>
+<g >
+<title>core::hint::unlikely (9,137,078 samples, 0.09%)</title><rect x="670.4" y="469" width="1.1" height="15.0" fill="rgb(244,179,42)" rx="2" ry="2" />
+<text  x="673.38" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::Style&gt;::patch::&lt;ratatui_core::style::Style&gt; (17,893,925 samples, 0.18%)</title><rect x="730.7" y="469" width="2.1" height="15.0" fill="rgb(234,136,32)" rx="2" ry="2" />
+<text  x="733.66" y="479.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::string::String&gt; (20,109,122 samples, 0.20%)</title><rect x="657.2" y="373" width="2.4" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="660.19" y="383.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::vec::Vec&lt;ratatui_core::text::line::Line&gt;&gt; (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="405" width="18.5" height="15.0" fill="rgb(220,70,16)" rx="2" ry="2" />
+<text  x="1173.57" y="415.5" ></text>
+</g>
+<g >
+<title>core::hint::select_unpredictable::&lt;usize&gt; (132,238,763 samples, 1.34%)</title><rect x="877.6" y="421" width="15.8" height="15.0" fill="rgb(254,228,54)" rx="2" ry="2" />
+<text  x="880.55" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;usize&gt; as alloc::vec::spec_extend::SpecExtend&lt;usize, core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;usize&gt;, &lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare::{closure#1}&gt;&gt;&gt;::spec_extend (8,692,566 samples, 0.09%)</title><rect x="686.2" y="469" width="1.0" height="15.0" fill="rgb(237,149,35)" rx="2" ry="2" />
+<text  x="689.18" y="479.5" ></text>
+</g>
+<g >
+<title>__rustc::__rust_realloc (28,402,030 samples, 0.29%)</title><rect x="983.1" y="501" width="3.4" height="15.0" fill="rgb(219,68,16)" rx="2" ry="2" />
+<text  x="986.13" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;u8&gt;&gt;::reserve (56,339,160 samples, 0.57%)</title><rect x="1113.7" y="453" width="6.7" height="15.0" fill="rgb(235,140,33)" rx="2" ry="2" />
+<text  x="1116.69" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;pulldown_cmark::strings::CowStr as alloc::string::SpecToString&gt;::spec_to_string (7,082,755 samples, 0.07%)</title><rect x="852.8" y="437" width="0.8" height="15.0" fill="rgb(216,54,13)" rx="2" ry="2" />
+<text  x="855.77" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::buffer::buffer::Buffer&gt;::set_stringn&lt;alloc::string::String, ratatui_core::style::Style&gt;::{closure#0}&gt; as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (20,314,990 samples, 0.21%)</title><rect x="620.6" y="501" width="2.5" height="15.0" fill="rgb(208,15,3)" rx="2" ry="2" />
+<text  x="623.64" y="511.5" ></text>
+</g>
+<g >
+<title>malloc (8,842,636 samples, 0.09%)</title><rect x="853.6" y="261" width="1.1" height="15.0" fill="rgb(230,119,28)" rx="2" ry="2" />
+<text  x="856.62" y="271.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;ratatui_core::buffer::cell::Cell&gt; (100,202,014 samples, 1.01%)</title><rect x="758.6" y="469" width="12.0" height="15.0" fill="rgb(221,76,18)" rx="2" ry="2" />
+<text  x="761.63" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::realloc (8,818,816 samples, 0.09%)</title><rect x="1048.8" y="501" width="1.0" height="15.0" fill="rgb(219,66,15)" rx="2" ry="2" />
+<text  x="1051.75" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::next (38,923,940 samples, 0.39%)</title><rect x="725.9" y="469" width="4.6" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="728.89" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::try_allocate_in (9,057,150 samples, 0.09%)</title><rect x="732.8" y="293" width="1.1" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="735.80" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::with_capacity_in (26,977,686 samples, 0.27%)</title><rect x="1058.2" y="293" width="3.3" height="15.0" fill="rgb(245,186,44)" rx="2" ry="2" />
+<text  x="1061.23" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::Modifier&gt;::insert (17,909,453 samples, 0.18%)</title><rect x="782.3" y="469" width="2.1" height="15.0" fill="rgb(237,147,35)" rx="2" ry="2" />
+<text  x="785.26" y="479.5" ></text>
+</g>
+<g >
+<title>core::ptr::copy_nonoverlapping::&lt;u8&gt; (35,931,364 samples, 0.36%)</title><rect x="604.5" y="341" width="4.3" height="15.0" fill="rgb(247,196,47)" rx="2" ry="2" />
+<text  x="607.49" y="351.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;[ratatui_core::text::line::Line]&gt; (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="341" width="18.5" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="1173.57" y="351.5" ></text>
+</g>
+<g >
+<title>core::str::traits::check_range (18,175,447 samples, 0.18%)</title><rect x="1070.7" y="309" width="2.2" height="15.0" fill="rgb(208,17,4)" rx="2" ry="2" />
+<text  x="1073.72" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::RangeFrom&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::index (9,167,638 samples, 0.09%)</title><rect x="503.3" y="373" width="1.1" height="15.0" fill="rgb(218,62,15)" rx="2" ry="2" />
+<text  x="506.31" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::alloc_impl_runtime (99,229,045 samples, 1.01%)</title><rect x="608.8" y="261" width="11.8" height="15.0" fill="rgb(243,175,41)" rx="2" ry="2" />
+<text  x="611.78" y="271.5" ></text>
+</g>
+<g >
+<title>&lt;core::option::Option&lt;unicode_segmentation::tables::grapheme::GraphemeCat&gt;&gt;::is_none (4,598,157 samples, 0.05%)</title><rect x="727.0" y="373" width="0.5" height="15.0" fill="rgb(243,175,42)" rx="2" ry="2" />
+<text  x="729.98" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt; as core::ops::deref::DerefMut&gt;::deref_mut (45,766,950 samples, 0.46%)</title><rect x="736.1" y="469" width="5.4" height="15.0" fill="rgb(248,200,47)" rx="2" ry="2" />
+<text  x="739.06" y="479.5" ></text>
+</g>
+<g >
+<title>render_path::run (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="453" width="18.5" height="15.0" fill="rgb(242,170,40)" rx="2" ry="2" />
+<text  x="1173.57" y="463.5" ></text>
+</g>
+<g >
+<title>core::str::validations::next_code_point::&lt;core::slice::iter::Iter&lt;u8&gt;&gt; (64,836,010 samples, 0.66%)</title><rect x="1159.6" y="469" width="7.7" height="15.0" fill="rgb(233,130,31)" rx="2" ry="2" />
+<text  x="1162.57" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::sync::atomic::Atomic&lt;usize&gt;&gt;::fetch_add (1,002,004 samples, 0.01%)</title><rect x="986.6" y="85" width="0.2" height="15.0" fill="rgb(224,91,21)" rx="2" ry="2" />
+<text  x="989.65" y="95.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::derived_property::InCB_Extend (175,818,064 samples, 1.78%)</title><rect x="874.2" y="469" width="21.0" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="877.24" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt; as core::ops::index::IndexMut&lt;usize&gt;&gt;::index_mut (72,165,920 samples, 0.73%)</title><rect x="631.5" y="485" width="8.7" height="15.0" fill="rgb(244,179,43)" rx="2" ry="2" />
+<text  x="634.53" y="495.5" ></text>
+</g>
+<g >
+<title>core::str::validations::next_code_point_reverse::&lt;core::slice::iter::Iter&lt;u8&gt;&gt; (18,096,409 samples, 0.18%)</title><rect x="651.8" y="405" width="2.2" height="15.0" fill="rgb(234,134,32)" rx="2" ry="2" />
+<text  x="654.81" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as &lt;[_]&gt;::to_vec_in::ConvertVec&gt;::to_vec::&lt;alloc::alloc::Global&gt; (8,956,065 samples, 0.09%)</title><rect x="685.1" y="469" width="1.1" height="15.0" fill="rgb(244,179,42)" rx="2" ry="2" />
+<text  x="688.11" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; as core::iter::traits::iterator::Iterator&gt;::next (52,540,670 samples, 0.53%)</title><rect x="1069.9" y="437" width="6.3" height="15.0" fill="rgb(231,121,29)" rx="2" ry="2" />
+<text  x="1072.91" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::deallocate_impl (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="357" width="3.2" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="1093.09" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global as core::alloc::Allocator&gt;::allocate (9,057,150 samples, 0.09%)</title><rect x="732.8" y="277" width="1.1" height="15.0" fill="rgb(225,96,22)" rx="2" ry="2" />
+<text  x="735.80" y="287.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; as core::iter::traits::iterator::Iterator&gt;::next (8,993,544 samples, 0.09%)</title><rect x="988.0" y="421" width="1.1" height="15.0" fill="rgb(231,121,29)" rx="2" ry="2" />
+<text  x="990.98" y="431.5" ></text>
+</g>
+<g >
+<title>std::sys::alloc::unix::dealloc (157,706,720 samples, 1.60%)</title><rect x="1029.9" y="437" width="18.9" height="15.0" fill="rgb(235,138,33)" rx="2" ry="2" />
+<text  x="1032.90" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::double_ended::DoubleEndedIterator&gt;::next_back (18,096,409 samples, 0.18%)</title><rect x="651.8" y="421" width="2.2" height="15.0" fill="rgb(251,214,51)" rx="2" ry="2" />
+<text  x="654.81" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::next (7,408,111 samples, 0.08%)</title><rect x="683.2" y="437" width="0.8" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="686.15" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::cell::Cell&gt;::set_symbol (545,036,790 samples, 5.52%)</title><rect x="785.5" y="501" width="65.2" height="15.0" fill="rgb(248,198,47)" rx="2" ry="2" />
+<text  x="788.51" y="511.5" >&lt;ratatu..</text>
+</g>
+<g >
+<title>unicode_segmentation::tables::util::bsearch_range_table (703,139,015 samples, 7.12%)</title><rect x="516.1" y="373" width="84.1" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="519.15" y="383.5" >unicode_s..</text>
+</g>
+<g >
+<title>&lt;core::option::Option&lt;&amp;str&gt;&gt;::map::&lt;ratatui_core::text::grapheme::StyledGrapheme, &amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt; (18,132,527 samples, 0.18%)</title><rect x="1076.2" y="437" width="2.2" height="15.0" fill="rgb(213,41,9)" rx="2" ry="2" />
+<text  x="1079.19" y="447.5" ></text>
+</g>
+<g >
+<title>core::sync::atomic::atomic_add::&lt;usize, usize&gt; (113,924,320 samples, 1.15%)</title><rect x="951.0" y="437" width="13.7" height="15.0" fill="rgb(219,67,16)" rx="2" ry="2" />
+<text  x="954.04" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::slice::iter::Iter&lt;u8&gt; as core::iter::traits::iterator::Iterator&gt;::next (9,147,045 samples, 0.09%)</title><rect x="502.2" y="357" width="1.1" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="505.22" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::ptr::&lt;ratatui_core::buffer::cell::Cell&gt; (9,031,974 samples, 0.09%)</title><rect x="639.1" y="405" width="1.1" height="15.0" fill="rgb(205,0,0)" rx="2" ry="2" />
+<text  x="642.08" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::borrow::Cow&lt;str&gt; as core::clone::Clone&gt;::clone (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="421" width="4.4" height="15.0" fill="rgb(232,126,30)" rx="2" ry="2" />
+<text  x="1060.11" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::global::GlobalAlloc&gt;::dealloc (1,002,004 samples, 0.01%)</title><rect x="986.8" y="85" width="0.1" height="15.0" fill="rgb(222,79,18)" rx="2" ry="2" />
+<text  x="989.77" y="95.5" ></text>
+</g>
+<g >
+<title>&lt;str&gt;::is_char_boundary (7,079,749 samples, 0.07%)</title><rect x="727.5" y="325" width="0.9" height="15.0" fill="rgb(217,56,13)" rx="2" ry="2" />
+<text  x="730.53" y="335.5" ></text>
+</g>
+<g >
+<title>alloc::alloc::dealloc_nonnull (9,158,668 samples, 0.09%)</title><rect x="1188.1" y="197" width="1.0" height="15.0" fill="rgb(217,56,13)" rx="2" ry="2" />
+<text  x="1191.05" y="207.5" ></text>
+</g>
+<g >
+<title>core::iter::traits::iterator::Iterator::find::check::&lt;&amp;str, &amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;::{closure#0} (8,993,544 samples, 0.09%)</title><rect x="988.0" y="373" width="1.1" height="15.0" fill="rgb(213,39,9)" rx="2" ry="2" />
+<text  x="990.98" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1} as core::ops::function::FnOnce&lt; (18,132,527 samples, 0.18%)</title><rect x="1076.2" y="421" width="2.2" height="15.0" fill="rgb(222,80,19)" rx="2" ry="2" />
+<text  x="1079.19" y="431.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;ratatui_core::text::line::Line&gt; (3,006,012 samples, 0.03%)</title><rect x="986.5" y="405" width="0.4" height="15.0" fill="rgb(237,149,35)" rx="2" ry="2" />
+<text  x="989.53" y="415.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (17,669,783 samples, 0.18%)</title><rect x="1058.2" y="197" width="2.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="1061.23" y="207.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::grapheme_category (18,045,805 samples, 0.18%)</title><rect x="857.6" y="501" width="2.1" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="860.56" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::decide (9,022,614 samples, 0.09%)</title><rect x="1072.9" y="325" width="1.1" height="15.0" fill="rgb(210,23,5)" rx="2" ry="2" />
+<text  x="1075.89" y="335.5" ></text>
+</g>
+<g >
+<title>all (9,872,800,916 samples, 100%)</title><rect x="10.0" y="549" width="1180.0" height="15.0" fill="rgb(213,39,9)" rx="2" ry="2" />
+<text  x="13.00" y="559.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as &lt;[_]&gt;::to_vec_in::ConvertVec&gt;::to_vec::&lt;alloc::alloc::Global&gt; (135,160,409 samples, 1.37%)</title><rect x="604.5" y="485" width="16.1" height="15.0" fill="rgb(244,179,42)" rx="2" ry="2" />
+<text  x="607.49" y="495.5" ></text>
+</g>
+<g >
+<title>core::ptr::copy_nonoverlapping::&lt;u8&gt; (8,956,065 samples, 0.09%)</title><rect x="685.1" y="325" width="1.1" height="15.0" fill="rgb(247,196,47)" rx="2" ry="2" />
+<text  x="688.11" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (57,819,869 samples, 0.59%)</title><rect x="725.9" y="501" width="6.9" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="728.89" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;ratatui_core::text::line::Line&gt;&gt;::grow_one (9,022,040 samples, 0.09%)</title><rect x="601.3" y="517" width="1.0" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="604.26" y="527.5" ></text>
+</g>
+<g >
+<title>core::hint::select_unpredictable::&lt;usize&gt; (9,014,242 samples, 0.09%)</title><rect x="695.8" y="453" width="1.1" height="15.0" fill="rgb(254,228,54)" rx="2" ry="2" />
+<text  x="698.77" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::grow_one (9,022,040 samples, 0.09%)</title><rect x="601.3" y="501" width="1.0" height="15.0" fill="rgb(213,39,9)" rx="2" ry="2" />
+<text  x="604.26" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::next_boundary (38,923,940 samples, 0.39%)</title><rect x="725.9" y="389" width="4.6" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="728.89" y="399.5" ></text>
+</g>
+<g >
+<title>std::sys::alloc::unix::dealloc (136,331,956 samples, 1.38%)</title><rect x="964.7" y="421" width="16.3" height="15.0" fill="rgb(235,138,33)" rx="2" ry="2" />
+<text  x="967.66" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::with_capacity_in (99,229,045 samples, 1.01%)</title><rect x="608.8" y="325" width="11.8" height="15.0" fill="rgb(245,186,44)" rx="2" ry="2" />
+<text  x="611.78" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::text::line::Line&gt; as core::ops::drop::Drop&gt;::drop (3,006,012 samples, 0.03%)</title><rect x="986.5" y="469" width="0.4" height="15.0" fill="rgb(209,21,5)" rx="2" ry="2" />
+<text  x="989.53" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;[u8] as alloc::borrow::ToOwned&gt;::to_owned (135,160,409 samples, 1.37%)</title><rect x="604.5" y="421" width="16.1" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="607.49" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::pattern::MultiCharEqSearcher&lt;&lt;char&gt;::is_control&gt; as core::str::pattern::Searcher&gt;::next_match (8,993,544 samples, 0.09%)</title><rect x="988.0" y="277" width="1.1" height="15.0" fill="rgb(231,121,29)" rx="2" ry="2" />
+<text  x="990.98" y="287.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::find::&lt;&amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; (52,540,670 samples, 0.53%)</title><rect x="1069.9" y="421" width="6.3" height="15.0" fill="rgb(207,13,3)" rx="2" ry="2" />
+<text  x="1072.91" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::Modifier&gt;::remove (9,238,590 samples, 0.09%)</title><rect x="784.4" y="469" width="1.1" height="15.0" fill="rgb(232,125,29)" rx="2" ry="2" />
+<text  x="787.41" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::next (8,993,544 samples, 0.09%)</title><rect x="988.0" y="437" width="1.1" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="990.98" y="447.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::derived_property::InCB_Extend (703,139,015 samples, 7.12%)</title><rect x="516.1" y="389" width="84.1" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="519.15" y="399.5" >unicode_s..</text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;u8&gt; as core::ops::drop::Drop&gt;::drop (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="405" width="3.2" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="1093.09" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::global::GlobalAlloc&gt;::dealloc (157,706,720 samples, 1.60%)</title><rect x="1029.9" y="469" width="18.9" height="15.0" fill="rgb(222,79,18)" rx="2" ry="2" />
+<text  x="1032.90" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;[ (26,870,848 samples, 0.27%)</title><rect x="693.6" y="469" width="3.3" height="15.0" fill="rgb(238,152,36)" rx="2" ry="2" />
+<text  x="696.64" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt;&gt;::as_mut_ptr (15,470,773 samples, 0.16%)</title><rect x="779.3" y="421" width="1.9" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="782.34" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec (8,956,065 samples, 0.09%)</title><rect x="685.1" y="389" width="1.1" height="15.0" fill="rgb(235,140,33)" rx="2" ry="2" />
+<text  x="688.11" y="399.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (8,958,578 samples, 0.09%)</title><rect x="1093.3" y="469" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="1096.30" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::_::InternalBitFlags&gt;::remove (8,953,899 samples, 0.09%)</title><rect x="1087.9" y="437" width="1.1" height="15.0" fill="rgb(240,161,38)" rx="2" ry="2" />
+<text  x="1090.95" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::is_boundary (9,022,614 samples, 0.09%)</title><rect x="1072.9" y="357" width="1.1" height="15.0" fill="rgb(232,127,30)" rx="2" ry="2" />
+<text  x="1075.89" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec (135,160,409 samples, 1.37%)</title><rect x="604.5" y="405" width="16.1" height="15.0" fill="rgb(235,140,33)" rx="2" ry="2" />
+<text  x="607.49" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::dealloc (2,004,008 samples, 0.02%)</title><rect x="986.6" y="117" width="0.3" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="989.65" y="127.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::pattern::MultiCharEqPattern&lt;&lt;char&gt;::is_control&gt; as core::str::pattern::Pattern&gt;::is_contained_in (8,993,544 samples, 0.09%)</title><rect x="988.0" y="293" width="1.1" height="15.0" fill="rgb(226,101,24)" rx="2" ry="2" />
+<text  x="990.98" y="303.5" ></text>
+</g>
+<g >
+<title>core::sync::atomic::atomic_add::&lt;isize, isize&gt; (8,818,816 samples, 0.09%)</title><rect x="1048.8" y="453" width="1.0" height="15.0" fill="rgb(224,91,21)" rx="2" ry="2" />
+<text  x="1051.75" y="463.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::str_width::&lt;core::str::iter::Chars&gt;::{closure#0} (9,153,110 samples, 0.09%)</title><rect x="620.6" y="405" width="1.1" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="623.64" y="415.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (112,213,822 samples, 1.14%)</title><rect x="710.3" y="501" width="13.4" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="713.32" y="511.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (8,990,342 samples, 0.09%)</title><rect x="603.4" y="421" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="606.41" y="431.5" ></text>
+</g>
+<g >
+<title>realloc (8,958,578 samples, 0.09%)</title><rect x="1093.3" y="517" width="1.1" height="15.0" fill="rgb(246,189,45)" rx="2" ry="2" />
+<text  x="1096.30" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System&gt;::alloc_impl (121,581,689 samples, 1.23%)</title><rect x="1002.0" y="437" width="14.5" height="15.0" fill="rgb(248,198,47)" rx="2" ry="2" />
+<text  x="1005.01" y="447.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::string::String&gt; (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="453" width="3.2" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="1093.09" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::layout::rect::Rect&gt;::right (24,848,573 samples, 0.25%)</title><rect x="744.8" y="437" width="3.0" height="15.0" fill="rgb(218,61,14)" rx="2" ry="2" />
+<text  x="747.79" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;str as core::ops::index::Index&lt;core::ops::range::Range&lt;usize&gt;&gt;&gt;::index (9,153,626 samples, 0.09%)</title><rect x="895.2" y="341" width="1.1" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="898.25" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="373" width="4.4" height="15.0" fill="rgb(235,140,33)" rx="2" ry="2" />
+<text  x="1060.11" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;str as ratatui_core::buffer::cell_width::CellWidth&gt;::cell_width (9,158,946 samples, 0.09%)</title><rect x="691.5" y="517" width="1.1" height="15.0" fill="rgb(220,73,17)" rx="2" ry="2" />
+<text  x="694.49" y="527.5" ></text>
+</g>
+<g >
+<title>core::str::validations::next_code_point::&lt;core::slice::iter::Iter&lt;u8&gt;&gt; (24,597,691 samples, 0.25%)</title><rect x="868.6" y="453" width="2.9" height="15.0" fill="rgb(233,130,31)" rx="2" ry="2" />
+<text  x="871.56" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut ratatui_core::text::line::spans_after_width::{closure#2} as core::ops::function::FnOnce&lt; (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="469" width="4.4" height="15.0" fill="rgb(222,79,18)" rx="2" ry="2" />
+<text  x="1060.11" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt;&gt;::as_mut_slice (15,470,773 samples, 0.16%)</title><rect x="779.3" y="437" width="1.9" height="15.0" fill="rgb(248,202,48)" rx="2" ry="2" />
+<text  x="782.34" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;ratatui_core::text::span::Span&gt; as core::ops::drop::Drop&gt;::drop (9,158,668 samples, 0.09%)</title><rect x="1188.1" y="277" width="1.0" height="15.0" fill="rgb(210,23,5)" rx="2" ry="2" />
+<text  x="1191.05" y="287.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::next_boundary (9,035,541 samples, 0.09%)</title><rect x="724.8" y="485" width="1.1" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="727.81" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;str as core::ops::index::Index&lt;core::ops::range::Range&lt;usize&gt;&gt;&gt;::index (6,451,792 samples, 0.07%)</title><rect x="854.7" y="485" width="0.7" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="857.68" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;u8&gt;::is_utf8_char_boundary (18,175,447 samples, 0.18%)</title><rect x="1070.7" y="293" width="2.2" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="1073.72" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;core::option::Option&lt;unicode_segmentation::tables::grapheme::GraphemeCat&gt;&gt;::is_some (4,598,157 samples, 0.05%)</title><rect x="727.0" y="357" width="0.5" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="729.98" y="367.5" ></text>
+</g>
+<g >
+<title>std::sys::env::unix::getenv (7,117,045 samples, 0.07%)</title><rect x="1189.1" y="517" width="0.9" height="15.0" fill="rgb(222,82,19)" rx="2" ry="2" />
+<text  x="1192.15" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::deallocate_impl_runtime (2,004,008 samples, 0.02%)</title><rect x="986.6" y="165" width="0.3" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="989.65" y="175.5" ></text>
+</g>
+<g >
+<title>&lt;core::sync::atomic::Atomic&lt;usize&gt;&gt;::fetch_add (180,321,119 samples, 1.83%)</title><rect x="897.4" y="453" width="21.6" height="15.0" fill="rgb(224,91,21)" rx="2" ry="2" />
+<text  x="900.42" y="463.5" >&lt;..</text>
+</g>
+<g >
+<title>render_path-9e9 (9,872,800,916 samples, 100.00%)</title><rect x="10.0" y="533" width="1180.0" height="15.0" fill="rgb(214,44,10)" rx="2" ry="2" />
+<text  x="13.00" y="543.5" >render_path-9e9</text>
+</g>
+<g >
+<title>&lt;core::ops::range::RangeFrom&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::get (7,079,749 samples, 0.07%)</title><rect x="727.5" y="341" width="0.9" height="15.0" fill="rgb(214,41,9)" rx="2" ry="2" />
+<text  x="730.53" y="351.5" ></text>
+</g>
+<g >
+<title>alloc::alloc::dealloc_nonnull (2,004,008 samples, 0.02%)</title><rect x="986.6" y="149" width="0.3" height="15.0" fill="rgb(217,56,13)" rx="2" ry="2" />
+<text  x="989.65" y="159.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::grow_impl_runtime (18,000,453 samples, 0.18%)</title><rect x="602.3" y="469" width="2.2" height="15.0" fill="rgb(234,133,31)" rx="2" ry="2" />
+<text  x="605.34" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::pattern::MultiCharEqSearcher&lt;&lt;char&gt;::is_control&gt; as core::str::pattern::Searcher&gt;::next (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="277" width="2.2" height="15.0" fill="rgb(236,145,34)" rx="2" ry="2" />
+<text  x="1076.97" y="287.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::string::String&gt;::push (241,660,274 samples, 2.45%)</title><rect x="1110.5" y="501" width="28.9" height="15.0" fill="rgb(245,187,44)" rx="2" ry="2" />
+<text  x="1113.50" y="511.5" >&lt;a..</text>
+</g>
+<g >
+<title>squad_tui::markdown::sanitize (610,310,590 samples, 6.18%)</title><rect x="1094.4" y="517" width="72.9" height="15.0" fill="rgb(239,157,37)" rx="2" ry="2" />
+<text  x="1097.37" y="527.5" >squad_tu..</text>
+</g>
+<g >
+<title>core::sync::atomic::atomic_add::&lt;usize, usize&gt; (111,761,895 samples, 1.13%)</title><rect x="1016.5" y="453" width="13.4" height="15.0" fill="rgb(219,67,16)" rx="2" ry="2" />
+<text  x="1019.54" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::RangeFrom&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::get (6,409,768 samples, 0.06%)</title><rect x="871.5" y="437" width="0.8" height="15.0" fill="rgb(214,41,9)" rx="2" ry="2" />
+<text  x="874.50" y="447.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::width_in_str (9,069,974 samples, 0.09%)</title><rect x="656.1" y="405" width="1.1" height="15.0" fill="rgb(225,96,23)" rx="2" ry="2" />
+<text  x="659.10" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::alloc (448,673,739 samples, 4.54%)</title><rect x="897.4" y="469" width="53.6" height="15.0" fill="rgb(253,224,53)" rx="2" ry="2" />
+<text  x="900.42" y="479.5" >&lt;stat..</text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::grapheme_category (9,035,541 samples, 0.09%)</title><rect x="724.8" y="469" width="1.1" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="727.81" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;u8&gt;&gt;::with_capacity_in (26,977,686 samples, 0.27%)</title><rect x="1058.2" y="309" width="3.3" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="1061.23" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::CharIndices as core::iter::traits::iterator::Iterator&gt;::next (8,993,544 samples, 0.09%)</title><rect x="988.0" y="245" width="1.1" height="15.0" fill="rgb(230,117,28)" rx="2" ry="2" />
+<text  x="990.98" y="255.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::buffer::buffer::Buffer&gt;::set_stringn&lt;&amp;alloc::string::String, ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::buffer::buffer::Buffer&gt;::set_stringn&lt;&amp;alloc::string::String, ratatui_core::style::Style&gt;::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (20,314,990 samples, 0.21%)</title><rect x="620.6" y="517" width="2.5" height="15.0" fill="rgb(251,215,51)" rx="2" ry="2" />
+<text  x="623.64" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::borrow::Cow&lt;str&gt; as core::ops::deref::Deref&gt;::deref (8,799,939 samples, 0.09%)</title><rect x="851.7" y="485" width="1.1" height="15.0" fill="rgb(212,36,8)" rx="2" ry="2" />
+<text  x="854.72" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::enumerate::Enumerate&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt;&gt;&gt;::new (8,973,785 samples, 0.09%)</title><rect x="600.2" y="485" width="1.1" height="15.0" fill="rgb(229,114,27)" rx="2" ry="2" />
+<text  x="603.18" y="495.5" ></text>
+</g>
+<g >
+<title>std::sys::alloc::unix::alloc (9,018,327 samples, 0.09%)</title><rect x="950.0" y="405" width="1.0" height="15.0" fill="rgb(233,131,31)" rx="2" ry="2" />
+<text  x="952.96" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;u8&gt; as core::ops::drop::Drop&gt;::drop (20,109,122 samples, 0.20%)</title><rect x="657.2" y="325" width="2.4" height="15.0" fill="rgb(248,201,48)" rx="2" ry="2" />
+<text  x="660.19" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;str as alloc::borrow::ToOwned&gt;::to_owned (135,160,409 samples, 1.37%)</title><rect x="604.5" y="437" width="16.1" height="15.0" fill="rgb(205,4,0)" rx="2" ry="2" />
+<text  x="607.49" y="447.5" ></text>
+</g>
+<g >
+<title>__rustc::__rust_alloc (212,221,487 samples, 2.15%)</title><rect x="991.2" y="517" width="25.3" height="15.0" fill="rgb(208,17,4)" rx="2" ry="2" />
+<text  x="994.18" y="527.5" >_..</text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;usize&gt;&gt;::extend_trusted::&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;usize&gt;, &lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare::{closure#1}&gt;&gt; (8,692,566 samples, 0.09%)</title><rect x="686.2" y="453" width="1.0" height="15.0" fill="rgb(225,94,22)" rx="2" ry="2" />
+<text  x="689.18" y="463.5" ></text>
+</g>
+<g >
+<title>core::cmp::max::&lt;usize&gt; (9,022,040 samples, 0.09%)</title><rect x="601.3" y="469" width="1.0" height="15.0" fill="rgb(241,167,39)" rx="2" ry="2" />
+<text  x="604.26" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;[ratatui_core::text::span::Span]&gt;::to_vec_in::&lt;alloc::alloc::Global&gt; (135,160,409 samples, 1.37%)</title><rect x="604.5" y="501" width="16.1" height="15.0" fill="rgb(220,70,16)" rx="2" ry="2" />
+<text  x="607.49" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;*const u8&gt;::copy_to_nonoverlapping (35,931,364 samples, 0.36%)</title><rect x="604.5" y="357" width="4.3" height="15.0" fill="rgb(233,131,31)" rx="2" ry="2" />
+<text  x="607.49" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::cell::Cell&gt;::reset (136,438,087 samples, 1.38%)</title><rect x="754.3" y="485" width="16.3" height="15.0" fill="rgb(249,204,48)" rx="2" ry="2" />
+<text  x="757.30" y="495.5" ></text>
+</g>
+<g >
+<title>core::fmt::write (7,082,755 samples, 0.07%)</title><rect x="852.8" y="389" width="0.8" height="15.0" fill="rgb(221,77,18)" rx="2" ry="2" />
+<text  x="855.77" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::RangeFrom&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::index (6,409,768 samples, 0.06%)</title><rect x="871.5" y="453" width="0.8" height="15.0" fill="rgb(218,62,15)" rx="2" ry="2" />
+<text  x="874.50" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare (7,117,045 samples, 0.07%)</title><rect x="1189.1" y="469" width="0.9" height="15.0" fill="rgb(233,128,30)" rx="2" ry="2" />
+<text  x="1192.15" y="479.5" ></text>
+</g>
+<g >
+<title>[unknown] (8,986,072 samples, 0.09%)</title><rect x="723.7" y="501" width="1.1" height="15.0" fill="rgb(210,24,5)" rx="2" ry="2" />
+<text  x="726.74" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;squad_tui::widgets::transcript::TranscriptView&gt;::upsert (35,272,090 samples, 0.36%)</title><rect x="686.2" y="517" width="4.2" height="15.0" fill="rgb(231,124,29)" rx="2" ry="2" />
+<text  x="689.18" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::deallocate (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="389" width="3.2" height="15.0" fill="rgb(239,159,38)" rx="2" ry="2" />
+<text  x="1093.09" y="399.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (8,705,461 samples, 0.09%)</title><rect x="855.4" y="389" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="858.45" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::alloc_impl_runtime (9,057,150 samples, 0.09%)</title><rect x="732.8" y="245" width="1.1" height="15.0" fill="rgb(243,175,41)" rx="2" ry="2" />
+<text  x="735.80" y="255.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;u8&gt;&gt;::as_mut_ptr (25,343,302 samples, 0.26%)</title><rect x="1120.4" y="485" width="3.1" height="15.0" fill="rgb(226,96,23)" rx="2" ry="2" />
+<text  x="1123.42" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;usize as core::cmp::Ord&gt;::max (9,022,040 samples, 0.09%)</title><rect x="601.3" y="453" width="1.0" height="15.0" fill="rgb(215,48,11)" rx="2" ry="2" />
+<text  x="604.26" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;compact_str::CompactString&gt;::new::&lt;&amp;str&gt; (27,348,320 samples, 0.28%)</title><rect x="648.5" y="501" width="3.3" height="15.0" fill="rgb(222,79,18)" rx="2" ry="2" />
+<text  x="651.54" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;core::fmt::rt::Argument&gt;::fmt (7,082,755 samples, 0.07%)</title><rect x="852.8" y="373" width="0.8" height="15.0" fill="rgb(228,106,25)" rx="2" ry="2" />
+<text  x="855.77" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span&gt;::styled_graphemes::&lt;ratatui_core::style::Style&gt;::{closure#0} (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="357" width="2.2" height="15.0" fill="rgb(221,78,18)" rx="2" ry="2" />
+<text  x="1076.97" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as core::clone::Clone&gt;::clone (135,160,409 samples, 1.37%)</title><rect x="604.5" y="469" width="16.1" height="15.0" fill="rgb(247,195,46)" rx="2" ry="2" />
+<text  x="607.49" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::sync::atomic::Atomic&lt;isize&gt;&gt;::fetch_add (10,233,880 samples, 0.10%)</title><rect x="983.1" y="453" width="1.3" height="15.0" fill="rgb(252,217,52)" rx="2" ry="2" />
+<text  x="986.13" y="463.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;ratatui_core::text::line::Line&gt; (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="325" width="18.5" height="15.0" fill="rgb(237,149,35)" rx="2" ry="2" />
+<text  x="1173.57" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::alloc_impl (9,057,150 samples, 0.09%)</title><rect x="732.8" y="261" width="1.1" height="15.0" fill="rgb(243,178,42)" rx="2" ry="2" />
+<text  x="735.80" y="271.5" ></text>
+</g>
+<g >
+<title>malloc (9,307,903 samples, 0.09%)</title><rect x="1060.3" y="197" width="1.2" height="15.0" fill="rgb(230,119,28)" rx="2" ry="2" />
+<text  x="1063.34" y="207.5" ></text>
+</g>
+<g >
+<title>core::char::methods::encode_utf8_raw_unchecked (124,205,955 samples, 1.26%)</title><rect x="1124.5" y="485" width="14.9" height="15.0" fill="rgb(235,142,34)" rx="2" ry="2" />
+<text  x="1127.54" y="495.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (17,669,783 samples, 0.18%)</title><rect x="1058.2" y="181" width="2.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="1061.23" y="191.5" ></text>
+</g>
+<g >
+<title>&lt;usize as core::slice::index::SliceIndex&lt;[ (8,846,612 samples, 0.09%)</title><rect x="694.7" y="453" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="697.72" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::Allocator&gt;::deallocate (1,002,004 samples, 0.01%)</title><rect x="986.8" y="69" width="0.1" height="15.0" fill="rgb(231,123,29)" rx="2" ry="2" />
+<text  x="989.77" y="79.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::borrow::Cow&lt;str&gt; as core::ops::deref::Deref&gt;::deref (9,109,632 samples, 0.09%)</title><rect x="660.7" y="501" width="1.1" height="15.0" fill="rgb(212,36,8)" rx="2" ry="2" />
+<text  x="663.70" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;str as alloc::borrow::ToOwned&gt;::to_owned (9,057,150 samples, 0.09%)</title><rect x="732.8" y="421" width="1.1" height="15.0" fill="rgb(205,4,0)" rx="2" ry="2" />
+<text  x="735.80" y="431.5" ></text>
+</g>
+<g >
+<title>[unknown] (18,124,022 samples, 0.18%)</title><rect x="895.2" y="501" width="2.2" height="15.0" fill="rgb(210,24,5)" rx="2" ry="2" />
+<text  x="898.25" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;[u8] as alloc::borrow::ToOwned&gt;::to_owned (8,842,636 samples, 0.09%)</title><rect x="853.6" y="453" width="1.1" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="856.62" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::Range&lt;usize&gt; as core::slice::index::SliceIndex&lt;[u16]&gt;&gt;::get (9,035,541 samples, 0.09%)</title><rect x="724.8" y="421" width="1.1" height="15.0" fill="rgb(242,173,41)" rx="2" ry="2" />
+<text  x="727.81" y="431.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::util::bsearch_range_table (9,173,457 samples, 0.09%)</title><rect x="735.0" y="405" width="1.1" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="737.97" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;core::range::Range&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::index (18,175,447 samples, 0.18%)</title><rect x="1070.7" y="341" width="2.2" height="15.0" fill="rgb(211,28,6)" rx="2" ry="2" />
+<text  x="1073.72" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;&lt;char&gt;::is_control as core::str::pattern::Pattern&gt;::is_contained_in (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="325" width="2.2" height="15.0" fill="rgb(248,202,48)" rx="2" ry="2" />
+<text  x="1076.97" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::decide (9,292,531 samples, 0.09%)</title><rect x="504.4" y="389" width="1.1" height="15.0" fill="rgb(210,23,5)" rx="2" ry="2" />
+<text  x="507.40" y="399.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::raw_vec::RawVec&lt;u8&gt;&gt; (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="421" width="3.2" height="15.0" fill="rgb(209,21,5)" rx="2" ry="2" />
+<text  x="1093.09" y="431.5" ></text>
+</g>
+<g >
+<title>cfree (20,109,122 samples, 0.20%)</title><rect x="657.2" y="229" width="2.4" height="15.0" fill="rgb(223,86,20)" rx="2" ry="2" />
+<text  x="660.19" y="239.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::iterator::Iterator&gt;::next (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="245" width="2.2" height="15.0" fill="rgb(228,110,26)" rx="2" ry="2" />
+<text  x="1076.97" y="255.5" ></text>
+</g>
+<g >
+<title>&lt;str as unicode_width::UnicodeWidthStr&gt;::width (45,023,403 samples, 0.46%)</title><rect x="651.8" y="469" width="5.4" height="15.0" fill="rgb(251,211,50)" rx="2" ry="2" />
+<text  x="654.81" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::reserve (56,339,160 samples, 0.57%)</title><rect x="1113.7" y="437" width="6.7" height="15.0" fill="rgb(209,21,5)" rx="2" ry="2" />
+<text  x="1116.69" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;u8&gt;&gt;::with_capacity_in (99,229,045 samples, 1.01%)</title><rect x="608.8" y="341" width="11.8" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="611.78" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;core::ptr::non_null::NonNull&lt;u8&gt; as core::cmp::PartialEq&gt;::eq (9,147,045 samples, 0.09%)</title><rect x="502.2" y="341" width="1.1" height="15.0" fill="rgb(233,130,31)" rx="2" ry="2" />
+<text  x="505.22" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::next (9,153,626 samples, 0.09%)</title><rect x="895.2" y="421" width="1.1" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="898.25" y="431.5" ></text>
+</g>
+<g >
+<title>[render_path-9e942b69fa9945bd] (9,035,541 samples, 0.09%)</title><rect x="724.8" y="517" width="1.1" height="15.0" fill="rgb(237,150,36)" rx="2" ry="2" />
+<text  x="727.81" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;*const u8&gt;::copy_to_nonoverlapping (8,705,461 samples, 0.09%)</title><rect x="855.4" y="421" width="1.1" height="15.0" fill="rgb(233,131,31)" rx="2" ry="2" />
+<text  x="858.45" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::alloc_impl (26,977,686 samples, 0.27%)</title><rect x="1058.2" y="245" width="3.3" height="15.0" fill="rgb(243,178,42)" rx="2" ry="2" />
+<text  x="1061.23" y="255.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;u8&gt;&gt;::with_capacity_in (99,229,045 samples, 1.01%)</title><rect x="608.8" y="357" width="11.8" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="611.78" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;core::range::Range&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::get (18,175,447 samples, 0.18%)</title><rect x="1070.7" y="325" width="2.2" height="15.0" fill="rgb(206,7,1)" rx="2" ry="2" />
+<text  x="1073.72" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;u16 as core::cmp::PartialOrd&gt;::lt (1,002,004 samples, 0.01%)</title><rect x="777.1" y="453" width="0.1" height="15.0" fill="rgb(239,157,37)" rx="2" ry="2" />
+<text  x="780.06" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (8,993,544 samples, 0.09%)</title><rect x="988.0" y="469" width="1.1" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="990.98" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;*mut [ratatui_core::text::span::Span]&gt;::drop_in_place (146,321,322 samples, 1.48%)</title><rect x="1170.6" y="277" width="17.5" height="15.0" fill="rgb(214,44,10)" rx="2" ry="2" />
+<text  x="1173.57" y="287.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::str_width::&lt;core::str::iter::Chars&gt; (71,925,024 samples, 0.73%)</title><rect x="661.8" y="485" width="8.6" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="664.79" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::alloc_impl (8,842,636 samples, 0.09%)</title><rect x="853.6" y="309" width="1.1" height="15.0" fill="rgb(243,178,42)" rx="2" ry="2" />
+<text  x="856.62" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;squad_tui::markdown::MarkdownBlock&gt;&gt;::retain_mut::&lt;&lt;alloc::vec::Vec&lt;squad_tui::markdown::MarkdownBlock&gt;&gt;::retain&lt;&lt;squad_tui::markdown::MarkdownRenderer&gt;::update::{closure#0}&gt;::{closure#0}&gt; (9,137,078 samples, 0.09%)</title><rect x="670.4" y="485" width="1.1" height="15.0" fill="rgb(213,37,8)" rx="2" ry="2" />
+<text  x="673.38" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::alloc (212,221,487 samples, 2.15%)</title><rect x="991.2" y="501" width="25.3" height="15.0" fill="rgb(208,14,3)" rx="2" ry="2" />
+<text  x="994.18" y="511.5" >&lt;..</text>
+</g>
+<g >
+<title>&lt;core::str::pattern::MultiCharEqSearcher&lt;&lt;char&gt;::is_control&gt; as core::str::pattern::Searcher&gt;::next (8,993,544 samples, 0.09%)</title><rect x="988.0" y="261" width="1.1" height="15.0" fill="rgb(236,145,34)" rx="2" ry="2" />
+<text  x="990.98" y="271.5" ></text>
+</g>
+<g >
+<title>core::ptr::copy_nonoverlapping::&lt;u8&gt; (8,705,461 samples, 0.09%)</title><rect x="855.4" y="405" width="1.1" height="15.0" fill="rgb(247,196,47)" rx="2" ry="2" />
+<text  x="858.45" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;str as unicode_width::UnicodeWidthStr&gt;::width (8,970,396 samples, 0.09%)</title><rect x="896.3" y="469" width="1.1" height="15.0" fill="rgb(251,211,50)" rx="2" ry="2" />
+<text  x="899.34" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;u8&gt;&gt;::with_capacity_in (8,842,636 samples, 0.09%)</title><rect x="853.6" y="389" width="1.1" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="856.62" y="399.5" ></text>
+</g>
+<g >
+<title>cfree (18,173,493 samples, 0.18%)</title><rect x="1049.8" y="517" width="2.2" height="15.0" fill="rgb(223,86,20)" rx="2" ry="2" />
+<text  x="1052.80" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;str as ratatui_core::buffer::cell_width::CellWidth&gt;::cell_width (8,969,259 samples, 0.09%)</title><rect x="856.5" y="501" width="1.1" height="15.0" fill="rgb(220,73,17)" rx="2" ry="2" />
+<text  x="859.49" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;pulldown_cmark::strings::CowStr as core::fmt::Display&gt;::fmt (7,082,755 samples, 0.07%)</title><rect x="852.8" y="421" width="0.8" height="15.0" fill="rgb(240,164,39)" rx="2" ry="2" />
+<text  x="855.77" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;[ratatui_core::buffer::cell::Cell] as core::ops::index::IndexMut&lt;usize&gt;&gt;::index_mut (18,100,560 samples, 0.18%)</title><rect x="777.2" y="453" width="2.1" height="15.0" fill="rgb(222,80,19)" rx="2" ry="2" />
+<text  x="780.18" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::double_ended::DoubleEndedIterator&gt;::next_back (33,661,332 samples, 0.34%)</title><rect x="661.8" y="453" width="4.0" height="15.0" fill="rgb(251,214,51)" rx="2" ry="2" />
+<text  x="664.79" y="463.5" ></text>
+</g>
+<g >
+<title>core::hint::select_unpredictable::&lt;usize&gt; (9,173,457 samples, 0.09%)</title><rect x="735.0" y="373" width="1.1" height="15.0" fill="rgb(254,228,54)" rx="2" ry="2" />
+<text  x="737.97" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::text::span::Span&gt; as core::ops::drop::Drop&gt;::drop (2,004,008 samples, 0.02%)</title><rect x="986.6" y="373" width="0.3" height="15.0" fill="rgb(230,117,28)" rx="2" ry="2" />
+<text  x="989.65" y="383.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::string::String&gt; (137,262,557 samples, 1.39%)</title><rect x="1171.6" y="197" width="16.5" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="1174.65" y="207.5" ></text>
+</g>
+<g >
+<title>[unknown] (2,219,619,783 samples, 22.48%)</title><rect x="725.9" y="517" width="265.3" height="15.0" fill="rgb(210,24,5)" rx="2" ry="2" />
+<text  x="728.89" y="527.5" >[unknown]</text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::string::String&gt; (2,004,008 samples, 0.02%)</title><rect x="986.6" y="277" width="0.3" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="989.65" y="287.5" ></text>
+</g>
+<g >
+<title>alloc::alloc::dealloc_nonnull (137,262,557 samples, 1.39%)</title><rect x="1171.6" y="69" width="16.5" height="15.0" fill="rgb(217,56,13)" rx="2" ry="2" />
+<text  x="1174.65" y="79.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as unicode_width::UnicodeWidthStr&gt;::width (9,131,543 samples, 0.09%)</title><rect x="709.2" y="501" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="712.23" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (9,153,626 samples, 0.09%)</title><rect x="895.2" y="453" width="1.1" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="898.25" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::find::&lt;&amp;mut &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; (38,923,940 samples, 0.39%)</title><rect x="725.9" y="437" width="4.6" height="15.0" fill="rgb(207,13,3)" rx="2" ry="2" />
+<text  x="728.89" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;u8 as &lt;[_]&gt;::to_vec_in::ConvertVec&gt;::to_vec::&lt;alloc::alloc::Global&gt; (36,340,896 samples, 0.37%)</title><rect x="1057.1" y="341" width="4.4" height="15.0" fill="rgb(232,128,30)" rx="2" ry="2" />
+<text  x="1060.11" y="351.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (8,958,578 samples, 0.09%)</title><rect x="1093.3" y="501" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="1096.30" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::_::InternalBitFlags&gt;::difference (9,238,590 samples, 0.09%)</title><rect x="784.4" y="437" width="1.1" height="15.0" fill="rgb(228,109,26)" rx="2" ry="2" />
+<text  x="787.41" y="447.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (8,958,578 samples, 0.09%)</title><rect x="1093.3" y="485" width="1.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="1096.30" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global as core::alloc::Allocator&gt;::allocate (8,842,636 samples, 0.09%)</title><rect x="853.6" y="325" width="1.1" height="15.0" fill="rgb(225,96,22)" rx="2" ry="2" />
+<text  x="856.62" y="335.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::is_incb_linker (18,139,559 samples, 0.18%)</title><rect x="728.4" y="373" width="2.1" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="731.37" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;isize as core::convert::From&lt;i8&gt;&gt;::from (8,767,992 samples, 0.09%)</title><rect x="665.8" y="437" width="1.1" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
+<text  x="668.81" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (38,923,940 samples, 0.39%)</title><rect x="725.9" y="421" width="4.6" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="728.89" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt; as core::ops::index::IndexMut&lt;usize&gt;&gt;::index_mut (33,571,333 samples, 0.34%)</title><rect x="777.2" y="469" width="4.0" height="15.0" fill="rgb(244,179,43)" rx="2" ry="2" />
+<text  x="780.18" y="479.5" ></text>
+</g>
+<g >
+<title>__rustc::__rust_dealloc (2,004,008 samples, 0.02%)</title><rect x="986.6" y="133" width="0.3" height="15.0" fill="rgb(210,24,5)" rx="2" ry="2" />
+<text  x="989.65" y="143.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::str_width::&lt;core::str::iter::Chars&gt; (45,023,403 samples, 0.46%)</title><rect x="651.8" y="453" width="5.4" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="654.81" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::text::span::Span&gt; as core::clone::Clone&gt;::clone (135,160,409 samples, 1.37%)</title><rect x="604.5" y="517" width="16.1" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="607.49" y="527.5" ></text>
+</g>
+<g >
+<title>core::sync::atomic::atomic_add::&lt;isize, isize&gt; (10,233,880 samples, 0.10%)</title><rect x="983.1" y="437" width="1.3" height="15.0" fill="rgb(224,91,21)" rx="2" ry="2" />
+<text  x="986.13" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::Chars as core::iter::traits::iterator::Iterator&gt;::next (64,836,010 samples, 0.66%)</title><rect x="1159.6" y="485" width="7.7" height="15.0" fill="rgb(228,110,26)" rx="2" ry="2" />
+<text  x="1162.57" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;core::ptr::non_null::NonNull&lt;ratatui_core::buffer::cell::Cell&gt; as core::cmp::PartialEq&gt;::eq (27,322,522 samples, 0.28%)</title><rect x="751.0" y="469" width="3.3" height="15.0" fill="rgb(207,13,3)" rx="2" ry="2" />
+<text  x="754.04" y="479.5" ></text>
+</g>
+<g >
+<title>std::sys::helpers::small_c_string::run_with_cstr::&lt;core::option::Option&lt;std::ffi::os_str::OsString&gt;&gt; (7,117,045 samples, 0.07%)</title><rect x="1189.1" y="501" width="0.9" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="1192.15" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt; as core::iter::traits::iterator::Iterator&gt;::next (9,153,626 samples, 0.09%)</title><rect x="895.2" y="405" width="1.1" height="15.0" fill="rgb(231,121,29)" rx="2" ry="2" />
+<text  x="898.25" y="415.5" ></text>
+</g>
+<g >
+<title>core::iter::traits::iterator::Iterator::position::check::&lt;&amp;usize, &lt;squad_tui::widgets::transcript::TranscriptView&gt;::touch_layout::{closure#0}&gt;::{closure#0} (9,009,541 samples, 0.09%)</title><rect x="684.0" y="437" width="1.1" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="687.04" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;core::sync::atomic::Atomic&lt;usize&gt;&gt;::fetch_add (113,924,320 samples, 1.15%)</title><rect x="951.0" y="453" width="13.7" height="15.0" fill="rgb(224,91,21)" rx="2" ry="2" />
+<text  x="954.04" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::deallocate_impl_runtime (137,262,557 samples, 1.39%)</title><rect x="1171.6" y="85" width="16.5" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="1174.65" y="95.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget&gt;::render (9,153,626 samples, 0.09%)</title><rect x="895.2" y="469" width="1.1" height="15.0" fill="rgb(206,5,1)" rx="2" ry="2" />
+<text  x="898.25" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::pattern::MultiCharEqPattern&lt;&lt;char&gt;::is_control&gt; as core::str::pattern::Pattern&gt;::is_contained_in (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="309" width="2.2" height="15.0" fill="rgb(226,101,24)" rx="2" ry="2" />
+<text  x="1076.97" y="319.5" ></text>
+</g>
+<g >
+<title>ratatui_core::text::line::render_spans (8,986,072 samples, 0.09%)</title><rect x="723.7" y="485" width="1.1" height="15.0" fill="rgb(224,87,21)" rx="2" ry="2" />
+<text  x="726.74" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;ratatui_core::buffer::cell::Cell&gt;&gt;::ptr (9,031,974 samples, 0.09%)</title><rect x="639.1" y="421" width="1.1" height="15.0" fill="rgb(236,143,34)" rx="2" ry="2" />
+<text  x="642.08" y="431.5" ></text>
+</g>
+<g >
+<title>squad_tui::widgets::transcript::render (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="437" width="18.5" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
+<text  x="1173.57" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;u16&gt;::saturating_add (24,848,573 samples, 0.25%)</title><rect x="744.8" y="421" width="3.0" height="15.0" fill="rgb(231,121,29)" rx="2" ry="2" />
+<text  x="747.79" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::style::Style as core::clone::Clone&gt;::clone (8,826,493 samples, 0.09%)</title><rect x="1169.5" y="485" width="1.1" height="15.0" fill="rgb(232,125,30)" rx="2" ry="2" />
+<text  x="1172.51" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::non_null::&lt;u8&gt; (25,343,302 samples, 0.26%)</title><rect x="1120.4" y="437" width="3.1" height="15.0" fill="rgb(226,98,23)" rx="2" ry="2" />
+<text  x="1123.42" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::cell::Cell&gt;::set_symbol (54,238,923 samples, 0.55%)</title><rect x="645.3" y="517" width="6.5" height="15.0" fill="rgb(248,198,47)" rx="2" ry="2" />
+<text  x="648.32" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::global::GlobalAlloc&gt;::alloc (268,352,620 samples, 2.72%)</title><rect x="919.0" y="453" width="32.0" height="15.0" fill="rgb(220,71,17)" rx="2" ry="2" />
+<text  x="921.97" y="463.5" >&lt;s..</text>
+</g>
+<g >
+<title>&lt;usize as core::iter::traits::accum::Sum&gt;::sum::&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;squad_tui::markdown::MarkdownBlock&gt;, &lt;squad_tui::markdown::MarkdownRenderer&gt;::row_count::{closure#0}&gt;&gt; (26,579,524 samples, 0.27%)</title><rect x="687.2" y="453" width="3.2" height="15.0" fill="rgb(221,77,18)" rx="2" ry="2" />
+<text  x="690.22" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;core::option::Option&lt;ratatui_core::text::grapheme::StyledGrapheme&gt; as core::ops::try_trait::Try&gt;::branch (26,831,407 samples, 0.27%)</title><rect x="1078.4" y="453" width="3.2" height="15.0" fill="rgb(221,74,17)" rx="2" ry="2" />
+<text  x="1081.35" y="463.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;ratatui_core::text::span::Span&gt; (26,881,787 samples, 0.27%)</title><rect x="1090.1" y="485" width="3.2" height="15.0" fill="rgb(208,15,3)" rx="2" ry="2" />
+<text  x="1093.09" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global as core::alloc::Allocator&gt;::grow (18,000,453 samples, 0.18%)</title><rect x="602.3" y="501" width="2.2" height="15.0" fill="rgb(245,185,44)" rx="2" ry="2" />
+<text  x="605.34" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::text::span::Span&gt; as core::clone::Clone&gt;::clone (8,956,065 samples, 0.09%)</title><rect x="685.1" y="501" width="1.1" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="688.11" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::next_boundary (1,114,266,703 samples, 11.29%)</title><rect x="467.0" y="405" width="133.2" height="15.0" fill="rgb(216,51,12)" rx="2" ry="2" />
+<text  x="470.01" y="415.5" >&lt;unicode_segment..</text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span as core::clone::Clone&gt;::clone (9,057,150 samples, 0.09%)</title><rect x="732.8" y="453" width="1.1" height="15.0" fill="rgb(247,195,46)" rx="2" ry="2" />
+<text  x="735.80" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::Allocator&gt;::deallocate (157,706,720 samples, 1.60%)</title><rect x="1029.9" y="453" width="18.9" height="15.0" fill="rgb(231,123,29)" rx="2" ry="2" />
+<text  x="1032.90" y="463.5" ></text>
+</g>
+<g >
+<title>core::char::methods::len_utf8 (9,115,642 samples, 0.09%)</title><rect x="1123.5" y="469" width="1.0" height="15.0" fill="rgb(211,31,7)" rx="2" ry="2" />
+<text  x="1126.45" y="479.5" ></text>
+</g>
+<g >
+<title>malloc (42,922,929 samples, 0.43%)</title><rect x="1052.0" y="517" width="5.1" height="15.0" fill="rgb(230,119,28)" rx="2" ry="2" />
+<text  x="1054.98" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::string::String as core::clone::Clone&gt;::clone (8,705,461 samples, 0.09%)</title><rect x="855.4" y="485" width="1.1" height="15.0" fill="rgb(217,57,13)" rx="2" ry="2" />
+<text  x="858.45" y="495.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::vec::Vec&lt;ratatui_core::text::span::Span&gt;&gt; (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="309" width="18.5" height="15.0" fill="rgb(241,166,39)" rx="2" ry="2" />
+<text  x="1173.57" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;[ratatui_core::text::span::Span]&gt;::to_vec_in::&lt;alloc::alloc::Global&gt; (9,057,150 samples, 0.09%)</title><rect x="732.8" y="485" width="1.1" height="15.0" fill="rgb(220,70,16)" rx="2" ry="2" />
+<text  x="735.80" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::buffer::cell::Cell&gt; as core::ops::deref::DerefMut&gt;::deref_mut (27,017,115 samples, 0.27%)</title><rect x="636.9" y="469" width="3.3" height="15.0" fill="rgb(248,200,47)" rx="2" ry="2" />
+<text  x="639.93" y="479.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;core::option::Option&lt;compact_str::CompactString&gt;&gt; (8,984,648 samples, 0.09%)</title><rect x="849.6" y="485" width="1.1" height="15.0" fill="rgb(236,147,35)" rx="2" ry="2" />
+<text  x="852.58" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::next (9,035,541 samples, 0.09%)</title><rect x="724.8" y="501" width="1.1" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="727.81" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global as core::alloc::Allocator&gt;::deallocate (20,109,122 samples, 0.20%)</title><rect x="657.2" y="293" width="2.4" height="15.0" fill="rgb(227,103,24)" rx="2" ry="2" />
+<text  x="660.19" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer&gt;::set_style::&lt;ratatui_core::style::Style&gt; (124,671,372 samples, 1.26%)</title><rect x="770.6" y="501" width="14.9" height="15.0" fill="rgb(225,92,22)" rx="2" ry="2" />
+<text  x="773.61" y="511.5" ></text>
+</g>
+<g >
+<title>core::str::validations::next_code_point::&lt;core::slice::iter::Iter&lt;u8&gt;&gt; (8,993,544 samples, 0.09%)</title><rect x="988.0" y="213" width="1.1" height="15.0" fill="rgb(233,130,31)" rx="2" ry="2" />
+<text  x="990.98" y="223.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::width_in_generic::&lt;false&gt; (9,069,974 samples, 0.09%)</title><rect x="656.1" y="389" width="1.1" height="15.0" fill="rgb(253,223,53)" rx="2" ry="2" />
+<text  x="659.10" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;compact_str::CompactString&gt;::new::&lt;&amp;str&gt; (518,680,602 samples, 5.25%)</title><rect x="787.6" y="485" width="62.0" height="15.0" fill="rgb(222,79,18)" rx="2" ry="2" />
+<text  x="790.59" y="495.5" >&lt;compa..</text>
+</g>
+<g >
+<title>&lt;alloc::string::String&gt;::reserve (56,339,160 samples, 0.57%)</title><rect x="1113.7" y="485" width="6.7" height="15.0" fill="rgb(254,227,54)" rx="2" ry="2" />
+<text  x="1116.69" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;u8&gt;&gt;::with_capacity_in (26,977,686 samples, 0.27%)</title><rect x="1058.2" y="325" width="3.3" height="15.0" fill="rgb(241,169,40)" rx="2" ry="2" />
+<text  x="1061.23" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global&gt;::deallocate_impl (2,004,008 samples, 0.02%)</title><rect x="986.6" y="181" width="0.3" height="15.0" fill="rgb(217,55,13)" rx="2" ry="2" />
+<text  x="989.65" y="191.5" ></text>
+</g>
+<g >
+<title>&lt;std::alloc::System as core::alloc::Allocator&gt;::deallocate (136,331,956 samples, 1.38%)</title><rect x="964.7" y="437" width="16.3" height="15.0" fill="rgb(231,123,29)" rx="2" ry="2" />
+<text  x="967.66" y="447.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;ratatui_core::text::line::Line&gt;&gt;::push_mut (8,927,487 samples, 0.09%)</title><rect x="677.0" y="485" width="1.0" height="15.0" fill="rgb(214,45,10)" rx="2" ry="2" />
+<text  x="679.96" y="495.5" ></text>
+</g>
+<g >
+<title>malloc (45,366,087 samples, 0.46%)</title><rect x="615.2" y="229" width="5.4" height="15.0" fill="rgb(230,119,28)" rx="2" ry="2" />
+<text  x="618.22" y="239.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::Range&lt;u16&gt; as core::iter::traits::iterator::Iterator&gt;::next (18,137,435 samples, 0.18%)</title><rect x="629.4" y="501" width="2.1" height="15.0" fill="rgb(215,49,11)" rx="2" ry="2" />
+<text  x="632.36" y="511.5" ></text>
+</g>
+<g >
+<title>squad_tui::widgets::transcript::render (27,182,634 samples, 0.28%)</title><rect x="1167.3" y="517" width="3.3" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
+<text  x="1170.32" y="527.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;core::iter::traits::iterator::Iterator::for_each::call&lt;usize, &lt;alloc::vec::Vec&lt;usize&gt;&gt;::extend_trusted&lt;core::iter::adapters::map::Map&lt;core::slice::iter::Iter&lt;usize&gt;, &lt;squad_tui::widgets::transcript::CachedMessage&gt;::prepare::{closure#1}&gt;&gt;::{closure#0}&gt;::{closure#0}&gt; (8,692,566 samples, 0.09%)</title><rect x="686.2" y="373" width="1.0" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="689.18" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;[u8] as alloc::borrow::ToOwned&gt;::to_owned (9,057,150 samples, 0.09%)</title><rect x="732.8" y="405" width="1.1" height="15.0" fill="rgb(228,107,25)" rx="2" ry="2" />
+<text  x="735.80" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::next (11,161,880 samples, 0.11%)</title><rect x="621.7" y="469" width="1.4" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="624.74" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::enumerate::Enumerate&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt;&gt; as core::iter::traits::iterator::Iterator&gt;::next (1,123,323,266 samples, 11.38%)</title><rect x="465.9" y="501" width="134.3" height="15.0" fill="rgb(213,40,9)" rx="2" ry="2" />
+<text  x="468.93" y="511.5" >&lt;core::iter::ada..</text>
+</g>
+<g >
+<title>[libc.so.6] (100,555,920 samples, 1.02%)</title><rect x="1171.6" y="53" width="12.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="1174.65" y="63.5" ></text>
+</g>
+<g >
+<title>&lt;core::sync::atomic::Atomic&lt;usize&gt;&gt;::fetch_add (90,639,798 samples, 0.92%)</title><rect x="991.2" y="469" width="10.8" height="15.0" fill="rgb(224,91,21)" rx="2" ry="2" />
+<text  x="994.18" y="479.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::util::bsearch_range_table::{closure#0} (1,997,468 samples, 0.02%)</title><rect x="622.8" y="389" width="0.3" height="15.0" fill="rgb(249,205,49)" rx="2" ry="2" />
+<text  x="625.83" y="399.5" ></text>
+</g>
+<g >
+<title>core::str::validations::next_code_point::&lt;core::slice::iter::Iter&lt;u8&gt;&gt; (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="229" width="2.2" height="15.0" fill="rgb(233,130,31)" rx="2" ry="2" />
+<text  x="1076.97" y="239.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::vec::Vec&lt;u8&gt;&gt;::reserve (56,339,160 samples, 0.57%)</title><rect x="1113.7" y="469" width="6.7" height="15.0" fill="rgb(206,5,1)" rx="2" ry="2" />
+<text  x="1116.69" y="479.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;ratatui_core::text::span::Span&gt; (146,321,322 samples, 1.48%)</title><rect x="1170.6" y="229" width="17.5" height="15.0" fill="rgb(208,15,3)" rx="2" ry="2" />
+<text  x="1173.57" y="239.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::realloc (28,402,030 samples, 0.29%)</title><rect x="983.1" y="485" width="3.4" height="15.0" fill="rgb(219,66,15)" rx="2" ry="2" />
+<text  x="986.13" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;core::option::Option&lt;unicode_segmentation::tables::grapheme::GraphemeCat&gt;&gt;::unwrap (33,602,085 samples, 0.34%)</title><rect x="491.6" y="389" width="4.1" height="15.0" fill="rgb(247,193,46)" rx="2" ry="2" />
+<text  x="494.64" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;pulldown_cmark::strings::CowStr as alloc::string::ToString&gt;::to_string (7,082,755 samples, 0.07%)</title><rect x="852.8" y="453" width="0.8" height="15.0" fill="rgb(240,163,39)" rx="2" ry="2" />
+<text  x="855.77" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (8,993,544 samples, 0.09%)</title><rect x="988.0" y="389" width="1.1" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="990.98" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::alloc::Global as core::alloc::Allocator&gt;::allocate (26,977,686 samples, 0.27%)</title><rect x="1058.2" y="261" width="3.3" height="15.0" fill="rgb(225,96,22)" rx="2" ry="2" />
+<text  x="1061.23" y="271.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::next (7,408,111 samples, 0.08%)</title><rect x="683.2" y="373" width="0.8" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="686.15" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;str&gt;::contains::&lt;&lt;char&gt;::is_control&gt; (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="341" width="2.2" height="15.0" fill="rgb(220,72,17)" rx="2" ry="2" />
+<text  x="1076.97" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::GraphemeCursor&gt;::grapheme_category (35,664,077 samples, 0.36%)</title><rect x="692.6" y="517" width="4.3" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="695.59" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVecInner&gt;::with_capacity_in (8,842,636 samples, 0.09%)</title><rect x="853.6" y="357" width="1.1" height="15.0" fill="rgb(245,186,44)" rx="2" ry="2" />
+<text  x="856.62" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;alloc::borrow::Cow&lt;str&gt; as core::clone::Clone&gt;::clone (8,956,065 samples, 0.09%)</title><rect x="685.1" y="437" width="1.1" height="15.0" fill="rgb(232,126,30)" rx="2" ry="2" />
+<text  x="688.11" y="447.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;ratatui_core::text::span::Span&gt; (20,109,122 samples, 0.20%)</title><rect x="657.2" y="405" width="2.4" height="15.0" fill="rgb(208,15,3)" rx="2" ry="2" />
+<text  x="660.19" y="415.5" ></text>
+</g>
+<g >
+<title>core::ptr::copy_nonoverlapping::&lt;u8&gt; (9,363,210 samples, 0.09%)</title><rect x="1057.1" y="309" width="1.1" height="15.0" fill="rgb(247,196,47)" rx="2" ry="2" />
+<text  x="1060.11" y="319.5" ></text>
+</g>
+<g >
+<title>&lt;*mut [ratatui_core::text::line::Line]&gt;::drop_in_place (155,479,990 samples, 1.57%)</title><rect x="1170.6" y="373" width="18.5" height="15.0" fill="rgb(243,179,42)" rx="2" ry="2" />
+<text  x="1173.57" y="383.5" ></text>
+</g>
+<g >
+<title>core::ptr::drop_glue::&lt;alloc::vec::Vec&lt;u8&gt;&gt; (137,262,557 samples, 1.39%)</title><rect x="1171.6" y="181" width="16.5" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="1174.65" y="191.5" ></text>
+</g>
+<g >
+<title>&lt;&lt;char&gt;::is_control as core::str::pattern::Pattern&gt;::is_contained_in (8,993,544 samples, 0.09%)</title><rect x="988.0" y="309" width="1.1" height="15.0" fill="rgb(248,202,48)" rx="2" ry="2" />
+<text  x="990.98" y="319.5" ></text>
+</g>
+<g >
+<title>unicode_width::lookup::str_width::&lt;core::str::iter::Chars&gt;::{closure#0} (26,926,994 samples, 0.27%)</title><rect x="654.0" y="421" width="3.2" height="15.0" fill="rgb(212,34,8)" rx="2" ry="2" />
+<text  x="656.97" y="431.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::text::span::Span&gt;::styled_graphemes::&lt;ratatui_core::style::Style&gt; (18,895,929 samples, 0.19%)</title><rect x="730.5" y="485" width="2.3" height="15.0" fill="rgb(251,213,51)" rx="2" ry="2" />
+<text  x="733.54" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;[u8]&gt;::to_vec (9,057,150 samples, 0.09%)</title><rect x="732.8" y="389" width="1.1" height="15.0" fill="rgb(235,140,33)" rx="2" ry="2" />
+<text  x="735.80" y="399.5" ></text>
+</g>
+<g >
+<title>&lt;str as alloc::borrow::ToOwned&gt;::to_owned (8,956,065 samples, 0.09%)</title><rect x="685.1" y="421" width="1.1" height="15.0" fill="rgb(205,4,0)" rx="2" ry="2" />
+<text  x="688.11" y="431.5" ></text>
+</g>
+<g >
+<title>unicode_segmentation::tables::util::bsearch_range_table::{closure#0} (9,032,846 samples, 0.09%)</title><rect x="599.1" y="341" width="1.1" height="15.0" fill="rgb(249,205,49)" rx="2" ry="2" />
+<text  x="602.11" y="351.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;mut core::iter::traits::iterator::Iterator::position::check&lt;&amp;usize, &lt;squad_tui::widgets::transcript::TranscriptView&gt;::touch_layout::{closure#0}&gt;::{closure#0} as core::ops::function::FnMut&lt; (9,009,541 samples, 0.09%)</title><rect x="684.0" y="453" width="1.1" height="15.0" fill="rgb(246,191,45)" rx="2" ry="2" />
+<text  x="687.04" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::next (24,073,348 samples, 0.24%)</title><rect x="696.9" y="517" width="2.8" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="699.85" y="527.5" ></text>
+</g>
+<g >
+<title>&lt;core::sync::atomic::Atomic&lt;isize&gt;&gt;::fetch_add (8,818,816 samples, 0.09%)</title><rect x="1048.8" y="469" width="1.0" height="15.0" fill="rgb(252,217,52)" rx="2" ry="2" />
+<text  x="1051.75" y="479.5" ></text>
+</g>
+<g >
+<title>&lt;usize as core::slice::index::SliceIndex&lt;[ratatui_core::buffer::cell::Cell]&gt;&gt;::index_mut (45,148,805 samples, 0.46%)</title><rect x="631.5" y="453" width="5.4" height="15.0" fill="rgb(243,177,42)" rx="2" ry="2" />
+<text  x="634.53" y="463.5" ></text>
+</g>
+<g >
+<title>&lt;*const u8&gt;::copy_to_nonoverlapping (9,363,210 samples, 0.09%)</title><rect x="1057.1" y="325" width="1.1" height="15.0" fill="rgb(233,131,31)" rx="2" ry="2" />
+<text  x="1060.11" y="335.5" ></text>
+</g>
+<g >
+<title>&lt;[ratatui_core::text::span::Span]&gt;::to_vec_in::&lt;alloc::alloc::Global&gt; (8,956,065 samples, 0.09%)</title><rect x="685.1" y="485" width="1.1" height="15.0" fill="rgb(220,70,16)" rx="2" ry="2" />
+<text  x="688.11" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::cell::Cell&gt;::set_symbol (8,960,472 samples, 0.09%)</title><rect x="1089.0" y="485" width="1.1" height="15.0" fill="rgb(248,198,47)" rx="2" ry="2" />
+<text  x="1092.02" y="495.5" ></text>
+</g>
+<g >
+<title>&lt;ratatui_core::buffer::buffer::Buffer as core::ops::index::IndexMut&lt; (72,165,920 samples, 0.73%)</title><rect x="631.5" y="501" width="8.7" height="15.0" fill="rgb(248,198,47)" rx="2" ry="2" />
+<text  x="634.53" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::count (7,408,111 samples, 0.08%)</title><rect x="683.2" y="501" width="0.8" height="15.0" fill="rgb(220,71,17)" rx="2" ry="2" />
+<text  x="686.15" y="511.5" ></text>
+</g>
+<g >
+<title>&lt;core::range::Range&lt;usize&gt; as core::slice::index::SliceIndex&lt;str&gt;&gt;::get (9,153,626 samples, 0.09%)</title><rect x="895.2" y="293" width="1.1" height="15.0" fill="rgb(206,7,1)" rx="2" ry="2" />
+<text  x="898.25" y="303.5" ></text>
+</g>
+<g >
+<title>&lt;core::ops::range::Range&lt;u16&gt; as core::iter::traits::iterator::Iterator&gt;::next (10,176,513 samples, 0.10%)</title><rect x="776.0" y="485" width="1.2" height="15.0" fill="rgb(215,49,11)" rx="2" ry="2" />
+<text  x="778.96" y="495.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (209,850,665 samples, 2.13%)</title><rect x="699.7" y="517" width="25.1" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="702.73" y="527.5" >[..</text>
+</g>
+<g >
+<title>&lt;*mut [ratatui_core::text::span::Span]&gt;::drop_in_place (2,004,008 samples, 0.02%)</title><rect x="986.6" y="357" width="0.3" height="15.0" fill="rgb(214,44,10)" rx="2" ry="2" />
+<text  x="989.65" y="367.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (9,153,626 samples, 0.09%)</title><rect x="895.2" y="373" width="1.1" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="898.25" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;&amp;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::dealloc (269,468,615 samples, 2.73%)</title><rect x="1016.5" y="501" width="32.3" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="1019.54" y="511.5" >&lt;&amp;..</text>
+</g>
+<g >
+<title>&lt;alloc::raw_vec::RawVec&lt;ratatui_core::buffer::cell::Cell&gt;&gt;::ptr (15,470,773 samples, 0.16%)</title><rect x="779.3" y="405" width="1.9" height="15.0" fill="rgb(236,143,34)" rx="2" ry="2" />
+<text  x="782.34" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;stats_alloc::StatsAlloc&lt;std::alloc::System&gt; as core::alloc::global::GlobalAlloc&gt;::dealloc (2,004,008 samples, 0.02%)</title><rect x="986.6" y="101" width="0.3" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="989.65" y="111.5" ></text>
+</g>
+<g >
+<title>&lt;core::iter::adapters::map::Map&lt;core::iter::adapters::filter::Filter&lt;unicode_segmentation::grapheme::Graphemes, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#0}&gt;, &lt;ratatui_core::text::span::Span&gt;::styled_graphemes&lt;ratatui_core::style::Style&gt;::{closure#1}&gt; as core::iter::traits::iterator::Iterator&gt;::next (70,673,197 samples, 0.72%)</title><rect x="1069.9" y="453" width="8.5" height="15.0" fill="rgb(238,155,37)" rx="2" ry="2" />
+<text  x="1072.91" y="463.5" ></text>
+</g>
+<g >
+<title>[libc.so.6] (63,232,132 samples, 0.64%)</title><rect x="841.0" y="405" width="7.5" height="15.0" fill="rgb(223,84,20)" rx="2" ry="2" />
+<text  x="843.97" y="415.5" ></text>
+</g>
+<g >
+<title>&lt;core::str::iter::CharIndices as core::iter::traits::iterator::Iterator&gt;::next (18,523,046 samples, 0.19%)</title><rect x="1074.0" y="261" width="2.2" height="15.0" fill="rgb(230,117,28)" rx="2" ry="2" />
+<text  x="1076.97" y="271.5" ></text>
+</g>
+<g >
+<title>&lt;u8 as &lt;[_]&gt;::to_vec_in::ConvertVec&gt;::to_vec::&lt;alloc::alloc::Global&gt; (135,160,409 samples, 1.37%)</title><rect x="604.5" y="373" width="16.1" height="15.0" fill="rgb(232,128,30)" rx="2" ry="2" />
+<text  x="607.49" y="383.5" ></text>
+</g>
+<g >
+<title>&lt;unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator&gt;::try_fold::&lt; (1,123,323,266 samples, 11.38%)</title><rect x="465.9" y="437" width="134.3" height="15.0" fill="rgb(205,1,0)" rx="2" ry="2" />
+<text  x="468.93" y="447.5" >&lt;unicode_segment..</text>
+</g>
+</g>
+</svg>

@@ -1,0 +1,32 @@
+
+running 1 test
+
+thread 'guided_pty::keyboard_contract_root_exits_restore_terminal' (4820) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:
+PTY test guided_pty::keyboard_contract_root_exits_restore_terminal failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'guided_pty::keyboard_contract_root_exits_restore_terminal' (4836) panicked at crates/squad-cli/tests/pty.rs:339:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::keyboard_contract_root_exits_restore_terminal ... FAILED
+
+failures:
+
+failures:
+    guided_pty::keyboard_contract_root_exits_restore_terminal
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 8.33s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::keyboard_contract_root_exits_restore_terminal ... FAILED
+
+failures:
+
+failures:
+    guided_pty::keyboard_contract_root_exits_restore_terminal
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 8.38s
+

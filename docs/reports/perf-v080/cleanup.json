@@ -1,0 +1,11 @@
+{
+  "target": "/Users/shoemoney/squad-targets/perf-event-loop",
+  "target_removed": true,
+  "allocated_bytes_removed": 49021419520,
+  "allocated_gib_removed": 45.654754638671875,
+  "available_bytes_before": 130010406912,
+  "available_bytes_after": 178658713600,
+  "observed_available_gain_bytes": 48648306688,
+  "observed_available_gain_gib": 45.30726623535156,
+  "elapsed_seconds": 10.748213124927133
+}

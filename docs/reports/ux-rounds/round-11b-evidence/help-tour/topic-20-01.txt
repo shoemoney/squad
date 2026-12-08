@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Models are not ready for this contest                                                            ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Some chosen models did not pass the contest checks. s swaps them for ready models and is the     ┃
+          ┃ initial default; r runs anyway; c, q or Esc cancels. Arrows change the choice and Enter chooses  ┃
+          ┃ it. Running anyway can stall or end early. Normal budget checks still apply. Ctrl+C exits.       ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous choice                                                                              ┃
+          ┃ Down: Next choice                                                                                ┃
+          ┃ Enter: Choose the highlighted option                                                             ┃
+          ┃ Esc: Cancel this contest request                                                                 ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Exit Squad                                                                               ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If there are too few ready replacements, Swap opens model selection. Cancel keeps the request    ┃
+          ┃ from being sent. Recheck or replace the affected models before starting again. Opening help      ┃
+          ┃ never chooses Run anyway.                                                                        ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help models: Choose models                                                                      ┃
+          ┃ /help ping: Model reachability                                                                   ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Models are not ready for this contest · / search · Tab index                             ┃
+          ┃ 1-20 of 20 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

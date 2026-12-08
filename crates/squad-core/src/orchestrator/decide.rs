@@ -13,8 +13,9 @@ pub fn prepare(parsed: &ParsedInput) -> Result<(), crate::prompts::PromptError> 
     }
 }
 pub fn counts(m: u32, generated: bool) -> (u32, u32) {
-    let g = u32::from(generated);
-    (2 * m + 2 + g * (m + 1), 4 * m + 6 + g * (2 * m + 3))
+    let m = u128::from(m);
+    let g = u128::from(generated);
+    super::bounded_calls(2 * m + 2 + g * (m + 1), 4 * m + 6 + g * (2 * m + 3))
 }
 pub fn rubric(
     lists: &BTreeMap<String, DecideCriteria>,
@@ -106,7 +107,7 @@ pub fn matrix(
     rubric: &DecideRubric,
     sheets: &[DecideScores],
 ) -> Result<DecideMatrix, String> {
-    if sheets.len() < 2 {
+    if sheets.len() < 2 || options.len() < 2 || rubric.kept.len() < 2 {
         return Err("insufficient_scores".into());
     }
     let os = options

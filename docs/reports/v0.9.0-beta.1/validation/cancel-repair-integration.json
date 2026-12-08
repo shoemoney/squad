@@ -1,0 +1,27 @@
+{
+  "baseline": "ed5555c1",
+  "deterministic_regression_before_exit": 101,
+  "before_failure": "Cancelled grant reached executor after Thinking acknowledgement was paused across cancellation.",
+  "focused_passed": 132,
+  "failed_final": 0,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "worker_and_integration_passed": 41,
+  "mcp_passed": 39,
+  "pty_passed": 52,
+  "runner_threads": 8,
+  "timeout_multiplier": null,
+  "production_change": "Revalidate Running and attempt after Thinking acknowledgement, prioritize immediate cancellation check before polling execution; preserve StoreUnavailable and existing accounting settlement.",
+  "test_barrier": "Original active/work/unstarted-reservation predicates plus fresh terminal no-work presence for every started member owner, measured from committed terminal contest boundary.",
+  "preserved": [
+    "8second completion deadline",
+    "20ms polling",
+    "1700ms no-new-call observation",
+    "exact no-new-call assertion",
+    "all existing worker domains and assertions"
+  ],
+  "intermediate_repairs": [
+    "Mode stop has terminal contest event rather than per-work cancellation event; barrier reads contests.updated_seq.",
+    "Prior stage can complete before disconnect; barrier covers every started owner, not only cancelled attempts."
+  ],
+  "static_review": "No actionable production findings; runtime checks corrected the initial query assumptions."
+}

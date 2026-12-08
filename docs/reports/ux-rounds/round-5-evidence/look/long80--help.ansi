@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22b82-1280-7160-ab24-a8a53e35262c
+[0m┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────┐
+│Transcript                                                                    │
+│/help: Open contextual help                                                   │
+│Focus a reply to select, copy, retry, regenerate or stop its work. Page       │
+│through history and use End to return live.                                   │
+│Local keys                                                                    │
+│F6: Focus                                                                     │
+│Space: Select reply                                                           │
+│t: Retry reply                                                                │
+│r: Regenerate reply                                                           │
+│x: Stop reply                                                                 │
+│Ctrl+Y: Copy                                                                  │
+│g: Global keys                                                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│Topics: Transcript · / search · Tab index                                     │
+│1-12 of 12 · end                                                              │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘
+[2mEnd: back to live · TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit

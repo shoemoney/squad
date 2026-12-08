@@ -2,7 +2,7 @@
 //! every 20 s. Time is paused so the 20 s cadence elapses without waiting.
 mod support;
 use squad_protocol::*;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use support::{fake_openrouter::*, *};
 
 fn lease(f: &Fixture, work: WorkId) -> (String, Option<String>) {
@@ -36,7 +36,8 @@ async fn long_running_attempt_renews_its_lease_without_losing_the_work() {
     let mut runtime = f.start(OpenMode::Interactive);
     runtime.ready().await.unwrap();
 
-    let real_deadline = Instant::now() + Duration::from_secs(20);
+    let real_deadline =
+        squad_test_support::Deadline::new(Duration::from_secs(20), "lease_renewal.rs completion");
     // First lease observed while running.
     let first = loop {
         let (status, lease) = lease(&f, work);
@@ -45,7 +46,7 @@ async fn long_running_attempt_renews_its_lease_without_losing_the_work() {
         {
             break lease;
         }
-        assert!(Instant::now() < real_deadline, "work never started running");
+        real_deadline.check(("work never started running", &status, &lease));
         tokio::time::sleep(Duration::from_millis(5)).await;
     };
     // A renewal moves lease_until forward while the same attempt is running.
@@ -61,7 +62,7 @@ async fn long_running_attempt_renews_its_lease_without_losing_the_work() {
             status == "running",
             "attempt finished ({status}) before any renewal was observed"
         );
-        assert!(Instant::now() < real_deadline, "lease was never renewed");
+        real_deadline.check(("lease was never renewed", &status, &first));
         tokio::time::sleep(Duration::from_millis(5)).await;
     };
     let parse = |s: &str| chrono::DateTime::parse_from_rfc3339(s).unwrap();

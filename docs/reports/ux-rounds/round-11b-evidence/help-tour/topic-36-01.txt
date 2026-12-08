@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Transcript                                                                                       ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ F6 moves focus to the transcript. Up/Down selects a message. With no current message, Up starts  ┃
+          ┃ at the latest and Down at the first. Select, copy, retry, regenerate or stop the focused reply.  ┃
+          ┃ End returns live.                                                                                ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F6: Focus                                                                                        ┃
+          ┃ Space: Select reply                                                                              ┃
+          ┃ t: Retry reply                                                                                   ┃
+          ┃ r: Regenerate reply                                                                              ┃
+          ┃ x: Stop reply                                                                                    ┃
+          ┃ Ctrl+Y: Copy                                                                                     ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Confirmed: The preview was approved. Follow progress; /stop stops active work.                   ┃
+          ┃ Cancelled: This work was cancelled. Recall or edit the original message to start again. A        ┃
+          ┃ cancelled reply cannot use retry.                                                                ┃
+          ┃ Expired: The preview expired before starting. Submit the draft again for a fresh preview.        ┃
+          ┃ Rejected: The plan was refused. Read the specific refusal and correct it before submitting       ┃
+          ┃ again.                                                                                           ┃
+          ┃ Stop: The model finished its reply normally. Read it before quoting or asking a follow-up.       ┃
+          ┃ Length: The reply reached its output limit and may be incomplete. Ask for a shorter answer or a  ┃
+          ┃ focused continuation.                                                                            ┃
+          ┃ Content filter: The provider filtered this reply. Rephrase the request or choose a suitable      ┃
+          ┃ model; retrying unchanged may give the same result.                                              ┃
+          ┃ Queued: This reply is queued. Wait for the result or stop it. Queued work can already be in      ┃
+          ┃ provider execution.                                                                              ┃
+          ┃ Running: This reply is in progress. Wait for the result or stop it.                              ┃
+          ┃ Completed: This reply completed. Read, quote or copy it. Final billing may settle later.         ┃
+          ┃ Failed: This reply failed. Read its cause. Only an ordinary reply that still offers retry can be ┃
+          ┃ Topics: Transcript · / search · Tab index                                                        ┃
+          ┃ 1-30 of 36 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

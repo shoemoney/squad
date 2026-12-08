@@ -1,0 +1,92 @@
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-c-outcomes-110e1281937e384d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.97s
+     Running tests/contest_actions.rs (target/debug/deps/contest_actions-1c104a3535c1ae30)
+
+running 14 tests
+test help_is_parser_owned_and_covers_every_new_verb_and_export ... ok
+test debug_diagnostics_are_redacted_codes_and_counters ... ok
+test insufficient_answers_text_matches_the_prd_string ... ok
+test every_help_export_example_parses_to_an_export_scope ... ok
+test judge_without_quote_shows_the_parser_string_verbatim ... ok
+test step_labels_visibility_and_stable_work_cards ... ok
+test stopped_and_failed_runs_are_incomplete_and_name_skipped_members ... ok
+test mentions_only_pick_routes_to_contest_pick_and_ordinary_text_is_preserved ... ok
+test tournament_never_shows_a_substitution_warning ... ok
+test wrong_pick_and_ineligible_pick_use_the_exact_parser_strings ... ok
+test pick_hooks_expose_eligible_rows_and_text_is_complete_without_effects ... ok
+test export_scopes_name_files_and_new_reports_are_flagged ... ok
+test rejection_text_is_verbatim_and_session_keeps_pending_pick ... ok
+test session_tracks_steps_and_cards_per_contest ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/contest_completion_runtime.rs (target/debug/deps/contest_completion_runtime-7bfb8e7f94c5a210)
+
+running 5 tests
+test tune_complete_clears_judging_and_renders_report ... ok
+test tune_case_before_first_state_is_hidden ... ok
+test blow_it_up_complete_clears_judging_and_renders_report ... ok
+test blow_it_up_case_before_first_state_is_hidden ... ok
+test forecast_live_framing_and_later_phases_dismiss_f8_without_stopping ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.57s
+
+     Running tests/terminal_states.rs (target/debug/deps/terminal_states-bddf49193e002970)
+
+running 22 tests
+test compact_styled_reports_preserve_severity_and_split_identifiers ... ok
+test compact_report_hides_diagnostics_but_preserves_answer ... ok
+test help_lifecycle_accessor_distinguishes_running_from_latest_result ... ok
+test failed_rank_report_explains_insufficient_comparisons ... ok
+test accepted_verdict_case_offers_followup_without_waiting ... ok
+test readback_reports_complete_with_open_questions ... ok
+test unjudged_debate_is_complete_and_offers_save ... ok
+test lifecycle_summaries_use_actual_cell_width_and_rounded_numbers ... ok
+test lifecycle_waits_for_real_human_step_and_terminal_wins ... ok
+test pinned_bar_uses_room_width_instead_of_sidebar_transcript_width ... ok
+test partial_result_action_is_shared_with_recovery_help ... ok
+test outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight ... ok
+test refused_local_save_clears_draft_keeps_history_and_recipient_label ... ok
+test outcome_bar_survives_scroll_and_notice_at_80x24 ... ok
+test outcome_bar_dismisses_and_clears_on_new_request_and_clear ... ok
+test accepted_case_title_uses_owning_debate_live_and_resume ... ok
+test queued_human_command_dismissal_does_not_hide_terminal_transition ... ok
+test terminal_debate_preserves_committed_arguments ... ok
+test terminal_rank_keeps_report_without_comparison_phase ... ok
+test terminal_cleanup_preserves_explicit_judge_conversations ... ok
+test lifecycle_all_modes_commands_replay_and_resume ... ok
+test all_modes_terminal_cards_live_restore_and_replay ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
+
+     Running tests/ui_composed.rs (target/debug/deps/ui_composed-ca570fc3ae772db8)
+
+running 3 tests
+test startup_identities_and_focused_details_are_available_before_replies ... ok
+test duplicate_finals_replay_and_inline_turns ... ok
+test composed_screens ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/ux_r4_outcomes.rs (target/debug/deps/ux_r4_outcomes-ab696bcec20462de)
+
+running 16 tests
+test report_presentation_removes_repeated_topic_headings_and_negative_zero ... ok
+test shared_reports_remove_each_modes_redundant_title ... ok
+test decide_report_does_not_repeat_the_matrix_and_winner ... ok
+test report_titles_do_not_erase_another_modes_name_inside_the_evidence ... ok
+test rank_details_have_one_mode_heading_and_readable_score_precision ... ok
+test older_mode_result_actions_include_the_owning_id ... ok
+test cached_older_card_refreshes_export_target_without_resize_or_details_toggle ... ok
+test report_shaped_private_and_malformed_artifacts_cannot_claim_a_result ... ok
+test stopped_forecast_reports_partial_probability_without_duplicate_pool ... ok
+test typed_legacy_reports_do_not_require_optional_kind_metadata ... ok
+test terminal_debug_uses_final_differential_once ... ok
+test partial_debug_keeps_only_the_latest_accepted_differential ... ok
+test trace_counts_supported_ledger_entries_not_topic_or_empty_headings ... ok
+test rank_requires_fitted_order_and_names_winner_or_tie ... ok
+test accepted_interim_results_survive_interruptions_without_a_final_report ... ok
+test every_mode_without_accepted_results_is_explicit_in_all_terminal_states ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+

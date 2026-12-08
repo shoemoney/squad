@@ -1,0 +1,11 @@
+{
+  "count_as_complete": false,
+  "interrupted_tests": [
+    "squad-agents::isolation$executors_cannot_import_storage_or_bus",
+    "squad-cli::release$question_first_grill_collects_answers_and_the_room_stays_exportable",
+    "squad-cli::release$seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat"
+  ],
+  "reason": "Clock interposition stalled owned cargo/rustc compile-fail helpers (over eight minutes asleep in futex with 0% CPU). Interrupted only rustc PID 2171562; subsequent clock cases exclude cargo,rustc,rustdoc. The initial global-clock suite was later interrupted after other compiler helpers also stalled; it is excluded from complete-suite counts. Verification uses independent per-test offsets, the MT library, and clean compiler launchers.",
+  "interrupted_epoch": 1796302750.143525,
+  "interrupted_suite": true
+}

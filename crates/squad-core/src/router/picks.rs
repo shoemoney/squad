@@ -10,6 +10,7 @@ pub fn collect(
     input: UserMessageInput,
     parsed: ParsedInput,
     bindings: &std::collections::BTreeMap<String, ExecutorBinding>,
+    fresh: bool,
 ) -> Result<()> {
     let ParsedInput::QuestionFirst {
         input: conversation,
@@ -59,6 +60,9 @@ pub fn collect(
         ));
     }
     tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json) VALUES (?, ?,(SELECT epoch FROM room_meta),1,?,1,?)",params![contest.to_string(),kind.as_str(),serde_json::to_string(&state)?,serde_json::json!({"rounds":rounds}).to_string()])?;
+    if fresh {
+        super::fresh::mark(tx, contest)?;
+    }
     super::variables::apply(tx, group, id, &conversation.variable_updates)?;
     let quotes = super::references::quotes(tx, &conversation.quote)?;
     let mut event = super::envelope(
@@ -100,7 +104,7 @@ pub fn collect(
             in_reply_to_message_id: Some(input.message_id),
             kind: WorkKind::Reply,
             target: Target::Member(nick.clone()),
-            context_id: ContextId(nick.to_string()),
+            context_id: super::fresh::context(tx, contest, &nick)?,
             trigger_event_id: id,
             history_through: HistoryPosition::new(1).expect("positive"),
             attempt: 1,
@@ -122,9 +126,19 @@ pub fn collect(
                 HistoryRole::User,
                 None,
                 super::references::content(&question, &quotes),
-            ),
+            )?,
         )?;
-        squad_store::work::insert(tx, &work, &bindings[nick.as_str()], None)?;
+        squad_store::work::insert(
+            tx,
+            &work,
+            bindings.get(nick.as_str()).ok_or_else(|| {
+                squad_store::StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "Saved run references missing model, prompt, or score data; start a new run",
+                )
+            })?,
+            None,
+        )?;
         tx.execute(
             "INSERT INTO contest_answers(contest_id,nick,work_id,outcome) VALUES (?,?,?,'pending')",
             params![contest.to_string(), nick.as_str(), work.work_id.to_string()],
@@ -178,7 +192,7 @@ pub fn refresh(tx: &Transaction<'_>, group: &mut CommitGroup, id: EventId) -> Re
     } else {
         ContestSelectionStatus::Failed
     };
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     let seq = group.push(
         tx,
         super::envelope(
@@ -299,9 +313,12 @@ pub fn pick(
         [contest.to_string()],
         |r| r.get(0),
     )?;
-    let rounds = serde_json::from_str::<serde_json::Value>(&pending)?["rounds"]
-        .as_u64()
-        .ok_or_else(super::debates::invalid)? as u32;
+    let rounds = validation::u32_field(
+        &serde_json::from_str::<serde_json::Value>(&pending)?,
+        "rounds",
+        None,
+    )
+    .map_err(|_| super::debates::invalid())?;
     // Picking reuses the collection's committed answers. Freeze the same
     // admission shape consumed by direct debates, without emitting the question
     // again or sending another ordinary reply request.
@@ -353,7 +370,7 @@ pub fn pick(
         total_rounds: rounds,
         judge_model,
         judge_requested: true,
-        state_version: state.state_version + 1,
+        state_version: state.state_version.saturating_add(1),
         terminal_reason: None,
         case_id: None,
         case_ids: vec![],

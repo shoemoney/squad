@@ -8,6 +8,9 @@ pub fn nearest<'a>(query: &str, names: &[&'a str]) -> &'a str {
         .min_by_key(|name| distance(&query.to_lowercase(), &name.to_lowercase()))
         .unwrap_or("help")
 }
+// row has b.chars().count() + 1 entries, matching the inner enumerate range.
+// Distances are at most max(a.chars().count(), b.chars().count()); adding one
+// stays within usize because each string allocation is bounded by isize::MAX.
 fn distance(a: &str, b: &str) -> usize {
     let mut row: Vec<usize> = (0..=b.chars().count()).collect();
     for (i, x) in a.chars().enumerate() {
@@ -21,7 +24,7 @@ fn distance(a: &str, b: &str) -> usize {
             previous = old;
         }
     }
-    *row.last().unwrap()
+    row.last().copied().unwrap_or(0)
 }
 pub(super) fn recipient_error(name: &str, span: Span, roster: &[crate::Nick]) -> ParseError {
     let mut names: Vec<_> = roster.iter().map(|n| n.as_str()).collect();
@@ -40,11 +43,14 @@ pub(super) fn recipient_error(name: &str, span: Span, roster: &[crate::Nick]) ->
         ),
     }
 }
+#[allow(clippy::unwrap_used)] // Names are generated from the same static Verb inventory used by from_name.
 pub fn export_scopes() -> Vec<&'static str> {
     std::iter::once("room")
         .chain(Verb::NAMES.iter().copied().filter(|name| {
             let verb = Verb::from_name(name).unwrap();
-            !verb.reserved() && verb.new_mode_kind().is_none_or(super::mode_enabled)
+            *name != "why_it_fails"
+                && !verb.reserved()
+                && verb.new_mode_kind().is_none_or(super::mode_enabled)
         }))
         .collect()
 }
@@ -66,9 +72,17 @@ pub fn command_help() -> String {
             v.description
         ));
     }
+    text.push_str("\nTournament: $tournament <brief> — first four available members, with participants judging and an honorary judge only if needed. Add @all for everyone or @judge for a single judge.\n");
     text.push_str("\nModes\n");
     for mode in export_scopes().into_iter().filter(|m| *m != "room") {
-        text.push_str(&format!("@all ${mode} <prompt>\n"));
+        if mode == "negative_nancy" {
+            text.push_str(&format!(
+                "@all ${mode} <plan> (alias $why_it_fails) — {}\n",
+                crate::negative_nancy::DESCRIPTION
+            ));
+        } else {
+            text.push_str(&format!("@all ${mode} <prompt>\n"));
+        }
     }
     text.push_str(&format!(
         "\nExport scopes: {}\nContest IDs: copy the ID beside a contest heading in /export room.\nTry: /export debate",

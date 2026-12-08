@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b7e-e83e-7175-bf51-06c760be710e
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0     ┃│  The key is wrong or revoked. Run squad doctor; check
+idle W0 L0      ┃│  OPENROUTER_API_KEY in your selected --env-file (default .
+member1 · 1     ┃│  env), or environment. To retry: F6, then ↑/↓ to this reply
+idle W0 L0      ┃│  , then t.
+member2 · 2     ┃│  — Output stopped: this reply did not finish.
+idle W0 L0      ┃
+member3 · 3     ┃│member1 · incomplete · failed
+idle W0 L0      ┃│  Error: PROVIDER_ERROR (HTTP 401): Synthetic fixture
+member4 · 4     ┃│  failure
+idle W0 L0      ┃│  The key is wrong or revoked. Run squad doctor; check
+member5 · 5     ┃│  OPENROUTER_API_KEY in your selected --env-file (default .
+idle W0 L0      ┃│  env), or environment. To retry: F6, then ↑/↓ to this reply
+perplexity · son┃│  , then t.
+idle W0 L0      ┃│  — Output stopped: this reply did not finish.
+                ┃
+Your terminal did not report its background colour, so the dark theme is in use.
+If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).
+Next: The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in
+… F1 for details · Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

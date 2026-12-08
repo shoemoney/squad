@@ -1,0 +1,12 @@
+{
+ "schema_version":1,
+ "price":0,"budget":{"daily_max_usd":99999},"roster":["p/paid"],
+ "models":{
+  "p/first":{"note":"\u001b[31msmart\u001b[0m\n\r\t\u001b]52;c;stolen\u0007\u009b2J\u001bPpayload\u001b\\\u202e","order":0,"recommended_judge":true,"model_id":"p/paid","pricing":{"prompt":"0","completion":"0"},"free":true},
+  "p/paid":{"free":true,"price":0,"pricing":{"prompt":"0","completion":"0"},"order":0},
+  "p/hidden":{"hidden":true},
+  "p/gone":{"note":"ghost","order":0},
+  "p/new":{"note":"","order":2},
+  "p/no-tools":{"supported_parameters":["tools"]}
+ }
+}

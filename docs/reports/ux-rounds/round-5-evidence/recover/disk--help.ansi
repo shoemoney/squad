@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22b83-b465-7216-8e78-09599e3e3148
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+[1m[38;5;173mmember0 · 0         [0m│Errors and recovery                                                                               │[1m
+[0;2midle W0 L0[0m          │Read the error details; use /help for available actions.                                          │
+[2m28 tok · $0.000     [0m│Storage operation failed                                                                          │
+[1m[38;5;141mmember1 · 1         [0m│/help: Open contextual help                                                                       │[1m[38;5;173m
+[0;2midle W0 L0[0m          │Read the diagnostic before retrying. Only failed ordinary replies that have not been retried offer│
+[2mn/a tok · n/a       [0m│t; cancelled replies: send again (Up recalls it); contest work: rerun the contest; /help lists    │
+[1m[38;5;36mmember2 · 2         [0m│recovery topics.                                                                                  │
+[2midle W0 L0[0m          │Tip: 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected    │
+[2mn/a tok · n/a       [0m│--env-file (default .env) or environment.                                                         │
+[1m[38;5;69mmember3 · 3         [0m│Tip: 429: rate limited; wait for any provider retry-after detail before retrying.                 │
+[2midle W0 L0[0m          │Tip: 5xx or network: temporary provider problem; retry or ask another member.                     │
+[2mn/a tok · n/a       [0m│Tip: Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.              │
+[1m[38;5;189mmember4 · 4         [0m│Tip: Malformed contest output: rerun the contest command.                                         │
+[2midle W0 L0[0m          │Tip: Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived;       │
+[2mn/a tok · n/a       [0m│accounting settles later. Esc dismisses the accounting notice after current errors and other      │
+[1m[38;5;205mmember5 · 5         [0m│overlays.                                                                                         │
+[2midle W0 L0[0m          │Local keys                                                                                        │
+[2mn/a tok · n/a       [0m│F1: Help                                                                                          │
+[1m[38;5;149mperplexity · sonar-p[0m│F6: Focus                                                                                         │
+[2midle W0 L0[0m          │Up: Previous                                                                                      │
+[2mn/a tok · n/a       [0m│Down: Next                                                                                        │
+                    │t: Retry reply                                                                                    │
+                    │g: Global keys                                                                                    │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Storage operation fa│                                                                                                  │
+Next: Read the error│                                                                                                  │
+                    │                                                                                                  │
+[38;5;221mEsc close           [39m│Topics: Errors and recovery · / search · Tab index                                                │[38;5;221m
+[1m─ Input · To @member[0m│1-23 of 23 · end                                                                                  │[2m────────────────────
+[0m> @member0 after ful└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

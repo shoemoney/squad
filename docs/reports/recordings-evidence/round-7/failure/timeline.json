@@ -1,0 +1,348 @@
+{
+  "schema": 7,
+  "source_width": 1320,
+  "source_height": 900,
+  "published_body_height": 300,
+  "fps": 10,
+  "raw_frame_count": 324,
+  "output_frame_count": 106,
+  "anchors": {
+    "cause-and-options": {
+      "raw_frame": 6,
+      "tape_line": 32,
+      "match_error": 0.25126262626262624,
+      "key_moment": true,
+      "output_frame": 8,
+      "source_anchor": "cause-and-options",
+      "spotlight_box": [
+        66,
+        162,
+        1188,
+        103
+      ],
+      "render_cell_px": 22.777442999999998,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            174,
+            1164,
+            79
+          ],
+          "render_cell_px": 22.777442999999998
+        }
+      ]
+    },
+    "paste": {
+      "raw_frame": 110,
+      "tape_line": 37,
+      "match_error": 0.20625901875901875,
+      "key_moment": true,
+      "output_frame": 43,
+      "source_anchor": "paste",
+      "spotlight_box": [
+        66,
+        140,
+        1188,
+        147
+      ],
+      "render_cell_px": 52.062726857142856,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            152,
+            1164,
+            67
+          ],
+          "render_cell_px": 52.062726857142856
+        },
+        {
+          "box": [
+            78,
+            229,
+            1164,
+            46
+          ],
+          "render_cell_px": 19.806472173913043
+        }
+      ]
+    },
+    "repair": {
+      "raw_frame": 243,
+      "tape_line": 51,
+      "match_error": 0.4402958152958153,
+      "key_moment": true,
+      "output_frame": 85,
+      "source_anchor": "repair",
+      "spotlight_box": [
+        66,
+        173,
+        1188,
+        81
+      ],
+      "render_cell_px": 28.033776,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            185,
+            1164,
+            57
+          ],
+          "render_cell_px": 28.033776
+        }
+      ]
+    },
+    "wait-start": {
+      "raw_frame": 196,
+      "tape_line": 45,
+      "match_error": 0.25315656565656564,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "wait-end": {
+      "raw_frame": 238,
+      "tape_line": 48,
+      "match_error": 0.4408369408369408,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 41,
+      "end_frame": 110,
+      "removed_seconds": 6.9,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 35
+    },
+    {
+      "start_frame": 152,
+      "end_frame": 243,
+      "removed_seconds": 9.1,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 77
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "cause-and-options",
+      "start": 0.0,
+      "end": 3.5,
+      "stable_start": 0.4,
+      "stable_end": 3.1,
+      "stable_seconds": 2.7,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 8,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            365,
+            800,
+            54
+          ],
+          "source_anchor": "cause-and-options",
+          "source_frame": 6,
+          "ocr_text": "x Key rejected; create or paste another key.",
+          "words": 8,
+          "scale_width": 800,
+          "dynamic": true,
+          "scale": 1.455,
+          "top": 12,
+          "height": 79,
+          "render_cell_px": 22.777442999999998
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 22.777442999999998,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 103,
+      "card_box": [
+        66,
+        98,
+        1188,
+        103
+      ]
+    },
+    {
+      "moment": "paste",
+      "start": 3.5,
+      "end": 7.7,
+      "stable_start": 3.9,
+      "stable_end": 7.3,
+      "stable_seconds": 3.4,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 10,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            100,
+            287,
+            350,
+            20
+          ],
+          "source_anchor": "paste",
+          "source_frame": 110,
+          "ocr_text": "",
+          "words": 0,
+          "scale_width": 350,
+          "dynamic": true,
+          "scale": 3.3257142857142856,
+          "top": 12,
+          "height": 67,
+          "render_cell_px": 52.062726857142856
+        },
+        {
+          "box": [
+            60,
+            371,
+            920,
+            36
+          ],
+          "source_anchor": "paste",
+          "source_frame": 110,
+          "ocr_text": "Previous key was rejected. Press Enter to check this one.",
+          "words": 10,
+          "scale_width": 920,
+          "dynamic": true,
+          "scale": 1.2652173913043478,
+          "top": 89,
+          "height": 46,
+          "render_cell_px": 19.806472173913043
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 52.062726857142856,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 147,
+      "card_box": [
+        66,
+        76,
+        1188,
+        147
+      ]
+    },
+    {
+      "moment": "repair",
+      "start": 7.7,
+      "end": 10.6,
+      "stable_start": 8.1,
+      "stable_end": 10.6,
+      "stable_seconds": 2.5,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 5,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            132,
+            650,
+            32
+          ],
+          "source_anchor": "repair",
+          "source_frame": 243,
+          "ocr_text": "_> [x] ernie FREE v ready",
+          "words": 5,
+          "scale_width": 650,
+          "dynamic": true,
+          "scale": 1.7907692307692307,
+          "top": 12,
+          "height": 57,
+          "render_cell_px": 28.033776
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 28.033776,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 81,
+      "card_box": [
+        66,
+        109,
+        1188,
+        81
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 3.5,
+      "end": 7.7,
+      "text": "Paste"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "cause-and-options",
+      "source_anchor": "cause-and-options",
+      "raw_start": 6,
+      "raw_end": 41,
+      "output_start": 0,
+      "output_end": 35,
+      "kind": "spotlight",
+      "words": 8,
+      "stable_seconds": 2.7,
+      "context_y": 0
+    },
+    {
+      "moment": "paste",
+      "source_anchor": "paste",
+      "raw_start": 110,
+      "raw_end": 152,
+      "output_start": 35,
+      "output_end": 77,
+      "kind": "spotlight",
+      "words": 10,
+      "stable_seconds": 3.4,
+      "context_y": 0
+    },
+    {
+      "moment": "repair",
+      "source_anchor": "repair",
+      "raw_start": 243,
+      "raw_end": 272,
+      "output_start": 77,
+      "output_end": 106,
+      "kind": "spotlight",
+      "words": 5,
+      "stable_seconds": 2.5,
+      "context_y": 0
+    }
+  ],
+  "payoff": {
+    "name": "cause-and-options",
+    "description": "Clear rejection cause and labelled repair control",
+    "begins": 0.4
+  },
+  "round_5_duration": 11.0,
+  "round_6_duration": 10.6,
+  "duration_limit": 12.1,
+  "source_capture_sha256": "8b73ff65b74fc8799ccef7422caedebdec0c2d15660b6cfec574728a364caf1f",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

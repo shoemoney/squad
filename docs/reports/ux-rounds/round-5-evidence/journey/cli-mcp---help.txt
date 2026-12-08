@@ -1,0 +1,41 @@
+Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+
+Usage: squad mcp [OPTIONS]
+
+Options:
+      --allow-self-confirm
+          Allow MCP clients to approve paid runs without human confirmation in the TUI
+  -r, --resume [<session-id>]
+          Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>
+          Select the environment file explicitly
+      --http <ADDR>
+          Listen on a loopback address for Streamable HTTP; otherwise use stdio
+      --data-dir <path>
+          Override the effective data directory
+      --token-file <TOKEN_FILE>
+          Private bearer-token file for HTTP clients; never pass a token as an argument
+      --bus-log <file>
+          Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --public-url <PUBLIC_URL>
+          Client-facing HTTPS /mcp URL behind a TLS proxy (required for OAuth)
+      --bus-log-bodies
+          Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --oauth-issuer <OAUTH_ISSUER>
+          External OAuth issuer that signs access tokens for this server
+      --oauth-audience <OAUTH_AUDIENCE>
+          Dedicated OAuth access-token audience for Squad
+      --oauth-subject <OAUTH_SUBJECT>
+          Exact owner subject authorized to use this single-owner room
+  -h, --help
+          Print help
+  -V, --version
+          Print version
+
+Examples:
+  squad mcp
+  squad -r <session-id> mcp
+  squad mcp --http 127.0.0.1:8790 --token-file /private/token
+  squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner
+
+exit=0

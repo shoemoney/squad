@@ -1,0 +1,21 @@
+Unchanged isolated retry 1
+
+running 1 test
+test peer_tied_judge_unavailable_uses_roster_and_records_rule ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 2.55s
+
+Unchanged isolated retry 2
+
+running 1 test
+test peer_tied_judge_unavailable_uses_roster_and_records_rule ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 2.54s
+
+Unchanged isolated retry 3
+
+running 1 test
+test peer_tied_judge_unavailable_uses_roster_and_records_rule ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 2.53s
+

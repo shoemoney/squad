@@ -1,0 +1,16 @@
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.35s
+     Running unittests src/lib.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/squad_cli-155e9efd52348535)
+
+running 8 tests
+test wizard::patch_recovery_tests::patch_recovery_filters_requested_and_resolved_failed_binding_ids ... ok
+test wizard::patch_recovery_tests::patch_recovery_discloses_exact_mix_when_three_fresh_free_models_are_unavailable ... ok
+test wizard::patch_recovery_tests::patch_recovery_keeps_three_fresh_ready_models_in_the_original_price_class ... ok
+test wizard::patch_recovery_tests::patch_recovery_does_not_change_normal_picker_defaults_and_does_not_recycle_when_empty ... ok
+test wizard::patch_recovery_tests::patch_recovery_discloses_class_fallback_and_selects_three_fresh_ready_models ... ok
+test wizard::patch_recovery_tests::free_room_recovery_keeps_a_live_ready_judge_without_fabricating_catalog_proof ... ok
+test wizard::patch_recovery_tests::attack_recovery_with_fewer_than_three_ready_bindings_defaults_to_return ... ok
+test wizard::patch_recovery_tests::saved_free_judge_alias_retains_its_actual_resolved_price_class ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.00s
+

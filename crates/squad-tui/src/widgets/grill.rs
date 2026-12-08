@@ -86,6 +86,7 @@ pub struct GrillRects {
 }
 fn exchange(p: &mut Painter<'_>, item: &Exchange) {
     p.text(&format!("Q: {}", item.question), Style::default());
+    p.text(squad_core::export::advice::GRILL_SUMMARY, Style::default());
     p.text(&format!("A: {}", item.answer), Style::default());
     p.text(
         &format!("Plan changes: {}", item.plan_changes),
@@ -99,7 +100,7 @@ pub fn render(view: &GrillView, area: Rect, buf: &mut Buffer, palette: &Palette)
             &format!(
                 "{} GRILL · {}",
                 if view.expanded { "▾" } else { "▸" },
-                view.state
+                squad_protocol::human::humanize(&view.state)
             ),
             heading(palette),
         ),
@@ -109,33 +110,53 @@ pub fn render(view: &GrillView, area: Rect, buf: &mut Buffer, palette: &Palette)
         return rects;
     }
 
+    p.text(squad_core::export::advice::GRILL, Style::default());
+    let known = |text: &str| {
+        if text.is_empty() {
+            "—".to_owned()
+        } else {
+            text.to_owned()
+        }
+    };
     p.text(
         &format!(
-            "Leader @{} · grillers {}",
-            view.leader,
-            view.grillers.join(", ")
+            "Leader {} · grillers {}",
+            if view.leader.is_empty() {
+                "—".into()
+            } else {
+                format!("@{}", view.leader)
+            },
+            squad_protocol::human::list_label(&view.grillers)
         ),
         Style::default(),
     );
-    p.text(&view.focus, Style::default());
+    if !view.focus.trim().is_empty() {
+        p.text(&view.focus, Style::default());
+    }
     p.text("Shared floor: leader and grillers receive committed plans, questions and answers. Non-participants receive nothing.", Style::default());
+    let number = |n: u32| if n > 0 { n.to_string() } else { "—".into() };
     p.text(
         &format!(
-            "GRILL_ROUNDS {} · round {} · turn {} · plan v{}",
-            view.total_rounds,
-            view.current_round,
-            view.current_turn,
-            view.plans.last().map_or(0, |v| v.version)
+            "Rounds {} · round {} · turn {} · plan {}",
+            number(view.total_rounds),
+            number(view.current_round),
+            known(&view.current_turn),
+            view.plans
+                .last()
+                .map(|p| format!("v{}", p.version))
+                .unwrap_or_else(|| "—".into())
         ),
         Style::default(),
     );
-    p.text(
-        &format!(
-            "questions asked {} · passed {}",
-            view.questions_asked, view.passed
-        ),
-        Style::default(),
-    );
+    if view.state_version > 0 || !view.turns.is_empty() {
+        p.text(
+            &format!(
+                "questions asked {} · passed {}",
+                view.questions_asked, view.passed
+            ),
+            Style::default(),
+        );
+    }
     let mut previous_round = None;
     for (i, turn) in view.turns.iter().enumerate() {
         if previous_round != Some(turn.round) {
@@ -148,7 +169,15 @@ pub fn render(view: &GrillView, area: Rect, buf: &mut Buffer, palette: &Palette)
         let r = p.text(
             &format!(
                 "{} ▸ grills ▸ {} · {}",
-                turn.griller, view.leader, turn.status
+                turn.griller,
+                view.leader,
+                if matches!(view.state.as_str(), "COMPLETE" | "STOPPED" | "FAILED")
+                    && turn.status == "awaiting answer"
+                {
+                    "ended without an answer"
+                } else {
+                    &turn.status
+                }
             ),
             Style::default().fg(palette.member(&turn.griller, i)),
         );
@@ -189,37 +218,50 @@ pub fn render(view: &GrillView, area: Rect, buf: &mut Buffer, palette: &Palette)
             rects.plan_badges.push((plan.version, r));
         }
         if expanded {
+            p.text(squad_core::export::advice::GRILL_SUMMARY, Style::default());
             p.text(&plan.text, Style::default());
         }
     }
     if let Some(plan) = &view.final_plan {
-        rects.final_plan = p.text("FINAL PLAN", heading(palette));
+        rects.final_plan = p.text("SELECTED FINAL PLAN", heading(palette));
+        p.text(squad_core::export::advice::GRILL_SUMMARY, Style::default());
         p.text(plan, Style::default());
     }
     if view.state == "COMPLETE" && view.reason.as_deref() == Some("survived") {
         rects.survived = p.text("SURVIVED", heading(palette));
     } else if let Some(reason) = &view.reason {
-        p.text(reason, Style::default());
+        let reason = if reason.contains('_') {
+            squad_protocol::human::humanize(reason)
+        } else {
+            reason.clone()
+        };
+        p.text(&reason, Style::default());
     }
-    rects.appendix = p.text(
-        &format!(
-            "{} QUESTION-AND-ANSWER APPENDIX",
-            if view.appendix_expanded { "▾" } else { "▸" }
-        ),
-        heading(palette),
-    );
-    if view.appendix_expanded {
-        for turn in &view.turns {
-            if let TurnContent::Questions(items) = &turn.content {
-                p.text(
-                    &format!(
-                        "Round {} · @{} → @{}",
-                        turn.round, turn.griller, view.leader
-                    ),
-                    heading(palette),
-                );
-                for item in items {
-                    exchange(&mut p, item);
+    if view
+        .turns
+        .iter()
+        .any(|t| matches!(&t.content, TurnContent::Questions(items) if !items.is_empty()))
+    {
+        rects.appendix = p.text(
+            &format!(
+                "{} QUESTION-AND-ANSWER APPENDIX",
+                if view.appendix_expanded { "▾" } else { "▸" }
+            ),
+            heading(palette),
+        );
+        if view.appendix_expanded {
+            for turn in &view.turns {
+                if let TurnContent::Questions(items) = &turn.content {
+                    p.text(
+                        &format!(
+                            "Round {} · @{} → @{}",
+                            turn.round, turn.griller, view.leader
+                        ),
+                        heading(palette),
+                    );
+                    for item in items {
+                        exchange(&mut p, item);
+                    }
                 }
             }
         }
@@ -265,9 +307,13 @@ impl GrillView {
                 self.current_round = v.round;
                 self.questions_asked = v.questions_asked;
                 self.passed = v.passed;
-                let nick = v.griller_order.get(v.turn as usize)?;
-                let changed = self.current_turn != nick.as_str();
-                self.current_turn = nick.to_string();
+                self.total_rounds = v.total_rounds;
+                self.leader = v.leader.to_string();
+                self.grillers = v.griller_order.iter().map(ToString::to_string).collect();
+                let nick = v.griller_order.get(v.turn as usize);
+                let next = nick.map(ToString::to_string).unwrap_or_default();
+                let changed = self.current_turn != next;
+                self.current_turn = next;
                 if v.state == GrillStatus::Complete
                     && v.terminal_reason.as_deref() == Some("survived")
                 {
@@ -275,7 +321,10 @@ impl GrillView {
                         contest_id: effect_id,
                     });
                 }
-                if changed && v.state == GrillStatus::Questioning {
+                if changed
+                    && v.state == GrillStatus::Questioning
+                    && let Some(nick) = nick
+                {
                     return Some(FxCue::GrillTurnChanged {
                         contest_id: effect_id,
                         member: nick.clone(),
@@ -309,7 +358,9 @@ impl GrillView {
                     .get_mut(*self.question_turns.get(&v.question_event_id)?)?;
                 if let TurnContent::Questions(items) = &mut turn.content {
                     for answer in &v.answers {
-                        let item = items.get_mut(answer.question_index as usize)?;
+                        let Some(item) = items.get_mut(answer.question_index as usize) else {
+                            continue;
+                        };
                         item.answer = answer.answer.clone();
                         item.plan_changes = answer.plan_changes.clone();
                     }

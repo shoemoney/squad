@@ -144,7 +144,7 @@ fn encode(id: &str, name: &str, value: &Value) -> Result<String, PromptError> {
     } else if name == "mode_step" {
         matches!(
             text.split('.').next(),
-            Some("census" | "crosscheck" | "survey" | "probe" | "blow_it_up")
+            Some("census" | "crosscheck" | "survey" | "probe" | "blow_it_up" | "negative_nancy")
         ) && text
             .bytes()
             .all(|c| c.is_ascii_lowercase() || b"._".contains(&c))
@@ -160,7 +160,7 @@ fn encode(id: &str, name: &str, value: &Value) -> Result<String, PromptError> {
         !text.is_empty()
             && text
                 .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"_-.:/@".contains(&c))
+                .all(|c| c.is_ascii_alphanumeric() || b"_-.:/@~".contains(&c))
     };
     if !valid {
         return Err(invalid());

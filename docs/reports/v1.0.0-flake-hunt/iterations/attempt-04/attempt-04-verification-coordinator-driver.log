@@ -1,0 +1,6 @@
+{"event": "start", "run": 2, "threads": 16, "active_test_slots": 16, "epoch": 1796313197.7980795}
+{"event": "start", "run": 4, "threads": 4, "active_test_slots": 20, "epoch": 1796313197.7984614}
+START verification-04 threads=4 TZ=UTC stress=True slow=False midnight=True
+START verification-02 threads=16 TZ=Pacific/Honolulu stress=True slow=False midnight=False
+END verification-04 exit=100 seconds=495.671
+END verification-02 exit=0 seconds=604.934

@@ -1,0 +1,126 @@
+────────────
+ Nextest run ID 47c570cc-181e-495a-b06d-02c406193aea with nextest profile: ci
+    Starting 56 tests across 2 binaries (15 tests and 405 binaries skipped)
+        PASS [   0.010s] ( 1/56) squad-cli::pty onramp_provider::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.011s] ( 2/56) squad-cli::pty guided_offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.013s] ( 3/56) squad-cli::pty guided_offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.014s] ( 4/56) squad-cli::pty onramp_provider::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   1.192s] ( 5/56) squad-cli::pty help_coverage_live_setup_topics_and_origin_roundtrip
+        PASS [   1.352s] ( 6/56) squad-cli::pty sigint_exits_130_after_restoring_the_terminal
+        PASS [   0.102s] ( 7/56) squad-cli::pty stdin_eof_from_start_exits
+        PASS [   2.350s] ( 8/56) squad-cli::pty help_setup_key_and_picker_restore_exact_input_and_selection
+        PASS [   0.010s] ( 9/56) squad-cli::pty guided_offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   1.278s] (10/56) squad-cli::pty key_validation_finishes_inside_help_without_dismissing_the_answer
+        PASS [   2.475s] (11/56) squad-cli::pty startup_picker_back_returns_to_recovery_instead_of_exiting
+        PASS [   0.138s] (12/56) squad-cli::pty default_roster_upgrade_notice_stays_visible_before_any_provider_call
+        PASS [   0.259s] (13/56) squad-cli::pty foreground_browser_opener_does_not_block_wizard_quit
+        PASS [   2.741s] (14/56) squad-cli::pty signal_mid_stream_restart_accounts_each_provider_call_once
+        PASS [   2.884s] (15/56) squad-cli::pty startup_reports_each_seat_before_the_last_probe_finishes
+        PASS [   3.001s] (16/56) squad-cli::pty wizard_paid_scan_needs_consent_and_defaults_to_free_seats
+        PASS [   3.394s] (17/56) squad-cli::pty no_color_renders_without_colour_and_colour_is_the_default
+        PASS [   3.822s] (18/56) squad-cli::pty session_switch_then_models_keeps_destination_and_scan_ledger
+        PASS [   4.124s] (19/56) squad-cli::pty master_close_idle_and_overlay_exit_without_a_signal
+        PASS [   1.816s] (20/56) squad-cli::pty setup_command_with_a_valid_key_opens_the_picker_then_the_room
+        PASS [   2.996s] (21/56) squad-cli::pty guided_pty::guided_pty_back_escape_expert_and_saved_offer
+        PASS [   0.507s] (22/56) squad-cli::pty master_close_during_startup_exits
+        PASS [   2.552s] (23/56) squad-cli::pty hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers
+        PASS [   5.530s] (24/56) squad-cli::pty canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+        PASS [   3.112s] (25/56) squad-cli::pty a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden
+        PASS [   5.830s] (26/56) squad-cli::pty help_coverage_live_results_and_reader_roundtrip
+        PASS [   1.743s] (27/56) squad-cli::pty at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal
+        PASS [   1.663s] (28/56) squad-cli::pty keyboard_contract_interrupt_retains_completed_sibling_output
+        PASS [   0.010s] (29/56) squad-cli::pty onramp_provider::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.843s] (30/56) squad-cli::pty keyboard_contract_setup_root_routes_and_terminal_restoration
+        PASS [   0.712s] (31/56) squad-cli::pty wizard_all_failed_picker_has_retry_back_and_quit
+        PASS [   0.818s] (32/56) squad-cli::pty wizard_rejected_key_retries_and_quit_leaves_no_config
+        PASS [   1.494s] (33/56) squad-cli::pty too_small_terminal_shows_the_resize_message_and_recovers_on_resize
+        PASS [   5.142s] (34/56) squad-cli::pty signals_during_stream_leave_work_resumable
+        PASS [   1.636s] (35/56) squad-cli::pty c_locale_tui_draws_only_ascii_glyphs
+        PASS [   0.432s] (36/56) squad-cli::pty startup_draws_before_catalog_and_ctrl_c_cancels_and_restores
+        PASS [   5.860s] (37/56) squad-cli::pty an_explicit_theme_or_no_color_never_asks_the_terminal_anything
+        PASS [   7.242s] (38/56) squad-cli::pty guided_pty::keyboard_contract_root_exits_restore_terminal
+        PASS [   0.037s] (39/56) squad-cli::pty dumb_terminal_refuses_fullscreen_before_configuration
+        PASS [   4.062s] (40/56) squad-cli::pty a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer
+        PASS [   0.337s] (41/56) squad-cli::pty missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving
+        PASS [   4.034s] (42/56) squad-cli::pty guided_pty::guided_pty_each_door_starts_a_real_offline_contest
+        PASS [   1.425s] (43/56) squad-cli::pty startup_signals_discard_empty_new_sessions
+        PASS [   9.840s] (44/56) squad-cli::pty terminating_signals_after_master_close_are_bounded
+        PASS [   6.408s] (45/56) squad-cli::pty help_coverage_live_topics_and_origin_roundtrip
+        PASS [  14.587s] (46/56) squad-cli::pty guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume
+        PASS [   9.145s] (47/56) squad-cli::pty guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves
+        PASS [  12.614s] (48/56) squad-cli::pty startup_ping_recovery_cases_at_both_sizes
+        PASS [  18.993s] (49/56) squad-cli::pty guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop
+        PASS [  17.955s] (50/56) squad-cli::pty guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back
+        PASS [  18.356s] (51/56) squad-cli::pty wizard_free_path_and_room_picker_work_at_both_sizes
+        PASS [  21.674s] (52/56) squad-cli::pty guided_pty::enter_only_chaos_chain_is_the_v090_release_bar
+        PASS [  27.246s] (53/56) squad-cli::pty guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+        FAIL [  44.599s] (54/56) squad-cli::pty guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+  output ───
+
+    running 1 test
+
+    thread 'guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd' (3810926) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:
+    PTY test guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd failed under its scaled progress deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+    running 1 test
+
+    thread 'guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd' (3811012) panicked at crates/squad-cli/tests/pty.rs:253:13:
+    timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; patch; screen was:
+    Champion revision · Failed                                                      
+    Accepted findings are available. Review the partial result.                     
+    No result produced · retry, change models or leave                              
+    Now what?                                                                       
+                                                                                    
+    Recover                                                                         
+    > [r] ✎  Retry with Member0 · priced when you start                             
+      [m] ⚙  Change models                                                          
+      [q] →  Back to the room · free                                                
+                                                                                    
+        Run the admitted material with the current room members                     
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+    ↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd ... FAILED
+
+    failures:
+
+    failures:
+        guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 44.50s
+
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd ... FAILED
+
+    failures:
+
+    failures:
+        guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 44.58s
+
+
+        SLOW [> 60.000s] (─────) squad-tui::now_what_workflows standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup
+        SLOW [> 60.000s] (─────) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        SLOW [>120.000s] (─────) squad-tui::now_what_workflows standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup
+        SLOW [>120.000s] (─────) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        PASS [ 155.730s] (55/56) squad-tui::now_what_workflows standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup
+        SLOW [>180.000s] (─────) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        PASS [ 204.697s] (56/56) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+────────────
+     Summary [ 210.875s] 56 tests run: 55 passed (2 slow), 1 failed, 15 skipped
+        FAIL [  44.599s] (54/56) squad-cli::pty guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+error: test run failed

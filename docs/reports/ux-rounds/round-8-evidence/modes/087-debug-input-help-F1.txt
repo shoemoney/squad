@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Debugging mode                                                                                   ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Enter material for Debugging mode.                                                               ┃
+          ┃ Describe the failure and what you can test.                                                      ┃
+          ┃ Ctrl+J: insert a newline, or paste multiple lines.                                               ┃
+          ┃ Choose the participants after entering the material. The next preview checks the format and      ┃
+          ┃ cost.                                                                                            ┃
+          ┃ Enter: review participants next. Esc: return to mode selection with your material kept. Close    ┃
+          ┃ help first to edit; opening help never submits.                                                  ┃
+          ┃ If the format is refused, keep the draft and correct the named missing section.                  ┃
+          ┃ Narrow a failure with tests you run. Choose it when you can run a proposed test; choose Probe    ┃
+          ┃ for an evidence-only investigation. Run the proposed test yourself, then report observations     ┃
+          ┃ with /answer.                                                                                    ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Continue to participants                                                                  ┃
+          ┃ Ctrl+J: Insert a newline                                                                         ┃
+          ┃ Esc: Return to mode selection                                                                    ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Command-prompt examples below include the mode command. In this guided step, enter only the      ┃
+          ┃ material described above.                                                                        ┃
+          ┃ @all $debug Requests stall after deployment                                                      ┃
+          ┃ --                                                                                               ┃
+          ┃ Inspect local logs only: Start (use your configured roster)                                      ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export debug: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Topics: Debugging mode · / search · Tab index                                                    ┃
+          ┃ 1-30 of 48 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

@@ -1,0 +1,6 @@
+────────────
+ Nextest run ID 1b23e0ef-38a3-4b42-85db-0e23a0cdf4fe with nextest profile: ci
+    Starting 1 test across 1 binary (53 tests and 406 binaries skipped)
+        PASS [  33.785s] (1/1) squad-cli::pty guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+────────────
+     Summary [  33.835s] 1 test run: 1 passed, 53 skipped

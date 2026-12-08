@@ -1,0 +1,9 @@
+{
+  "incoming": "24ed7dfd98e1fe4966cf97e0cc69c730f022b45e",
+  "merge": "d64e85d9",
+  "scope": "Documentation/capture audit and cleanup only; no production/test/script change.",
+  "json_files_parsed": 32,
+  "report_local_links_checked": 20,
+  "checks_exit": 0,
+  "rendering_limits": "ANSI pairs audited; native Terminal profile/font raster verification remains unavailable in worker evidence."
+}

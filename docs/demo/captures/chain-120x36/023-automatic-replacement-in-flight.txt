@@ -1,0 +1,36 @@
+
+ Request cannot start as configured
+
+ The material exceeds a selected model’s context. Choose a computed smaller plan when offered, shorten the material, or
+ inspect limits with /models and use the offered model-change repair.
+
+ The full PRD does not fit the selected models. Each summary and smaller-stage option below was checked against its
+ actual material, members, judge and remaining budget. Complete originals remain saved.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ > [1] Use an extractive summary sized to these models (maximum $0.31)
+   [2] Generate smaller PRD stages and assemble the document (maximum $0.24)
+   [3] Run without member0 — unavailable: judge's context is too small to assemble the PRD: the checked request needs …
+   [q] Back to the saved result
+   More actions · Enter expands · Tab folds
+
+     Currently selected: Use an extractive summary sized to these models (maximum $0.31)
+
+
+ ↑/↓ Enter · Tab more · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+

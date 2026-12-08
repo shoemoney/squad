@@ -1,0 +1,40 @@
+mode=cold run=1 seed=None scenario=happy
+ 20:58:50 up 11 days,  6:06,  1 user,  load average: 4.29, 8.61, 17.01
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=30.289
+mode=cold run=2 seed=None scenario=happy
+ 20:58:52 up 11 days,  6:06,  1 user,  load average: 4.29, 8.61, 17.01
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=39.528
+mode=cold run=3 seed=None scenario=happy
+ 20:58:54 up 11 days,  6:06,  1 user,  load average: 4.29, 8.61, 17.01
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=39.084
+mode=cold run=4 seed=None scenario=happy
+ 20:58:57 up 11 days,  6:07,  1 user,  load average: 4.11, 8.50, 16.93
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=35.927
+mode=cold run=5 seed=None scenario=happy
+ 20:58:59 up 11 days,  6:07,  1 user,  load average: 4.11, 8.50, 16.93
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=33.117
+mode=resume run=1 seed=None scenario=happy
+ 20:59:01 up 11 days,  6:07,  1 user,  load average: 4.34, 8.47, 16.88
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=39.298
+mode=resume run=2 seed=None scenario=happy
+ 20:59:04 up 11 days,  6:07,  1 user,  load average: 4.34, 8.47, 16.88
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=38.075
+mode=resume run=3 seed=None scenario=happy
+ 20:59:06 up 11 days,  6:07,  1 user,  load average: 4.23, 8.38, 16.80
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=31.138
+mode=resume run=4 seed=None scenario=happy
+ 20:59:08 up 11 days,  6:07,  1 user,  load average: 4.23, 8.38, 16.80
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=36.460
+mode=resume run=5 seed=None scenario=happy
+ 20:59:10 up 11 days,  6:07,  1 user,  load average: 4.13, 8.29, 16.73
+cargo_rustc_processes=6
+first_frame_upper_bound_ms=32.967

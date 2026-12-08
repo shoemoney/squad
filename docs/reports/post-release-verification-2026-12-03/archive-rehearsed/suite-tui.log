@@ -1,0 +1,1132 @@
+$ /bin/bash /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-u2klm8h6/source-tui/scripts/e2e/run-tui.sh --output /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-evidence/archive-rehearsed/tui --workers 2
+TUI inventory: 749 rows; 5 gaps
+NEEDS_DEV_BUILD tournament-80x24 needs dev build
+NEEDS_DEV_BUILD forge-80x24 needs dev build
+NEEDS_DEV_BUILD forge-120x36 needs dev build
+NEEDS_DEV_BUILD debate-80x24 needs dev build
+NEEDS_DEV_BUILD tournament-120x36 needs dev build
+NEEDS_DEV_BUILD decide-80x24 needs dev build
+NEEDS_DEV_BUILD decide-120x36 needs dev build
+NEEDS_DEV_BUILD forecast-80x24 needs dev build
+NEEDS_DEV_BUILD forecast-120x36 needs dev build
+NEEDS_DEV_BUILD debate-120x36 needs dev build
+NEEDS_DEV_BUILD bass_ackwards_prd-120x36 needs dev build
+NEEDS_DEV_BUILD negotiate-80x24 needs dev build
+NEEDS_DEV_BUILD negotiate-120x36 needs dev build
+NEEDS_DEV_BUILD rank-80x24 needs dev build
+NEEDS_DEV_BUILD bass_ackwards_prd-80x24 needs dev build
+NEEDS_DEV_BUILD survey-80x24 needs dev build
+NEEDS_DEV_BUILD survey-120x36 needs dev build
+NEEDS_DEV_BUILD census-80x24 needs dev build
+NEEDS_DEV_BUILD census-120x36 needs dev build
+NEEDS_DEV_BUILD blow_it_up-80x24 needs dev build
+NEEDS_DEV_BUILD rank-120x36 needs dev build
+NEEDS_DEV_BUILD negative_nancy-80x24 needs dev build
+NEEDS_DEV_BUILD negative_nancy-120x36 needs dev build
+NEEDS_DEV_BUILD grill-80x24 needs dev build
+NEEDS_DEV_BUILD grill-120x36 needs dev build
+NEEDS_DEV_BUILD debug-80x24 needs dev build
+NEEDS_DEV_BUILD blow_it_up-120x36 needs dev build
+NEEDS_DEV_BUILD trace-80x24 needs dev build
+NEEDS_DEV_BUILD trace-120x36 needs dev build
+NEEDS_DEV_BUILD probe-80x24 needs dev build
+NEEDS_DEV_BUILD debug-120x36 needs dev build
+NEEDS_DEV_BUILD crosscheck-80x24 needs dev build
+NEEDS_DEV_BUILD crosscheck-120x36 needs dev build
+NEEDS_DEV_BUILD probe-120x36 needs dev build
+NEEDS_DEV_BUILD readback-120x36 needs dev build
+NEEDS_DEV_BUILD tune-80x24 needs dev build
+NEEDS_DEV_BUILD readback-80x24 needs dev build
+NEEDS_DEV_BUILD tune-120x36 needs dev build
+NEEDS_DEV_BUILD reader-controls-80x24 needs dev build
+NEEDS_DEV_BUILD reader-controls-120x36 needs dev build
+NEEDS_DEV_BUILD failure-rate-80x24 needs dev build
+NEEDS_DEV_BUILD failure-rate-120x36 needs dev build
+NEEDS_DEV_BUILD failure-network-80x24 needs dev build
+NEEDS_DEV_BUILD failure-network-120x36 needs dev build
+NEEDS_DEV_BUILD failure-cancel-80x24 needs dev build
+NEEDS_DEV_BUILD failure-cancel-120x36 needs dev build
+NEEDS_DEV_BUILD navigation-(80, 24) needs dev build
+NEEDS_DEV_BUILD themes-(80, 24) needs dev build
+NEEDS_DEV_BUILD judge-(80, 24) needs dev build
+NEEDS_DEV_BUILD commands-(80, 24) needs dev build
+NEEDS_DEV_BUILD editor-(80, 24) needs dev build
+NEEDS_DEV_BUILD no-color-(80, 24) needs dev build
+NEEDS_DEV_BUILD setup-no-key-(80, 24) needs dev build
+NEEDS_DEV_BUILD setup-bad-key-(80, 24) needs dev build
+NEEDS_DEV_BUILD setup-good-key-(80, 24) needs dev build
+NEEDS_DEV_BUILD setup-all-fail-(80, 24) needs dev build
+NEEDS_DEV_BUILD paid-scan-(80, 24) needs dev build
+NEEDS_DEV_BUILD malformed-(80, 24) needs dev build
+NEEDS_DEV_BUILD save-repair-(80, 24) needs dev build
+NEEDS_DEV_BUILD credential-repair-(80, 24) needs dev build
+NEEDS_DEV_BUILD cost-confirmation-(80, 24) needs dev build
+NEEDS_DEV_BUILD chaos-chain-(80, 24) needs dev build
+NEEDS_DEV_BUILD navigation-(120, 36) needs dev build
+NEEDS_DEV_BUILD themes-(120, 36) needs dev build
+NEEDS_DEV_BUILD judge-(120, 36) needs dev build
+NEEDS_DEV_BUILD commands-(120, 36) needs dev build
+NEEDS_DEV_BUILD editor-(120, 36) needs dev build
+NEEDS_DEV_BUILD no-color-(120, 36) needs dev build
+NEEDS_DEV_BUILD setup-no-key-(120, 36) needs dev build
+NEEDS_DEV_BUILD setup-bad-key-(120, 36) needs dev build
+NEEDS_DEV_BUILD setup-good-key-(120, 36) needs dev build
+NEEDS_DEV_BUILD setup-all-fail-(120, 36) needs dev build
+NEEDS_DEV_BUILD paid-scan-(120, 36) needs dev build
+NEEDS_DEV_BUILD malformed-(120, 36) needs dev build
+NEEDS_DEV_BUILD save-repair-(120, 36) needs dev build
+NEEDS_DEV_BUILD credential-repair-(120, 36) needs dev build
+NEEDS_DEV_BUILD cost-confirmation-(120, 36) needs dev build
+NEEDS_DEV_BUILD chaos-chain-(120, 36) needs dev build
+FAIL pty:guided_pty::keyboard_contract_root_exits_restore_terminal Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+NEEDS_DEV_BUILD pty:help_coverage_live_topics_and_origin_roundtrip needs dev build
+FAIL pty:keyboard_contract_interrupt_retains_completed_sibling_output Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+NEEDS_DEV_BUILD pty:help_coverage_live_setup_topics_and_origin_roundtrip needs dev build
+FAIL pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:keyboard_contract_setup_root_routes_and_terminal_restoration Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+NEEDS_DEV_BUILD pty:help_coverage_live_results_and_reader_roundtrip needs dev build
+FAIL pty:guided_pty::guided_pty_back_escape_expert_and_saved_offer Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:signals_during_stream_leave_work_resumable Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:help_setup_key_and_picker_restore_exact_input_and_selection Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:wizard_free_path_and_room_picker_work_at_both_sizes Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:startup_ping_recovery_cases_at_both_sizes Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:session_switch_then_models_keeps_destination_and_scan_ledger Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:malformed_writer_marker_does_not_leave_an_empty_startup_session Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+FAIL pty:session_picker_rename_delete_at_both_terminal_sizes Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted
+NEEDS_DEV_BUILD slice-d:stop-confirmation-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:stop-confirmation-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:composer-mouse-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:overlay-quits-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:composer-mouse-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:session-controls-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:overlay-quits-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:offline-member-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:session-controls-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:model-price-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:model-price-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:offline-member-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:no-judge-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:accounting-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:no-judge-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:reference-help-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:reference-help-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:accounting-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:save-action-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:error-actions-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:error-actions-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:save-action-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:chain-corruption-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:input-recovery-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:chain-corruption-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:alias-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:alias-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:input-recovery-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:pause-debate-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:pause-grill-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:pause-grill-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:pause-debate-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:pause-bass_ackwards_prd-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:result-ask-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:pause-bass_ackwards_prd-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:result-forge-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:result-forge-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:result-ask-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:result-grill-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:chain-resumes-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:chain-resumes-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:result-grill-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:palette-actions-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:overlays-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:overlays-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:palette-actions-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-tournament-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-forge-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-forge-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-tournament-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-debate-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-decide-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-decide-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-debate-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-forecast-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-bass_ackwards_prd-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-bass_ackwards_prd-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-forecast-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-negotiate-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-rank-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-rank-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-negotiate-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-survey-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-census-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-survey-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-blow_it_up-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-census-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-negative_nancy-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-negative_nancy-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-grill-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-blow_it_up-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-debug-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-debug-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-trace-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-grill-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-probe-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-probe-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-trace-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-crosscheck-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-readback-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-readback-120x36 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-crosscheck-80x24 needs dev build
+NEEDS_DEV_BUILD slice-d:failure-tune-120x36 needs dev build
+NEEDS_DEV_BUILD slice-a:paging-bass_ackwards_prd-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-bass_ackwards_prd-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-d:failure-tune-80x24 needs dev build
+NEEDS_DEV_BUILD slice-a:paging-blow_it_up-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-blow_it_up-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-census-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-crosscheck-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-census-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-debate-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-crosscheck-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-debug-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-debug-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-debate-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-decide-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-forecast-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-decide-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-forge-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-forecast-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-grill-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-grill-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:paging-forge-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:controls-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:confirm-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:confirm-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:controls-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:followup-Enter-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:followup-y-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:followup-y-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:followup-Enter-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:followup-C-c-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:followup-C-c-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:error-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:keycheck-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:error-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:catalogwait-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:catalogwait-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:keycheck-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:modelscan-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:report-debate-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:modelscan-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:report-census-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:report-census-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:report-crosscheck-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:report-debate-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:detail-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:report-crosscheck-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:grid-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:detail-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:human-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:human-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:grid-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:modelcheck-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:credits-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:modelcheck-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:admission-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-a:admission-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-a:credits-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:participants-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:typeahead-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:scan-paid-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:quit-cancel-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:search-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:readiness-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:scan-free-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:pick-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:retry-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:readiness-exit-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:stop-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:copy-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:verdict-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:startup-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:details-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:patch-interrupt-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:exit-theme-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:patch-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:exit-reader-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-negative_nancy-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:exit-small-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-probe-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-rank-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-negotiate-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-survey-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-tournament-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-readback-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-tune-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:typeahead-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-trace-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:quit-cancel-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:scan-paid-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:participants-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:search-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:scan-free-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:readiness-exit-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:readiness-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:retry-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:copy-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:pick-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:details-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:verdict-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:stop-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:patch-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:patch-interrupt-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:startup-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:exit-small-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:exit-reader-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:exit-theme-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-negotiate-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-probe-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-negative_nancy-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-readback-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-rank-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-tournament-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-trace-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-survey-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:room-help-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:guided-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-b:paging-tune-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:composer-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:reader-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:help-controls-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:confirm-q-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:confirm-n-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:small-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:setup-key-check-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:export-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:setup-picker-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:setup-scan-free-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:transcript-quit-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:actions-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:details-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:error-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:report-survey-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:report-probe-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:report-crosscheck-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:report-tournament-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:report-census-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:verdict-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:human-step-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:report-trace-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:grid-collapse-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:patch-running-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:case-card-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:readiness-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:transcript-controls-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:pick-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:stop-reply-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:retry-reply-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:open-key-page-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:guided-member-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:redraw-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:startup-credits-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:include-shaky-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:catalog-wait-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:guided-offer-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:use-ready-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:room-help-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:admission-wait-(80, 24) needs dev build
+NEEDS_DEV_BUILD slice-c:help-controls-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:composer-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:guided-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:confirm-n-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:confirm-q-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:reader-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:small-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:export-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:setup-scan-free-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:setup-picker-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:setup-key-check-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:transcript-quit-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:actions-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:details-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:error-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:report-survey-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:report-crosscheck-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:report-census-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:report-tournament-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:report-probe-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:verdict-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:report-trace-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:case-card-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:grid-collapse-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:human-step-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:pick-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:readiness-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:patch-running-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:retry-reply-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:transcript-controls-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:redraw-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:open-key-page-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:stop-reply-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:catalog-wait-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:startup-credits-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:guided-member-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:use-ready-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:guided-offer-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:include-shaky-(120, 36) needs dev build
+NEEDS_DEV_BUILD slice-c:admission-wait-(120, 36) needs dev build
+FEATURE ID | STATUS
+tui-binding-actions-q-escape | NEEDS_DEV_BUILD
+tui-binding-commands-g-globals | NEEDS_DEV_BUILD
+tui-binding-commands-tab-editor | NEEDS_DEV_BUILD
+tui-binding-composer-alt-enter-editor | NEEDS_DEV_BUILD
+tui-binding-composer-backspace-editor | NEEDS_DEV_BUILD
+tui-binding-composer-ctrl-a-editor | NEEDS_DEV_BUILD
+tui-binding-composer-ctrl-j-editor | NEEDS_DEV_BUILD
+tui-binding-composer-ctrl-r-editor | NEEDS_DEV_BUILD
+tui-binding-composer-delete-editor | NEEDS_DEV_BUILD
+tui-binding-composer-esc-editor | NEEDS_DEV_BUILD
+tui-binding-composer-home-editor | NEEDS_DEV_BUILD
+tui-binding-composer-left-click-editor | NEEDS_DEV_BUILD
+tui-binding-composer-left-editor | NEEDS_DEV_BUILD
+tui-binding-composer-mouse-wheel-editor | NEEDS_DEV_BUILD
+tui-binding-composer-right-editor | NEEDS_DEV_BUILD
+tui-binding-composer-shift-down-editor | NEEDS_DEV_BUILD
+tui-binding-composer-shift-end-editor | NEEDS_DEV_BUILD
+tui-binding-composer-shift-home-editor | NEEDS_DEV_BUILD
+tui-binding-composer-shift-left-editor | NEEDS_DEV_BUILD
+tui-binding-composer-shift-right-editor | NEEDS_DEV_BUILD
+tui-binding-composer-shift-tab-editor | NEEDS_DEV_BUILD
+tui-binding-composer-shift-up-editor | NEEDS_DEV_BUILD
+tui-binding-composer-up-down-editor | NEEDS_DEV_BUILD
+tui-binding-confirm-q-cancel | NEEDS_DEV_BUILD
+tui-binding-debug-q-escape | NEEDS_DEV_BUILD
+tui-binding-global-alt-down-historynext | NEEDS_DEV_BUILD
+tui-binding-global-alt-up-historyprevious | NEEDS_DEV_BUILD
+tui-binding-global-ctrl-c-quit | FAIL
+tui-binding-global-ctrl-e-lineend | NEEDS_DEV_BUILD
+tui-binding-global-ctrl-f-search | FAIL
+tui-binding-global-ctrl-g-guidance | NEEDS_DEV_BUILD
+tui-binding-global-ctrl-k-killline | NEEDS_DEV_BUILD
+tui-binding-global-ctrl-l-redraw | NEEDS_DEV_BUILD
+tui-binding-global-ctrl-p-palette | NEEDS_DEV_BUILD
+tui-binding-global-ctrl-u-clearline | NEEDS_DEV_BUILD
+tui-binding-global-ctrl-w-deleteword | NEEDS_DEV_BUILD
+tui-binding-global-ctrl-y-copy | NEEDS_DEV_BUILD
+tui-binding-global-ctrl-z-suspend | NEEDS_DEV_BUILD
+tui-binding-global-down-down | NEEDS_DEV_BUILD
+tui-binding-global-end-end | FAIL
+tui-binding-global-enter-enter | NEEDS_DEV_BUILD
+tui-binding-global-esc-escape | NEEDS_DEV_BUILD
+tui-binding-global-f1-help | NEEDS_DEV_BUILD
+tui-binding-global-f12-debug | NEEDS_DEV_BUILD
+tui-binding-global-f5-grid | NEEDS_DEV_BUILD
+tui-binding-global-f6-focus | NEEDS_DEV_BUILD
+tui-binding-global-f7-detail | NEEDS_DEV_BUILD
+tui-binding-global-f8-participants | NEEDS_DEV_BUILD
+tui-binding-global-f9-trace | NEEDS_DEV_BUILD
+tui-binding-global-n-cancel | NEEDS_DEV_BUILD
+tui-binding-global-pgdn-pagedown | NEEDS_DEV_BUILD
+tui-binding-global-pgup-pageup | NEEDS_DEV_BUILD
+tui-binding-global-r-regenerate | FAIL
+tui-binding-global-shift-enter-searchprevious | NEEDS_DEV_BUILD
+tui-binding-global-space-select | FAIL
+tui-binding-global-t-retry | NEEDS_DEV_BUILD
+tui-binding-global-tab-complete | NEEDS_DEV_BUILD
+tui-binding-global-u002f-filter | NEEDS_DEV_BUILD
+tui-binding-global-u003f-help | NEEDS_DEV_BUILD
+tui-binding-global-up-up | NEEDS_DEV_BUILD
+tui-binding-global-x-stop | NEEDS_DEV_BUILD
+tui-binding-global-y-confirm | FAIL
+tui-binding-guidedmenus-0-setup | NEEDS_DEV_BUILD
+tui-binding-guidedmenus-u0024-setup | NEEDS_DEV_BUILD
+tui-binding-guidedmenus-u0040-setup | NEEDS_DEV_BUILD
+tui-binding-guidedmenus-w-menuchoice | NEEDS_DEV_BUILD
+tui-binding-modelpicker-e-setup | NEEDS_DEV_BUILD
+tui-binding-modelpicker-f-setup | NEEDS_DEV_BUILD
+tui-binding-modelpicker-j-setup | NEEDS_DEV_BUILD
+tui-binding-modelpicker-k-setup | NEEDS_DEV_BUILD
+tui-binding-modelpicker-s-setup | NEEDS_DEV_BUILD
+tui-binding-modelpicker-u-setup | NEEDS_DEV_BUILD
+tui-binding-participants-q-escape | NEEDS_DEV_BUILD
+tui-binding-resultreader-d-resultdetails | NEEDS_DEV_BUILD
+tui-binding-resultreader-end-end | NEEDS_DEV_BUILD
+tui-binding-resultreader-g-end | NEEDS_DEV_BUILD
+tui-binding-resultreader-g-up | NEEDS_DEV_BUILD
+tui-binding-resultreader-home-up | NEEDS_DEV_BUILD
+tui-binding-scanconsent-a-confirm | NEEDS_DEV_BUILD
+tui-binding-scanconsent-f-select | NEEDS_DEV_BUILD
+tui-binding-settings-q-escape | NEEDS_DEV_BUILD
+tui-binding-transcript-q-quit | NEEDS_DEV_BUILD
+tui-binding-wizardkey-alt-o-setup | NEEDS_DEV_BUILD
+tui-cancel-mid-run | FAIL
+tui-canonical-transcript | FAIL
+tui-chain-free | NEEDS_DEV_BUILD
+tui-chain-prd-budget | FAIL
+tui-chain-resume-attack | NEEDS_DEV_BUILD
+tui-chain-resume-nancy | FAIL
+tui-chain-resume-patch | NEEDS_DEV_BUILD
+tui-chain-resume-prd | FAIL
+tui-chain-resume-tournament | NEEDS_DEV_BUILD
+tui-chain-small-context | FAIL
+tui-command-controls | NEEDS_DEV_BUILD
+tui-editor-controls | NEEDS_DEV_BUILD
+tui-failure-cancel | NEEDS_DEV_BUILD
+tui-failure-network | NEEDS_DEV_BUILD
+tui-failure-rate | NEEDS_DEV_BUILD
+tui-guided-expert | NEEDS_DEV_BUILD
+tui-help-account-credits | NEEDS_DEV_BUILD
+tui-help-actions | NEEDS_DEV_BUILD
+tui-help-admission-wait | NEEDS_DEV_BUILD
+tui-help-bass-ackwards-prd | NEEDS_DEV_BUILD
+tui-help-blow-it-up | NEEDS_DEV_BUILD
+tui-help-case | NEEDS_DEV_BUILD
+tui-help-catalog-wait | NEEDS_DEV_BUILD
+tui-help-census | NEEDS_DEV_BUILD
+tui-help-censusreport | NEEDS_DEV_BUILD
+tui-help-commands | NEEDS_DEV_BUILD
+tui-help-composer | NEEDS_DEV_BUILD
+tui-help-confirm | NEEDS_DEV_BUILD
+tui-help-contest-readiness | NEEDS_DEV_BUILD
+tui-help-crosscheck | NEEDS_DEV_BUILD
+tui-help-crosscheckreport | NEEDS_DEV_BUILD
+tui-help-debate | NEEDS_DEV_BUILD
+tui-help-debug | NEEDS_DEV_BUILD
+tui-help-debug-panel | NEEDS_DEV_BUILD
+tui-help-decide | NEEDS_DEV_BUILD
+tui-help-detail | NEEDS_DEV_BUILD
+tui-help-error | NEEDS_DEV_BUILD
+tui-help-exportpath | NEEDS_DEV_BUILD
+tui-help-followup-approval | NEEDS_DEV_BUILD
+tui-help-forecast | NEEDS_DEV_BUILD
+tui-help-forge | NEEDS_DEV_BUILD
+tui-help-grid | NEEDS_DEV_BUILD
+tui-help-grill | NEEDS_DEV_BUILD
+tui-help-guided-break | NEEDS_DEV_BUILD
+tui-help-guided-build | NEEDS_DEV_BUILD
+tui-help-guided-material | NEEDS_DEV_BUILD
+tui-help-guided-menus | NEEDS_DEV_BUILD
+tui-help-guided-offer | NEEDS_DEV_BUILD
+tui-help-guided-participants | NEEDS_DEV_BUILD
+tui-help-guided-start | NEEDS_DEV_BUILD
+tui-help-humanstep | NEEDS_DEV_BUILD
+tui-help-key-check | NEEDS_DEV_BUILD
+tui-help-missingkey | NEEDS_DEV_BUILD
+tui-help-model-scan | NEEDS_DEV_BUILD
+tui-help-models | NEEDS_DEV_BUILD
+tui-help-negative-nancy | NEEDS_DEV_BUILD
+tui-help-negotiate | NEEDS_DEV_BUILD
+tui-help-palette | NEEDS_DEV_BUILD
+tui-help-participants | NEEDS_DEV_BUILD
+tui-help-patch-running | NEEDS_DEV_BUILD
+tui-help-pick | NEEDS_DEV_BUILD
+tui-help-ping | NEEDS_DEV_BUILD
+tui-help-probe | NEEDS_DEV_BUILD
+tui-help-probereport | NEEDS_DEV_BUILD
+tui-help-quit-confirm | NEEDS_DEV_BUILD
+tui-help-rank | NEEDS_DEV_BUILD
+tui-help-read-result | NEEDS_DEV_BUILD
+tui-help-readback | NEEDS_DEV_BUILD
+tui-help-reports | NEEDS_DEV_BUILD
+tui-help-result-menu | NEEDS_DEV_BUILD
+tui-help-retry | NEEDS_DEV_BUILD
+tui-help-roomlocked | NEEDS_DEV_BUILD
+tui-help-scan-approval | NEEDS_DEV_BUILD
+tui-help-search | NEEDS_DEV_BUILD
+tui-help-sessions | NEEDS_DEV_BUILD
+tui-help-settings | NEEDS_DEV_BUILD
+tui-help-setup-key | NEEDS_DEV_BUILD
+tui-help-startup | NEEDS_DEV_BUILD
+tui-help-status-details | NEEDS_DEV_BUILD
+tui-help-survey | NEEDS_DEV_BUILD
+tui-help-surveyreport | NEEDS_DEV_BUILD
+tui-help-theme-picker | NEEDS_DEV_BUILD
+tui-help-toosmall | NEEDS_DEV_BUILD
+tui-help-tournament | NEEDS_DEV_BUILD
+tui-help-trace | NEEDS_DEV_BUILD
+tui-help-traceclaim | NEEDS_DEV_BUILD
+tui-help-transcript | NEEDS_DEV_BUILD
+tui-help-tune | NEEDS_DEV_BUILD
+tui-help-typeahead | NEEDS_DEV_BUILD
+tui-help-verdict | NEEDS_DEV_BUILD
+tui-hint-actions-copy | NEEDS_DEV_BUILD
+tui-hint-actions-enter | NEEDS_DEV_BUILD
+tui-hint-actions-select | NEEDS_DEV_BUILD
+tui-hint-admissionwaiting-help | NEEDS_DEV_BUILD
+tui-hint-admissionwaiting-quit | NEEDS_DEV_BUILD
+tui-hint-bassackwardsprd-escape | NEEDS_DEV_BUILD
+tui-hint-bassackwardsprd-help | NEEDS_DEV_BUILD
+tui-hint-bassackwardsprd-pagedown | NEEDS_DEV_BUILD
+tui-hint-bassackwardsprd-pageup | NEEDS_DEV_BUILD
+tui-hint-blowitup-escape | NEEDS_DEV_BUILD
+tui-hint-blowitup-help | NEEDS_DEV_BUILD
+tui-hint-blowitup-pagedown | NEEDS_DEV_BUILD
+tui-hint-blowitup-pageup | NEEDS_DEV_BUILD
+tui-hint-case-help | NEEDS_DEV_BUILD
+tui-hint-case-pagedown | NEEDS_DEV_BUILD
+tui-hint-catalogwait-help | NEEDS_DEV_BUILD
+tui-hint-catalogwait-quit | NEEDS_DEV_BUILD
+tui-hint-census-escape | NEEDS_DEV_BUILD
+tui-hint-census-help | NEEDS_DEV_BUILD
+tui-hint-census-pagedown | NEEDS_DEV_BUILD
+tui-hint-census-pageup | NEEDS_DEV_BUILD
+tui-hint-censusreport-help | NEEDS_DEV_BUILD
+tui-hint-censusreport-pagedown | NEEDS_DEV_BUILD
+tui-hint-commands-ctrl-c | NEEDS_DEV_BUILD
+tui-hint-commands-f1 | NEEDS_DEV_BUILD
+tui-hint-composer-clearline | NEEDS_DEV_BUILD
+tui-hint-composer-complete | NEEDS_DEV_BUILD
+tui-hint-composer-enter | NEEDS_DEV_BUILD
+tui-hint-composer-focus | NEEDS_DEV_BUILD
+tui-hint-composer-help | NEEDS_DEV_BUILD
+tui-hint-confirm-cancel | NEEDS_DEV_BUILD
+tui-hint-confirm-confirm | NEEDS_DEV_BUILD
+tui-hint-confirm-escape | NEEDS_DEV_BUILD
+tui-hint-creditslink-ctrl-c | NEEDS_DEV_BUILD
+tui-hint-creditslink-enter | NEEDS_DEV_BUILD
+tui-hint-creditslink-esc | NEEDS_DEV_BUILD
+tui-hint-creditslink-f1 | NEEDS_DEV_BUILD
+tui-hint-creditslink-q | NEEDS_DEV_BUILD
+tui-hint-crosscheck-escape | NEEDS_DEV_BUILD
+tui-hint-crosscheck-help | NEEDS_DEV_BUILD
+tui-hint-crosscheck-pagedown | NEEDS_DEV_BUILD
+tui-hint-crosscheck-pageup | NEEDS_DEV_BUILD
+tui-hint-crosscheckreport-help | NEEDS_DEV_BUILD
+tui-hint-crosscheckreport-pagedown | NEEDS_DEV_BUILD
+tui-hint-debate-escape | NEEDS_DEV_BUILD
+tui-hint-debate-help | NEEDS_DEV_BUILD
+tui-hint-debate-pagedown | NEEDS_DEV_BUILD
+tui-hint-debate-pageup | NEEDS_DEV_BUILD
+tui-hint-debug-debug | NEEDS_DEV_BUILD
+tui-hint-debugging-escape | NEEDS_DEV_BUILD
+tui-hint-debugging-help | NEEDS_DEV_BUILD
+tui-hint-debugging-pagedown | NEEDS_DEV_BUILD
+tui-hint-debugging-pageup | NEEDS_DEV_BUILD
+tui-hint-decide-escape | NEEDS_DEV_BUILD
+tui-hint-decide-help | NEEDS_DEV_BUILD
+tui-hint-decide-pagedown | NEEDS_DEV_BUILD
+tui-hint-decide-pageup | NEEDS_DEV_BUILD
+tui-hint-detail-detail | NEEDS_DEV_BUILD
+tui-hint-error-escape | NEEDS_DEV_BUILD
+tui-hint-error-focus | NEEDS_DEV_BUILD
+tui-hint-error-help | NEEDS_DEV_BUILD
+tui-hint-exportpath-enter | NEEDS_DEV_BUILD
+tui-hint-exportpath-escape | NEEDS_DEV_BUILD
+tui-hint-followupconfirm-ctrl-c | NEEDS_DEV_BUILD
+tui-hint-followupconfirm-down | NEEDS_DEV_BUILD
+tui-hint-followupconfirm-enter | NEEDS_DEV_BUILD
+tui-hint-followupconfirm-esc | NEEDS_DEV_BUILD
+tui-hint-followupconfirm-f1 | NEEDS_DEV_BUILD
+tui-hint-followupconfirm-q | NEEDS_DEV_BUILD
+tui-hint-followupconfirm-up | NEEDS_DEV_BUILD
+tui-hint-followupconfirm-y | NEEDS_DEV_BUILD
+tui-hint-forecast-escape | NEEDS_DEV_BUILD
+tui-hint-forecast-help | NEEDS_DEV_BUILD
+tui-hint-forecast-pagedown | NEEDS_DEV_BUILD
+tui-hint-forecast-pageup | NEEDS_DEV_BUILD
+tui-hint-forge-escape | NEEDS_DEV_BUILD
+tui-hint-forge-help | NEEDS_DEV_BUILD
+tui-hint-forge-pagedown | NEEDS_DEV_BUILD
+tui-hint-forge-pageup | NEEDS_DEV_BUILD
+tui-hint-grid-grid | NEEDS_DEV_BUILD
+tui-hint-grill-escape | NEEDS_DEV_BUILD
+tui-hint-grill-help | NEEDS_DEV_BUILD
+tui-hint-grill-pagedown | NEEDS_DEV_BUILD
+tui-hint-grill-pageup | NEEDS_DEV_BUILD
+tui-hint-guidedmenus-ctrl-c | FAIL
+tui-hint-guidedmenus-ctrl-g | NEEDS_DEV_BUILD
+tui-hint-guidedmenus-enter | NEEDS_DEV_BUILD
+tui-hint-guidedmenus-esc | FAIL
+tui-hint-guidedmenus-f1 | NEEDS_DEV_BUILD
+tui-hint-guidedmenus-q | FAIL
+tui-hint-guidedmenus-tab | FAIL
+tui-hint-guidedmenus-u003f | FAIL
+tui-hint-humanstep-help | NEEDS_DEV_BUILD
+tui-hint-keycheck-help | NEEDS_DEV_BUILD
+tui-hint-keycheck-quit | NEEDS_DEV_BUILD
+tui-hint-missingkey-help | NEEDS_DEV_BUILD
+tui-hint-missingkey-quit | NEEDS_DEV_BUILD
+tui-hint-modelcheck-help | NEEDS_DEV_BUILD
+tui-hint-modelcheck-quit | NEEDS_DEV_BUILD
+tui-hint-modelpicker-help | NEEDS_DEV_BUILD
+tui-hint-modelpicker-quit | NEEDS_DEV_BUILD
+tui-hint-modelscan-help | NEEDS_DEV_BUILD
+tui-hint-modelscan-quit | NEEDS_DEV_BUILD
+tui-hint-negativenancy-escape | NEEDS_DEV_BUILD
+tui-hint-negativenancy-help | NEEDS_DEV_BUILD
+tui-hint-negativenancy-pagedown | NEEDS_DEV_BUILD
+tui-hint-negativenancy-pageup | NEEDS_DEV_BUILD
+tui-hint-negotiate-escape | NEEDS_DEV_BUILD
+tui-hint-negotiate-help | NEEDS_DEV_BUILD
+tui-hint-negotiate-pagedown | NEEDS_DEV_BUILD
+tui-hint-negotiate-pageup | NEEDS_DEV_BUILD
+tui-hint-participants-down | NEEDS_DEV_BUILD
+tui-hint-participants-participants | NEEDS_DEV_BUILD
+tui-hint-participants-up | NEEDS_DEV_BUILD
+tui-hint-patchrunning-ctrl-c | NEEDS_DEV_BUILD
+tui-hint-patchrunning-enter | NEEDS_DEV_BUILD
+tui-hint-patchrunning-esc | NEEDS_DEV_BUILD
+tui-hint-patchrunning-f1 | NEEDS_DEV_BUILD
+tui-hint-pick-help | NEEDS_DEV_BUILD
+tui-hint-probe-escape | NEEDS_DEV_BUILD
+tui-hint-probe-help | NEEDS_DEV_BUILD
+tui-hint-probe-pagedown | NEEDS_DEV_BUILD
+tui-hint-probe-pageup | NEEDS_DEV_BUILD
+tui-hint-probereport-help | NEEDS_DEV_BUILD
+tui-hint-probereport-pagedown | NEEDS_DEV_BUILD
+tui-hint-quitconfirm-cancel | NEEDS_DEV_BUILD
+tui-hint-quitconfirm-confirm | FAIL
+tui-hint-quitconfirm-enter | FAIL
+tui-hint-quitconfirm-escape | NEEDS_DEV_BUILD
+tui-hint-quitconfirm-help | FAIL
+tui-hint-rank-escape | NEEDS_DEV_BUILD
+tui-hint-rank-help | NEEDS_DEV_BUILD
+tui-hint-rank-pagedown | NEEDS_DEV_BUILD
+tui-hint-rank-pageup | NEEDS_DEV_BUILD
+tui-hint-readback-escape | NEEDS_DEV_BUILD
+tui-hint-readback-help | NEEDS_DEV_BUILD
+tui-hint-readback-pagedown | NEEDS_DEV_BUILD
+tui-hint-readback-pageup | NEEDS_DEV_BUILD
+tui-hint-readinessgate-ctrl-c | NEEDS_DEV_BUILD
+tui-hint-readinessgate-down | NEEDS_DEV_BUILD
+tui-hint-readinessgate-enter | NEEDS_DEV_BUILD
+tui-hint-readinessgate-esc | NEEDS_DEV_BUILD
+tui-hint-readinessgate-f1 | NEEDS_DEV_BUILD
+tui-hint-readinessgate-up | NEEDS_DEV_BUILD
+tui-hint-reports-pagedown | NEEDS_DEV_BUILD
+tui-hint-reports-pageup | NEEDS_DEV_BUILD
+tui-hint-reports-search | NEEDS_DEV_BUILD
+tui-hint-resultreader-ctrl-c | NEEDS_DEV_BUILD
+tui-hint-resultreader-down | NEEDS_DEV_BUILD
+tui-hint-resultreader-end | NEEDS_DEV_BUILD
+tui-hint-resultreader-esc | NEEDS_DEV_BUILD
+tui-hint-resultreader-f1 | NEEDS_DEV_BUILD
+tui-hint-resultreader-g | NEEDS_DEV_BUILD
+tui-hint-resultreader-home | NEEDS_DEV_BUILD
+tui-hint-resultreader-pgdn | NEEDS_DEV_BUILD
+tui-hint-resultreader-pgup | NEEDS_DEV_BUILD
+tui-hint-resultreader-resultdetails | NEEDS_DEV_BUILD
+tui-hint-resultreader-up | NEEDS_DEV_BUILD
+tui-hint-retry-down | NEEDS_DEV_BUILD
+tui-hint-retry-focus | NEEDS_DEV_BUILD
+tui-hint-retry-retry | NEEDS_DEV_BUILD
+tui-hint-retry-up | NEEDS_DEV_BUILD
+tui-hint-roomlocked-quit | NEEDS_DEV_BUILD
+tui-hint-scanconsent-a | NEEDS_DEV_BUILD
+tui-hint-scanconsent-esc | NEEDS_DEV_BUILD
+tui-hint-scanconsent-f | NEEDS_DEV_BUILD
+tui-hint-scanconsent-q | NEEDS_DEV_BUILD
+tui-hint-scanconsent-u003f | NEEDS_DEV_BUILD
+tui-hint-search-down | NEEDS_DEV_BUILD
+tui-hint-search-enter | FAIL
+tui-hint-search-escape | FAIL
+tui-hint-search-search | FAIL
+tui-hint-search-up | NEEDS_DEV_BUILD
+tui-hint-sessions-ctrl-c | NEEDS_DEV_BUILD
+tui-hint-sessions-f1 | NEEDS_DEV_BUILD
+tui-hint-settings-ctrl-c | NEEDS_DEV_BUILD
+tui-hint-settings-f1 | NEEDS_DEV_BUILD
+tui-hint-startup-help | NEEDS_DEV_BUILD
+tui-hint-startup-quit | NEEDS_DEV_BUILD
+tui-hint-statusdetails-down | NEEDS_DEV_BUILD
+tui-hint-statusdetails-esc | NEEDS_DEV_BUILD
+tui-hint-statusdetails-f1 | NEEDS_DEV_BUILD
+tui-hint-statusdetails-pgdn | NEEDS_DEV_BUILD
+tui-hint-statusdetails-pgup | NEEDS_DEV_BUILD
+tui-hint-statusdetails-up | NEEDS_DEV_BUILD
+tui-hint-survey-escape | NEEDS_DEV_BUILD
+tui-hint-survey-help | NEEDS_DEV_BUILD
+tui-hint-survey-pagedown | NEEDS_DEV_BUILD
+tui-hint-survey-pageup | NEEDS_DEV_BUILD
+tui-hint-surveyreport-help | NEEDS_DEV_BUILD
+tui-hint-surveyreport-pagedown | NEEDS_DEV_BUILD
+tui-hint-themepicker-ctrl-c | NEEDS_DEV_BUILD
+tui-hint-themepicker-down | NEEDS_DEV_BUILD
+tui-hint-themepicker-enter | NEEDS_DEV_BUILD
+tui-hint-themepicker-esc | NEEDS_DEV_BUILD
+tui-hint-themepicker-f1 | NEEDS_DEV_BUILD
+tui-hint-themepicker-up | NEEDS_DEV_BUILD
+tui-hint-toosmall-quit | NEEDS_DEV_BUILD
+tui-hint-tournament-escape | NEEDS_DEV_BUILD
+tui-hint-tournament-help | NEEDS_DEV_BUILD
+tui-hint-tournament-pagedown | NEEDS_DEV_BUILD
+tui-hint-tournament-pageup | NEEDS_DEV_BUILD
+tui-hint-trace-escape | NEEDS_DEV_BUILD
+tui-hint-trace-help | NEEDS_DEV_BUILD
+tui-hint-trace-pagedown | NEEDS_DEV_BUILD
+tui-hint-trace-pageup | NEEDS_DEV_BUILD
+tui-hint-traceclaim-trace | NEEDS_DEV_BUILD
+tui-hint-transcript-copy | NEEDS_DEV_BUILD
+tui-hint-transcript-focus | NEEDS_DEV_BUILD
+tui-hint-transcript-regenerate | FAIL
+tui-hint-transcript-retry | NEEDS_DEV_BUILD
+tui-hint-transcript-select | FAIL
+tui-hint-transcript-stop | NEEDS_DEV_BUILD
+tui-hint-tune-escape | NEEDS_DEV_BUILD
+tui-hint-tune-help | NEEDS_DEV_BUILD
+tui-hint-tune-pagedown | NEEDS_DEV_BUILD
+tui-hint-tune-pageup | NEEDS_DEV_BUILD
+tui-hint-typeahead-complete | NEEDS_DEV_BUILD
+tui-hint-typeahead-down | NEEDS_DEV_BUILD
+tui-hint-typeahead-enter | NEEDS_DEV_BUILD
+tui-hint-typeahead-escape | NEEDS_DEV_BUILD
+tui-hint-typeahead-up | NEEDS_DEV_BUILD
+tui-hint-verdict-detail | NEEDS_DEV_BUILD
+tui-hint-wizardkey-help | FAIL
+tui-hint-wizardkey-quit | FAIL
+tui-journey-chaos-chain | NEEDS_DEV_BUILD
+tui-journey-cost-confirmation | NEEDS_DEV_BUILD
+tui-journey-credential-repair | NEEDS_DEV_BUILD
+tui-journey-malformed | NEEDS_DEV_BUILD
+tui-journey-paid-scan | NEEDS_DEV_BUILD
+tui-journey-save-repair | NEEDS_DEV_BUILD
+tui-journey-setup-all-fail | NEEDS_DEV_BUILD
+tui-journey-setup-bad-key | NEEDS_DEV_BUILD
+tui-journey-setup-good-key | NEEDS_DEV_BUILD
+tui-journey-setup-no-key | NEEDS_DEV_BUILD
+tui-mode-alias-why-it-fails | NEEDS_DEV_BUILD
+tui-mode-bass_ackwards_prd-failure | NEEDS_DEV_BUILD
+tui-mode-bass_ackwards_prd-input | NEEDS_DEV_BUILD
+tui-mode-bass_ackwards_prd-pause | NEEDS_DEV_BUILD
+tui-mode-bass_ackwards_prd-reader | NEEDS_DEV_BUILD
+tui-mode-bass_ackwards_prd-result | NEEDS_DEV_BUILD
+tui-mode-bass_ackwards_prd-resume | NEEDS_DEV_BUILD
+tui-mode-bass_ackwards_prd-running | NEEDS_DEV_BUILD
+tui-mode-bass_ackwards_prd-save | NEEDS_DEV_BUILD
+tui-mode-blow_it_up-failure | NEEDS_DEV_BUILD
+tui-mode-blow_it_up-input | NEEDS_DEV_BUILD
+tui-mode-blow_it_up-reader | NEEDS_DEV_BUILD
+tui-mode-blow_it_up-result | NEEDS_DEV_BUILD
+tui-mode-blow_it_up-resume | NEEDS_DEV_BUILD
+tui-mode-blow_it_up-running | NEEDS_DEV_BUILD
+tui-mode-blow_it_up-save | NEEDS_DEV_BUILD
+tui-mode-census-failure | NEEDS_DEV_BUILD
+tui-mode-census-input | NEEDS_DEV_BUILD
+tui-mode-census-pause | NEEDS_DEV_BUILD
+tui-mode-census-reader | NEEDS_DEV_BUILD
+tui-mode-census-result | NEEDS_DEV_BUILD
+tui-mode-census-resume | NEEDS_DEV_BUILD
+tui-mode-census-running | NEEDS_DEV_BUILD
+tui-mode-census-save | NEEDS_DEV_BUILD
+tui-mode-crosscheck-failure | NEEDS_DEV_BUILD
+tui-mode-crosscheck-input | NEEDS_DEV_BUILD
+tui-mode-crosscheck-reader | NEEDS_DEV_BUILD
+tui-mode-crosscheck-result | NEEDS_DEV_BUILD
+tui-mode-crosscheck-resume | NEEDS_DEV_BUILD
+tui-mode-crosscheck-running | NEEDS_DEV_BUILD
+tui-mode-crosscheck-save | NEEDS_DEV_BUILD
+tui-mode-debate-failure | NEEDS_DEV_BUILD
+tui-mode-debate-input | NEEDS_DEV_BUILD
+tui-mode-debate-pause | NEEDS_DEV_BUILD
+tui-mode-debate-reader | NEEDS_DEV_BUILD
+tui-mode-debate-result | NEEDS_DEV_BUILD
+tui-mode-debate-resume | NEEDS_DEV_BUILD
+tui-mode-debate-running | NEEDS_DEV_BUILD
+tui-mode-debate-save | NEEDS_DEV_BUILD
+tui-mode-debug-failure | NEEDS_DEV_BUILD
+tui-mode-debug-input | NEEDS_DEV_BUILD
+tui-mode-debug-pause | NEEDS_DEV_BUILD
+tui-mode-debug-reader | NEEDS_DEV_BUILD
+tui-mode-debug-result | NEEDS_DEV_BUILD
+tui-mode-debug-resume | NEEDS_DEV_BUILD
+tui-mode-debug-running | NEEDS_DEV_BUILD
+tui-mode-debug-save | NEEDS_DEV_BUILD
+tui-mode-decide-failure | NEEDS_DEV_BUILD
+tui-mode-decide-input | NEEDS_DEV_BUILD
+tui-mode-decide-reader | NEEDS_DEV_BUILD
+tui-mode-decide-result | NEEDS_DEV_BUILD
+tui-mode-decide-resume | NEEDS_DEV_BUILD
+tui-mode-decide-running | NEEDS_DEV_BUILD
+tui-mode-decide-save | NEEDS_DEV_BUILD
+tui-mode-forecast-failure | NEEDS_DEV_BUILD
+tui-mode-forecast-input | NEEDS_DEV_BUILD
+tui-mode-forecast-reader | NEEDS_DEV_BUILD
+tui-mode-forecast-result | NEEDS_DEV_BUILD
+tui-mode-forecast-resume | NEEDS_DEV_BUILD
+tui-mode-forecast-running | NEEDS_DEV_BUILD
+tui-mode-forecast-save | NEEDS_DEV_BUILD
+tui-mode-forge-failure | NEEDS_DEV_BUILD
+tui-mode-forge-input | NEEDS_DEV_BUILD
+tui-mode-forge-reader | NEEDS_DEV_BUILD
+tui-mode-forge-result | NEEDS_DEV_BUILD
+tui-mode-forge-resume | NEEDS_DEV_BUILD
+tui-mode-forge-running | NEEDS_DEV_BUILD
+tui-mode-forge-save | NEEDS_DEV_BUILD
+tui-mode-grill-failure | NEEDS_DEV_BUILD
+tui-mode-grill-input | NEEDS_DEV_BUILD
+tui-mode-grill-pause | NEEDS_DEV_BUILD
+tui-mode-grill-reader | NEEDS_DEV_BUILD
+tui-mode-grill-result | NEEDS_DEV_BUILD
+tui-mode-grill-resume | NEEDS_DEV_BUILD
+tui-mode-grill-running | NEEDS_DEV_BUILD
+tui-mode-grill-save | NEEDS_DEV_BUILD
+tui-mode-negative_nancy-failure | NEEDS_DEV_BUILD
+tui-mode-negative_nancy-input | NEEDS_DEV_BUILD
+tui-mode-negative_nancy-reader | NEEDS_DEV_BUILD
+tui-mode-negative_nancy-result | NEEDS_DEV_BUILD
+tui-mode-negative_nancy-resume | NEEDS_DEV_BUILD
+tui-mode-negative_nancy-running | NEEDS_DEV_BUILD
+tui-mode-negative_nancy-save | NEEDS_DEV_BUILD
+tui-mode-negotiate-failure | NEEDS_DEV_BUILD
+tui-mode-negotiate-input | NEEDS_DEV_BUILD
+tui-mode-negotiate-reader | NEEDS_DEV_BUILD
+tui-mode-negotiate-result | NEEDS_DEV_BUILD
+tui-mode-negotiate-resume | NEEDS_DEV_BUILD
+tui-mode-negotiate-running | NEEDS_DEV_BUILD
+tui-mode-negotiate-save | NEEDS_DEV_BUILD
+tui-mode-probe-failure | NEEDS_DEV_BUILD
+tui-mode-probe-input | NEEDS_DEV_BUILD
+tui-mode-probe-reader | NEEDS_DEV_BUILD
+tui-mode-probe-result | NEEDS_DEV_BUILD
+tui-mode-probe-resume | NEEDS_DEV_BUILD
+tui-mode-probe-running | NEEDS_DEV_BUILD
+tui-mode-probe-save | NEEDS_DEV_BUILD
+tui-mode-rank-failure | NEEDS_DEV_BUILD
+tui-mode-rank-input | NEEDS_DEV_BUILD
+tui-mode-rank-reader | NEEDS_DEV_BUILD
+tui-mode-rank-result | NEEDS_DEV_BUILD
+tui-mode-rank-resume | NEEDS_DEV_BUILD
+tui-mode-rank-running | NEEDS_DEV_BUILD
+tui-mode-rank-save | NEEDS_DEV_BUILD
+tui-mode-readback-failure | NEEDS_DEV_BUILD
+tui-mode-readback-input | NEEDS_DEV_BUILD
+tui-mode-readback-pause | NEEDS_DEV_BUILD
+tui-mode-readback-reader | NEEDS_DEV_BUILD
+tui-mode-readback-result | NEEDS_DEV_BUILD
+tui-mode-readback-resume | NEEDS_DEV_BUILD
+tui-mode-readback-running | NEEDS_DEV_BUILD
+tui-mode-readback-save | NEEDS_DEV_BUILD
+tui-mode-survey-failure | NEEDS_DEV_BUILD
+tui-mode-survey-input | NEEDS_DEV_BUILD
+tui-mode-survey-reader | NEEDS_DEV_BUILD
+tui-mode-survey-result | NEEDS_DEV_BUILD
+tui-mode-survey-resume | NEEDS_DEV_BUILD
+tui-mode-survey-running | NEEDS_DEV_BUILD
+tui-mode-survey-save | NEEDS_DEV_BUILD
+tui-mode-tournament-failure | NEEDS_DEV_BUILD
+tui-mode-tournament-input | NEEDS_DEV_BUILD
+tui-mode-tournament-reader | NEEDS_DEV_BUILD
+tui-mode-tournament-result | NEEDS_DEV_BUILD
+tui-mode-tournament-resume | NEEDS_DEV_BUILD
+tui-mode-tournament-running | NEEDS_DEV_BUILD
+tui-mode-tournament-save | NEEDS_DEV_BUILD
+tui-mode-trace-failure | NEEDS_DEV_BUILD
+tui-mode-trace-input | NEEDS_DEV_BUILD
+tui-mode-trace-reader | NEEDS_DEV_BUILD
+tui-mode-trace-result | NEEDS_DEV_BUILD
+tui-mode-trace-resume | NEEDS_DEV_BUILD
+tui-mode-trace-running | NEEDS_DEV_BUILD
+tui-mode-trace-save | NEEDS_DEV_BUILD
+tui-mode-tune-failure | NEEDS_DEV_BUILD
+tui-mode-tune-input | NEEDS_DEV_BUILD
+tui-mode-tune-reader | NEEDS_DEV_BUILD
+tui-mode-tune-result | NEEDS_DEV_BUILD
+tui-mode-tune-resume | NEEDS_DEV_BUILD
+tui-mode-tune-running | NEEDS_DEV_BUILD
+tui-mode-tune-save | NEEDS_DEV_BUILD
+tui-no-color | NEEDS_DEV_BUILD
+tui-overlay-action-menu | NEEDS_DEV_BUILD
+tui-overlay-completion-open | NEEDS_DEV_BUILD
+tui-overlay-debug-open | NEEDS_DEV_BUILD
+tui-overlay-export-path | NEEDS_DEV_BUILD
+tui-overlay-help | NEEDS_DEV_BUILD
+tui-overlay-palette | NEEDS_DEV_BUILD
+tui-overlay-participant-details | NEEDS_DEV_BUILD
+tui-overlay-quit-confirmation | FAIL
+tui-overlay-recovery-menu-view | NEEDS_DEV_BUILD
+tui-overlay-search-open | NEEDS_DEV_BUILD
+tui-overlay-session-picker | NEEDS_DEV_BUILD
+tui-overlay-stop-confirmation | NEEDS_DEV_BUILD
+tui-overlay-transient | NEEDS_DEV_BUILD
+tui-palette-insert | NEEDS_DEV_BUILD
+tui-palette-key | NEEDS_DEV_BUILD
+tui-palette-local | NEEDS_DEV_BUILD
+tui-palette-sessions | NEEDS_DEV_BUILD
+tui-palette-theme | NEEDS_DEV_BUILD
+tui-palette-topic | NEEDS_DEV_BUILD
+tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | FAIL
+tui-pty-help-coverage-live-results-and-reader-roundtrip | NEEDS_DEV_BUILD
+tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | NEEDS_DEV_BUILD
+tui-pty-help-coverage-live-topics-and-origin-roundtrip | NEEDS_DEV_BUILD
+tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | FAIL
+tui-pty-signals-during-stream-leave-work-resumable | FAIL
+tui-pty-startup-ping-recovery-cases-at-both-sizes | FAIL
+tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | FAIL
+tui-reader-controls | NEEDS_DEV_BUILD
+tui-recovery-accounting | NEEDS_DEV_BUILD
+tui-recovery-cancelledreply | GAP
+tui-recovery-caprefusal | FAIL
+tui-recovery-contestfailure | NEEDS_DEV_BUILD
+tui-recovery-contextrefusal | FAIL
+tui-recovery-credentials | NEEDS_DEV_BUILD
+tui-recovery-emptyroom | NEEDS_DEV_BUILD
+tui-recovery-error | NEEDS_DEV_BUILD
+tui-recovery-failed | NEEDS_DEV_BUILD
+tui-recovery-invalidoutput | NEEDS_DEV_BUILD
+tui-recovery-membercount | NEEDS_DEV_BUILD
+tui-recovery-missingkey | GAP
+tui-recovery-modelpicker | NEEDS_DEV_BUILD
+tui-recovery-modelselection | NEEDS_DEV_BUILD
+tui-recovery-nojudge | NEEDS_DEV_BUILD
+tui-recovery-offlinemember | GAP
+tui-recovery-pingfailure | NEEDS_DEV_BUILD
+tui-recovery-provider | NEEDS_DEV_BUILD
+tui-recovery-ratelimit | NEEDS_DEV_BUILD
+tui-recovery-recipient | NEEDS_DEV_BUILD
+tui-recovery-scanconsent | NEEDS_DEV_BUILD
+tui-recovery-stopped | NEEDS_DEV_BUILD
+tui-recovery-unknowncommand | NEEDS_DEV_BUILD
+tui-recovery-validation | NEEDS_DEV_BUILD
+tui-recovery-wizardkey | NEEDS_DEV_BUILD
+tui-result-action-ask | NEEDS_DEV_BUILD
+tui-result-action-back | NEEDS_DEV_BUILD
+tui-result-action-blowup | FAIL
+tui-result-action-chainfolder | NEEDS_DEV_BUILD
+tui-result-action-checkkey | NEEDS_DEV_BUILD
+tui-result-action-errordetails | NEEDS_DEV_BUILD
+tui-result-action-forge | NEEDS_DEV_BUILD
+tui-result-action-freshchain | NEEDS_DEV_BUILD
+tui-result-action-grill | NEEDS_DEV_BUILD
+tui-result-action-leave | NEEDS_DEV_BUILD
+tui-result-action-models | NEEDS_DEV_BUILD
+tui-result-action-nancy | FAIL
+tui-result-action-patch | FAIL
+tui-result-action-prd | FAIL
+tui-result-action-read | FAIL
+tui-result-action-rematch | NEEDS_DEV_BUILD
+tui-result-action-save | NEEDS_DEV_BUILD
+tui-result-action-usesummary | GAP
+tui-result-action-withoutsmallest | GAP
+tui-session-browse-ctrl-c | NEEDS_DEV_BUILD
+tui-session-browse-current-delete-refusal | NEEDS_DEV_BUILD
+tui-session-browse-delete-d | NEEDS_DEV_BUILD
+tui-session-browse-delete-key | NEEDS_DEV_BUILD
+tui-session-browse-down | NEEDS_DEV_BUILD
+tui-session-browse-enter | NEEDS_DEV_BUILD
+tui-session-browse-escape | NEEDS_DEV_BUILD
+tui-session-browse-f1 | NEEDS_DEV_BUILD
+tui-session-browse-pagedown | NEEDS_DEV_BUILD
+tui-session-browse-pageup | NEEDS_DEV_BUILD
+tui-session-browse-q | NEEDS_DEV_BUILD
+tui-session-browse-rename-r | NEEDS_DEV_BUILD
+tui-session-browse-up | NEEDS_DEV_BUILD
+tui-session-delete | FAIL
+tui-session-delete-ctrl-c | NEEDS_DEV_BUILD
+tui-session-delete-down | NEEDS_DEV_BUILD
+tui-session-delete-enter-conversation | NEEDS_DEV_BUILD
+tui-session-delete-enter-files | NEEDS_DEV_BUILD
+tui-session-delete-enter-keep | NEEDS_DEV_BUILD
+tui-session-delete-escape | NEEDS_DEV_BUILD
+tui-session-delete-f1 | NEEDS_DEV_BUILD
+tui-session-delete-ledger-preservation | NEEDS_DEV_BUILD
+tui-session-delete-left | NEEDS_DEV_BUILD
+tui-session-delete-q | NEEDS_DEV_BUILD
+tui-session-delete-right | NEEDS_DEV_BUILD
+tui-session-delete-tab | NEEDS_DEV_BUILD
+tui-session-delete-up | NEEDS_DEV_BUILD
+tui-session-key-d | FAIL
+tui-session-key-delete | FAIL
+tui-session-key-delete-down | FAIL
+tui-session-key-delete-enter | FAIL
+tui-session-key-delete-esc | FAIL
+tui-session-key-delete-left | FAIL
+tui-session-key-delete-right | FAIL
+tui-session-key-delete-tab | FAIL
+tui-session-key-delete-up | FAIL
+tui-session-key-r | FAIL
+tui-session-key-rename-backspace | FAIL
+tui-session-key-rename-ctrl-u | FAIL
+tui-session-key-rename-delete | FAIL
+tui-session-key-rename-end | FAIL
+tui-session-key-rename-enter | FAIL
+tui-session-key-rename-esc | FAIL
+tui-session-key-rename-f1 | FAIL
+tui-session-key-rename-home | FAIL
+tui-session-key-rename-left | FAIL
+tui-session-key-rename-paste | FAIL
+tui-session-key-rename-printable | FAIL
+tui-session-key-rename-right | FAIL
+tui-session-list | NEEDS_DEV_BUILD
+tui-session-rename | FAIL
+tui-session-rename-backspace | NEEDS_DEV_BUILD
+tui-session-rename-ctrl-c | NEEDS_DEV_BUILD
+tui-session-rename-ctrl-u | NEEDS_DEV_BUILD
+tui-session-rename-delete | NEEDS_DEV_BUILD
+tui-session-rename-empty-refusal | NEEDS_DEV_BUILD
+tui-session-rename-end | NEEDS_DEV_BUILD
+tui-session-rename-enter | NEEDS_DEV_BUILD
+tui-session-rename-escape | NEEDS_DEV_BUILD
+tui-session-rename-f1 | NEEDS_DEV_BUILD
+tui-session-rename-home | NEEDS_DEV_BUILD
+tui-session-rename-left | NEEDS_DEV_BUILD
+tui-session-rename-paste | NEEDS_DEV_BUILD
+tui-session-rename-right | NEEDS_DEV_BUILD
+tui-session-rename-text | NEEDS_DEV_BUILD
+tui-session-state-browse | NEEDS_DEV_BUILD
+tui-session-state-delete | NEEDS_DEV_BUILD
+tui-session-state-rename | NEEDS_DEV_BUILD
+tui-session-switch | FAIL
+tui-size-guard | NEEDS_DEV_BUILD
+tui-slash-accept | NEEDS_DEV_BUILD
+tui-slash-answer | NEEDS_DEV_BUILD
+tui-slash-clear | NEEDS_DEV_BUILD
+tui-slash-continue | NEEDS_DEV_BUILD
+tui-slash-export | NEEDS_DEV_BUILD
+tui-slash-help | NEEDS_DEV_BUILD
+tui-slash-judge | NEEDS_DEV_BUILD
+tui-slash-models | FAIL
+tui-slash-ping | NEEDS_DEV_BUILD
+tui-slash-regen | NEEDS_DEV_BUILD
+tui-slash-save | NEEDS_DEV_BUILD
+tui-slash-sessions | NEEDS_DEV_BUILD
+tui-slash-set | FAIL
+tui-slash-stop | FAIL
+tui-slash-theme | NEEDS_DEV_BUILD
+tui-slash-who | NEEDS_DEV_BUILD
+tui-startup-writer-marker-refusal | FAIL
+tui-state-contest-running | NEEDS_DEV_BUILD
+tui-state-cost-confirmation | NEEDS_DEV_BUILD
+tui-state-decision-admission | FAIL
+tui-state-decision-ready | FAIL
+tui-state-details-status | NEEDS_DEV_BUILD
+tui-state-failure-ready | NEEDS_DEV_BUILD
+tui-state-models-details | NEEDS_DEV_BUILD
+tui-state-quit-confirmation | FAIL
+tui-state-reader-ready | FAIL
+tui-state-room-ready | NEEDS_DEV_BUILD
+tui-state-setup-consent | NEEDS_DEV_BUILD
+tui-state-setup-key | NEEDS_DEV_BUILD
+tui-state-setup-picker | NEEDS_DEV_BUILD
+tui-state-setup-quit | FAIL
+tui-state-setup-scan | NEEDS_DEV_BUILD
+tui-state-terminal-small | NEEDS_DEV_BUILD
+tui-state-theme-picker | NEEDS_DEV_BUILD
+tui-state-wizard-expert-offer | NEEDS_DEV_BUILD
+tui-state-wizard-input | NEEDS_DEV_BUILD
+tui-state-wizard-modes | NEEDS_DEV_BUILD
+tui-state-wizard-participants | NEEDS_DEV_BUILD
+tui-state-wizard-start | NEEDS_DEV_BUILD
+tui-theme-catppuccin-latte | NEEDS_DEV_BUILD
+tui-theme-catppuccin-mocha | NEEDS_DEV_BUILD
+tui-theme-dark | NEEDS_DEV_BUILD
+tui-theme-dracula | NEEDS_DEV_BUILD
+tui-theme-everforest-dark | NEEDS_DEV_BUILD
+tui-theme-github-dark | NEEDS_DEV_BUILD
+tui-theme-github-light | NEEDS_DEV_BUILD
+tui-theme-gruvbox-dark | NEEDS_DEV_BUILD
+tui-theme-gruvbox-light | NEEDS_DEV_BUILD
+tui-theme-kanagawa | NEEDS_DEV_BUILD
+tui-theme-light | NEEDS_DEV_BUILD
+tui-theme-mono | NEEDS_DEV_BUILD
+tui-theme-monokai | NEEDS_DEV_BUILD
+tui-theme-nord | NEEDS_DEV_BUILD
+tui-theme-one-dark | NEEDS_DEV_BUILD
+tui-theme-rose-pine | NEEDS_DEV_BUILD
+tui-theme-solarized-dark | NEEDS_DEV_BUILD
+tui-theme-solarized-light | NEEDS_DEV_BUILD
+tui-theme-tokyo-night | NEEDS_DEV_BUILD
+TOTALS: {"features": {"FAIL": 74, "GAP": 5, "NEEDS_DEV_BUILD": 670}, "journeys": {"FAIL": 17, "NEEDS_DEV_BUILD": 361}}
+JSON: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-evidence/archive-rehearsed/tui/results.json

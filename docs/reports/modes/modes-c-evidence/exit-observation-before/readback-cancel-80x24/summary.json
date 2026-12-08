@@ -1,0 +1,152 @@
+{
+  "mode": "readback",
+  "case": "cancel",
+  "size": "80x24",
+  "completed": false,
+  "input_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "readback"
+  },
+  "default_action": "Rematch",
+  "result": "readback \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nSaved to the-service-retains-partial-1.md\nThe contest ended before all work finished.\nNow what?\nSuggested path: Recover \u2192 Review result \u2192 Write the PRD\nKeep going\n  1. [b] \ud83d\udca3 Blow it up \u00b7 quote at start\n  2. [n] !  Negative Nancy \u00b7 quote at start\n  3. [p] \u270e  Patch the holes \u00b7 unavailable\n  4. [g] \u2668  Grill the plan \u00b7 priced when you start\n  5. [f] \u2692  Forge it \u00b7 quote at start\n> 6. [r] \u21bb  Retry with Member0, Member1, Member2, Perplexity \u00b7 priced when you \u2026\n  7. [m] \u2699  Change models\n  8. [a] ?  Ask the champion \u00b7 unavailable\n\nFinish\n  9. [w] \u25a4  Write the PRD (build spec) \u00b7 quote at start\n     [v] \u25a4  Read the result \u00b7 free\n     [q] \u2192  Back to the room \u00b7 free\n\n    Run the admitted material with the current room members\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+  "result_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "result-menu"
+  },
+  "mode_help": {
+    "filter_length": 8,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "readback"
+  },
+  "read": true,
+  "error": "Quit failed",
+  "requests": [
+    {
+      "t": 1213712.925521113,
+      "path": "/api/v1/models",
+      "mode": "happy",
+      "model": null,
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1213712.936739374,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member1",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1213712.936884768,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member3",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1213712.937019105,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/judge",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1213712.937134172,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member0",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1213712.937281873,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member2",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1213716.673183602,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member1",
+      "stream": true
+    },
+    {
+      "t": 1213716.674937841,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member3",
+      "stream": true
+    },
+    {
+      "t": 1213716.676932128,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member2",
+      "stream": true
+    },
+    {
+      "t": 1213716.679175316,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member0",
+      "stream": true
+    }
+  ],
+  "work_audit": [
+    {
+      "kind": "readback.interpret",
+      "target": "member0",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "readback.interpret",
+      "target": "member1",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "readback.interpret",
+      "target": "member2",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "readback.interpret",
+      "target": "perplexity",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    }
+  ],
+  "contest_audit": [
+    {
+      "kind": "readback",
+      "active": 0,
+      "state": "STOPPED"
+    }
+  ]
+}

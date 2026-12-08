@@ -1,0 +1,213 @@
+auth-401-120x36: 19 frames, 79 cast output events, shared monotonic clock: PASS
+
+auth-401-80x24: 19 frames, 61 cast output events, shared monotonic clock: PASS
+
+cancel-final-120x36: 10 frames, 57 cast output events, shared monotonic clock: PASS
+
+cancel-final-80x24: 10 frames, 51 cast output events, shared monotonic clock: PASS
+
+context-refused-120x36: 19 frames, 59 cast output events, shared monotonic clock: PASS
+
+context-refused-80x24: 19 frames, 51 cast output events, shared monotonic clock: PASS
+
+default-chain-120x36: 22 frames, 129 cast output events, shared monotonic clock: PASS
+
+default-chain-80x24: 22 frames, 114 cast output events, shared monotonic clock: PASS
+
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/check-output.py", line 21, in <module>
+    assert ct[0] <= e['capture_t'] <= ct[-1]+1, (root,e['frame'],'outside cast')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (PosixPath('docs/reports/ux-rounds/round-7-evidence/disconnect-resume-120x36'), '006-resume', 'outside cast')
+
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/check-output.py", line 21, in <module>
+    assert ct[0] <= e['capture_t'] <= ct[-1]+1, (root,e['frame'],'outside cast')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (PosixPath('docs/reports/ux-rounds/round-7-evidence/disconnect-resume-80x24'), '006-resume', 'outside cast')
+
+enter-only-120x36: 26 frames, 138 cast output events, shared monotonic clock: PASS
+
+enter-only-80x24: 26 frames, 123 cast output events, shared monotonic clock: PASS
+
+exit-help-C-c: 5 frames, 28 cast output events, shared monotonic clock: PASS
+
+exit-help-Escape: 5 frames, 33 cast output events, shared monotonic clock: PASS
+
+exit-help-q: 5 frames, 32 cast output events, shared monotonic clock: PASS
+
+exit-mode-menu-C-c: 5 frames, 30 cast output events, shared monotonic clock: PASS
+
+exit-mode-menu-Escape: 5 frames, 29 cast output events, shared monotonic clock: PASS
+
+exit-mode-menu-q: 5 frames, 29 cast output events, shared monotonic clock: PASS
+
+exit-models-C-c: 6 frames, 29 cast output events, shared monotonic clock: PASS
+
+exit-models-Escape: 6 frames, 31 cast output events, shared monotonic clock: PASS
+
+exit-models-q: 6 frames, 30 cast output events, shared monotonic clock: PASS
+
+exit-palette-C-c: 5 frames, 30 cast output events, shared monotonic clock: PASS
+
+exit-palette-Escape: 5 frames, 31 cast output events, shared monotonic clock: PASS
+
+exit-palette-q: 5 frames, 31 cast output events, shared monotonic clock: PASS
+
+exit-reader-C-c: 9 frames, 45 cast output events, shared monotonic clock: PASS
+
+exit-reader-Escape: 9 frames, 46 cast output events, shared monotonic clock: PASS
+
+exit-reader-q: 9 frames, 46 cast output events, shared monotonic clock: PASS
+
+exit-result-C-c: 8 frames, 42 cast output events, shared monotonic clock: PASS
+
+exit-result-Escape: 8 frames, 42 cast output events, shared monotonic clock: PASS
+
+exit-result-q: 8 frames, 47 cast output events, shared monotonic clock: PASS
+
+exit-root-C-c: 4 frames, 27 cast output events, shared monotonic clock: PASS
+
+exit-root-Escape: 4 frames, 30 cast output events, shared monotonic clock: PASS
+
+exit-root-q: 4 frames, 28 cast output events, shared monotonic clock: PASS
+
+exit-running-C-c: 7 frames, 36 cast output events, shared monotonic clock: PASS
+
+exit-running-Escape: 7 frames, 36 cast output events, shared monotonic clock: PASS
+
+exit-running-q: 7 frames, 39 cast output events, shared monotonic clock: PASS
+
+exit-text-C-c: 7 frames, 32 cast output events, shared monotonic clock: PASS
+
+exit-text-Escape: 7 frames, 33 cast output events, shared monotonic clock: PASS
+
+exit-text-q: 7 frames, 34 cast output events, shared monotonic clock: PASS
+
+exit-theme-C-c: 7 frames, 30 cast output events, shared monotonic clock: PASS
+
+exit-theme-Escape: 7 frames, 33 cast output events, shared monotonic clock: PASS
+
+exit-theme-q: 7 frames, 32 cast output events, shared monotonic clock: PASS
+
+extra-large-32k-120x36: 19 frames, 76 cast output events, shared monotonic clock: PASS
+
+extra-large-32k-80x24: 19 frames, 62 cast output events, shared monotonic clock: PASS
+
+extra-large-74k-120x36: 19 frames, 74 cast output events, shared monotonic clock: PASS
+
+extra-large-74k-80x24: 19 frames, 61 cast output events, shared monotonic clock: PASS
+
+happy-120x36: 19 frames, 69 cast output events, shared monotonic clock: PASS
+
+happy-80x24: 19 frames, 61 cast output events, shared monotonic clock: PASS
+
+help-bass_ackwards_prd: 8 frames, 38 cast output events, shared monotonic clock: PASS
+
+help-blow_it_up: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+help-census: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+help-crosscheck: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+help-debate: 8 frames, 38 cast output events, shared monotonic clock: PASS
+
+help-debug: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+help-decide: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+help-forecast: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+help-forge: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+help-grill: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+help-negative_nancy: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+help-negotiate: 8 frames, 38 cast output events, shared monotonic clock: PASS
+
+help-probe: 8 frames, 35 cast output events, shared monotonic clock: PASS
+
+help-rank: 8 frames, 38 cast output events, shared monotonic clock: PASS
+
+help-readback: 8 frames, 36 cast output events, shared monotonic clock: PASS
+
+help-survey: 8 frames, 39 cast output events, shared monotonic clock: PASS
+
+help-tournament: 8 frames, 36 cast output events, shared monotonic clock: PASS
+
+help-trace: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+help-tune: 8 frames, 38 cast output events, shared monotonic clock: PASS
+
+large-64k-120x36: 19 frames, 70 cast output events, shared monotonic clock: PASS
+
+large-64k-80x24: 19 frames, 57 cast output events, shared monotonic clock: PASS
+
+large-default-chain: 22 frames, 122 cast output events, shared monotonic clock: PASS
+
+navigation-complete-120x36: 95 frames, 275 cast output events, shared monotonic clock: PASS
+
+navigation-complete-80x24: 95 frames, 192 cast output events, shared monotonic clock: PASS
+
+options-auth-401: 19 frames, 57 cast output events, shared monotonic clock: PASS
+
+options-context-refused: 19 frames, 48 cast output events, shared monotonic clock: PASS
+
+options-rate-429: 19 frames, 117 cast output events, shared monotonic clock: PASS
+
+options-save-failed: 19 frames, 59 cast output events, shared monotonic clock: PASS
+
+options-timeout-504: 19 frames, 68 cast output events, shared monotonic clock: PASS
+
+palette-dark: 9 frames, 40 cast output events, shared monotonic clock: PASS
+
+palette-dracula: 9 frames, 44 cast output events, shared monotonic clock: PASS
+
+palette-help-navigation: 6 frames, 32 cast output events, shared monotonic clock: PASS
+
+palette-light: 9 frames, 42 cast output events, shared monotonic clock: PASS
+
+palette-mono: 9 frames, 38 cast output events, shared monotonic clock: PASS
+
+participants-help: 8 frames, 37 cast output events, shared monotonic clock: PASS
+
+rate-429-120x36: 19 frames, 137 cast output events, shared monotonic clock: PASS
+
+rate-429-80x24: 19 frames, 124 cast output events, shared monotonic clock: PASS
+
+root-help-navigation: 12 frames, 45 cast output events, shared monotonic clock: PASS
+
+save-failed-120x36: 19 frames, 71 cast output events, shared monotonic clock: PASS
+
+save-failed-80x24: 19 frames, 57 cast output events, shared monotonic clock: PASS
+
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/check-output.py", line 13, in <module>
+    assert times==sorted(times)
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/check-output.py", line 13, in <module>
+    assert times==sorted(times)
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/check-output.py", line 13, in <module>
+    assert times==sorted(times)
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+speed-64k: 15 frames, 133 cast output events, shared monotonic clock: PASS
+
+stop-final-120x36: 11 frames, 54 cast output events, shared monotonic clock: PASS
+
+stop-final-80x24: 11 frames, 52 cast output events, shared monotonic clock: PASS
+
+term-dumb: 6 frames, 31 cast output events, shared monotonic clock: PASS
+
+timeout-504-120x36: 19 frames, 97 cast output events, shared monotonic clock: PASS
+
+timeout-504-80x24: 19 frames, 79 cast output events, shared monotonic clock: PASS

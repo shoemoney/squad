@@ -1,0 +1,24 @@
+╭─[1]─Status─╮╭─[0]─Unstaged changes──────────╮╭─Staged changes────────────────╮
+│repo-lazygit││diff --git a/src/main.rs       ▐│diff --git a/src/lib.rs        ▐
+╰────────────╯│b/src/main.rs                  ▐│b/src/lib.rs                   ▐
+╭╭─Keybindings───────────────────────────────────────────(Type to filter)─────╮▐
+││              ─── Local                                                     ▐▐
+││     <ctrl+o> Copy path to clipboard                                        ▐▐
+││      <space> Stage                                                         │▐
+││     <ctrl+b> Filter files by status                                        │▐
+││            y Copy to clipboard...                                          │▐
+││            c Commit                                                        │▐
+││            w Commit changes without pre-commit hook                        │▐
+││            A Amend last commit                                             │▐
+││            C Commit changes using git editor                               │▐
+╰│     <ctrl+f> Find base commit for fixup                                    ││
+╭│            e Edit                                                          ││
+│╰────────────────────────────────────────────────────────────────────1 of 66─╯│
+╰─────1 of 2─╯│                               ││                               │
+╭─[4]─Commit─╮│                               ││                               │
+│75626d06 AD ││                               ││                               │
+╰─────1 of 3─╯╰───────────────────────────────╯╰───────────────────────────────╯
+╭─[5]─Stash──╮╭─Command log────────────────────────────────────────────────────╮
+│            ││selecting 'abort'                                               │
+╰─────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+Execute: <enter> | Close/Cancel: <esc>                Donate Ask Question 0.66.3

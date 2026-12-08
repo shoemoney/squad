@@ -1,0 +1,2496 @@
+
+===== 0001-start.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0002-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.0s                             ┃
+┃                                                                              ┃
+┃ Loading model catalog                                                        ┃
+┃                                                                              ┃
+┃   [ ] member0             · waiting for an answer                            ┃
+┃   [ ] member1             · waiting for an answer                            ┃
+┃   [ ] member2             · waiting for an answer                            ┃
+┃   [ ] perplexity          · waiting for an answer                            ┃
+┃   [ ] judge               · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0003-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  1 of 5 · 0.5s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID ✓ answered (25 ms)                                 ┃
+┃   [ ] member1        PAID · waiting for an answer                            ┃
+┃   [ ] member2        PAID · waiting for an answer                            ┃
+┃   [ ] perplexity     PAID · waiting for an answer                            ┃
+┃   [ ] judge          PAID · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0004-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.5s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID ✓ answered (25 ms)                                 ┃
+┃   [ ] member1        PAID ✓ answered (38 ms)                                 ┃
+┃   [ ] member2        PAID ✓ answered (39 ms)                                 ┃
+┃   [ ] perplexity     PAID ✓ answered (35 ms)                                 ┃
+┃   [ ] judge          PAID ✓ answered (22 ms)                                 ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0005-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0006-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0007-break-category.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│   1. [p] Build a plan                                                        │
+│ > 2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Test, attack or improve what already exists                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0008-break-menu.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│ > 1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Attack a plan and rank its holes                                         │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0009-modes.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│ > 1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Attack a plan and rank its holes                                         │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0010-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│ > 2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Attack, rewrite, then attack again                                       │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0011-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│ > 3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Cross-examine one model's plan                                           │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0012-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│ > 4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Narrow a failure with tests you run                                      │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0013-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│ > 5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Check claims against source text                                         │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0014-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│ > 6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Investigate evidence and hypotheses                                      │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0015-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│ > 7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Audit a plan for gaps and risks                                          │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0016-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│ > 8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Find ambiguity in a specification                                        │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0017-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│ > 9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Improve a prompt against test cases                                      │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0018-mode-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tune · priced when you start                                                 │
+│ PROMPT <prompt>, then a line --, then the task to test.                      │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0019-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tune · priced when you start                                                 │
+│ PROMPT <prompt>, then a line --, then the task to test.                      │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0020-input-help.txt =====
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tune mode                                                                    ┃
+┃ What can I do here?                                                          ┃
+┃ Enter material for Tune mode.                                                ┃
+┃ PROMPT <prompt>, then a line --, then the task to test.                      ┃
+┃ Ctrl+J: insert a newline, or paste multiple lines.                           ┃
+┃ Choose the participants after entering the material. The next preview checks ┃
+┃ the format and cost.                                                         ┃
+┃ Enter: review participants next. Esc: return to mode selection with your     ┃
+┃ material kept. Close help first to edit; opening help never submits.         ┃
+┃ If the format is refused, keep the draft and correct the named missing       ┃
+┃ section.                                                                     ┃
+┃ Evolve a prompt against a hidden test set. Choose it to improve a reusable   ┃
+┃ prompt against cases; choose Forge to improve one artifact. Review held-out  ┃
+┃ results before keeping the prompt.                                           ┃
+┃ Local keys                                                                   ┃
+┃ Enter: Continue to participants                                              ┃
+┃ Ctrl+J: Insert a newline                                                     ┃
+┃ Esc: Return to mode selection                                                ┃
+┃ Topics: Tune mode · / search · Tab index                                     ┃
+┃ 1-18 of 50 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+
+
+===== 0021-close-help.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tune · priced when you start                                                 │
+│ PROMPT <prompt>, then a line --, then the task to test.                      │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0022-wrong-material.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tune · priced when you start                                                 │
+│ PROMPT <prompt>, then a line --, then the task to test.                      │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0023-wrong-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in tune? · priced when you start                              │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0024-wrong-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in tune? · priced when you start                              │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Add the task after -- for $tune. Choose other particip… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0025-wrong-explanation.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in tune? · priced when you start                              │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Add the task after -- for $tune. Choose other particip… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0026-wrong-material-preserved.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tune · priced when you start                                                 │
+│ PROMPT <prompt>, then a line --, then the task to test.                      │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Add the task after -- for $tune. Choose other particip… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> Make this prompt better
+
+
+===== 0027-replace-wrong-material.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tune · priced when you start                                                 │
+│ PROMPT <prompt>, then a line --, then the task to test.                      │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Add the task after -- for $tune. Choose other particip… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0028-material.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ tune · priced when you start                                                 │
+│ PROMPT <prompt>, then a line --, then the task to test.                      │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Add the task after -- for $tune. Choose other particip… · F7 details · Esc close
+─ Input · pasted 3 lines · To squad ───────────────────────────────── line 3/3 ─
+> Answer in one concise sentence
+  --
+  Summarize a support ticket
+
+
+===== 0029-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in tune? · priced when you start                              │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0030-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in tune? · priced when you start                              │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0031-start-work.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.98 · remaining $197.01
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   TEST SET
+
+
+
+
+
+
+
+
+
+
+member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0032-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.90 · remaining $197.09
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   TEST SET
+
+
+
+
+
+
+
+
+
+
+perplexity: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0033-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.76 · remaining $197.23
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   TEST SET
+
+
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0034-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.65 · remaining $197.34
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   BASELINE
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0035-result.txt =====
+ SQUAD / Answer in one concise sentence --
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.64 · remaining $197.35 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   BASELINE
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0036-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.52 · remaining $197.47
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   BASELINE
+   Test set: 3 train · 3 held out (collapsed)
+
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0037-result.txt =====
+ SQUAD / Answer in one concise sentence --
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.31 · remaining $197.68 · 3 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+
+
+
+
+
+
+
+
+
+member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0038-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.20 · remaining $197.79
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0039-result.txt =====
+ SQUAD / Answer in one concise sentence --
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.08 · remaining $197.91 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0040-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.07 · remaining $197.92
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0041-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.06 · remaining $197.93
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0042-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.06 · remaining $197.93
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0043-result.txt =====
+ SQUAD / Answer in one concise sentence --
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.05 · remaining $197.94 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0044-result.txt =====
+ SQUAD / Answer in one concise sentence --
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.03 · remaining $197.95 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0045-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.03 · remaining $197.96
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0046-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.02 · remaining $197.97
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0047-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.01 · remaining $197.98
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0048-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.99 · remaining $198.00
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0049-result.txt =====
+ SQUAD / Answer in one concise sentence --
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.38 · remaining $199.61 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   HELD OUT
+   Test set: 3 train · 3 held out (collapsed)
+   Generation 1 · Candidate 1 · 1.00
+   Generation 1 · Candidate 2 · 1.00 ✓ promoted
+   Generation 1 · Candidate 3 · 1.00
+   Generation 1 · Candidate 4 · 0.50
+   Executions complete: 0
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0050-result.txt =====
+ SQUAD / Answer in one concise sentence --
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.37 · remaining $199.62 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   HELD OUT
+   Test set: 3 train · 3 held out (collapsed)
+   Generation 1 · Candidate 1 · 1.00
+   Generation 1 · Candidate 2 · 1.00 ✓ promoted
+   Generation 1 · Candidate 3 · 1.00
+   Generation 1 · Candidate 4 · 0.50
+   Executions complete: 0
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0051-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.35 · remaining $199.64
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   HELD OUT
+   Test set: 3 train · 3 held out (collapsed)
+   Generation 1 · Candidate 1 · 1.00
+   Generation 1 · Candidate 2 · 1.00 ✓ promoted
+   Generation 1 · Candidate 3 · 1.00
+   Generation 1 · Candidate 4 · 0.50
+   Executions complete: 0
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0052-result.txt =====
+ SQUAD / Answer in one concise sentence --
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.33 · remaining $199.65 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   HELD OUT
+   Test set: 3 train · 3 held out (collapsed)
+   Generation 1 · Candidate 1 · 1.00
+   Generation 1 · Candidate 2 · 1.00 ✓ promoted
+   Generation 1 · Candidate 3 · 1.00
+   Generation 1 · Candidate 4 · 0.50
+   Executions complete: 0
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0053-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.32 · remaining $199.67
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   HELD OUT
+   Test set: 3 train · 3 held out (collapsed)
+   Generation 1 · Candidate 1 · 1.00
+   Generation 1 · Candidate 2 · 1.00 ✓ promoted
+   Generation 1 · Candidate 3 · 1.00
+   Generation 1 · Candidate 4 · 0.50
+   Executions complete: 0
+
+
+
+
+judge: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0054-result.txt =====
+ SQUAD / Answer in one concise sentence --
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.31 · remaining $199.68 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   HELD OUT
+   Test set: 3 train · 3 held out (collapsed)
+   Generation 1 · Candidate 1 · 1.00
+   Generation 1 · Candidate 2 · 1.00 ✓ promoted
+   Generation 1 · Candidate 3 · 1.00
+   Generation 1 · Candidate 4 · 0.50
+
+
+
+
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0055-result.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.21 · remaining $199.78
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   HELD OUT
+   Test set: 3 train · 3 held out (collapsed)
+   Generation 1 · Candidate 1 · 1.00
+   Generation 1 · Candidate 2 · 1.00 ✓ promoted
+   Generation 1 · Candidate 3 · 1.00
+   Generation 1 · Candidate 4 · 0.50
+
+
+
+
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0056-result.txt =====
+tune · Complete
+0 findings remain · 0 fixed
+Saving result
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+  1. [b] 💣 Blow it up · unavailable
+  2. [n] !  Negative Nancy · unavailable
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · unavailable
+  5. [f] ⚒  Forge it · unavailable
+  6. [r] ↻  Rematch · unavailable
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · unavailable
+> 9. [q] →  Back to the room · free
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0057-result.txt =====
+tune · Complete
+0 findings remain · 0 fixed
+Saved to answer-in-one-concis-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0058-result.txt =====
+tune · Complete
+0 findings remain · 0 fixed
+Saved to answer-in-one-concis-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0059-result-menu.txt =====
+tune · Complete
+0 findings remain · 0 fixed
+Saved to answer-in-one-concis-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0060-result-default.txt =====
+Using: The saved author's final plan, 49 words
+Likely $0.33; at most $1.06. Remaining today: $200.00.
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · at most $1.06
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: cancel / quit
+
+===== 0061-back-from-default.txt =====
+tune · Complete
+0 findings remain · 0 fixed
+Saved to answer-in-one-concis-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0062-result-help.txt =====
+tune · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ tune · Complete                                                              ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ Saved to answer-in-one-concis-1.md                                           ┃
+┃ Now what?                                                                    ┃
+┃ > Enter / b: Blow it up · quote at start                                     ┃
+┃   n: Negative Nancy · quote at start                                         ┃
+┃   p: Patch the holes · priced when you start · Unavailable: No surviving     ┃
+┃ findings yet. Run an attack, write the PRD, or leave.                        ┃
+┃   g: Grill the plan · priced when you start                                  ┃
+┃   f: Forge it · quote at start                                               ┃
+┃   r: Rematch · quote at start                                                ┃
+┃   a: Ask the champion · priced when you start · Unavailable: No champion is  ┃
+┃ available. Use @member at the prompt, write the PRD, or leave.               ┃
+┃   w: Write the PRD (build spec) · quote at start                             ┃
+┃ Topics: Choose the next step · / search · Tab index                          ┃
+┃ 1-18 of 59 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0063-help-search.txt =====
+tune · Complete
+┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ tune · Complete                                                              ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ Saved to answer-in-one-concis-1.md                                           ┃
+┃ Now what?                                                                    ┃
+┃ > Enter / b: Blow it up · quote at start                                     ┃
+┃   n: Negative Nancy · quote at start                                         ┃
+┃   p: Patch the holes · priced when you start · Unavailable: No surviving     ┃
+┃ findings yet. Run an attack, write the PRD, or leave.                        ┃
+┃   g: Grill the plan · priced when you start                                  ┃
+┃ What can I do here? · Tab reader · 1/73 · / filter:                          ┃
+┃ > What can I do here?                                                        ┃
+┃   Guided menus and expert mode                                               ┃
+┃   Choose a task                                                              ┃
+┃   Choose how to build                                                        ┃
+┃   Choose how to review                                                       ┃
+┃ 1-13 of 59 · PgDn more                                                       ┃
+┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0064-help-mode-query.txt =====
+tune · Complete
+┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ tune · Complete                                                              ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ Saved to answer-in-one-concis-1.md                                           ┃
+┃ Now what?                                                                    ┃
+┃ > Enter / b: Blow it up · quote at start                                     ┃
+┃   n: Negative Nancy · quote at start                                         ┃
+┃   p: Patch the holes · priced when you start · Unavailable: No surviving     ┃
+┃ findings yet. Run an attack, write the PRD, or leave.                        ┃
+┃   g: Grill the plan · priced when you start                                  ┃
+┃ What can I do here? · Tab reader · 1/3 · / filter: tune                      ┃
+┃ > Tune mode                                                                  ┃
+┃   Commands                                                                   ┃
+┃   Settings (/set)                                                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ 1-13 of 59 · PgDn more                                                       ┃
+┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0065-mode-help.txt =====
+tune · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tune mode                                                                    ┃
+┃ What can I do here?                                                          ┃
+┃ Latest result: Tune mode · Complete                                          ┃
+┃ The contest finished; review or save the result.                             ┃
+┃ Why this run ended: tuned                                                    ┃
+┃ Review retained evidence before starting again. Use /save when a result is   ┃
+┃ available, or /export room to keep the transcript. Ctrl+C exits.             ┃
+┃ /save · /export tune                                                         ┃
+┃ /help tune: mode reference                                                   ┃
+┃ See also: /help participants · budget and pending reserves                   ┃
+┃ Evolve a prompt against a hidden test set. Choose it to improve a reusable   ┃
+┃ prompt against cases; choose Forge to improve one artifact. Review held-out  ┃
+┃ results before keeping the prompt.                                           ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ PgUp: Page up                                                                ┃
+┃ PgDn: Page down                                                              ┃
+┃ Topics: Tune mode · / search · Tab index                                     ┃
+┃ 1-18 of 47 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0066-mode-help-page.txt =====
+tune · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Evolve a prompt against a hidden test set. Choose it to improve a reusable   ┃
+┃ prompt against cases; choose Forge to improve one artifact. Review held-out  ┃
+┃ results before keeping the prompt.                                           ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ PgUp: Page up                                                                ┃
+┃ PgDn: Page down                                                              ┃
+┃ @all $tune Answer in one concise sentence                                    ┃
+┃ --                                                                           ┃
+┃ Summarize a support ticket: Start (use your configured roster)               ┃
+┃ /stop: Stop active work                                                      ┃
+┃ /save: Save selected result                                                  ┃
+┃ /export tune: Export latest contest transcript and evidence for this mode    ┃
+┃ If this went wrong                                                           ┃
+┃ Type the reusable prompt, then -- on its own line, then the task to test.    ┃
+┃ The squad builds test cases, tries prompt variants and checks held-out cases ┃
+┃ before selecting a prompt.                                                   ┃
+┃ Topics: Tune mode · / search · Tab index                                     ┃
+┃ 11-28 of 47 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0067-mode-help-page.txt =====
+tune · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Summarize a support ticket: Start (use your configured roster)               ┃
+┃ /stop: Stop active work                                                      ┃
+┃ /save: Save selected result                                                  ┃
+┃ /export tune: Export latest contest transcript and evidence for this mode    ┃
+┃ If this went wrong                                                           ┃
+┃ Type the reusable prompt, then -- on its own line, then the task to test.    ┃
+┃ The squad builds test cases, tries prompt variants and checks held-out cases ┃
+┃ before selecting a prompt.                                                   ┃
+┃ Results appear in the transcript. Esc twice within two seconds also stops    ┃
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $0.552148 per run (cost study).     ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ Topics: Tune mode · / search · Tab index                                     ┃
+┃ 21-38 of 47 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0068-mode-help-page.txt =====
+tune · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $0.552148 per run (cost study).     ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Keep your draft. Read the refusal before changing participants or models.    ┃
+┃ Wait while other work runs; after a failed contest, start again from its     ┃
+┃ example. Reply retry does not restart a contest.                             ┃
+┃ Related: /help error · /help participants · /help commands                   ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃ Topics: Tune mode · / search · Tab index                                     ┃
+┃ 30-47 of 47 · end                                                            ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0069-mode-help-page.txt =====
+tune · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $0.552148 per run (cost study).     ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Keep your draft. Read the refusal before changing participants or models.    ┃
+┃ Wait while other work runs; after a failed contest, start again from its     ┃
+┃ example. Reply retry does not restart a contest.                             ┃
+┃ Related: /help error · /help participants · /help commands                   ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃ Topics: Tune mode · / search · Tab index                                     ┃
+┃ 30-47 of 47 · end                                                            ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0070-close-result-help.txt =====
+tune · Complete
+0 findings remain · 0 fixed
+Saved to answer-in-one-concis-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0071-read-result.txt =====
+answer-in-one-concis-1.md · in this session's folder
+  Tune: Answer in one concise sentence
+  Result
+  Tuned: 0.50 to 1.00 on held-out cases.
+  Full result
+  Tuned: 0.50 to 1.00 on held-out cases.
+  Winning prompt
+  PROMPT improved and concise; handle uncertainty.
+  Diff
+  ```diff
+  --- original
+  +++ winner
+  @@ -1,1 +1,1 @@
+  -Answer in one concise sentence
+  \ No newline at end of file
+  +PROMPT improved and concise; handle uncertainty.
+  \ No newline at end of file
+  Lineage
+  Generation 0 · original
+  Generation 1 · member1
+  • Add precision — Avoid incomplete answers (T1)
+  Held-out scores
+  Case │ Criterion │ Original │ Winner
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0072-read-page.txt =====
+answer-in-one-concis-1.md · in this session's folder
+  Lineage
+  Generation 0 · original
+  Generation 1 · member1
+  • Add precision — Avoid incomplete answers (T1)
+  Held-out scores
+  Case │ Criterion │ Original │ Winner
+  H1 │ Correctness │ 2 │ 4
+  H1 │ Conciseness │ 2 │ 4
+  H2 │ Correctness │ 2 │ 4
+  H2 │ Conciseness │ 2 │ 4
+  H3 │ Correctness │ 2 │ 4
+  H3 │ Conciseness │ 2 │ 4
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0006
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a238b6-edd0-7211-956e-4b9c4c39bf51
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0073-read-page.txt =====
+answer-in-one-concis-1.md · in this session's folder
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a238b6-edd0-7211-956e-4b9c4c39bf51
+  • Complete transcript and evidence: in the original room, run /export tune
+  01a238b6-edd0-7211-956e-4b9c4c39bf51.
+  Train scores (last sheet)
+  Case │ Criterion │ Original │ Winner
+  T1 │ Correctness │ 2 │ 4
+  T1 │ Conciseness │ 2 │ 4
+  T2 │ Correctness │ 2 │ 4
+  T2 │ Conciseness │ 2 │ 4
+  T3 │ Correctness │ 2 │ 4
+  T3 │ Conciseness │ 2 │ 4
+  Generations
+  Generation │ Champion │ Best variant │ Promoted
+  1 │ 0.50 │ 1.00 │ true
+  Dropped case P4:a: duplicate
+  Dropped case P4:b: duplicate
+  </details>
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0074-read-page.txt =====
+answer-in-one-concis-1.md · in this session's folder
+  Generations
+  Generation │ Champion │ Best variant │ Promoted
+  1 │ 0.50 │ 1.00 │ true
+  Dropped case P4:a: duplicate
+  Dropped case P4:b: duplicate
+  </details>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0075-read-page.txt =====
+answer-in-one-concis-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0076-read-page.txt =====
+answer-in-one-concis-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0077-reader-default-back.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0078-clear-command-draft.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0079-command.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ TUNE
+   Complete
+   tuned
+   Tuned: 0.50 to 1.00 on held-out cases.
+   PROMPT improved and concise; handle uncertainty.
+   --- original
+   +++ winner
+   @@ -1,1 +1,1 @@
+   -Answer in one concise sentence
+   \ No newline at end of file
+   +PROMPT improved and concise; handle uncertainty.
+   \ No newline at end of file
+  /save  [path]
+tune · Complete · Winning prompt: 27965602-a854-49ef-8747-99dbcb2ef460
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /save
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0080-command-submit.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ TUNE
+   Complete
+   tuned
+   Tuned: 0.50 to 1.00 on held-out cases.
+   PROMPT improved and concise; handle uncertainty.
+   --- original
+   +++ winner
+   @@ -1,1 +1,1 @@
+   -Answer in one concise sentence
+   \ No newline at end of file
+   +PROMPT improved and concise; handle uncertainty.
+   \ No newline at end of file
+
+tune · Complete · Winning prompt: 27965602-a854-49ef-8747-99dbcb2ef460
+Saved Tune result (81 lines) → answer-in-one-concis-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0081-saved.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ TUNE
+   Complete
+   tuned
+   Tuned: 0.50 to 1.00 on held-out cases.
+   PROMPT improved and concise; handle uncertainty.
+   --- original
+   +++ winner
+   @@ -1,1 +1,1 @@
+   -Answer in one concise sentence
+   \ No newline at end of file
+   +PROMPT improved and concise; handle uncertainty.
+   \ No newline at end of file
+
+tune · Complete · Winning prompt: 27965602-a854-49ef-8747-99dbcb2ef460
+Saved Tune result (81 lines) → answer-in-one-concis-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0082-clear-command-draft.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ TUNE
+   Complete
+   tuned
+   Tuned: 0.50 to 1.00 on held-out cases.
+   PROMPT improved and concise; handle uncertainty.
+   --- original
+   +++ winner
+   @@ -1,1 +1,1 @@
+   -Answer in one concise sentence
+   \ No newline at end of file
+   +PROMPT improved and concise; handle uncertainty.
+   \ No newline at end of file
+
+tune · Complete · Winning prompt: 27965602-a854-49ef-8747-99dbcb2ef460
+Saved Tune result (81 lines) → answer-in-one-concis-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0083-command.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ TUNE
+   Complete
+   tuned
+   Tuned: 0.50 to 1.00 on held-out cases.
+   PROMPT improved and concise; handle uncertainty.
+   --- original
+   +++ winner
+   @@ -1,1 +1,1 @@
+   -Answer in one concise sentence
+   \ No newline at end of file
+   +PROMPT improved and concise; handle uncertainty.
+   \ No newline at end of file
+
+tune · Complete · Winning prompt: 27965602-a854-49ef-8747-99dbcb2ef460
+Saved Tune result (81 lines) → answer-in-one-concis-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /export tune
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0084-command-submit.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Save Markdown export                                                         ┃
+┃                                                                              ┃
+┃ Enter a destination path below. Existing files are preserved.                ┃
+┃ Enter Save · Esc Cancel                                                      ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+tune · Complete · Winning prompt: 27965602-a854-49ef-8747-99dbcb2ef460
+Saved Tune result (81 lines) → answer-in-one-concis-2.md
+> squad-export.md
+
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0085-export-save.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ TUNE
+   Complete
+   tuned
+   Tuned: 0.50 to 1.00 on held-out cases.
+   PROMPT improved and concise; handle uncertainty.
+   --- original
+   +++ winner
+   @@ -1,1 +1,1 @@
+   -Answer in one concise sentence
+   \ No newline at end of file
+   +PROMPT improved and concise; handle uncertainty.
+   \ No newline at end of file
+
+tune · Complete · Winning prompt: 27965602-a854-49ef-8747-99dbcb2ef460
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0086-exported.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ TUNE
+   Complete
+   tuned
+   Tuned: 0.50 to 1.00 on held-out cases.
+   PROMPT improved and concise; handle uncertainty.
+   --- original
+   +++ winner
+   @@ -1,1 +1,1 @@
+   -Answer in one concise sentence
+   \ No newline at end of file
+   +PROMPT improved and concise; handle uncertainty.
+   \ No newline at end of file
+
+tune · Complete · Winning prompt: 27965602-a854-49ef-8747-99dbcb2ef460
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0087-dismiss.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ TUNE
+   Complete
+   tuned
+   Tuned: 0.50 to 1.00 on held-out cases.
+   PROMPT improved and concise; handle uncertainty.
+   --- original
+   +++ winner
+   @@ -1,1 +1,1 @@
+   -Answer in one concise sentence
+   \ No newline at end of file
+   +PROMPT improved and concise; handle uncertainty.
+   \ No newline at end of file
+
+tune · Complete · Winning prompt: 27965602-a854-49ef-8747-99dbcb2ef460
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0088-quit-idle.txt =====
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ TUNE
+   Complete
+   tuned
+   Tuned: 0.50 to 1.00 on held-out cases.
+   PROMPT improved and concise; handle uncertainty.
+   --- original
+   +++ winner
+   @@ -1,1 +1,1 @@
+   -Answer in one concise sentence
+   \ No newline at end of file
+   +PROMPT improved and concise; handle uncertainty.
+   \ No newline at end of file
+
+tune · Complete · Winning prompt: 27965602-a854-49ef-8747-99dbcb2ef460
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0089-quit.txt =====
+Resume this session: squad -r 01a238b6 · start a new session: squad.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0090-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 15:44:10 2026)
+
+===== 0091-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 15:44:10 2026)
+
+===== 0092-resumed.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0093-resumed.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.0s                             ┃
+┃                                                                              ┃
+┃   [ ] member0             · waiting for an answer                            ┃
+┃   [ ] member1             · waiting for an answer                            ┃
+┃   [ ] member2             · waiting for an answer                            ┃
+┃   [ ] perplexity          · waiting for an answer                            ┃
+┃   [ ] judge               · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0094-resumed.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.1s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] member1        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] member2        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] perplexity     PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] judge          PAID ✓ answered (checked 0 min ago)                     ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0095-resumed.txt =====
+Resumed: Step finished; choose the next step.
+tune · Complete
+0 findings remain · 0 fixed
+Saved to answer-in-one-concis-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0096-resume-session.txt =====
+Resumed: Step finished; choose the next step.
+tune · Complete
+0 findings remain · 0 fixed
+Saved to answer-in-one-concis-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept

@@ -1,0 +1,24 @@
+ SQUAD   /   01a22ea3-80fd-739b-9dd0-907d908ce3e6
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.16 · remaining $198.83 · 1 unknown
+claude · 0
+idle W0 L0       │▾ TOURNAMENT · ANSWERING
+fable · 1        │Pitch a tool that ends "works on my machine". Two sentences.
+idle W0 L0       │Peer voting · entrants score each other blind · round 1 ·
+gemini · 2       │survivors claude, fable, gemini, grok, muse
+idle W0 L0       │▸ ROUND 1 · 5 REMAIN
+grok · 3         │@claude · complete
+idle W0 L0       │@fable · complete
+muse · 4         │@gemini · complete
+think W0 L0      │@grok · complete
+                 │@muse · waiting
+
+Provider work: 5s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls
+≤300s/try, up to 3 tries.
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost
+unknown: pending is a held reserve, unknown counts calls without a final cost.
+Use /help participants for the budget terms before another run.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

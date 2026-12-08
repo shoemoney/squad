@@ -1,0 +1,2 @@
+No sessions yet.
+Fix: run squad in an interactive terminal to create one.

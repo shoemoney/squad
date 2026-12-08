@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a37-bbc5-731e-8786-f2a53d70d661
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │  Point 2. Soak marker SOAK-4-2: the fixture answers at length so the transcript has real wrapping, paging and
+idle W0 L0           │  search work to do. Latency budgets are only honest when each message carries enough words to fill several screen
+28 tok · $0.000      │  rows, with inline code, a list and a quote.
+member1 · 1          │  • first item 4.2
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 4.2.
+member10 · 10        │  Point 3. Soak marker SOAK-4-3: the fixture answers at length so the transcript has real wrapping, paging and
+idle W0 L0           │  search work to do. Latency budgets are only honest when each message carries enough words to fill several screen
+28 tok · $0.000      │  rows, with inline code, a list and a quote.
+member11 · 11        │  • first item 4.3
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 4.3.
+member2 · 2          │  ```text
+idle W0 L0           │  soak block
+28 tok · $0.000      │    indented line
+member3 · 3
+idle W0 L0           │member1 · complete
+28 tok · $0.000      │  SOAK reply 4 from fixture/member1
+member4 · 4          │  Point 0. Soak marker SOAK-4-0: the fixture answers at length so the transcript has real wrapping, paging and
+idle W0 L0           │  search work to do. Latency budgets are only honest when each message carries enough words to fill several screen
+28 tok · $0.000      │  rows, with inline code, a list and a quote.
+member5 · 5          │  • first item 4.0
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 4.0.
+member6 · 6          │  Point 1. Soak marker SOAK-4-1: the fixture answers at length so the transcript has real wrapping, paging and
+idle W0 L0           │  search work to do. Latency budgets are only honest when each message carries enough words to fill several screen
+28 tok · $0.000      │  rows, with inline code, a list and a quote.
+member7 · 7          │  • first item 4.1
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 4.1.
+                     │  Point 2. Soak marker SOAK-4-2: the fixture answers at length so the transcript has real wrapping, paging and
+                     │  search work to do. Latency budgets are only honest when each message carries enough words to fill several screen
++2 more · scroll     │  rows, with inline code, a list and a quote.
+Find: SOAK-4-2 · 1/12 · Enter/Down Next · Up/Shift+Enter Prev · Esc Close
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

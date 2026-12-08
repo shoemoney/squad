@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md
+  • Draft by @member1: Clear opening
+  • Draft by @perplexity: Clear opening
+  • Draft by @member2: Clear opening
+  • Draft by @member0: Clear opening
+  Judge reasons and seams
+  • Candidate 1: Coherent and direct
+  • Candidate 2: Coherent and direct
+  • Candidate 3: Coherent and direct
+  Brief
+  Keep jobs in a bounded queue. Authenticate requests. Retain daily backups.
+  Run details
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0002
+  • Date: 2026-12-03
+  • Session: not recorded
+  • Contest ID: 01a23a78-1702-709d-ba3a-12606b06342e
+  • Complete transcript and evidence: in the original room, run /export forge
+    01a23a78-1702-709d-ba3a-12606b06342e.
+  Source attribution
+  Element │ Source draft         │ Author
+  Opening │ Draft by @perplexity │ @perplexity
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

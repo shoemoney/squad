@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Design a synthetic bounded offline queue
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mGuided menus and expert mode[0m                                                 [1m[38;2;255;210;63m┃
+┃[0m $: Every mode, grouped by purpose                                            [1m[38;2;255;210;63m┃
+┃[0m normal prompt: Type @ for recipients                                         [1m[38;2;255;210;63m┃
+┃[0m --expert / --guided: Override the saved menu preference                      [1m[38;2;255;210;63m┃
+┃[0m Choose Build a plan, Break something or Just chat. Arrows and Enter select;  [1m[38;2;255;210;63m┃
+┃[0m numbers and displayed letters choose directly. Enter the requested material, [1m[38;2;255;210;63m┃
+┃[0m then choose everyone or type member names. Normal cost approval still        [1m[38;2;255;210;63m┃
+┃[0m applies. Esc goes back at each step, and opens plain chat at the first       [1m[38;2;255;210;63m┃
+┃[0m screen. After every contest, Now what? saves the result and offers           [1m[38;2;255;210;63m┃
+┃[0m follow-ups in fresh context. Its leave option returns to the start menu      [1m[38;2;255;210;63m┃
+┃[0m (guided) or prompt (expert). Ctrl+G controls both menu forms.                [1m[38;2;255;210;63m┃
+┃[0m Tip: Now what? groups Keep going and Finish. Its displayed w choice writes   [1m[38;2;255;210;63m┃
+┃[0m or revises the PRD, with the original question, current plan and fixed,      [1m[38;2;255;210;63m┃
+┃[0m surviving or accepted findings in fresh context. The private session chain   [1m[38;2;255;210;63m┃
+┃[0m manifest survives quit and resume; new startup plans create separate chains. [1m[38;2;255;210;63m┃
+┃[0m Tip: $, @, /, Ctrl+P or F1 leave any menu for the normal prompt. Ctrl+G      [1m[38;2;255;210;63m┃
+┃[0m persists the preference. After three completed contests, the expert offer    [1m[38;2;255;210;63m┃
+┃[0m appears once; every answer dismisses it permanently.                         [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Guided menus and expert mode · / search · Tab index                 [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 26 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Enter insert example · PgUp/PgDn scroll · Tab index · g globals [38;2;255;210;63m━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157m/save · /export bass_ackwards_prd · F7 · Esc back · Ctrl+G mode · Ctrl+C quit

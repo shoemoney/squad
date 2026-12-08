@@ -40,7 +40,7 @@ pub fn setup(db: &Connection, id: ContestId) -> Result<RankSetup> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, RankSetup::validate)
 }
 pub fn run(db: &Connection, id: ContestId) -> Result<Run> {
     let raw: String = db.query_row(
@@ -48,7 +48,33 @@ pub fn run(db: &Connection, id: ContestId) -> Result<Run> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    let run: Run = serde_json::from_str(&raw)?;
+    let setup = setup(db, id)?;
+    if let Some(tally) = &run.tally {
+        tally.validate(setup.items.len()).map_err(|_| damaged())?;
+    }
+    for (nick, batch) in &run.batches {
+        let deal = setup.deal.get(nick).ok_or_else(damaged)?;
+        let retained = batch
+            .choices
+            .iter()
+            .map(|c| c.pair_id.clone())
+            .collect::<Vec<_>>();
+        batch.validate(&retained).map_err(|_| damaged())?;
+        if retained
+            .iter()
+            .any(|pair| !deal.iter().any(|d| &d.pair_id == pair))
+        {
+            return Err(damaged());
+        }
+    }
+    Ok(run)
+}
+fn damaged() -> crate::StoreError {
+    crate::StoreError::Domain(
+        ErrorCode::INVALID_REFERENCE,
+        "Saved Rank run has inconsistent tally or ballot references",
+    )
 }
 pub fn save(db: &Connection, id: ContestId, run: &Run) -> Result<()> {
     if db.execute(

@@ -1,0 +1,36 @@
+Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+
+Usage: squad mcp [OPTIONS]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

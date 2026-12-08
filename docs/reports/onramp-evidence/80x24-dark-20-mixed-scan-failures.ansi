@@ -1,0 +1,24 @@
+[1m[38;2;255;210;63m┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m 0 models answered; 10 did not.                                               [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [2mnot found (change model): the judge (ernie), ernie[0m                           [1m[38;2;255;210;63m┃
+┃[0m [2mno access (change model): super[0m                                              [1m[38;2;255;210;63m┃
+┃[0m [2munavailable now (wait, retry): ultra[0m                                         [1m[38;2;255;210;63m┃
+┃[0m [2mrequest limit (wait, retry): lightning[0m                                       [1m[38;2;255;210;63m┃
+┃[0m [2mrequest rejected (change model): gemma[0m                                       [1m[38;2;255;210;63m┃
+┃[0m [2mtimed out (wait, retry): particle[0m                                            [1m[38;2;255;210;63m┃
+┃[0m [2mmodel overloaded (wait, retry): flint[0m                                        [1m[38;2;255;210;63m┃
+┃[0m [2mOpenRouter gave no reason (code 502) (retry): nano, gemma_26b[0m                [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63m> Enter/r  Retry the check[0m                                                   [1m[38;2;255;210;63m┃
+┃[0m   m        Choose different models                                           [1m[38;2;255;210;63m┃
+┃[0m   q/Esc    Quit                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mEnter/r[0m Retry check[2m · [0;1m[38;2;255;210;63mm[0m Choose different models[2m · [0;1m[38;2;255;210;63mq/Esc[0m Quit[2m · [0;1m[38;2;255;210;63m?[0m Help        [1m[38;2;255;210;63m┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

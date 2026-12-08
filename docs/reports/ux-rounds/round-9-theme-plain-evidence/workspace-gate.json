@@ -1,0 +1,11 @@
+{
+  "source": "cfc73c89b2514fb666fa3053d4a1e085c9aa1253",
+  "integration": "32708bc09c08b7e795672f448b638e2a476ed84e",
+  "exit_code": 0,
+  "cargo_build_jobs": 8,
+  "rust_test_threads": 4,
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "reported_successful_test_groups": 410,
+  "test_deadlines_changed": false,
+  "completed_utc": "2026-12-03T02:16:56.836505+00:00"
+}

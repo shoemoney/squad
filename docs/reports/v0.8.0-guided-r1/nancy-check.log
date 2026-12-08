@@ -1,0 +1,9 @@
+   Compiling squad-tui v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-guided-r1-6a7223795859df18/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.06s
+     Running tests/now_what.rs (/data/cache/targets/guided-r1/debug/deps/now_what-0ef31d8b12d11a1c)
+
+running 1 test
+test nancy_patch_targets_revised_plan_and_remains_listed_without_findings ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
+

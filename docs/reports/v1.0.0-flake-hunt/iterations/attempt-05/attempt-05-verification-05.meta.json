@@ -1,0 +1,37 @@
+{
+  "name": "attempt-05-verification-05",
+  "complete_suite": true,
+  "threads": 16,
+  "timezone": "UTC",
+  "stress": true,
+  "external_stress": true,
+  "slow_sync_ms": 2,
+  "midnight": true,
+  "temp_filesystem": "disk",
+  "started_epoch": 1796315968.6355407,
+  "duration_s": 1471.811,
+  "exit_code": 100,
+  "head": "e82cefc858ef4b3b59a3f2fc740f1739fb418b48",
+  "build_revision": "71f801d6cb0024a1f75b5a5e2de92e6a512ba754",
+  "command": [
+    "cargo",
+    "nextest",
+    "run",
+    "--cargo-metadata",
+    "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+    "--binaries-metadata",
+    "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+    "--profile",
+    "ci",
+    "--test-threads",
+    "16",
+    "--retries",
+    "0",
+    "--no-fail-fast",
+    "--message-format",
+    "libtest-json-plus"
+  ],
+  "notes": [
+    "The three calendar failures were observed before corrected tests were built. All cases in every changed executable finished before rebuilding; only the unchanged room_feed case remained. A separate compiler check and corrected calendar probe overlapped later execution under the same owned stress load. No operator interruption."
+  ]
+}

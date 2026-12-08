@@ -1,0 +1,39 @@
+{
+  "source_commit": "cae1d0a170890a8094fe1dee97ac343abad58d89",
+  "capture_command": "CARGO_BUILD_JOBS=8 python3 scripts/onramp-evidence.py --themes --skip-build --output docs/reports/theme-evidence",
+  "capture_exit": 0,
+  "capture_cases": 76,
+  "themes": [
+    "dark",
+    "light",
+    "mono",
+    "dracula",
+    "gruvbox-dark",
+    "gruvbox-light",
+    "nord",
+    "solarized-dark",
+    "solarized-light",
+    "tokyo-night",
+    "rose-pine",
+    "everforest-dark",
+    "kanagawa",
+    "github-dark",
+    "github-light",
+    "catppuccin-mocha",
+    "catppuccin-latte",
+    "one-dark",
+    "monokai"
+  ],
+  "binaries": {
+    "squad": {
+      "path": "target/debug/squad",
+      "sha256": "ed43bff6d774931a3566a50c017aa6976c05976c9de51238bfaa68f3004dcad5",
+      "bytes": 669115160
+    },
+    "mock_openrouter": {
+      "path": "target/debug/examples/mock_openrouter",
+      "sha256": "bcc7f0aab300f0c2d0f945bbec1a8c7b43ef08604a60072d9d0e6f305a56e936",
+      "bytes": 328863312
+    }
+  }
+}

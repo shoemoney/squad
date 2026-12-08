@@ -1,0 +1,24 @@
+ SQUAD   /   01a22e99-997a-7147-ad2c-fa62207dc85a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+claude · 0       │  laptop and CI disagree, Parity prints the first line that
+idle W0 L0       │  differs.
+fable · 1        │  @fable: Doppel clones the failed machine into a sandbox so
+idle W0 L0       │  any laptop reproduces it.
+gemini · 2       │  @gemini: EnvGuard is a git hook that blocks pushes when
+idle W0 L0       │  your setup drifts.
+grok · 3         │  @grok: ContainerCop: put everything in a container and the
+idle W0 L0       │  problem is solved by definition.
+muse · 4         │  @muse: DevMood is a dashboard that tracks developer
+idle W0 L0       │  happiness and nags about setups.
+                 │  @claude · score 8.000/10 · 4 ballots · peers · 5 actual
+                 │  voters · mean
+                 │  mean; score 8.000/10; 4 ballots.
+                 │  Voter 1: Printing the first diff is the right UX.
+                 │  Voter 2: Clear mechanism and a concrete failure output.
+                 │  Voter 3: Credible, but lockfile drift in CI needs an
+                 │  answer.
+                 │  Voter 4: Strong idea; say how the snapshot stays small.
+                 │  @fable · score 7.000/10 · 4 ballots · mean; score 7.000/10
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

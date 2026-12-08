@@ -1,0 +1,16 @@
+START discovery-01 threads=1 TZ=UTC stress=False slow=False midnight=False
+END discovery-01 exit=96 seconds=0.166
+START discovery-02 threads=4 TZ=Asia/Tokyo stress=True slow=False midnight=False
+END discovery-02 exit=96 seconds=0.065
+START discovery-03 threads=16 TZ=Pacific/Honolulu stress=True slow=False midnight=False
+END discovery-03 exit=96 seconds=0.097
+START discovery-04 threads=16 TZ=Asia/Tokyo stress=True slow=True midnight=False
+END discovery-04 exit=96 seconds=0.066
+START discovery-05 threads=4 TZ=UTC stress=False slow=False midnight=True
+END discovery-05 exit=96 seconds=0.04
+START discovery-06 threads=1 TZ=Asia/Tokyo stress=True slow=False midnight=False
+END discovery-06 exit=96 seconds=0.058
+START discovery-07 threads=16 TZ=UTC stress=True slow=True midnight=True
+END discovery-07 exit=96 seconds=0.064
+START discovery-08 threads=4 TZ=UTC stress=True slow=True midnight=False
+END discovery-08 exit=96 seconds=0.072

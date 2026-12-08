@@ -1,0 +1,42 @@
+Using: flint's final plan, 5000 words
+Follow-up estimate: free
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · free
+  2. [q] Back to my result
+
+↑/↓ j/k · number/letter · Enter choose · Esc leave
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

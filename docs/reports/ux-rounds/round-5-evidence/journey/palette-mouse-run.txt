@@ -1,0 +1,42 @@
+
+
+
+
+
+
+
+
+
+
+
+                    ┌Commands──────────────────────────────────────────────────────────────────────────────────────────┐
+                    │Filter: session                                                                                   │
+                    │> Focus composer or transcript; select clicked reply (SQUAD_MOUSE=off disables ca runs Left click │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │Mouse only                                                                                        │
+                    │Up / Down move · PgUp / PgDn page                                                                 │
+                    │Enter run / insert · Esc close · 1 of 1                                                           │
+                    │                                                                                                  │
+                    └──────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+
+
+
+
+
+
+

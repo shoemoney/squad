@@ -10,6 +10,7 @@ fn plan() -> DebatePlan {
         nick: Some(n.parse().unwrap()),
         resolved_slug: format!("fixture/{n}"),
         context_tokens: 1_000_000,
+        fixed_usd_per_call: 0.0,
         input_usd_per_million: 1.,
         output_usd_per_million: 2.,
         reasoning_tokens: 0,
@@ -96,7 +97,7 @@ fn core_threshold_boundaries_and_ui_confirmation_cancel_and_expiry() {
         assert!(view.text().ends_with(if automatic {
             "Core auto-confirmed"
         } else {
-            "Y Confirm · N Cancel"
+            "▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"
         }));
         let yes = actions::preflight(&view.plan, true);
         assert_eq!(

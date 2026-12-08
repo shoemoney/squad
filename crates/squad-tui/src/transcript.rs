@@ -235,3 +235,14 @@ impl ReplyCard {
         }
     }
 }
+
+/// Structured provider bodies are evidence. The compact room shows their status;
+/// F7 keeps the complete original response available, including during streaming.
+pub fn structured_body(text: &str) -> bool {
+    let text = text.trim_start();
+    text.starts_with('{')
+        || text.starts_with("```json")
+        || text
+            .strip_prefix('[')
+            .is_some_and(|tail| tail.trim_start().starts_with(['{', '"']))
+}

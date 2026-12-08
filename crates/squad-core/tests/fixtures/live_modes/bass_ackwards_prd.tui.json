@@ -1,0 +1,937 @@
+[
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "bass_ackwards_prd.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "checks": {
+          "acyclic": true,
+          "covered": true,
+          "criticalPath": [
+            "K3",
+            "K4",
+            "K6",
+            "K11",
+            "K12",
+            "K14",
+            "K17",
+            "K18",
+            "K21",
+            "K22",
+            "K24",
+            "K33"
+          ],
+          "dependencies": true,
+          "levels": [
+            [
+              "K3"
+            ],
+            [
+              "K4",
+              "K26"
+            ],
+            [
+              "K25",
+              "K6",
+              "K7"
+            ],
+            [
+              "K30",
+              "K8",
+              "K11"
+            ],
+            [
+              "K12"
+            ],
+            [
+              "K14"
+            ],
+            [
+              "K31",
+              "K27",
+              "K28",
+              "K17",
+              "K29"
+            ],
+            [
+              "K18",
+              "K19",
+              "K32",
+              "K35"
+            ],
+            [
+              "K34",
+              "K21"
+            ],
+            [
+              "K22",
+              "K23"
+            ],
+            [
+              "K24"
+            ],
+            [
+              "K33"
+            ]
+          ],
+          "mapped": true,
+          "uncovered": []
+        },
+        "decisions": [
+          {
+            "decisions": [
+              {
+                "appliedTo": [
+                  "LI16"
+                ],
+                "reason": "Adds integrity validation and format lock to protect restart persistence.",
+                "ref": "R1:D2",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "LI17"
+                ],
+                "reason": "Defines OS targets before archive creation, closing release gap.",
+                "ref": "R2:G1",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "LI18"
+                ],
+                "reason": "Adds per-user configuration isolation needed for concurrent beta provisioning.",
+                "ref": "R2:G2",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "LI19"
+                ],
+                "reason": "Finalizes storage format and path before persistence implementation.",
+                "ref": "R2:G3",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "LI20"
+                ],
+                "reason": "Adds missing packaging task before signed archive upload.",
+                "ref": "R2:G4",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Clarification only; provisioning isolation handled by accepted task.",
+                "ref": "R3:m1-concurrent-users",
+                "removes": [],
+                "verdict": "reject"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Frozen DoD already defines five-minute install; no scope change.",
+                "ref": "R3:m1-install-timer",
+                "removes": [],
+                "verdict": "reject"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Initial single-developer condition is sufficient; no PRD change.",
+                "ref": "R3:m1-repo-access",
+                "removes": [],
+                "verdict": "reject"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Stable identifiers already required; no change needed.",
+                "ref": "R3:m1-list-identifiers",
+                "removes": [],
+                "verdict": "reject"
+              }
+            ],
+            "stage": "Revising"
+          },
+          {
+            "decisions": [
+              {
+                "appliedTo": [
+                  "L1"
+                ],
+                "reason": "Adds release packaging needed for beta install and concurrency.",
+                "ref": "H1:L1",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L2"
+                ],
+                "reason": "Adds restart persistence validation for beta core requirement.",
+                "ref": "H1:L2",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L3"
+                ],
+                "reason": "Adds per-user configuration isolation for five beta users.",
+                "ref": "H1:L3",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "ADD-CROSSPLATFORM"
+                ],
+                "reason": "Adds cross-platform build matrix for supported release archive.",
+                "ref": "H3:ADD-CROSSPLATFORM",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "ADD-INSTALLTEST"
+                ],
+                "reason": "Adds automated sub-five-minute install verification test.",
+                "ref": "H3:ADD-INSTALLTEST",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "ADD-USERISOLATION"
+                ],
+                "reason": "Adds concrete per-user data directory isolation mechanism.",
+                "ref": "H3:ADD-USERISOLATION",
+                "removes": [],
+                "verdict": "accept"
+              }
+            ],
+            "stage": "Finalizing"
+          }
+        ],
+        "droppedQuotes": 0,
+        "humanApplication": [],
+        "humanNotes": [],
+        "markdown": "# One-Week Grocery CLI Beta PRD\n\nA PRD with 3 milestones and 6 acceptance checks.\nPRD structure checks passed: 4/4.\n\n## Overview\nDeliver a local grocery-list CLI for a five-person beta within one week. The prototype supports add, list, and complete commands, persists items across binary restarts, and ships as a release archive that a new user can install and use within five minutes. Scope excludes servers, accounts, and network sync.\n\n## Requirements\n- CLI add command creates item visible in list output\n- CLI complete command marks item done and hides from default list\n- Added items remain after process exit and binary restart\n- CLI list command shows all pending items with identifiers\n- New user downloads release archive, extracts, runs binary, adds first item within five minutes\n- Five distinct users each install and manage separate lists concurrently\n\n## Definition of done\n- Done item 1 \u2014 CLI add command creates item visible in list output (verified by: Run add then list commands; support: 3 members)\n- Done item 2 \u2014 CLI complete command marks item done and hides from default list (verified by: Run complete then list again; support: 3 members)\n- Done item 3 \u2014 Added items remain after process exit and binary restart (verified by: Restart binary, run list; support: 3 members)\n- Done item 4 \u2014 CLI list command shows all pending items with identifiers (verified by: Inspect list output format; support: 2 members)\n- Done item 5 \u2014 New user downloads release archive, extracts, runs binary, adds first item within five minutes (verified by: Stopwatch timing fresh install; support: 2 members)\n- Done item 6 \u2014 Five distinct users each install and manage separate lists concurrently (verified by: Five parallel install tests; support: 2 members)\n\n## Dependency order\n**Critical path:** Task 1 \u2192 Task 2 \u2192 Task 6 \u2192 Task 9 \u2192 Task 10 \u2192 Task 12 \u2192 Task 15 \u2192 Task 16 \u2192 Task 23 \u2192 Task 24 \u2192 Task 26 \u2192 Task 20\n\n**Can run in parallel:**\n- Level 1: Task 1\n- Level 2: Task 2, Task 4\n- Level 3: Task 3, Task 6, Task 7\n- Level 4: Task 5, Task 8, Task 9\n- Level 5: Task 10\n- Level 6: Task 12\n- Level 7: Task 11, Task 13, Task 14, Task 15, Task 18\n- Level 8: Task 16, Task 17, Task 19, Task 22\n- Level 9: Task 21, Task 23\n- Level 10: Task 24, Task 25\n- Level 11: Task 26\n- Level 12: Task 20\n\n## Milestones\n\n### Milestone 1 \u2014 Foundation and local storage\n**Goal:** Initialize the repository and implement local storage and core commands.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 4\n\n#### Phase 1 of milestone 1 \u2014 Repository and storage format\n- [ ] Task 1 \u2014 Project skeleton with argument parser in empty repo (owner: Dev; needs: Empty repository; after: No prerequisites; done: Done item 1; risk: Framework choice delays)\n- [ ] Task 2 \u2014 Read/write item list to local file with stable IDs and pending/complete status (owner: dev; needs: Empty repository exists with single developer access; after: Task 1; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: File corruption or format changes break restart persistence)\n- [ ] Task 3 \u2014 Add file integrity validation and lock storage format (owner: Dev; needs: Local storage implemented; after: Task 2; done: Done item 3; risk: Corruption breaks restart persistence)\n- [ ] Task 4 \u2014 Finalize local storage file format and path (owner: Dev; needs: Repository skeleton exists; after: Task 1; done: Done item 3; risk: Storage rework from undecided format)\n- [ ] Task 5 \u2014 Validate that items persist after binary restart by checking storage integrity on launch. (owner: Developer; needs: Not specified; after: Task 1, Task 2, Task 3; done: Done item 3; risk: Restart persistence may break if storage format changes)\n\n#### Phase 2 of milestone 1 \u2014 Core commands\n- [ ] Task 6 \u2014 Full source: add, list, complete commands with file persistence and unit tests (owner: Dev; needs: Project skeleton with argument parser; after: Task 2; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: Command logic bugs)\n- [ ] Task 7 \u2014 add, list, and complete commands wired to local storage with identifiers and pending-item filtering (owner: dev; needs: Repository initialized and storage format defined; after: Task 2; done: Done item 1, Done item 2, Done item 4; risk: Command parsing errors or identifier mismatches block DoD verification)\n- [ ] Task 8 \u2014 CLI supports add, list, complete commands and persists data after binary restart. (owner: Developer; needs: Empty repository initialized and developer available.; after: Task 6, Task 7; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: Medium)\n\n### Milestone 2 \u2014 Verification and persistence\n**Goal:** Configure build and test automation and verify the executable binary.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6\n\n#### Phase 1 of milestone 2 \u2014 Automated build and test\n- [ ] Task 9 \u2014 Automated build & test pipeline configured (owner: DevOps; needs: Repository with source code exists; after: Task 6; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: Flaky tests)\n- [ ] Task 10 \u2014 CI configuration for build, test, release (owner: DevOps; needs: Repo with source code; after: Task 9; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: Pipeline misconfiguration)\n- [ ] Task 11 \u2014 Configure cross-platform build matrix for release archive (Linux, macOS, Windows) (owner: DevOps; needs: Not specified; after: Task 10, Task 12; done: Done item 5, Done item 6; risk: Matrix failures delay release archive availability)\n\n#### Phase 2 of milestone 2 \u2014 Binary verification\n- [ ] Task 12 \u2014 Executable binary built and tested (owner: Dev; needs: Source compiles and unit tests pass; after: Task 8, Task 10; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: Build failures)\n- [ ] Task 13 \u2014 Define supported OS versions for release archive (owner: DevOps; needs: Binary built and tested; after: Task 12; done: Done item 5; risk: Archive lacks supported OS targets)\n- [ ] Task 14 \u2014 Create release packaging script (owner: DevOps; needs: Binary passes functional tests; after: Task 12; done: Done item 5; risk: No packaging step blocks upload)\n\n### Milestone 3 \u2014 Release and beta readiness\n**Goal:** Package the release archive and validate beta readiness.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6\n\n#### Phase 1 of milestone 3 \u2014 Release archive\n- [ ] Task 15 \u2014 Signed release archive uploaded (owner: DevOps; needs: Binary passes all functional tests; after: Task 12; done: Done item 5, Done item 6; risk: Archive corruption)\n- [ ] Task 16 \u2014 Local grocery-list CLI binary in release archive supporting add, list, complete, persistent storage, and sub-5-minute fresh install (owner: dev; needs: Core commands, persistence, and release packaging pass all DoD tests; after: Task 12, Task 15; done: Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6; risk: One-week timeline slips if storage or packaging bugs emerge)\n- [ ] Task 17 \u2014 Items survive binary restart; release archive builds and enables install-to-first-add in under five minutes (owner: dev; needs: Core commands functional and local storage path stable; after: Task 12, Task 15; done: Done item 3, Done item 5, Done item 6; risk: Concurrent user file collisions or archive path issues fail install tests)\n- [ ] Task 18 \u2014 Implement per-user local configuration isolation (owner: Dev; needs: Core commands functional; after: Task 12; done: Done item 6; risk: Concurrent users share configuration)\n- [ ] Task 19 \u2014 Package the binary in a signed release archive enabling sub\u20115\u2011minute fresh install and concurrent user support. (owner: DevOps; needs: Not specified; after: Task 12, Task 13; done: Done item 5, Done item 6; risk: Packaging errors may delay beta release)\n- [ ] Task 20 \u2014 Implement per-user local configuration isolation to allow five beta users to manage separate grocery lists. (owner: Developer; needs: Not specified; after: Task 23, Task 24, Task 25, Task 26; done: Done item 6; risk: Concurrent users may share configuration causing data collisions)\n- [ ] Task 21 \u2014 Add automated install-to-first-add verification test under 5 minutes (owner: Dev; needs: Not specified; after: Task 15, Task 16; done: Done item 5; risk: Manual timing is error-prone and not repeatable)\n- [ ] Task 22 \u2014 Implement per-user data directory isolation via XDG_CONFIG_HOME or env var (owner: Dev; needs: Not specified; after: Task 12, Task 18; done: Done item 6; risk: Concurrent users corrupt shared storage file)\n\n#### Phase 2 of milestone 3 \u2014 Beta validation\n- [ ] Task 23 \u2014 Beta-ready CLI release archive (owner: Lead Dev; needs: All features implemented, binary built, release archive published; after: Task 16, Task 17; done: Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6; risk: Release packaging errors)\n- [ ] Task 24 \u2014 New user can download release archive, extract, run binary, and add first grocery item within five minutes. (owner: Developer; needs: Release archive is downloadable and extractable.; after: Task 23; done: Done item 5; risk: High)\n- [ ] Task 25 \u2014 Five users can each install and manage separate grocery lists concurrently. (owner: Developer; needs: Node2 functionality verified and environment supports concurrent execution.; after: Task 23; done: Done item 6; risk: High)\n- [ ] Task 26 \u2014 Local grocery-list CLI ready for five-person beta: add, list, complete items, data survives restart, new user install within five minutes. (owner: Developer; needs: All prerequisite capabilities (D1-D6) implemented and tested.; after: Task 24, Task 25; done: Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6; risk: Low)\n\n## Open questions\n- Which target OS versions must the release archive support?\n- How will five beta users be provisioned with separate local configurations?\n- What local storage file format and path will be used?\n\n## Appendix\n\n### Single-source done items\n\n### Checks\n- Every line maps to DoD: true\n- Every DoD item served: true\n- No missing dependency: true\n- No dependency cycle: true\n- Uncovered DoD: None\n\n### Provenance\n\n- Foundation and local storage: ultra, nano, super \u2014 Foundation nodes merged; storage and commands precede verification.\n- Verification and persistence: ultra, super \u2014 Build, CI, and binary verification nodes merged.\n- Release and beta readiness: ultra, nano, super \u2014 Release and beta nodes merged; archive precedes user validation.\n\n### Changes after review\n\n- R1:D2 (nano): Adds integrity validation and format lock to protect restart persistence.\n- R2:G1 (ultra): Defines OS targets before archive creation, closing release gap.\n- R2:G2 (ultra): Adds per-user configuration isolation needed for concurrent beta provisioning.\n- R2:G3 (ultra): Finalizes storage format and path before persistence implementation.\n- R2:G4 (ultra): Adds missing packaging task before signed archive upload.\n\n### Last must-haves\n\n- H1:L1 (nano): Adds release packaging needed for beta install and concurrency.\n- H1:L2 (nano): Adds restart persistence validation for beta core requirement.\n- H1:L3 (nano): Adds per-user configuration isolation for five beta users.\n- H3:ADD-CROSSPLATFORM (ultra): Adds cross-platform build matrix for supported release archive.\n- H3:ADD-INSTALLTEST (ultra): Adds automated sub-five-minute install verification test.\n- H3:ADD-USERISOLATION (ultra): Adds concrete per-user data directory isolation mechanism.\n",
+        "mustHaveLog": [
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K14",
+                "K27"
+              ],
+              "localId": "L1",
+              "ownerRole": "DevOps",
+              "ref": "H1:L1",
+              "risk": "Packaging errors may delay beta release",
+              "serves": [
+                "D5",
+                "D6"
+              ],
+              "text": "Package the binary in a signed release archive enabling sub\u20115\u2011minute fresh install and concurrent user support.",
+              "under": "K15",
+              "why": "Critical for beta readiness and meeting the five\u2011person requirement."
+            }
+          },
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K3",
+                "K4",
+                "K25"
+              ],
+              "localId": "L2",
+              "ownerRole": "Developer",
+              "ref": "H1:L2",
+              "risk": "Restart persistence may break if storage format changes",
+              "serves": [
+                "D3"
+              ],
+              "text": "Validate that items persist after binary restart by checking storage integrity on launch.",
+              "under": "K1",
+              "why": "Ensures core persistence requirement is satisfied for the beta."
+            }
+          },
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K21",
+                "K22",
+                "K23",
+                "K24"
+              ],
+              "localId": "L3",
+              "ownerRole": "Developer",
+              "ref": "H1:L3",
+              "risk": "Concurrent users may share configuration causing data collisions",
+              "serves": [
+                "D6"
+              ],
+              "text": "Implement per-user local configuration isolation to allow five beta users to manage separate grocery lists.",
+              "under": "K15",
+              "why": "Meets the requirement for five distinct users each managing separate lists."
+            }
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K12",
+                "K14"
+              ],
+              "localId": "ADD-CROSSPLATFORM",
+              "ownerRole": "DevOps",
+              "ref": "H3:ADD-CROSSPLATFORM",
+              "risk": "Matrix failures delay release archive availability",
+              "serves": [
+                "D5",
+                "D6"
+              ],
+              "text": "Configure cross-platform build matrix for release archive (Linux, macOS, Windows)",
+              "under": "K9",
+              "why": "Release archive must support target OS versions for beta users; DoD 5 and 6 require multi-platform install"
+            }
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K17",
+                "K18"
+              ],
+              "localId": "ADD-INSTALLTEST",
+              "ownerRole": "Dev",
+              "ref": "H3:ADD-INSTALLTEST",
+              "risk": "Manual timing is error-prone and not repeatable",
+              "serves": [
+                "D5"
+              ],
+              "text": "Add automated install-to-first-add verification test under 5 minutes",
+              "under": "K15",
+              "why": "DoD 5 requires verified sub-5-minute fresh install; automation prevents regression and enables CI gate"
+            }
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K14",
+                "K29"
+              ],
+              "localId": "ADD-USERISOLATION",
+              "ownerRole": "Dev",
+              "ref": "H3:ADD-USERISOLATION",
+              "risk": "Concurrent users corrupt shared storage file",
+              "serves": [
+                "D6"
+              ],
+              "text": "Implement per-user data directory isolation via XDG_CONFIG_HOME or env var",
+              "under": "K15",
+              "why": "DoD 6 requires five users manage separate lists; Task 16 needs concrete isolation mechanism"
+            }
+          }
+        ],
+        "path": "/data/Projects/Squad-test-runs/live-modes/2026-12-03-50f98d5e/bass_ackwards_prd/tui/data/sessions/01a23bdd-03d4-73c9-a3ac-6dd061d4cbc8/exports/one-week-grocery-cli-beta-prd-01a23bdd-17d5-76ea-8195-ec47bb555520-prd.md",
+        "provenance": {
+          "A1": "ultra",
+          "A2": "nano",
+          "A3": "super",
+          "T1": "ultra",
+          "T2": "nano",
+          "T3": "super"
+        },
+        "reviewLog": [
+          {
+            "author": "nano",
+            "entry": {
+              "build": null,
+              "comment": "If the storage format is changed or files become corrupted, items will not persist after restart, violating the requirement that added items remain after process exit and binary restart.",
+              "lens": "ATTACK",
+              "proposed": "Add validation checks for file integrity and lock the storage format during development to prevent corruption.",
+              "quote": "File corruption or format changes break restart persistence",
+              "ref": "R1:D2"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": null,
+              "comment": "Missing task to decide target OS before Task 9 creates archive; archive cannot be built without known targets.",
+              "lens": "GAPS",
+              "proposed": "Add task to define supported OS versions before Milestone 3.",
+              "quote": "Which target OS versions must the release archive support?",
+              "ref": "R2:G1"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": null,
+              "comment": "No task to design per-user config isolation for concurrent users (DoD 6); Task 14 verifies but provisioning is undefined.",
+              "lens": "GAPS",
+              "proposed": "Add task to implement separate local configurations before Task 14.",
+              "quote": "How will five beta users be provisioned with separate local configurations?",
+              "ref": "R2:G2"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": null,
+              "comment": "Task 2 implements storage without decided format/path; open question creates rework risk for persistence (DoD 3).",
+              "lens": "GAPS",
+              "proposed": "Add spike task to finalize storage format and path before Task 2.",
+              "quote": "What local storage file format and path will be used?",
+              "ref": "R2:G3"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": null,
+              "comment": "Task 9 assumes release archive exists but no task builds/packages it; packaging step missing before upload.",
+              "lens": "GAPS",
+              "proposed": "Add task to create release packaging script before Task 9.",
+              "quote": "Task 9 \u2014 Signed release archive uploaded (owner: DevOps; needs: Binary passes all functional tests; after: Task 8; done: Done item 5, Done item 6; risk: Archive corruption)",
+              "ref": "R2:G4"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": "Build a local grocery-list CLI from Milestone 1: initialize an empty repository with an argument-parser skeleton; implement local file storage that reads/writes items with stable IDs and pending/complete status; wire add, list, and complete commands to that storage so list shows pending items with identifiers and completed items are hidden; persist data so items survive binary restart. This satisfies Done items 1\u20134 and serves as the foundation for Milestones 2\u20133.",
+              "comment": "Concurrently is undefined: simultaneous installs on one machine, parallel installs across machines, or staggered beta use. Separate lists could mean per-user files or one shared file with user scoping.",
+              "lens": "READBACK",
+              "proposed": "Clarify whether concurrency means simultaneous execution and whether each user gets isolated storage.",
+              "quote": "Five distinct users each install and manage separate lists concurrently",
+              "ref": "R3:m1-concurrent-users"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": "Build a local grocery-list CLI from Milestone 1: initialize an empty repository with an argument-parser skeleton; implement local file storage that reads/writes items with stable IDs and pending/complete status; wire add, list, and complete commands to that storage so list shows pending items with identifiers and completed items are hidden; persist data so items survive binary restart. This satisfies Done items 1\u20134 and serves as the foundation for Milestones 2\u20133.",
+              "comment": "It is unclear whether the five-minute window includes network download time, extraction, and startup, or only the steps after extraction.",
+              "lens": "READBACK",
+              "proposed": "Specify whether the timer starts at download start or at first binary execution after extraction.",
+              "quote": "New user downloads release archive, extracts, runs binary, adds first item within five minutes",
+              "ref": "R3:m1-install-timer"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": "Build a local grocery-list CLI from Milestone 1: initialize an empty repository with an argument-parser skeleton; implement local file storage that reads/writes items with stable IDs and pending/complete status; wire add, list, and complete commands to that storage so list shows pending items with identifiers and completed items are hidden; persist data so items survive binary restart. This satisfies Done items 1\u20134 and serves as the foundation for Milestones 2\u20133.",
+              "comment": "Single developer access can mean exclusive access by one developer at a time or access granted to one developer account; it does not state who provisions access or how others join.",
+              "lens": "READBACK",
+              "proposed": "Define whether repository access is exclusive to one developer and how additional developers are onboarded.",
+              "quote": "Empty repository exists with single developer access",
+              "ref": "R3:m1-repo-access"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": "Build a local grocery-list CLI from Milestone 1: initialize an empty repository with an argument-parser skeleton; implement local file storage that reads/writes items with stable IDs and pending/complete status; wire add, list, and complete commands to that storage so list shows pending items with identifiers and completed items are hidden; persist data so items survive binary restart. This satisfies Done items 1\u20134 and serves as the foundation for Milestones 2\u20133.",
+              "comment": "Identifiers may mean stable storage IDs, display-order row numbers, or auto-generated labels; it is unclear whether identifiers persist across restarts or remain stable after completion.",
+              "lens": "READBACK",
+              "proposed": "Specify identifier type, persistence across restarts, and behavior after items are completed.",
+              "quote": "CLI list command shows all pending items with identifiers",
+              "ref": "R3:m1-list-identifiers"
+            },
+            "quoteValid": true
+          }
+        ],
+        "saveError": null,
+        "skippedMembers": []
+      },
+      "contestId": "01a23bdd-17d5-76ea-8195-ec47bb555520",
+      "data": {
+        "checks": {
+          "acyclic": true,
+          "covered": true,
+          "criticalPath": [
+            "K3",
+            "K4",
+            "K6",
+            "K11",
+            "K12",
+            "K14",
+            "K17",
+            "K18",
+            "K21",
+            "K22",
+            "K24",
+            "K33"
+          ],
+          "dependencies": true,
+          "levels": [
+            [
+              "K3"
+            ],
+            [
+              "K4",
+              "K26"
+            ],
+            [
+              "K25",
+              "K6",
+              "K7"
+            ],
+            [
+              "K30",
+              "K8",
+              "K11"
+            ],
+            [
+              "K12"
+            ],
+            [
+              "K14"
+            ],
+            [
+              "K31",
+              "K27",
+              "K28",
+              "K17",
+              "K29"
+            ],
+            [
+              "K18",
+              "K19",
+              "K32",
+              "K35"
+            ],
+            [
+              "K34",
+              "K21"
+            ],
+            [
+              "K22",
+              "K23"
+            ],
+            [
+              "K24"
+            ],
+            [
+              "K33"
+            ]
+          ],
+          "mapped": true,
+          "uncovered": []
+        },
+        "decisions": [
+          {
+            "decisions": [
+              {
+                "appliedTo": [
+                  "LI16"
+                ],
+                "reason": "Adds integrity validation and format lock to protect restart persistence.",
+                "ref": "R1:D2",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "LI17"
+                ],
+                "reason": "Defines OS targets before archive creation, closing release gap.",
+                "ref": "R2:G1",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "LI18"
+                ],
+                "reason": "Adds per-user configuration isolation needed for concurrent beta provisioning.",
+                "ref": "R2:G2",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "LI19"
+                ],
+                "reason": "Finalizes storage format and path before persistence implementation.",
+                "ref": "R2:G3",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "LI20"
+                ],
+                "reason": "Adds missing packaging task before signed archive upload.",
+                "ref": "R2:G4",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Clarification only; provisioning isolation handled by accepted task.",
+                "ref": "R3:m1-concurrent-users",
+                "removes": [],
+                "verdict": "reject"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Frozen DoD already defines five-minute install; no scope change.",
+                "ref": "R3:m1-install-timer",
+                "removes": [],
+                "verdict": "reject"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Initial single-developer condition is sufficient; no PRD change.",
+                "ref": "R3:m1-repo-access",
+                "removes": [],
+                "verdict": "reject"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Stable identifiers already required; no change needed.",
+                "ref": "R3:m1-list-identifiers",
+                "removes": [],
+                "verdict": "reject"
+              }
+            ],
+            "stage": "Revising"
+          },
+          {
+            "decisions": [
+              {
+                "appliedTo": [
+                  "L1"
+                ],
+                "reason": "Adds release packaging needed for beta install and concurrency.",
+                "ref": "H1:L1",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L2"
+                ],
+                "reason": "Adds restart persistence validation for beta core requirement.",
+                "ref": "H1:L2",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L3"
+                ],
+                "reason": "Adds per-user configuration isolation for five beta users.",
+                "ref": "H1:L3",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "ADD-CROSSPLATFORM"
+                ],
+                "reason": "Adds cross-platform build matrix for supported release archive.",
+                "ref": "H3:ADD-CROSSPLATFORM",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "ADD-INSTALLTEST"
+                ],
+                "reason": "Adds automated sub-five-minute install verification test.",
+                "ref": "H3:ADD-INSTALLTEST",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "ADD-USERISOLATION"
+                ],
+                "reason": "Adds concrete per-user data directory isolation mechanism.",
+                "ref": "H3:ADD-USERISOLATION",
+                "removes": [],
+                "verdict": "accept"
+              }
+            ],
+            "stage": "Finalizing"
+          }
+        ],
+        "droppedQuotes": 0,
+        "humanApplication": [],
+        "humanNotes": [],
+        "markdown": "# One-Week Grocery CLI Beta PRD\n\nA PRD with 3 milestones and 6 acceptance checks.\nPRD structure checks passed: 4/4.\n\n## Overview\nDeliver a local grocery-list CLI for a five-person beta within one week. The prototype supports add, list, and complete commands, persists items across binary restarts, and ships as a release archive that a new user can install and use within five minutes. Scope excludes servers, accounts, and network sync.\n\n## Requirements\n- CLI add command creates item visible in list output\n- CLI complete command marks item done and hides from default list\n- Added items remain after process exit and binary restart\n- CLI list command shows all pending items with identifiers\n- New user downloads release archive, extracts, runs binary, adds first item within five minutes\n- Five distinct users each install and manage separate lists concurrently\n\n## Definition of done\n- Done item 1 \u2014 CLI add command creates item visible in list output (verified by: Run add then list commands; support: 3 members)\n- Done item 2 \u2014 CLI complete command marks item done and hides from default list (verified by: Run complete then list again; support: 3 members)\n- Done item 3 \u2014 Added items remain after process exit and binary restart (verified by: Restart binary, run list; support: 3 members)\n- Done item 4 \u2014 CLI list command shows all pending items with identifiers (verified by: Inspect list output format; support: 2 members)\n- Done item 5 \u2014 New user downloads release archive, extracts, runs binary, adds first item within five minutes (verified by: Stopwatch timing fresh install; support: 2 members)\n- Done item 6 \u2014 Five distinct users each install and manage separate lists concurrently (verified by: Five parallel install tests; support: 2 members)\n\n## Dependency order\n**Critical path:** Task 1 \u2192 Task 2 \u2192 Task 6 \u2192 Task 9 \u2192 Task 10 \u2192 Task 12 \u2192 Task 15 \u2192 Task 16 \u2192 Task 23 \u2192 Task 24 \u2192 Task 26 \u2192 Task 20\n\n**Can run in parallel:**\n- Level 1: Task 1\n- Level 2: Task 2, Task 4\n- Level 3: Task 3, Task 6, Task 7\n- Level 4: Task 5, Task 8, Task 9\n- Level 5: Task 10\n- Level 6: Task 12\n- Level 7: Task 11, Task 13, Task 14, Task 15, Task 18\n- Level 8: Task 16, Task 17, Task 19, Task 22\n- Level 9: Task 21, Task 23\n- Level 10: Task 24, Task 25\n- Level 11: Task 26\n- Level 12: Task 20\n\n## Milestones\n\n### Milestone 1 \u2014 Foundation and local storage\n**Goal:** Initialize the repository and implement local storage and core commands.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 4\n\n#### Phase 1 of milestone 1 \u2014 Repository and storage format\n- [ ] Task 1 \u2014 Project skeleton with argument parser in empty repo (owner: Dev; needs: Empty repository; after: No prerequisites; done: Done item 1; risk: Framework choice delays)\n- [ ] Task 2 \u2014 Read/write item list to local file with stable IDs and pending/complete status (owner: dev; needs: Empty repository exists with single developer access; after: Task 1; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: File corruption or format changes break restart persistence)\n- [ ] Task 3 \u2014 Add file integrity validation and lock storage format (owner: Dev; needs: Local storage implemented; after: Task 2; done: Done item 3; risk: Corruption breaks restart persistence)\n- [ ] Task 4 \u2014 Finalize local storage file format and path (owner: Dev; needs: Repository skeleton exists; after: Task 1; done: Done item 3; risk: Storage rework from undecided format)\n- [ ] Task 5 \u2014 Validate that items persist after binary restart by checking storage integrity on launch. (owner: Developer; needs: Not specified; after: Task 1, Task 2, Task 3; done: Done item 3; risk: Restart persistence may break if storage format changes)\n\n#### Phase 2 of milestone 1 \u2014 Core commands\n- [ ] Task 6 \u2014 Full source: add, list, complete commands with file persistence and unit tests (owner: Dev; needs: Project skeleton with argument parser; after: Task 2; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: Command logic bugs)\n- [ ] Task 7 \u2014 add, list, and complete commands wired to local storage with identifiers and pending-item filtering (owner: dev; needs: Repository initialized and storage format defined; after: Task 2; done: Done item 1, Done item 2, Done item 4; risk: Command parsing errors or identifier mismatches block DoD verification)\n- [ ] Task 8 \u2014 CLI supports add, list, complete commands and persists data after binary restart. (owner: Developer; needs: Empty repository initialized and developer available.; after: Task 6, Task 7; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: Medium)\n\n### Milestone 2 \u2014 Verification and persistence\n**Goal:** Configure build and test automation and verify the executable binary.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6\n\n#### Phase 1 of milestone 2 \u2014 Automated build and test\n- [ ] Task 9 \u2014 Automated build & test pipeline configured (owner: DevOps; needs: Repository with source code exists; after: Task 6; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: Flaky tests)\n- [ ] Task 10 \u2014 CI configuration for build, test, release (owner: DevOps; needs: Repo with source code; after: Task 9; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: Pipeline misconfiguration)\n- [ ] Task 11 \u2014 Configure cross-platform build matrix for release archive (Linux, macOS, Windows) (owner: DevOps; needs: Not specified; after: Task 10, Task 12; done: Done item 5, Done item 6; risk: Matrix failures delay release archive availability)\n\n#### Phase 2 of milestone 2 \u2014 Binary verification\n- [ ] Task 12 \u2014 Executable binary built and tested (owner: Dev; needs: Source compiles and unit tests pass; after: Task 8, Task 10; done: Done item 1, Done item 2, Done item 3, Done item 4; risk: Build failures)\n- [ ] Task 13 \u2014 Define supported OS versions for release archive (owner: DevOps; needs: Binary built and tested; after: Task 12; done: Done item 5; risk: Archive lacks supported OS targets)\n- [ ] Task 14 \u2014 Create release packaging script (owner: DevOps; needs: Binary passes functional tests; after: Task 12; done: Done item 5; risk: No packaging step blocks upload)\n\n### Milestone 3 \u2014 Release and beta readiness\n**Goal:** Package the release archive and validate beta readiness.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6\n\n#### Phase 1 of milestone 3 \u2014 Release archive\n- [ ] Task 15 \u2014 Signed release archive uploaded (owner: DevOps; needs: Binary passes all functional tests; after: Task 12; done: Done item 5, Done item 6; risk: Archive corruption)\n- [ ] Task 16 \u2014 Local grocery-list CLI binary in release archive supporting add, list, complete, persistent storage, and sub-5-minute fresh install (owner: dev; needs: Core commands, persistence, and release packaging pass all DoD tests; after: Task 12, Task 15; done: Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6; risk: One-week timeline slips if storage or packaging bugs emerge)\n- [ ] Task 17 \u2014 Items survive binary restart; release archive builds and enables install-to-first-add in under five minutes (owner: dev; needs: Core commands functional and local storage path stable; after: Task 12, Task 15; done: Done item 3, Done item 5, Done item 6; risk: Concurrent user file collisions or archive path issues fail install tests)\n- [ ] Task 18 \u2014 Implement per-user local configuration isolation (owner: Dev; needs: Core commands functional; after: Task 12; done: Done item 6; risk: Concurrent users share configuration)\n- [ ] Task 19 \u2014 Package the binary in a signed release archive enabling sub\u20115\u2011minute fresh install and concurrent user support. (owner: DevOps; needs: Not specified; after: Task 12, Task 13; done: Done item 5, Done item 6; risk: Packaging errors may delay beta release)\n- [ ] Task 20 \u2014 Implement per-user local configuration isolation to allow five beta users to manage separate grocery lists. (owner: Developer; needs: Not specified; after: Task 23, Task 24, Task 25, Task 26; done: Done item 6; risk: Concurrent users may share configuration causing data collisions)\n- [ ] Task 21 \u2014 Add automated install-to-first-add verification test under 5 minutes (owner: Dev; needs: Not specified; after: Task 15, Task 16; done: Done item 5; risk: Manual timing is error-prone and not repeatable)\n- [ ] Task 22 \u2014 Implement per-user data directory isolation via XDG_CONFIG_HOME or env var (owner: Dev; needs: Not specified; after: Task 12, Task 18; done: Done item 6; risk: Concurrent users corrupt shared storage file)\n\n#### Phase 2 of milestone 3 \u2014 Beta validation\n- [ ] Task 23 \u2014 Beta-ready CLI release archive (owner: Lead Dev; needs: All features implemented, binary built, release archive published; after: Task 16, Task 17; done: Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6; risk: Release packaging errors)\n- [ ] Task 24 \u2014 New user can download release archive, extract, run binary, and add first grocery item within five minutes. (owner: Developer; needs: Release archive is downloadable and extractable.; after: Task 23; done: Done item 5; risk: High)\n- [ ] Task 25 \u2014 Five users can each install and manage separate grocery lists concurrently. (owner: Developer; needs: Node2 functionality verified and environment supports concurrent execution.; after: Task 23; done: Done item 6; risk: High)\n- [ ] Task 26 \u2014 Local grocery-list CLI ready for five-person beta: add, list, complete items, data survives restart, new user install within five minutes. (owner: Developer; needs: All prerequisite capabilities (D1-D6) implemented and tested.; after: Task 24, Task 25; done: Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6; risk: Low)\n\n## Open questions\n- Which target OS versions must the release archive support?\n- How will five beta users be provisioned with separate local configurations?\n- What local storage file format and path will be used?\n\n## Appendix\n\n### Single-source done items\n\n### Checks\n- Every line maps to DoD: true\n- Every DoD item served: true\n- No missing dependency: true\n- No dependency cycle: true\n- Uncovered DoD: None\n\n### Provenance\n\n- Foundation and local storage: ultra, nano, super \u2014 Foundation nodes merged; storage and commands precede verification.\n- Verification and persistence: ultra, super \u2014 Build, CI, and binary verification nodes merged.\n- Release and beta readiness: ultra, nano, super \u2014 Release and beta nodes merged; archive precedes user validation.\n\n### Changes after review\n\n- R1:D2 (nano): Adds integrity validation and format lock to protect restart persistence.\n- R2:G1 (ultra): Defines OS targets before archive creation, closing release gap.\n- R2:G2 (ultra): Adds per-user configuration isolation needed for concurrent beta provisioning.\n- R2:G3 (ultra): Finalizes storage format and path before persistence implementation.\n- R2:G4 (ultra): Adds missing packaging task before signed archive upload.\n\n### Last must-haves\n\n- H1:L1 (nano): Adds release packaging needed for beta install and concurrency.\n- H1:L2 (nano): Adds restart persistence validation for beta core requirement.\n- H1:L3 (nano): Adds per-user configuration isolation for five beta users.\n- H3:ADD-CROSSPLATFORM (ultra): Adds cross-platform build matrix for supported release archive.\n- H3:ADD-INSTALLTEST (ultra): Adds automated sub-five-minute install verification test.\n- H3:ADD-USERISOLATION (ultra): Adds concrete per-user data directory isolation mechanism.\n",
+        "mustHaveLog": [
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K14",
+                "K27"
+              ],
+              "localId": "L1",
+              "ownerRole": "DevOps",
+              "ref": "H1:L1",
+              "risk": "Packaging errors may delay beta release",
+              "serves": [
+                "D5",
+                "D6"
+              ],
+              "text": "Package the binary in a signed release archive enabling sub\u20115\u2011minute fresh install and concurrent user support.",
+              "under": "K15",
+              "why": "Critical for beta readiness and meeting the five\u2011person requirement."
+            }
+          },
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K3",
+                "K4",
+                "K25"
+              ],
+              "localId": "L2",
+              "ownerRole": "Developer",
+              "ref": "H1:L2",
+              "risk": "Restart persistence may break if storage format changes",
+              "serves": [
+                "D3"
+              ],
+              "text": "Validate that items persist after binary restart by checking storage integrity on launch.",
+              "under": "K1",
+              "why": "Ensures core persistence requirement is satisfied for the beta."
+            }
+          },
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K21",
+                "K22",
+                "K23",
+                "K24"
+              ],
+              "localId": "L3",
+              "ownerRole": "Developer",
+              "ref": "H1:L3",
+              "risk": "Concurrent users may share configuration causing data collisions",
+              "serves": [
+                "D6"
+              ],
+              "text": "Implement per-user local configuration isolation to allow five beta users to manage separate grocery lists.",
+              "under": "K15",
+              "why": "Meets the requirement for five distinct users each managing separate lists."
+            }
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K12",
+                "K14"
+              ],
+              "localId": "ADD-CROSSPLATFORM",
+              "ownerRole": "DevOps",
+              "ref": "H3:ADD-CROSSPLATFORM",
+              "risk": "Matrix failures delay release archive availability",
+              "serves": [
+                "D5",
+                "D6"
+              ],
+              "text": "Configure cross-platform build matrix for release archive (Linux, macOS, Windows)",
+              "under": "K9",
+              "why": "Release archive must support target OS versions for beta users; DoD 5 and 6 require multi-platform install"
+            }
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K17",
+                "K18"
+              ],
+              "localId": "ADD-INSTALLTEST",
+              "ownerRole": "Dev",
+              "ref": "H3:ADD-INSTALLTEST",
+              "risk": "Manual timing is error-prone and not repeatable",
+              "serves": [
+                "D5"
+              ],
+              "text": "Add automated install-to-first-add verification test under 5 minutes",
+              "under": "K15",
+              "why": "DoD 5 requires verified sub-5-minute fresh install; automation prevents regression and enables CI gate"
+            }
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K14",
+                "K29"
+              ],
+              "localId": "ADD-USERISOLATION",
+              "ownerRole": "Dev",
+              "ref": "H3:ADD-USERISOLATION",
+              "risk": "Concurrent users corrupt shared storage file",
+              "serves": [
+                "D6"
+              ],
+              "text": "Implement per-user data directory isolation via XDG_CONFIG_HOME or env var",
+              "under": "K15",
+              "why": "DoD 6 requires five users manage separate lists; Task 16 needs concrete isolation mechanism"
+            }
+          }
+        ],
+        "path": "/data/Projects/Squad-test-runs/live-modes/2026-12-03-50f98d5e/bass_ackwards_prd/tui/data/sessions/01a23bdd-03d4-73c9-a3ac-6dd061d4cbc8/exports/one-week-grocery-cli-beta-prd-01a23bdd-17d5-76ea-8195-ec47bb555520-prd.md",
+        "provenance": {
+          "A1": "ultra",
+          "A2": "nano",
+          "A3": "super",
+          "T1": "ultra",
+          "T2": "nano",
+          "T3": "super"
+        },
+        "reviewLog": [
+          {
+            "author": "nano",
+            "entry": {
+              "build": null,
+              "comment": "If the storage format is changed or files become corrupted, items will not persist after restart, violating the requirement that added items remain after process exit and binary restart.",
+              "lens": "ATTACK",
+              "proposed": "Add validation checks for file integrity and lock the storage format during development to prevent corruption.",
+              "quote": "File corruption or format changes break restart persistence",
+              "ref": "R1:D2"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": null,
+              "comment": "Missing task to decide target OS before Task 9 creates archive; archive cannot be built without known targets.",
+              "lens": "GAPS",
+              "proposed": "Add task to define supported OS versions before Milestone 3.",
+              "quote": "Which target OS versions must the release archive support?",
+              "ref": "R2:G1"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": null,
+              "comment": "No task to design per-user config isolation for concurrent users (DoD 6); Task 14 verifies but provisioning is undefined.",
+              "lens": "GAPS",
+              "proposed": "Add task to implement separate local configurations before Task 14.",
+              "quote": "How will five beta users be provisioned with separate local configurations?",
+              "ref": "R2:G2"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": null,
+              "comment": "Task 2 implements storage without decided format/path; open question creates rework risk for persistence (DoD 3).",
+              "lens": "GAPS",
+              "proposed": "Add spike task to finalize storage format and path before Task 2.",
+              "quote": "What local storage file format and path will be used?",
+              "ref": "R2:G3"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": null,
+              "comment": "Task 9 assumes release archive exists but no task builds/packages it; packaging step missing before upload.",
+              "lens": "GAPS",
+              "proposed": "Add task to create release packaging script before Task 9.",
+              "quote": "Task 9 \u2014 Signed release archive uploaded (owner: DevOps; needs: Binary passes all functional tests; after: Task 8; done: Done item 5, Done item 6; risk: Archive corruption)",
+              "ref": "R2:G4"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": "Build a local grocery-list CLI from Milestone 1: initialize an empty repository with an argument-parser skeleton; implement local file storage that reads/writes items with stable IDs and pending/complete status; wire add, list, and complete commands to that storage so list shows pending items with identifiers and completed items are hidden; persist data so items survive binary restart. This satisfies Done items 1\u20134 and serves as the foundation for Milestones 2\u20133.",
+              "comment": "Concurrently is undefined: simultaneous installs on one machine, parallel installs across machines, or staggered beta use. Separate lists could mean per-user files or one shared file with user scoping.",
+              "lens": "READBACK",
+              "proposed": "Clarify whether concurrency means simultaneous execution and whether each user gets isolated storage.",
+              "quote": "Five distinct users each install and manage separate lists concurrently",
+              "ref": "R3:m1-concurrent-users"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": "Build a local grocery-list CLI from Milestone 1: initialize an empty repository with an argument-parser skeleton; implement local file storage that reads/writes items with stable IDs and pending/complete status; wire add, list, and complete commands to that storage so list shows pending items with identifiers and completed items are hidden; persist data so items survive binary restart. This satisfies Done items 1\u20134 and serves as the foundation for Milestones 2\u20133.",
+              "comment": "It is unclear whether the five-minute window includes network download time, extraction, and startup, or only the steps after extraction.",
+              "lens": "READBACK",
+              "proposed": "Specify whether the timer starts at download start or at first binary execution after extraction.",
+              "quote": "New user downloads release archive, extracts, runs binary, adds first item within five minutes",
+              "ref": "R3:m1-install-timer"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": "Build a local grocery-list CLI from Milestone 1: initialize an empty repository with an argument-parser skeleton; implement local file storage that reads/writes items with stable IDs and pending/complete status; wire add, list, and complete commands to that storage so list shows pending items with identifiers and completed items are hidden; persist data so items survive binary restart. This satisfies Done items 1\u20134 and serves as the foundation for Milestones 2\u20133.",
+              "comment": "Single developer access can mean exclusive access by one developer at a time or access granted to one developer account; it does not state who provisions access or how others join.",
+              "lens": "READBACK",
+              "proposed": "Define whether repository access is exclusive to one developer and how additional developers are onboarded.",
+              "quote": "Empty repository exists with single developer access",
+              "ref": "R3:m1-repo-access"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": "Build a local grocery-list CLI from Milestone 1: initialize an empty repository with an argument-parser skeleton; implement local file storage that reads/writes items with stable IDs and pending/complete status; wire add, list, and complete commands to that storage so list shows pending items with identifiers and completed items are hidden; persist data so items survive binary restart. This satisfies Done items 1\u20134 and serves as the foundation for Milestones 2\u20133.",
+              "comment": "Identifiers may mean stable storage IDs, display-order row numbers, or auto-generated labels; it is unclear whether identifiers persist across restarts or remain stable after completion.",
+              "lens": "READBACK",
+              "proposed": "Specify identifier type, persistence across restarts, and behavior after items are completed.",
+              "quote": "CLI list command shows all pending items with identifiers",
+              "ref": "R3:m1-list-identifiers"
+            },
+            "quoteValid": true
+          }
+        ],
+        "saveError": null,
+        "skippedMembers": []
+      },
+      "kind": "bass_ackwards_prd",
+      "round": 0,
+      "sourceRefs": [],
+      "stepId": "01a23be1-b20c-7413-a559-66d2849ce993"
+    }
+  }
+]

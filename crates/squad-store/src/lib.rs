@@ -1,3 +1,12 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::todo,
+        clippy::unimplemented
+    )
+)]
 //! Squad SQLite store: schema, migrations and the transactional commit API.
 pub mod accounting;
 pub mod models;
@@ -5,6 +14,7 @@ pub mod schema;
 
 pub mod open;
 pub use open::open;
+pub mod free_quota;
 pub mod leases;
 
 pub mod cases;
@@ -43,6 +53,7 @@ pub mod decide;
 pub mod negotiate;
 
 pub mod blow_it_up;
+pub mod negative_nancy;
 
 pub mod readback;
 
@@ -55,3 +66,15 @@ pub mod rank;
 pub mod tune;
 
 pub mod bass_ackwards_prd;
+
+pub mod model_ping;
+
+pub mod session_lifecycle;
+
+pub mod document;
+
+mod migration_recovery;
+
+pub mod format_guard;
+
+pub mod upgrade_notice;

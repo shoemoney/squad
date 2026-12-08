@@ -1,0 +1,651 @@
+[
+  {
+    "case": "refusal",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-refusal.txt",
+      "80x24-dark-refusal.png",
+      "80x24-dark-refusal.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal-palette",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-refusal-palette.txt",
+      "80x24-dark-refusal-palette.png",
+      "80x24-dark-refusal-palette.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter",
+      "C-p"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal-help",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-refusal-help.txt",
+      "80x24-dark-refusal-help.png",
+      "80x24-dark-refusal-help.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      "Escape",
+      "F1"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal-dollar",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-refusal-dollar.txt",
+      "80x24-dark-refusal-dollar.png",
+      "80x24-dark-refusal-dollar.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      "Escape",
+      "F1",
+      "Escape",
+      {
+        "paste": "$"
+      }
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-refusal.txt",
+      "80x24-light-refusal.png",
+      "80x24-light-refusal.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal-palette",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-refusal-palette.txt",
+      "80x24-light-refusal-palette.png",
+      "80x24-light-refusal-palette.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter",
+      "C-p"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal-help",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-refusal-help.txt",
+      "80x24-light-refusal-help.png",
+      "80x24-light-refusal-help.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      "Escape",
+      "F1"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal-dollar",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-refusal-dollar.txt",
+      "80x24-light-refusal-dollar.png",
+      "80x24-light-refusal-dollar.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      "Escape",
+      "F1",
+      "Escape",
+      {
+        "paste": "$"
+      }
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-refusal.txt",
+      "80x24-mono-refusal.png",
+      "80x24-mono-refusal.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal-palette",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-refusal-palette.txt",
+      "80x24-mono-refusal-palette.png",
+      "80x24-mono-refusal-palette.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter",
+      "C-p"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal-help",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-refusal-help.txt",
+      "80x24-mono-refusal-help.png",
+      "80x24-mono-refusal-help.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      "Escape",
+      "F1"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "refusal-dollar",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-refusal-dollar.txt",
+      "80x24-mono-refusal-dollar.png",
+      "80x24-mono-refusal-dollar.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "REFUSAL_MATERIAL build a bridge"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      "Escape",
+      "F1",
+      "Escape",
+      {
+        "paste": "$"
+      }
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-refusal-smoke-nu4wbl70/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38679/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38679/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38679/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-refusal-smoke-nu4wbl70/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-refusal-smoke-nu4wbl70/case-3/home",
+      "fixture": "free"
+    }
+  }
+]

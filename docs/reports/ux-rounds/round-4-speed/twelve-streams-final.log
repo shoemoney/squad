@@ -1,0 +1,40 @@
+run=1 date=2026-11-29T20:25:16-06:00 host=dev3
+cargo_rustc_processes=14
+ 20:25:16 up 11 days,  5:33,  1 user,  load average: 13.93, 24.33, 25.33
+command=env SPIKE_SECS=5 target/release/deps/twelve_streams-24d26b199ff21461 
+twelve_streams: mode=TestBackend secs_per_viewport=5 target=linux-x86_64 effects=off
+120x36: elapsed=5.003s frames=300 deltas=2400 keys=60 scrolls=2 resizes=1 startup_ms=7.336 draw_p95_ms=0.200 draw_p99_ms=0.303 key_p95_ms=15.454 cpu_one_core_pct=0.999 VmHWM:	   10576 kB, VmRSS:	   10576 kB gate=PASS
+80x24: elapsed=5.007s frames=300 deltas=2400 keys=60 scrolls=2 resizes=1 startup_ms=3.047 draw_p95_ms=0.116 draw_p99_ms=0.130 key_p95_ms=15.472 cpu_one_core_pct=0.799 VmHWM:	   10632 kB, VmRSS:	   10632 kB gate=PASS
+exit_code=0
+run=2 date=2026-11-29T20:25:26-06:00 host=dev3
+cargo_rustc_processes=13
+ 20:25:26 up 11 days,  5:33,  1 user,  load average: 13.09, 23.80, 25.15
+command=env SPIKE_SECS=5 target/release/deps/twelve_streams-24d26b199ff21461 
+twelve_streams: mode=TestBackend secs_per_viewport=5 target=linux-x86_64 effects=off
+120x36: elapsed=5.002s frames=300 deltas=2400 keys=60 scrolls=2 resizes=1 startup_ms=6.645 draw_p95_ms=0.196 draw_p99_ms=0.234 key_p95_ms=15.522 cpu_one_core_pct=1.000 VmHWM:	   10588 kB, VmRSS:	   10588 kB gate=PASS
+80x24: elapsed=5.002s frames=300 deltas=2400 keys=60 scrolls=2 resizes=1 startup_ms=2.309 draw_p95_ms=0.113 draw_p99_ms=0.127 key_p95_ms=15.795 cpu_one_core_pct=0.600 VmHWM:	   10644 kB, VmRSS:	   10644 kB gate=PASS
+exit_code=0
+run=3 date=2026-11-29T20:25:36-06:00 host=dev3
+cargo_rustc_processes=16
+ 20:25:36 up 11 days,  5:33,  1 user,  load average: 12.61, 23.35, 24.98
+command=env SPIKE_SECS=5 target/release/deps/twelve_streams-24d26b199ff21461 
+twelve_streams: mode=TestBackend secs_per_viewport=5 target=linux-x86_64 effects=off
+120x36: elapsed=5.002s frames=300 deltas=2400 keys=60 scrolls=2 resizes=1 startup_ms=4.380 draw_p95_ms=0.190 draw_p99_ms=0.281 key_p95_ms=15.865 cpu_one_core_pct=1.000 VmHWM:	   10568 kB, VmRSS:	   10568 kB gate=PASS
+80x24: elapsed=5.003s frames=300 deltas=2400 keys=60 scrolls=2 resizes=1 startup_ms=3.135 draw_p95_ms=0.112 draw_p99_ms=0.138 key_p95_ms=15.769 cpu_one_core_pct=0.600 VmHWM:	   10624 kB, VmRSS:	   10624 kB gate=PASS
+exit_code=0
+run=4 date=2026-11-29T20:25:46-06:00 host=dev3
+cargo_rustc_processes=11
+ 20:25:46 up 11 days,  5:33,  1 user,  load average: 14.05, 23.29, 24.95
+command=env SPIKE_SECS=5 target/release/deps/twelve_streams-24d26b199ff21461 
+twelve_streams: mode=TestBackend secs_per_viewport=5 target=linux-x86_64 effects=off
+120x36: elapsed=5.002s frames=300 deltas=2400 keys=60 scrolls=2 resizes=1 startup_ms=5.993 draw_p95_ms=0.211 draw_p99_ms=0.285 key_p95_ms=15.573 cpu_one_core_pct=1.000 VmHWM:	   10624 kB, VmRSS:	   10624 kB gate=PASS
+80x24: elapsed=5.003s frames=300 deltas=2400 keys=60 scrolls=2 resizes=1 startup_ms=5.812 draw_p95_ms=0.147 draw_p99_ms=0.228 key_p95_ms=15.498 cpu_one_core_pct=0.600 VmHWM:	   10680 kB, VmRSS:	   10680 kB gate=PASS
+exit_code=0
+run=5 date=2026-11-29T20:25:56-06:00 host=dev3
+cargo_rustc_processes=11
+ 20:25:56 up 11 days,  5:34,  1 user,  load average: 14.89, 23.18, 24.89
+command=env SPIKE_SECS=5 target/release/deps/twelve_streams-24d26b199ff21461 
+twelve_streams: mode=TestBackend secs_per_viewport=5 target=linux-x86_64 effects=off
+120x36: elapsed=5.003s frames=300 deltas=2400 keys=60 scrolls=2 resizes=1 startup_ms=4.076 draw_p95_ms=0.195 draw_p99_ms=0.206 key_p95_ms=15.555 cpu_one_core_pct=0.999 VmHWM:	   10588 kB, VmRSS:	   10588 kB gate=PASS
+80x24: elapsed=5.002s frames=300 deltas=2400 keys=60 scrolls=2 resizes=1 startup_ms=2.984 draw_p95_ms=0.118 draw_p99_ms=0.263 key_p95_ms=15.451 cpu_one_core_pct=0.800 VmHWM:	   10644 kB, VmRSS:	   10644 kB gate=PASS
+exit_code=0

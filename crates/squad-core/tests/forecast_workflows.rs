@@ -1,5 +1,9 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -43,7 +47,7 @@ impl Fixture {
         config.budget.daily_max_usd = 200.;
         config.budget.debate_confirm_usd = 100.;
         let fake = FakeOpenRouter::start().await;
-        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
@@ -75,42 +79,20 @@ impl Fixture {
         rusqlite::Connection::open(self.config.data_dir.join("squad.db")).unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(15), async {
-            while !check() {
-                self.assert_ledger();
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(15),
+            "forecast_workflows.rs::wait committed progress",
+            check,
+            || self.assert_ledger(),
+            Duration::from_millis(20),
+        )
         .await
-        .unwrap_or_else(|_| {
+        .unwrap_or_else(|timeout| {
             let db = self.db();
             let mut q = db
                 .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -127,7 +109,7 @@ impl Fixture {
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
-            panic!("timeout: {rows:?}")
+            panic!("{timeout}; last observed work: {rows:?}")
         });
     }
 }
@@ -167,7 +149,8 @@ impl Respond for Answers {
                 && !model.ends_with('0')
                 && !model.ends_with('1'))
         {
-            return ResponseTemplate::new(500);
+            return ResponseTemplate::new(500)
+                .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         if text.contains("INVALID_FIRST")
             && text.contains("Independently forecast")
@@ -191,7 +174,20 @@ impl Respond for Answers {
         } else {
             serde_json::json!({"cruxes":[{"text":"Readiness","higherLabels":[data["labels"][0].clone()],"lowerLabels":[data["labels"][1].clone()]}],"signposts":[{"observable":"Public beta","direction":"up","byWhen":"2027-06-30"}],"sharedAssumptions":["The project continues"],"weakEvidence":["No verified reference class"]})
         };
-        let response = streaming(&output.to_string(), "stop");
+        let response = if text.contains("OVERBILL_FRAME") && text.contains("Freeze a forecast") {
+            let raw = stream_body_chunked_with_identity(
+                &output.to_string(),
+                "stop",
+                2048,
+                "forecast-overbill",
+                model,
+            );
+            let raw = raw.replace("\"cost\":0.000045", "\"cost\":50.0");
+            assert!(raw.contains("\"cost\":50.0"));
+            raw_sse(raw)
+        } else {
+            streaming(&output.to_string(), "stop")
+        };
         if (text.contains("SLOW_FRAME") && text.contains("Freeze a forecast"))
             || (text.contains("SLOW_REVISION") && text.contains("Revise your own"))
         {
@@ -257,6 +253,12 @@ async fn six_members_fourteen_calls_reserves_thirty_and_exports_blind_bundles() 
             .contains("Revise your own")
     }) {
         let text = b["messages"][1]["content"].as_str().unwrap();
+        assert!(
+            text.starts_with(
+                "Revise your own first forecast after reading the anonymous peer reasons."
+            ),
+            "provider-facing task must describe this admitted revision without a once-only execution claim: {text}"
+        );
         let d = extract_data(text);
         assert_eq!(d["others"].as_array().unwrap().len(), 5);
         let others = d["others"].to_string();
@@ -359,6 +361,39 @@ use squad_core::{
 use std::sync::Arc;
 // Capture only the store handle; all execution and recovery use production code.
 struct DefaultForecastLauncher(Arc<std::sync::Mutex<Option<squad_store::Store>>>);
+
+struct PausedForecastRuntime;
+impl RoomRuntime for PausedForecastRuntime {
+    fn ready(&mut self) -> squad_core::room::RoomFuture<'_, ()> {
+        Box::pin(async { Ok(()) })
+    }
+    fn wake(&self, _: &[WorkId]) {}
+    fn shutdown(self: Box<Self>) -> squad_core::room::RoomFuture<'static, ()> {
+        Box::pin(async { Ok(()) })
+    }
+}
+struct PausedForecastLauncher;
+impl RuntimeLauncher for PausedForecastLauncher {
+    fn recover_on_open_mode(
+        &self,
+        store: &squad_store::Store,
+        mode: OpenMode,
+        now: DateTime,
+    ) -> Result<(), RoomError> {
+        squad_core::room::default_launcher().recover_on_open_mode(store, mode, now)
+    }
+    fn start_with_mode(
+        &self,
+        _: &SquadConfig,
+        _: squad_store::Store,
+        _: InProcessBus,
+        _: OpenRouterClient,
+        _: squad_agents::resolver::ResolutionSnapshot,
+        _: OpenMode,
+    ) -> Result<Box<dyn RoomRuntime>, RoomError> {
+        Ok(Box::new(PausedForecastRuntime))
+    }
+}
 impl RuntimeLauncher for DefaultForecastLauncher {
     fn recover_on_open_mode(
         &self,
@@ -544,7 +579,7 @@ async fn restart_reuses_frozen_frame_labels_and_delivered_bundles() {
     .await;
     let contest = state(&f).contest_id;
     let frozen = || {
-        f.db().prepare("SELECT record_key,body FROM forecast_records WHERE record_key IN ('frame','labels') OR record_key LIKE 'bundle:%' ORDER BY record_key").unwrap().query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
+        f.db().prepare("SELECT record_key,body FROM forecast_records WHERE record_key IN ('frame','labels','asOf') OR record_key LIKE 'bundle:%' ORDER BY record_key").unwrap().query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
     };
     let before = frozen();
     room.shutdown().await.unwrap();
@@ -562,6 +597,140 @@ async fn restart_reuses_frozen_frame_labels_and_delivered_bundles() {
             )
             .unwrap(),
         6
+    );
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn supplied_binary_rule_and_deadline_are_fixed_before_forecasting_and_disclosed() {
+    let f = Fixture::new().await;
+    let room = f.open(OpenMode::Interactive).await;
+    let result=f.start(&room,"@all $forecast As of 2026-12-03, will we ship by 2027-01-31?\n--\nResolve YES only if a public release page offers an installable beta by the deadline; otherwise NO.").await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| state(&f).state.is_terminal()).await;
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT body FROM contest_artifacts WHERE artifact_kind='forecast.report'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let report: forecast::ForecastReport = serde_json::from_str(&raw).unwrap();
+    assert_eq!(report.frame.resolution_date, "2027-01-31");
+    assert_eq!(report.as_of, "2026-12-03");
+    assert!(
+        report
+            .frame
+            .resolution_criteria
+            .as_str()
+            .contains("otherwise NO")
+    );
+    assert!(!report.constraint_warnings.is_empty());
+    let rendered = squad_core::export::forecast::report_text(&report);
+    assert!(rendered.contains("Constraint review:"));
+    for body in f.fake.captured_bodies().await {
+        let user = body["messages"][1]["content"].as_str().unwrap_or("");
+        if user.contains("ownFirstForecast") || user.contains("baseRate") {
+            assert!(user.contains("2027-01-31"));
+            assert!(user.contains("otherwise NO"));
+            assert!(user.contains("2026-12-03"));
+        }
+    }
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn approved_forecast_overbill_blocks_later_paid_estimates() {
+    forecast_overbill_blocks_later_paid_estimates(false).await;
+}
+
+#[tokio::test]
+async fn reopened_approved_forecast_restores_the_cap_before_the_first_paid_send() {
+    forecast_overbill_blocks_later_paid_estimates(true).await;
+}
+
+async fn forecast_overbill_blocks_later_paid_estimates(reopen_without_cap: bool) {
+    let mut f = Fixture::new().await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    let room = if reopen_without_cap {
+        RoomHandle::open_with_launcher(
+            f.config.clone(),
+            "main",
+            OpenMode::Interactive,
+            OpenRouterClient::new(&f.fake.base_url(), "fake-key").unwrap(),
+            &PausedForecastLauncher,
+        )
+        .await
+        .unwrap()
+    } else {
+        f.open(OpenMode::Interactive).await
+    };
+    let preview = f
+        .start(
+            &room,
+            "@all $forecast OVERBILL_FRAME: Will the launch happen by 2027-12-31?",
+        )
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = preview
+    else {
+        panic!("expected Forecast review: {preview:?}");
+    };
+    let cap = squad_store::accounting::reported_micros(plan.estimate.reserved_usd).unwrap();
+    assert!(cap > 0 && cap < 50_000_000);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    let result = room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    let room = if reopen_without_cap {
+        room.shutdown().await.unwrap();
+        assert!(f.fake.captured_bodies().await.is_empty());
+        assert_eq!(f.db().execute(
+            "UPDATE contests SET plan_json=json_remove(plan_json,'$.settings.remainingBudgetCapMicros')
+             WHERE contest_id=? AND json_extract(plan_json,'$.settings.remainingBudgetCapMicros')=?",
+            rusqlite::params![plan.contest_id.to_string(), cap],
+        ).unwrap(), 1);
+        f.open(OpenMode::Interactive).await
+    } else {
+        room
+    };
+    f.wait(|| state(&f).state.is_terminal()).await;
+    let (code, approved): (String, i64) = f
+        .db()
+        .query_row(
+            "SELECT json_extract(map_json,'$.code'),json_extract(map_json,'$.approvedMicros')
+         FROM contest_private_maps WHERE contest_id=? AND scope_key='billing.approval.exceeded'",
+            [plan.contest_id.to_string()],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((code.as_str(), approved), ("COST_EXCEEDED_APPROVAL", cap));
+    assert_eq!(f.db().query_row(
+        "SELECT settled_cost_micros FROM admission_starts WHERE provider_request_id='forecast-overbill'",
+        [], |row| row.get::<_, i64>(0),
+    ).unwrap(), 50_000_000);
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(reserved_micros) FROM spend_daily", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap(),
+        0
     );
     room.shutdown().await.unwrap();
 }

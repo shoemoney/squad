@@ -1,0 +1,25 @@
+{
+  "scope": "Local simulation; actual GitHub review pending",
+  "viewports": [
+    {
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "theme": "light",
+      "width": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "theme": "dark",
+      "width": 1280,
+      "scrollWidth": 1280
+    }
+  ]
+}

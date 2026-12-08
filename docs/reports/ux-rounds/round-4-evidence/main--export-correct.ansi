@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22a02-8fd6-75c1-8455-5eb2532aec6a
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0     [0m ┌Export───────────────────────────────────────────────────────┐
+[2midle W1 L0[0m       │Save Markdown export                                         │
+[1m[38;2;167;139;250mmember1 · 1     [0m │                                                             │
+[2midle W0 L1[0m       │Enter a destination path below. Existing files are preserved.│
+[1m[38;2;25;195;154mmember2 · 2     [0m │Enter Save · Esc Cancel                                      │
+[2midle W0 L0[0m       │                                                             │
+[1m[38;2;91;155;255mmember3 · 3     [0m │                                                             │
+[2midle W0 L0[0m       │                                                             │
+[1m[38;2;230;233;239mmember4 · 4     [0m │                                                             │
+[2midle W0 L0[0m       │                                                             │
+[1m[38;2;255;79;163mmember5 · 5     [0m │                                                             │
+[2midle W0 L0[0m       │                                                             │
+                 └─────────────────────────────────────────────────────────────┘
+[1m[38;2;255;210;63mdebate · Complete · Winner: @member0[0m
+[38;2;255;210;63m/save · /export debate · F7 details · Esc dismiss[39m
+Saved Debate result (87 lines) → /tmp/tmp.agMpJ2cuRo/home/compare-designs-1.md
+
+
+[38;2;255;210;63mEsc close
+[39m> [7msquad-export.md[0m
+
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

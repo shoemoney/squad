@@ -1,0 +1,36 @@
+dns-resolution-fails-1.md
+               Debug: DNS resolution fails
+               2 hypotheses assessed. Result: isolated. Investigated the failure
+               Read the result and its supporting evidence below.
+               Full result
+               Brief
+               DNS resolution fails
+               DIFFERENTIAL
+               • ID: Hypothesis 1
+               • Cause: DNS failure
+               • Status: live
+               • Consistent results: 1
+               • Failed prediction:
+               • ID: Hypothesis 2
+               • Cause: Server unavailable
+               • Status: eliminated
+               • Consistent results: 0
+               • Failed prediction: round 1 predicted O2, observed O1
+               Report
+               Investigated the failure
+               Next test: Check again
+               Suggested patch
+               Correct the DNS configuration
+               Addresses DNS
+               Supporting evidence
+               ROUND 1
+               RUN THE TEST: Read the resolver response
+               • Outcome 1: DNS fails
+               • Outcome 2: DNS works
+               RESULT: Outcome 1
+               resolver returned no address
+               Proposed test · read only · minutes
+               Check DNS
+               Read the resolver response
+Result · 40%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

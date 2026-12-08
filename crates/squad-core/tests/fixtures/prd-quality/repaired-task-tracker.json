@@ -1,0 +1,202 @@
+{
+  "title": "Local-First Task Tracker v1",
+  "overview": "Build a small task tracker for one person that works offline, supports add, edit, complete and search, and exports a backup that can be restored. Use the patched IndexedDB/PWA plan as the baseline. Integrate stale-edit protection, migration cleanup and failure recovery into the implementation. Sync, sharing, accounts and reminders are outside v1.",
+  "milestones": [
+    {
+      "key": null,
+      "localId": "m1",
+      "title": "Offline task workflow",
+      "goal": "Persist and search task changes without network access.",
+      "phases": [
+        {
+          "key": null,
+          "localId": "p1",
+          "title": "Offline task workflow",
+          "lineItems": [
+            {
+              "key": null,
+              "localId": "task1",
+              "text": "Creates: offline shell; Build a static TypeScript PWA for one person with a versioned shell cache. Acceptance: after initial installation disconnect the network and relaunch successfully. No accounts, sync or runtime telemetry.",
+              "ownerRole": "Developer",
+              "precondition": "Repository available",
+              "risk": "Verify in real browsers as well as the deterministic test harness.",
+              "serves": [
+                "D1"
+              ],
+              "dependsOn": [],
+              "sources": [
+                "T1:n1"
+              ]
+            },
+            {
+              "key": null,
+              "localId": "task2",
+              "text": "Creates: Store interface, migration ladder, migrationBackup store; Implement IndexedDB transactions, task revision checks and a restore epoch. Keep prior records on aborted writes. Clear migrationBackup only after committed upgrade; retry cleanup safely on startup after interruption.",
+              "ownerRole": "Developer",
+              "precondition": "Consumes: offline shell",
+              "risk": "Verify in real browsers as well as the deterministic test harness.",
+              "serves": [
+                "D1",
+                "D3"
+              ],
+              "dependsOn": [
+                "task1"
+              ],
+              "sources": [
+                "T1:n1"
+              ]
+            },
+            {
+              "key": null,
+              "localId": "task3",
+              "text": "Creates: task mutations; Add title/notes editing and complete/uncomplete actions through Store transactions. Validate empty titles and length bounds before writes. Acceptance: add, edit and complete a task offline, restart and verify exact fields and status.",
+              "ownerRole": "Developer",
+              "precondition": "Consumes: Store interface",
+              "risk": "Verify in real browsers as well as the deterministic test harness.",
+              "serves": [
+                "D1"
+              ],
+              "dependsOn": [
+                "task2"
+              ],
+              "sources": [
+                "T1:n1"
+              ]
+            },
+            {
+              "key": null,
+              "localId": "task4",
+              "text": "Creates: task search; Search title and notes using a documented case-insensitive substring rule and status filter. Exclude deleted tasks by default. Acceptance: matching open and completed tasks are returned correctly offline after restart.",
+              "ownerRole": "Developer",
+              "precondition": "Consumes: Store interface, task mutations",
+              "risk": "Verify in real browsers as well as the deterministic test harness.",
+              "serves": [
+                "D1"
+              ],
+              "dependsOn": [
+                "task2",
+                "task3"
+              ],
+              "sources": [
+                "T1:n1"
+              ]
+            }
+          ]
+        }
+      ],
+      "provenance": {
+        "sourceLabels": [
+          "T1"
+        ],
+        "note": "Patched plan and surviving review findings integrated into the complete build."
+      }
+    },
+    {
+      "key": null,
+      "localId": "m2",
+      "title": "Portable backups and recovery",
+      "goal": "Export, restore and recover without silent data loss.",
+      "phases": [
+        {
+          "key": null,
+          "localId": "p2",
+          "title": "Portable backups and recovery",
+          "lineItems": [
+            {
+              "key": null,
+              "localId": "task5",
+              "text": "Creates: backup export; Serialize a consistent versioned snapshot with deterministic validation and checksum. Show save confirmation and keep reminder time unchanged on cancellation. Acceptance: exported task count and fields match persisted records.",
+              "ownerRole": "Developer",
+              "precondition": "Consumes: Store interface, task mutations",
+              "risk": "Verify in real browsers as well as the deterministic test harness.",
+              "serves": [
+                "D2"
+              ],
+              "dependsOn": [
+                "task2",
+                "task3"
+              ],
+              "sources": [
+                "T1:n1"
+              ]
+            },
+            {
+              "key": null,
+              "localId": "task6",
+              "text": "Creates: backup restore; Validate version, checksum, size and every task before replacing records atomically. Take a recovery snapshot and increment the restore epoch. Reconcile other tabs and reject edits using the old epoch even when revisions match.",
+              "ownerRole": "Developer",
+              "precondition": "Consumes: Store interface, backup export",
+              "risk": "Verify in real browsers as well as the deterministic test harness.",
+              "serves": [
+                "D2",
+                "D3"
+              ],
+              "dependsOn": [
+                "task2",
+                "task5"
+              ],
+              "sources": [
+                "T1:n1"
+              ]
+            },
+            {
+              "key": null,
+              "localId": "task7",
+              "text": "Exercise failure recovery: inject quota errors and crashes before writes, during restore and after upgrade commit. Assert old records remain intact on failure, startup cleanup is idempotent, corrupt backups change nothing, and stale tabs cannot overwrite restored tasks.",
+              "ownerRole": "Developer",
+              "precondition": "Consumes: migration ladder, migrationBackup store, backup restore",
+              "risk": "Verify in real browsers as well as the deterministic test harness.",
+              "serves": [
+                "D3"
+              ],
+              "dependsOn": [
+                "task2",
+                "task6"
+              ],
+              "sources": [
+                "T1:n1"
+              ]
+            },
+            {
+              "key": null,
+              "localId": "task8",
+              "text": "Release the small first version after concrete acceptance tests cover add, edit, complete, search, offline relaunch, export and restore equality. Document browser eviction risk, recovery steps and backup ownership. Implement in task order: shell, Store, mutations, search, export, restore, failure tests, release.",
+              "ownerRole": "Developer",
+              "precondition": "Consumes: task search, backup restore",
+              "risk": "Verify in real browsers as well as the deterministic test harness.",
+              "serves": [
+                "D1",
+                "D2",
+                "D3"
+              ],
+              "dependsOn": [
+                "task4",
+                "task6",
+                "task7"
+              ],
+              "sources": [
+                "T1:n1"
+              ]
+            }
+          ]
+        }
+      ],
+      "provenance": {
+        "sourceLabels": [
+          "T1"
+        ],
+        "note": "Patched plan and surviving review findings integrated into the complete build."
+      }
+    }
+  ],
+  "overviewProvenance": {
+    "sourceLabels": [
+      "T1"
+    ],
+    "note": "Complete original request built on the patched plan, with surviving findings integrated."
+  },
+  "openQuestions": [
+    "Confirm supported browser versions and storage eviction guidance before release.",
+    "Confirm export key portability and passphrase policy from the patched plan; validate cryptographic parameters before implementation."
+  ]
+}

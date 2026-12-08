@@ -1,0 +1,8 @@
+error: unexpected argument '--session' found
+
+  tip: a similar argument exists: '--version'
+
+Usage: squad export --version <COMMAND>
+
+For more information, try '--help'.
+Fix: run squad --help, or squad <command> --help for one command.

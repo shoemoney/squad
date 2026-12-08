@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0mtournament · Cancelled
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+The contest was cancelled before it finished.
+Now what?
+Read full error: e.
+No partial tournament result is available for ‘’. Try /export tournament to
+inspect this contest.
+
+[1mRecover[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;145;149;157m  [r] ↻  Retry · unavailable
+[38;2;255;255;255m  [m] ⚙  Change models
+  [e] ▤  Read full error · free
+[1m[38;2;0;0;0m[48;2;255;255;255m> [q] →  Back to the room · free
+[0m[38;2;255;255;255m[48;2;0;0;0m
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

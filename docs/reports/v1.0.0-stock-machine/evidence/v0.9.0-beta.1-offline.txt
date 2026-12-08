@@ -1,0 +1,3 @@
+Installing squad v0.9.0-beta.1 for aarch64-apple-darwin
+curl: (7) Failed to connect to 127.0.0.1 port 1 after 0 ms: Couldn't connect to server
+error: download failed: https://github.com/shoemoney/squad/releases/download/v0.9.0-beta.1/squad-cli-aarch64-apple-darwin.tar.xz. Check your connection/proxy and the release tag at https://github.com/shoemoney/squad/releases; retry with --version <tag>. Nothing was installed; any existing copy was kept.

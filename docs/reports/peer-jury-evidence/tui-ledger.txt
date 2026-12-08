@@ -1,0 +1,5 @@
+Contest: 01a22b25-1be1-7384-8e6e-2570b74ac990
+SQLite spend_daily (spent_micros, reserved_micros, unknown_calls): [(1035, 0, 0)]
+Attempts (sum reported_cost_micros, count): [(1035, 26)]
+Frozen WorkReader input keys per round: [(1, ['prompt', 'repair']), (2, ['prompt', 'repair']), (3, ['prompt', 'repair'])]
+Saved cost: $0.0010 (four decimal places), matching $0.001035 actual.

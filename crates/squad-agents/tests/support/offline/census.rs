@@ -10,9 +10,7 @@ impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
         let text = body["messages"][1]["content"].as_str().unwrap();
-        if body["response_format"]["json_schema"]["name"] != "census_response" {
-            return streaming("ordinary response", "stop");
-        }
+
         let material = extract_data(text);
         let output = if text.contains("Hunt independently") {
             serde_json::json!({"gaps":[{"localId":"one","omission":"No backup process","consequence":"Data may be lost"}]})

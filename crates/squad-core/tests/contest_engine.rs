@@ -175,7 +175,10 @@ fn submit(router: &mut Router, text: &str) -> Result<RequestResult, ErrorCode> {
     let request = Request::from_parsed(EventId::new(), parsed, &meta, false).unwrap();
     match router.process(request, None) {
         Ok(outcome) => Ok(outcome.result),
-        Err(squad_store::StoreError::Domain(code, _)) => Err(code),
+        Err(
+            squad_store::StoreError::Domain(code, _)
+            | squad_store::StoreError::DomainOwned(code, _),
+        ) => Err(code),
         Err(other) => panic!("{other:?}"),
     }
 }
@@ -335,6 +338,7 @@ mod room {
                     reasoning_effort: None,
                 })
                 .collect();
+            config.ping.enabled = false;
             config.judge.model = "fixture/judge".into();
             config.budget.daily_max_usd = 20.;
             config.budget.debate_confirm_usd = 10.;
@@ -365,13 +369,6 @@ mod room {
         pub fn db(&self) -> rusqlite::Connection {
             rusqlite::Connection::open(self.config.data_dir.join("squad.db")).unwrap()
         }
-        pub fn count(&self, kind: &str) -> i64 {
-            self.db()
-                .query_row("SELECT COUNT(*) FROM events WHERE kind=?", [kind], |r| {
-                    r.get(0)
-                })
-                .unwrap()
-        }
         pub fn assert_ledger(&self) {
             let mut db = self.db();
             let tx = db.transaction().unwrap();
@@ -399,34 +396,6 @@ mod room {
                 .unwrap();
             assert_eq!((spent, reserved, unknown), (actual, held, pending));
             assert!(spent >= 0 && reserved >= 0);
-        }
-        pub async fn wait(&self, check: impl Fn() -> bool) {
-            tokio::time::timeout(Duration::from_secs(15), async {
-                while !check() {
-                    self.assert_ledger();
-                    tokio::time::sleep(Duration::from_millis(20)).await;
-                }
-            })
-            .await
-            .unwrap_or_else(|_| {
-                let db = self.db();
-                let mut q = db
-                    .prepare("SELECT kind,status,attempt,error_json FROM work")
-                    .unwrap();
-                let rows = q
-                    .query_map([], |r| {
-                        Ok((
-                            r.get::<_, String>(0)?,
-                            r.get::<_, String>(1)?,
-                            r.get::<_, i64>(2)?,
-                            r.get::<_, Option<String>>(3)?,
-                        ))
-                    })
-                    .unwrap()
-                    .collect::<Result<Vec<_>, _>>()
-                    .unwrap();
-                panic!("timeout: {rows:?}")
-            });
         }
     }
     fn nick(s: &str) -> MemberNick {
@@ -500,17 +469,34 @@ mod room {
 async fn tournament() -> (room::Fixture, squad_core::room::RoomHandle) {
     let f = room::Fixture::new().await;
     let handle = f.open(OpenMode::Interactive).await;
+    let mut feed = handle.subscribe();
     let result = handle
         .submit(room::request(
             &f.config,
-            "@member0 @member1 @member2 $tournament Design a bridge",
+            "@member0 @member1 @member2 @judge $tournament Design a bridge",
         ))
         .await;
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    f.wait(|| f.count("tournament.champion") == 1).await;
+    // A database-visible champion precedes the router's final budget refresh.
+    // Publication happens only after the entire router operation has committed.
+    squad_test_support::timeout(
+        std::time::Duration::from_secs(15),
+        "contest_engine.rs::tournament",
+        async {
+            loop {
+                if let FeedItem::Committed(event) = feed.recv().await.unwrap()
+                    && matches!(event.content, EnvelopePayload::TournamentChampion(_))
+                {
+                    break;
+                }
+            }
+        },
+    )
+    .await
+    .expect("champion was not published");
     (f, handle)
 }
 
@@ -528,6 +514,10 @@ fn kinds(f: &room::Fixture) -> BTreeMap<String, i64> {
 #[tokio::test]
 async fn barriers_commit_atomically_deliver_exactly_and_replay_without_duplicates() {
     let (f, handle) = tournament().await;
+    // Join workers, settle accounting, and drain/close the writer before taking
+    // the replay baseline. No first-run commit can race this snapshot.
+    handle.shutdown().await.unwrap();
+    drop(handle);
     let before = kinds(&f);
     assert_eq!(before["tournament.entry"], 5);
     assert_eq!(before["tournament.ranking"], 2);
@@ -579,10 +569,10 @@ async fn barriers_commit_atomically_deliver_exactly_and_replay_without_duplicate
     drop(db);
 
     // Replay: restart the room. Nothing already committed is committed again.
-    handle.shutdown().await.unwrap();
-    drop(handle);
     let handle = f.open(OpenMode::Interactive).await;
-    tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+    // Opening awaits recovery/readiness; shutdown joins every worker and drains
+    // the writer, including any commits triggered by replay.
+    handle.shutdown().await.unwrap();
     assert_eq!(kinds(&f), before);
     let db = f.db();
     assert_eq!(
@@ -597,7 +587,6 @@ async fn barriers_commit_atomically_deliver_exactly_and_replay_without_duplicate
     );
     assert_eq!(duplicates(&db), 0);
     f.assert_ledger();
-    handle.shutdown().await.unwrap();
 }
 
 #[tokio::test]

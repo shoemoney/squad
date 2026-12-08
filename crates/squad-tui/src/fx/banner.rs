@@ -7,7 +7,7 @@ use ratatui::{
     style::{Color, Modifier, Style},
 };
 use squad_core::banner::{self, Banner, BannerMode, RenderedBanner};
-use unicode_width::UnicodeWidthChar;
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 pub use crate::fx::FxLevel as Level;
 
@@ -28,7 +28,7 @@ impl Default for Palette {
             left: super::palette::SIGNATURES[0],
             right: super::palette::SIGNATURES[3],
             gold: super::palette::GOLD,
-            background: Color::Rgb(12, 15, 22),
+            background: crate::theme::legacy::BANNER_BACKGROUND,
             tier: ColourTier::TrueColor,
         }
     }
@@ -49,7 +49,7 @@ impl BannerCache {
         };
         self.entries
             .entry((text.to_owned(), mode, width))
-            .or_insert_with(|| Arc::new(banner::render(text, usize::from(width), font)))
+            .or_insert_with(|| Arc::new(heading(text, usize::from(width), font)))
             .clone()
     }
     pub fn clear(&mut self) {
@@ -61,6 +61,60 @@ impl BannerCache {
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
+}
+
+/// One line of well-weighted text, left-aligned, with a quiet rule running to the edge:
+/// `Round 2 ──────────`. Section headings in the room use this instead of block letters, which
+/// took a third of the screen. `Off` keeps the label alone. A label wider than the viewport is
+/// ellipsised; width zero yields no rows. The complete text stays in `RenderedBanner::label`.
+pub fn heading(text: &str, width: usize, mode: BannerMode) -> RenderedBanner {
+    let plain = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    // Block-letter boundaries were written in capitals; a heading reads as a sentence. Text that
+    // already has lower case keeps the way it was written.
+    let shout = !plain.chars().any(char::is_lowercase);
+    let mut label = String::new();
+    for (i, ch) in plain.chars().enumerate() {
+        if i == 0 {
+            label.extend(ch.to_uppercase());
+        } else if shout {
+            label.extend(ch.to_lowercase());
+        } else {
+            label.push(ch);
+        }
+    }
+    let mut rendered = RenderedBanner {
+        label: label.clone(),
+        lines: Vec::new(),
+        style: banner::BannerStyle::Label,
+    };
+    if width == 0 || label.is_empty() {
+        return rendered;
+    }
+    let label_width = label.width();
+    let line = if label_width > width {
+        let mut fitted = String::new();
+        for ch in label.chars() {
+            if fitted.width() + ch.width().unwrap_or(0) + 1 > width {
+                break;
+            }
+            fitted.push(ch);
+        }
+        fitted.push('…');
+        fitted
+    } else if mode != BannerMode::Off && width > label_width + 2 {
+        rendered.style = banner::BannerStyle::Divider;
+        format!("{label} {}", "─".repeat(width - label_width - 1))
+    } else {
+        label
+    };
+    rendered.lines = vec![line];
+    rendered
+}
+/// Split a heading row into its label and its trailing rule, so the two can carry different
+/// weights. A row with no rule is all label.
+pub fn split_heading(line: &str) -> (&str, &str) {
+    line.find(" ─")
+        .map_or((line, ""), |at| line.split_at(at + 1))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -239,7 +293,7 @@ impl Entrance {
                                         <= radius
                                     {
                                         glyph = '━';
-                                        colour = Color::White;
+                                        colour = crate::theme::legacy::TEXT;
                                     }
                                 }
                             }
@@ -292,7 +346,7 @@ impl Entrance {
                     {
                         buf[(x, y)]
                             .set_char('━')
-                            .set_style(Style::default().fg(Color::White));
+                            .set_style(Style::default().fg(crate::theme::legacy::TEXT));
                     }
                 }
             }
@@ -313,7 +367,7 @@ impl Entrance {
             self.palette.gold
         } else if matches!(self.kind, Banner::FinalRound) {
             if x < width / 2 {
-                Color::Rgb(235, 65, 54)
+                crate::theme::legacy::BANNER_ERROR
             } else {
                 self.palette.gold
             }
@@ -348,7 +402,7 @@ impl Entrance {
         let glint = (ms - 600.0) / 300.0 * f32::from(width);
         map_colour(
             if !done && (600.0..900.0).contains(&ms) && (f32::from(x) - glint).abs() < 1.5 {
-                Color::White
+                crate::theme::legacy::TEXT
             } else {
                 colour
             },

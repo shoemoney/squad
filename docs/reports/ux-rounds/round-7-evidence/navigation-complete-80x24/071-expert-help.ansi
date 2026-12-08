@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / New room
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mRoom composer[0m                                                                [1m[38;2;255;210;63m┃
+┃[0m Expert mode on · Ctrl+G restores guidance                                    [1m[38;2;255;210;63m┃
+┃[0m /help: Open contextual help                                                  [1m[38;2;255;210;63m┃
+┃[0m Address members with @nick or @all, then write your message. Tab offers      [1m[38;2;255;210;63m┃
+┃[0m recipients, modes and commands.                                              [1m[38;2;255;210;63m┃
+┃[0m Tip: Esc dismisses the outcome bar after overlays and active stop actions.   [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m Ctrl+U: Clear to line start                                                  [1m[38;2;255;210;63m┃
+┃[0m F6: Focus                                                                    [1m[38;2;255;210;63m┃
+┃[0m Tab: Complete                                                                [1m[38;2;255;210;63m┃
+┃[0m Enter: Open / submit                                                         [1m[38;2;255;210;63m┃
+┃[0m F1: Help                                                                     [1m[38;2;255;210;63m┃
+┃[0m Ctrl+J newline · Enter send                                                  [1m[38;2;255;210;63m┃
+┃[0m Ctrl+J: newline                                                              [1m[38;2;255;210;63m┃
+┃[0m Alt+Enter: newline                                                           [1m[38;2;255;210;63m┃
+┃[0m Up / Down: Recall previous / next submitted input on the first / last line   [1m[38;2;255;210;63m┃
+┃[0m Esc: Put your draft back after recalling history                             [1m[38;2;255;210;63m┃
+┃[0m Ctrl+A: Select all input                                                     [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Room composer · / search · Tab index                                [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 45 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

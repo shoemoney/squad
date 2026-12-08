@@ -1,0 +1,30 @@
+date_utc=2026-11-30T03:08:15Z
+date_local=2026-11-29T21:08:15-0600
+host=dev2 kernel=7.0.0-43-generic cpus=32
+cpu=AMD Ryzen 9 8945HX with Radeon Graphics
+mem_total_kib=31507144
+rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
+git_head=5f3079ce1a24bba6646385a7a6d709322d75a919 dirty=1
+squad_sha256=66aa45aafef7d2bc8a634c720368d5958a1aa87bd79f175a4ff7708f2f270a93
+tmux=tmux 3.6 pidstat=sysstat version 12.7.7
+args: minutes=30 members=12 interval=20s size=140x42 fx=on
+load_at_start=1.70 2.06 4.84 3/2433 786800
+--- busiest processes at start
+%CPU   RSS COMMAND
+ 111  6488 git status --porcelain=2 --branch -z
+ 111  7312 git diff-index -M --numstat -z HEAD --
+20.0 59636 /home/runner/target/squad/debug/deps/grill_isolation-dd1894d099c90b7b --exact restart_after_a_pass_does_not_replay_the_pass_or_the_question
+ 8.1 16460 /home/shoemoney/.t3/tools/chrome-headless-shell/linux64/158.0.8127.88/chrome-headless-shell --type=gpu-process --gpu-recent-crash-count=0 -
+ 6.0 612160 /home/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261128.5413/t3 serve
+ 2.2 317176 /home/shoemoney/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --thinking=adaptive --thinking-display=
+ 2.1 92948 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+load_at_end=3.03 3.41 3.41 6/2763 1005348
+--- busiest processes at end
+%CPU   RSS COMMAND
+ 175 1330588 /home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name squad_core --edition=2024 crates/squad-core/src/li
+ 129 756544 /home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name squad_tui --edition=2024 crates/squad-tui/src/lib.r
+99.2 568788 /home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name squad_cli --edition=2024 crates/squad-cli/src/lib.r
+ 8.0 16244 /home/shoemoney/.t3/tools/chrome-headless-shell/linux64/158.0.8127.88/chrome-headless-shell --type=gpu-process --gpu-recent-crash-count=0 -
+ 5.9 589232 /home/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261128.5413/t3 serve
+ 2.8 132504 /actions-runner/bin/Runner.Worker spawnclient 158 161
+ 2.1 87144 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock

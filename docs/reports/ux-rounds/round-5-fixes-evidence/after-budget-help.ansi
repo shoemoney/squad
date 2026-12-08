@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22bbd-89d9-7651-a984-5446d52787d7
+[0m┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│Model details                                                                 │
+│/help: Open contextual help                                                   │
+│F8 shows model identity, presence, queue and per-member usage. Esc / q / F8   │
+│close. Up and Down choose a member. Budget: spent is known daily cost; pending│
+│is reserved money for admitted work, including unsettled calls. Remaining is  │
+│the limit minus spent and reserve. Unknown counts calls whose final cost is   │
+│unavailable; ~ marks incomplete accounting. A completed answer may still      │
+│retain a reservation while accounting is unknown.                             │
+│Local keys                                                                    │
+│F8: Models                                                                    │
+│Up: Previous                                                                  │
+│Down: Next                                                                    │
+│g: Global keys                                                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│Topics: Model details · / search · Tab index                                  │
+│1-13 of 13 · end                                                              │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

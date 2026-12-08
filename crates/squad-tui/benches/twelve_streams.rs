@@ -17,7 +17,7 @@ use ratatui::{
     Frame, Terminal, TerminalOptions, Viewport,
     backend::{Backend, CrosstermBackend, TestBackend},
     layout::Rect,
-    style::{Color, Style},
+    style::Style,
     text::Line,
     widgets::{Block, Paragraph},
 };
@@ -117,9 +117,9 @@ impl Workload {
         rows.into_iter()
             .map(|row| {
                 let color = if row.starts_with("```") || row.starts_with("fn ") {
-                    Color::Cyan
+                    squad_tui::theme::legacy::LINK
                 } else {
-                    Color::White
+                    squad_tui::theme::legacy::TEXT
                 };
                 Line::styled(row, Style::default().fg(color))
             })

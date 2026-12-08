@@ -1,0 +1,42 @@
+ SQUAD   /   01a22ea3-80fb-7701-b903-f79598cf07d3
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.14 · remaining $198.85 · 1 unknown
+claude · 0           │me · complete
+idle W0 L0           │  Pitch a tool that ends "works on my machine". Two sentences.
+n/a tok · n/a
+fable · 1            │▾ TOURNAMENT · PEER VOTING
+idle W0 L0           │Pitch a tool that ends "works on my machine". Two sentences.
+n/a tok · n/a        │Peer voting · entrants score each other blind · round 1 · survivors claude, fable, gemini, grok, muse
+gemini · 2           │▸ ROUND 1 · 5 REMAIN
+idle W0 L0           │Peer vote · 0/5 ballots received · awaiting ballot from Voter 1 · F7 details
+n/a tok · n/a
+grok · 3
+idle W0 L0
+n/a tok · n/a
+muse · 4
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Provider work: 0s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls ≤300s/try, up to 3 tries.
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls
+without a final cost. Use /help participants for the budget terms before another run.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

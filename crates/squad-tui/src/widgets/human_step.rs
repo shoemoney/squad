@@ -2,28 +2,47 @@
 use squad_protocol::parser::PendingHuman;
 pub fn lines(pending: &PendingHuman) -> Vec<String> {
     let mut out = vec![
-        pending.kind.as_str().to_uppercase(),
+        squad_protocol::human::label(&pending.kind).to_uppercase(),
         pending.prompt.clone(),
-        "answer pending".into(),
-    ];
-    out.extend(
-        pending
-            .items
-            .iter()
-            .enumerate()
-            .map(|(i, item)| format!("{}. {}", i + 1, item)),
-    );
-    if pending.kind == squad_protocol::ContestKind::BassAckwardsPrd {
-        out.push("/answer <your note>, then /continue to save".into());
-        return out;
-    }
-    out.push(
-        if pending.kind == squad_protocol::ContestKind::Readback {
-            "1b 2a or /answer 3: your own reading"
+        if pending.items.is_empty() {
+            format!("{} answered", pending.answers.len())
         } else {
-            "/answer O1 <what you saw>"
+            format!(
+                "{} of {} answered",
+                pending.answers.len(),
+                pending.items.len()
+            )
+        },
+    ];
+    for (i, item) in pending.items.iter().enumerate() {
+        out.push(format!("{}. {}", i + 1, item));
+        if let Some(choices) = pending.choices.get(i) {
+            for (j, choice) in choices.iter().enumerate() {
+                out.push(format!("  {}: {}", (b'a' + j as u8) as char, choice));
+            }
         }
-        .into(),
-    );
+    }
+    let context = squad_protocol::parser::ParseContext {
+        pending_human: Some(pending.clone()),
+        ..Default::default()
+    };
+    if let Some(row) = crate::pause::default_row(&context) {
+        out.push(row);
+    }
+    out.push(crate::pause::continuation_explanation(pending.kind).into());
+    use squad_protocol::ContestKind;
+    out.push(match pending.kind {
+        ContestKind::Readback => "1b 2a or /answer 3: your own reading".into(),
+        ContestKind::Debugging => format!(
+            "/answer {} <what you saw> · Outcomes: {}",
+            pending
+                .outcome_labels
+                .first()
+                .map(String::as_str)
+                .unwrap_or("other"),
+            pending.outcome_labels.join(", ")
+        ),
+        _ => "/answer your-note, then /continue".into(),
+    });
     out
 }

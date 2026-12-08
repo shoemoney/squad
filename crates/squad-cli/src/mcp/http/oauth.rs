@@ -62,9 +62,24 @@ impl Verifier {
         if options.audience.trim().is_empty() || options.owner_subject.trim().is_empty() {
             return Err("MCP OAuth audience and owner subject are required".to_owned());
         }
-        let client = Client::builder()
+        let mut builder = Client::builder()
             .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(5))
+            .timeout(Duration::from_secs(5));
+        // An explicit trust file supports private issuers without disabling TLS
+        // verification or changing the machine's trust store.
+        if let Some(path) = std::env::var_os("SSL_CERT_FILE") {
+            let bytes =
+                std::fs::read(path).map_err(|_| "could not read MCP OAuth CA file".to_owned())?;
+            let roots = reqwest::Certificate::from_pem_bundle(&bytes)
+                .map_err(|_| "invalid MCP OAuth CA file".to_owned())?;
+            if roots.is_empty() {
+                return Err("invalid MCP OAuth CA file".to_owned());
+            }
+            for root in roots {
+                builder = builder.add_root_certificate(root);
+            }
+        }
+        let client = builder
             .build()
             .map_err(|_| "could not create MCP OAuth discovery client".to_owned())?;
         let provider = provider_metadata(&client, &options.issuer).await?;
@@ -355,7 +370,7 @@ mod tests {
             let rotated = token("rotated");
             tokio::spawn(async move { verifier.accepts(&rotated).await })
         };
-        tokio::time::timeout(Duration::from_secs(2), async {
+        squad_test_support::timeout(Duration::from_secs(2), "JWKS refresh entered", async {
             while server.received_requests().await.unwrap().is_empty() {
                 tokio::task::yield_now().await;
             }
@@ -484,6 +499,7 @@ mod tests {
         use crate::mcp::{SquadMcp, backend::Backend};
         let server = SquadMcp::new(Arc::new(Backend::new(Err("unconfigured".into()), false)));
         let options_http = HttpOptions {
+            allow_remote: false,
             listen: "127.0.0.1:0".parse().unwrap(),
             public_url: Url::parse("https://squad.example/mcp").unwrap(),
             auth: AuthOptions::OAuth(options),

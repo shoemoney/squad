@@ -1,0 +1,9 @@
+{
+  "action": "error",
+  "exit_code": 4,
+  "raw_mode_observed": false,
+  "termios_restored_exactly": true,
+  "alternate_screen_left": false,
+  "cursor_shown": false,
+  "bracketed_paste_disabled": false
+}

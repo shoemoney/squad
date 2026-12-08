@@ -1,0 +1,12 @@
+[
+  {
+    "binary": "/data/review-kit/bin/squad-retained-before-chain-e941e97d",
+    "sha256": "e285249777c2fa9d9eb18f1325e75a53232a2c9516bd9585733cb0f7abeee2cf",
+    "note": "Retained before target cleanup. Final captures require a fresh final-tree build; this is not final provenance."
+  },
+  {
+    "binary": "/data/review-kit/bin/mock_openrouter-retained-before-chain-e941e97d",
+    "sha256": "cedd648d0c1b08051e0faadc711ada92a5e29efa2780a0a19f6545f3a11dfee2",
+    "note": "Retained before target cleanup. Final captures require a fresh final-tree build; this is not final provenance."
+  }
+]

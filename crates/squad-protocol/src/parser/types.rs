@@ -63,6 +63,8 @@ pub enum ExportScope {
     Negotiate,
     #[serde(rename = "blow_it_up")]
     BlowItUp,
+    #[serde(rename = "negative_nancy")]
+    NegativeNancy,
     #[serde(rename = "readback")]
     Readback,
     #[serde(rename = "debug")]
@@ -172,6 +174,8 @@ pub enum SlashAction {
     },
     Clear,
     Who,
+    Ping,
+    Models,
     Help,
 }
 
@@ -241,6 +245,16 @@ pub enum ParsedInput {
         participants: Vec<Nick>,
         source: PlanSource,
         scope: Option<String>,
+    },
+    #[serde(rename = "negative_nancy")]
+    NegativeNancy {
+        #[serde(flatten)]
+        input: ConversationalInput,
+        participants: Vec<Nick>,
+        source: PlanSource,
+        scope: Option<String>,
+        rounds: u8,
+        author: Option<Nick>,
     },
     #[serde(rename = "readback")]
     Readback {
@@ -520,6 +534,8 @@ impl VariableName {
             .find(|v| v.name.as_str() == name)
             .map(|v| v.name.clone())
     }
+    // VARIABLE_INVENTORY has one entry for each of the eight VariableName
+    // variants above; process/config values cannot alter the static registry.
     pub fn spec(&self) -> &'static VariableSpec {
         VARIABLE_INVENTORY
             .iter()
@@ -562,6 +578,7 @@ pub struct SubmissionMeta {
 }
 
 impl ParsedInput {
+    #[allow(clippy::unwrap_used)] // Every remaining ParsedInput variant is conversational; the nonconversational variants are matched above.
     pub fn raw(&self) -> &str {
         match self {
             Self::Assignment { raw, .. }
@@ -580,6 +597,7 @@ impl ParsedInput {
             | Self::Decide { input, .. }
             | Self::Negotiate { input, .. }
             | Self::BlowItUp { input, .. }
+            | Self::NegativeNancy { input, .. }
             | Self::Readback { input, .. }
             | Self::Debugging { input, .. }
             | Self::Trace { input, .. }
@@ -607,6 +625,7 @@ impl ParsedInput {
                 | Self::Decide { .. }
                 | Self::Negotiate { .. }
                 | Self::BlowItUp { .. }
+                | Self::NegativeNancy { .. }
                 | Self::Readback { .. }
                 | Self::Debugging { .. }
                 | Self::Trace { .. }
@@ -629,8 +648,9 @@ macro_rules! verbs {
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Verb { $($variant),+ }
         impl Verb {
-            pub const NAMES: &'static [&'static str] = &[$($name),+];
+            pub const NAMES: &'static [&'static str] = &[$($name),+, "why_it_fails"];
             pub fn from_name(name: &str) -> Option<Self> {
+                let name = if name == "why_it_fails" { "negative_nancy" } else { name };
                 match name { $($name => Some(Self::$variant),)+ _ => None }
             }
         }
@@ -644,6 +664,7 @@ verbs! {
     Decide => "decide",
     Negotiate => "negotiate",
     BlowItUp => "blow_it_up",
+    NegativeNancy => "negative_nancy",
     Readback => "readback",
     Debugging => "debug",
     Trace => "trace",
@@ -697,6 +718,7 @@ impl Verb {
             Self::Decide => Some(crate::ContestKind::Decide),
             Self::Negotiate => Some(crate::ContestKind::Negotiate),
             Self::BlowItUp => Some(crate::ContestKind::BlowItUp),
+            Self::NegativeNancy => Some(crate::ContestKind::NegativeNancy),
             Self::Readback => Some(crate::ContestKind::Readback),
             Self::Debugging => Some(crate::ContestKind::Debugging),
             Self::Trace => Some(crate::ContestKind::Trace),

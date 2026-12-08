@@ -15,7 +15,25 @@ pub fn validate(
     meta: &SubmissionMeta,
     context: &ParseContext,
 ) -> Result<ValidatedInput, ParseError> {
-    let parsed = squad_protocol::parse(raw, meta, context)?;
+    let default = raw
+        .trim()
+        .is_empty()
+        .then(|| crate::pause::continuation(context))
+        .flatten();
+    let raw = default.as_ref().map_or(raw, |next| next.command.as_str());
+    let parsed = match squad_protocol::parse(raw, meta, context) {
+        // The composer placeholder promises "@all your question…": a plain message
+        // with no recipient goes to @all. The rewritten text is what the parser
+        // keeps as the input, so the sent line shows the recipient.
+        Err(e)
+            if e.code == ErrorCode::RECIPIENT_REQUIRED
+                && !raw.trim_start().starts_with(['/', '@', '$']) =>
+        {
+            let with_all = format!("@all {}", raw.trim_start());
+            squad_protocol::parse(&with_all, meta, context).map_err(|_| e)?
+        }
+        other => other?,
+    };
     let recipients = match &parsed {
         ParsedInput::Message { recipients, .. } => recipients.clone(),
         ParsedInput::Debate { debaters, .. } => debaters.to_vec(),

@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b7e-93c4-77fc-a154-00e6e9539eee
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+idle W1 L0       │╭────────────────────────────────────────────────────────────╮
+member1 · 1      ││VERDICT                                                     │
+idle W0 L1       ││Tie on score · judge picked @member0                        │
+member10 · 10    ││Weighted score                                              │
+idle W0 L0       ││member0 5.00 : 5.00 member1                                 │
+member11 · 11    ││Round tally 7 : 7 · Judge fixture/judge                     │
+idle W0 L0       ││Decision                                                    │
+member2 · 2      ││Tie breaker                                                 │
+idle W0 L0       ││Takeaway · What to steal from the loser                     │
+member3 · 3      ││F7 Expand scores & reasons · Follow up with @judge          │
+idle W0 L0       │╰────────────────────────────────────────────────────────────╯
++6 more · scroll
+debate · Complete · Tie on score · judge picked @member0
+/save · /export debate · F7 details · Esc dismiss
+Saved Debate result (79 lines) →
+/tmp/squad-journey-hgtzw8ae/home/tabs-or-spaces-1.md
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

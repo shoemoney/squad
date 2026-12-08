@@ -1,0 +1,7 @@
+# Free default integration — 2026-12-03
+
+The supplied recheck at `53f2afb2c` is retained without rerunning providers. Its v0.8.0 three-entrant Super/Ultra/Nano chain completed tournament and attack with Ernie judging, 16 findings and no automatic model failover. It includes recovered transport rate limits and repairs. Ernie did not pass the strict all-four proof gate; no new proof flags are justified. Lightning remains a named manual spare in that report, not a newly proven automatic entrant.
+
+The candidate replaces unavailable Flint v1.0 with Ernie in the free example and setup preference. Selection still requires a working response, known free prices and no not-ready contest result; a working saved judge remains preserved. The existing Super/Ultra/Nano fallback order remains. Setup explicitly discloses incomplete full catalog proof. Both catalog copies change recommendation flags only; every model's proof fields, dates and versions compare unchanged before/after.
+
+The default-selection regression failed before the change and passes afterward, including the unavailable-Ernie fallback. The free example retains exactly the three entrants and their fallback order. Scoped offline validation passes 120 tests, including all 54 PTYs, and strict workspace all-target Clippy exits 0. No live availability or full-proof claim is made for the candidate. Final workspace gate and CI follow the other integration repairs.

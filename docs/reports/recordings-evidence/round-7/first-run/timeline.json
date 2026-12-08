@@ -1,0 +1,374 @@
+{
+  "schema": 7,
+  "source_width": 1320,
+  "source_height": 900,
+  "published_body_height": 480,
+  "fps": 10,
+  "raw_frame_count": 396,
+  "output_frame_count": 134,
+  "anchors": {
+    "key-screen": {
+      "raw_frame": 0,
+      "tape_line": 27,
+      "match_error": 0.23223304473304474,
+      "key_moment": true,
+      "output_frame": 0,
+      "source_anchor": "key-screen"
+    },
+    "scan-picker": {
+      "raw_frame": 22,
+      "tape_line": 33,
+      "match_error": 0.2122113997113997,
+      "key_moment": true,
+      "output_frame": 23,
+      "source_anchor": "free-scan",
+      "spotlight_box": [
+        66,
+        230,
+        1188,
+        148
+      ],
+      "render_cell_px": 28.033776,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            242,
+            1164,
+            57
+          ],
+          "render_cell_px": 28.033776
+        },
+        {
+          "box": [
+            78,
+            309,
+            1164,
+            57
+          ],
+          "render_cell_px": 28.033776
+        }
+      ]
+    },
+    "first-answer": {
+      "raw_frame": 295,
+      "tape_line": 64,
+      "match_error": 0.21239177489177488,
+      "key_moment": true,
+      "output_frame": 58,
+      "source_anchor": "first-answer",
+      "spotlight_box": [
+        66,
+        91,
+        1188,
+        425
+      ],
+      "render_cell_px": 23.976255789473683,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            103,
+            1164,
+            54
+          ],
+          "render_cell_px": 23.976255789473683
+        },
+        {
+          "box": [
+            78,
+            167,
+            1164,
+            156
+          ],
+          "render_cell_px": 26.031363428571428
+        },
+        {
+          "box": [
+            78,
+            333,
+            1164,
+            106
+          ],
+          "render_cell_px": 26.031363428571428
+        },
+        {
+          "box": [
+            78,
+            449,
+            1164,
+            55
+          ],
+          "render_cell_px": 26.031363428571428
+        }
+      ]
+    },
+    "free-scan": {
+      "raw_frame": 22,
+      "tape_line": 33,
+      "match_error": 0.2122113997113997,
+      "key_moment": true,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "picker": {
+      "raw_frame": 129,
+      "tape_line": 38,
+      "match_error": 0.564935064935065,
+      "key_moment": true,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "room-open": {
+      "raw_frame": 249,
+      "tape_line": 54,
+      "match_error": 0.2747113997113997,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "question": {
+      "raw_frame": 269,
+      "tape_line": 59,
+      "match_error": 2.415611111111111,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 15,
+      "end_frame": 22,
+      "removed_seconds": 0.7,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 15
+    },
+    {
+      "start_frame": 57,
+      "end_frame": 295,
+      "removed_seconds": 23.8,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 50
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "scan-picker",
+      "start": 1.5,
+      "end": 5.0,
+      "stable_start": 1.9,
+      "stable_end": 4.6,
+      "stable_seconds": 2.7,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 8,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            162,
+            270,
+            32
+          ],
+          "source_anchor": "free-scan",
+          "source_frame": 22,
+          "ocr_text": "Free scan: $0.00",
+          "words": 3,
+          "scale_width": 650,
+          "dynamic": true,
+          "scale": 1.7907692307692307,
+          "top": 12,
+          "height": 57,
+          "render_cell_px": 28.033776
+        },
+        {
+          "box": [
+            60,
+            132,
+            650,
+            32
+          ],
+          "source_anchor": "picker",
+          "source_frame": 129,
+          "ocr_text": "> [x] ernie FREE v ready",
+          "words": 5,
+          "scale_width": 650,
+          "dynamic": false,
+          "scale": 1.7907692307692307,
+          "top": 79,
+          "height": 57,
+          "render_cell_px": 28.033776
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 28.033776,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 148,
+      "card_box": [
+        66,
+        166,
+        1188,
+        148
+      ]
+    },
+    {
+      "moment": "first-answer",
+      "start": 5.0,
+      "end": 13.4,
+      "stable_start": 5.4,
+      "stable_end": 13.4,
+      "stable_seconds": 8.0,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 24,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 7,
+      "panel_layout": [
+        {
+          "box": [
+            44,
+            798,
+            760,
+            35
+          ],
+          "source_anchor": "question",
+          "source_frame": 269,
+          "ocr_text": "> @all Save a job safely: compare storagelj",
+          "words": 7,
+          "scale_width": 760,
+          "dynamic": false,
+          "scale": 1.5315789473684212,
+          "top": 12,
+          "height": 54,
+          "render_cell_px": 23.976255789473683
+        },
+        {
+          "box": [
+            314,
+            221,
+            700,
+            94
+          ],
+          "source_anchor": "first-answer",
+          "source_frame": 295,
+          "ocr_text": "ernie - complete\nDurable queue\n\u00a2 Save before saying OK.",
+          "words": 8,
+          "scale_width": 700,
+          "dynamic": true,
+          "scale": 1.6628571428571428,
+          "top": 76,
+          "height": 156,
+          "render_cell_px": 26.031363428571428
+        },
+        {
+          "box": [
+            314,
+            374,
+            700,
+            64
+          ],
+          "source_anchor": "first-answer",
+          "source_frame": 295,
+          "ocr_text": "super - complete\nMemory queue",
+          "words": 4,
+          "scale_width": 700,
+          "dynamic": true,
+          "scale": 1.6628571428571428,
+          "top": 242,
+          "height": 106,
+          "render_cell_px": 26.031363428571428
+        },
+        {
+          "box": [
+            314,
+            466,
+            700,
+            33
+          ],
+          "source_anchor": "first-answer",
+          "source_frame": 295,
+          "ocr_text": "\u00a2 A crash loses accepted work.",
+          "words": 5,
+          "scale_width": 700,
+          "dynamic": true,
+          "scale": 1.6628571428571428,
+          "top": 358,
+          "height": 55,
+          "render_cell_px": 26.031363428571428
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 23.976255789473683,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 425,
+      "card_box": [
+        66,
+        27,
+        1188,
+        425
+      ]
+    }
+  ],
+  "badges": [],
+  "shots": [
+    {
+      "moment": "key-screen",
+      "source_anchor": "key-screen",
+      "raw_start": 0,
+      "raw_end": 15,
+      "output_start": 0,
+      "output_end": 15,
+      "kind": "room",
+      "words": 0,
+      "stable_seconds": 1.5,
+      "context_y": 0
+    },
+    {
+      "moment": "scan-picker",
+      "source_anchor": "free-scan",
+      "raw_start": 22,
+      "raw_end": 57,
+      "output_start": 15,
+      "output_end": 50,
+      "kind": "spotlight",
+      "words": 8,
+      "stable_seconds": 2.7,
+      "context_y": 0
+    },
+    {
+      "moment": "first-answer",
+      "source_anchor": "first-answer",
+      "raw_start": 295,
+      "raw_end": 379,
+      "output_start": 50,
+      "output_end": 134,
+      "kind": "spotlight",
+      "words": 24,
+      "stable_seconds": 8.0,
+      "context_y": 0
+    }
+  ],
+  "payoff": {
+    "name": "first-answer",
+    "description": "first-answer",
+    "begins": 5.4
+  },
+  "round_5_duration": 17.8,
+  "round_6_duration": 13.2,
+  "duration_limit": 14.7,
+  "source_capture_sha256": "6d253bafa1ca81aa2ab883efbd607aec9b942ae14624fd919e20e04aabf24b33",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

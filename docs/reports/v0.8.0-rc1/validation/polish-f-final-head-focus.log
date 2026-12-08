@@ -1,0 +1,17 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+warning: ignoring -C extra-filename flag due to -o flag
+
+error: this file contains an unclosed delimiter
+   --> crates/squad-tui/src/ui.rs:721:11
+    |
+ 35 | fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits: &[String]) {
+    |                                                                                             - unclosed delimiter
+...
+712 |     } else if complete_room {
+    |                             - unclosed delimiter
+...
+721 |         )
+    |          ^
+
+warning: `squad-tui` (lib) generated 1 warning
+error: could not compile `squad-tui` (lib) due to 1 previous error; 1 warning emitted

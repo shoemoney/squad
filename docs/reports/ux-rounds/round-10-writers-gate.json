@@ -1,0 +1,12 @@
+{
+  "testedHead": "fdec45084cd2cb691e30dba4471ea7d8b43292ff",
+  "mergedIntegration": "9d2c9d314f91cd9103a7b5aec9fc0b5bba6d1522",
+  "recordedAtUtc": "2026-12-03T07:17:25.161219+00:00",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "exitCode": 0,
+  "buildJobs": 8,
+  "rustTestThreads": 4,
+  "offlineOnly": true,
+  "log": "round-10-writers-gate.log.gz",
+  "rawLogSha256": "0450e96df64cce0af9d06d6ea91e9dd0c5b6f5be84238ab62f200290df75e677"
+}

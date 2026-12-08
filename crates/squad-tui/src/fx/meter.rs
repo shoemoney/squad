@@ -5,6 +5,7 @@ use ratatui::{
     layout::Rect,
     style::{Color, Modifier, Style},
 };
+use squad_protocol::human_money::{Rounding as MoneyRounding, micros as human_micros};
 use std::time::Duration;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Heat {
@@ -24,6 +25,9 @@ pub struct Spend {
 }
 impl Spend {
     pub fn heat(self) -> Heat {
+        if self.max == 0 && self.actual == 0 && self.pending == 0 {
+            return Heat::Normal;
+        }
         let actual = u128::from(self.actual) * 100;
         let max = u128::from(self.max);
         if actual >= max * 100 {
@@ -37,12 +41,16 @@ impl Spend {
         }
     }
     pub fn labels(self) -> String {
+        let [actual, maximum] = squad_protocol::human_money::compare_micros(
+            (i128::from(self.actual), MoneyRounding::Nearest),
+            (i128::from(self.max), MoneyRounding::Up),
+        );
         format!(
             "{}{} / {} · pending {}{}{}",
             if self.unknown_calls > 0 { "~" } else { "" },
-            money(self.actual),
-            money(self.max),
-            money(self.pending),
+            actual,
+            maximum,
+            money(self.pending, MoneyRounding::Up),
             if self.unknown_calls > 0 {
                 " · cost unknown: "
             } else {
@@ -56,8 +64,8 @@ impl Spend {
         )
     }
 }
-fn money(value: u64) -> String {
-    format!("${}.{:02}", value / 1_000_000, (value % 1_000_000) / 10_000)
+fn money(value: u64, rounding: MoneyRounding) -> String {
+    human_micros(value, rounding)
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Palette {
@@ -157,11 +165,15 @@ impl Meter {
         }
         let compact = rect.width < 40;
         let label = if compact {
+            let [actual, maximum] = squad_protocol::human_money::compare_micros(
+                (i128::from(spend.actual), MoneyRounding::Nearest),
+                (i128::from(spend.max), MoneyRounding::Up),
+            );
             format!(
                 "{}{} / {}{}",
                 if spend.unknown_calls > 0 { "~" } else { "" },
-                money(spend.actual),
-                money(spend.max),
+                actual,
+                maximum,
                 if spend.unknown_calls > 0 {
                     " unknown"
                 } else {
@@ -176,7 +188,7 @@ impl Meter {
         let prefix = if rect.height == 1 {
             format!("{label} ")
         } else if compact {
-            format!("pending {}", money(spend.pending))
+            format!("pending {}", money(spend.pending, MoneyRounding::Up))
         } else {
             String::new()
         };

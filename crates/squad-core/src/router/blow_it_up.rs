@@ -1,11 +1,16 @@
 //! Admission, reference gates and atomic script moves for Blow It Up.
 use super::{NewModeAdmission, envelope};
 use crate::{orchestrator::blow_it_up as script, prompts::PromptPack};
-use rusqlite::{Connection, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde_json::{Value, json};
 use squad_protocol::blow_it_up::*;
 use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitGroup};
+
+const ATTACK_VISIBLE: u32 = 2048;
+const CHALLENGE_VISIBLE: u32 = 4096;
+const RULE_VISIBLE: u32 = 4096;
+const COMPACT_RULE_VISIBLE: u32 = 2048;
 
 fn invalid() -> StoreError {
     StoreError::Domain(
@@ -42,7 +47,7 @@ fn save(
     s: &mut BlowItUpState,
 ) -> Result<()> {
     let previous = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     let seq = push(
         tx,
         g,
@@ -50,7 +55,7 @@ fn save(
         s.contest_id,
         EnvelopePayload::BlowItUpState(s.clone()),
     )?;
-    if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND state_version=?",params![s.state_version as i64,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.contest_id.to_string(),previous as i64])?!=1{return Err(invalid());}
+    if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND state_version=?",params![i64::try_from(s.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.contest_id.to_string(),previous as i64])?!=1{return Err(invalid());}
     if s.state.is_terminal() {
         tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE contest_id=? AND status IN ('queued','running')",[s.contest_id.to_string()])?;
         squad_store::accounting::release_contest(tx, s.contest_id)?;
@@ -64,9 +69,23 @@ pub fn steps(
     setup: &BlowItUpSetup,
     words: u32,
 ) -> Result<Vec<super::bounds::Step>> {
+    steps_with_rule_limit(pack, setup, words, RULE_VISIBLE)
+}
+
+fn steps_with_rule_limit(
+    pack: &PromptPack,
+    setup: &BlowItUpSetup,
+    words: u32,
+    rule_visible: u32,
+) -> Result<Vec<super::bounds::Step>> {
     use super::bounds::*;
     let m = setup.participants.len() as u64;
-    let attack = json_text(&setup.target) + json_text(&setup.scope) + 512;
+    let attack = json_text(&setup.target)
+        + json_text(&setup.scope)
+        + crate::prompts::inputs_blow_it_up::attack_example(&setup.target)
+            .to_string()
+            .len() as u64
+        + 512;
     // Additions enlarge only the ruling projection; every bound includes them.
     let pool = project(m * limited(4096, 700));
     let challenge = blinded(&setup.target) + pool + json_text(&setup.scope) + 512;
@@ -74,10 +93,11 @@ pub fn steps(
     let mut out = vec![];
     for n in &setup.participants {
         for (kind, data, visible) in [
-            (WorkKind::BlowItUpAttack, attack, 2048),
-            (WorkKind::BlowItUpChallenge, challenge, 4096),
+            (WorkKind::BlowItUpAttack, attack, ATTACK_VISIBLE),
+            (WorkKind::BlowItUpChallenge, challenge, CHALLENGE_VISIBLE),
         ] {
             out.push(Step {
+                repair_extra: Some(2048),
                 template: template(
                     pack,
                     squad_protocol::blow_it_up::composition(&kind).ok_or_else(invalid)?,
@@ -96,13 +116,14 @@ pub fn steps(
         }
     }
     out.push(Step {
+        repair_extra: Some(2048),
         kind: WorkKind::BlowItUpRule,
         target: "judge".into(),
-        alternatives: vec![],
+        alternatives: setup.participants.iter().map(ToString::to_string).collect(),
         template: template(pack, "blow_it_up.rule")?,
         schema: schema_bytes(validation::schema::<BlowItUpRuling>()),
         data: ruling,
-        visible: 4096,
+        visible: rule_visible,
         calls: 1,
         attempts: 3,
     });
@@ -162,7 +183,22 @@ pub fn prepare(
     let pack = PromptPack::from_override_dir(a.config.and_then(|c| c.prompts.directory.as_deref()))
         .map_err(|_| invalid())?;
     let words = a.config.map_or(1200, |c| c.prompts.limits.plan_words);
-    let priced = super::bounds::price(tx, a.bindings, &steps(&pack, &setup, words)?)?;
+    let price = |rule_visible| {
+        super::bounds::price_admission(
+            tx,
+            a.bindings,
+            &steps_with_rule_limit(&pack, &setup, words, rule_visible)?,
+            a.daily_max,
+        )
+    };
+    let (priced, rule_visible) = match price(RULE_VISIBLE) {
+        Err(error) if error.domain_code() == Some(ErrorCode::CONTEXT_TOO_LARGE) => {
+            // Preserve the entire ruling input and let a shorter answer and
+            // repair envelope fit the same roster where possible.
+            (price(COMPACT_RULE_VISIBLE)?, COMPACT_RULE_VISIBLE)
+        }
+        result => (result?, RULE_VISIBLE),
+    };
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     squad_store::accounting::admit(tx, &day, priced.reserved_micros, a.daily_max)?;
     let spend = squad_store::accounting::daily(tx, &day)?;
@@ -180,6 +216,15 @@ pub fn prepare(
         // Remove the shared judge preamble's hard-coded room nick from blind cases.
         let system = system.replace("@fable", "an unrelated room member");
         let repair_system = repair_system.replace("@fable", "an unrelated room member");
+        let (user, repair_user) =
+            if name == "blow_it_up.rule" && rule_visible == COMPACT_RULE_VISIBLE {
+                (
+                    user.replace("4,096 visible tokens", "2,048 visible tokens"),
+                    repair_user.replace("4,096 visible tokens", "2,048 visible tokens"),
+                )
+            } else {
+                (user, repair_user)
+            };
         prompts.insert(name.into(),json!({"system":system,"user":user,"repairSystem":repair_system,"repairUser":repair_user,"hash":squad_store::commit::digest(&(system,user,repair_system,repair_user))?}));
     }
     let mut tokens = a
@@ -193,6 +238,7 @@ pub fn prepare(
             tokens.push(m.model.clone());
         }
     }
+    let mut cost_settings = priced.settings();
     let p = ContestPreflight {
         contest_id,
         kind: ContestKind::BlowItUp,
@@ -202,13 +248,22 @@ pub fn prepare(
         estimate: DebateEstimate {
             estimated_usd: priced.estimated_usd,
             reserved_usd: priced.reserved_usd(),
-            remaining_usd: (a.daily_max - spend.spent_micros - spend.reserved_micros) as f64 / 1e6,
+            remaining_usd: (a
+                .daily_max
+                .saturating_sub(spend.spent_micros)
+                .saturating_sub(spend.reserved_micros)) as f64
+                / 1e6,
             model_calls: setup.calls(),
         },
         participants: participants.clone(),
-        confirmation_required: priced.estimated_usd > a.confirmation_threshold && !a.preconfirmed,
-        warning: None,
-        settings: json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"reservedAttempts":setup.attempts(),"memberCalls":2*participants.len(),"judgeCalls":1,"bindings":a.bindings,"admissionMaxMicros":a.daily_max,"packVersion":pack.version(),"prompts":prompts,"planWords":words,"tokens":super::probe::blind_tokens(tokens)}),
+        confirmation_required: (priced.remaining_budget_cap_micros.is_some()
+            || priced.requires_confirmation(a.confirmation_threshold))
+            && !a.preconfirmed,
+        warning: priced.cap_warning(),
+        settings: {
+            cost_settings.as_object_mut().ok_or_else(invalid)?.extend(json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"reservedAttempts":setup.attempts(),"memberCalls":2*participants.len(),"judgeCalls":1,"bindings":a.bindings,"admissionMaxMicros":a.daily_max,"packVersion":pack.version(),"prompts":prompts,"planWords":words,"ruleVisibleTokens":rule_visible,"tokens":super::probe::blind_tokens(tokens)}).as_object().ok_or_else(invalid)?.clone());
+            cost_settings
+        },
     };
     let state = BlowItUpState {
         contest_id,
@@ -264,7 +319,7 @@ pub fn prepare(
         EnvelopePayload::BlowItUpSetup(ContestSetup {
             contest_id,
             kind: ContestKind::BlowItUp,
-            script_version: Text::new("blow_it_up-v1").unwrap(),
+            script_version: Text::new("blow_it_up-v1").map_err(|_| invalid())?,
             participants: participants.clone(),
             source_event_ids: setup.source_event_ids.clone(),
             settings: serde_json::to_value(&setup)?,
@@ -305,16 +360,22 @@ fn reserve(tx: &Connection, p: &ContestPreflight) -> Result<()> {
     let key = format!("plan:{}", p.plan_id);
     let amount = squad_store::accounting::reservation_micros(p.estimate.reserved_usd)
         .map_err(|_| invalid())?;
-    squad_store::accounting::reserve(
-        tx,
-        &key,
-        None,
-        &day,
-        amount,
-        p.settings["admissionMaxMicros"]
-            .as_i64()
-            .ok_or_else(invalid)?,
-    )?;
+    let max = p.settings["admissionMaxMicros"]
+        .as_i64()
+        .ok_or_else(invalid)?;
+    if let Some(cap) = p.settings["remainingBudgetCapMicros"].as_i64() {
+        squad_store::accounting::reserve_capped_plan(
+            tx,
+            p.contest_id,
+            p.plan_id,
+            &day,
+            cap,
+            p.estimate.estimated_usd,
+            max,
+        )?;
+    } else {
+        squad_store::accounting::reserve(tx, &key, None, &day, amount, max)?;
+    }
     tx.execute(
         "UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",
         params![p.contest_id.to_string(), p.plan_id.to_string(), key],
@@ -370,7 +431,7 @@ pub fn resolve(
             } else {
                 "preflight_expired"
             })
-            .unwrap(),
+            .map_err(|_| invalid())?,
         );
     } else {
         reserve(tx, &p)?;
@@ -489,7 +550,7 @@ pub fn stage_input(db: &Connection, s: &BlowItUpState, target: &Target) -> Resul
             json!({"target":setup.target,"scope":setup.scope,"lens":setup.lenses.get(n).ok_or_else(invalid)?,"wordLimit":700}),
         );
     }
-    let pool = squad_store::blow_it_up::pool(db, s.contest_id)?;
+    let mut pool = squad_store::blow_it_up::pool(db, s.contest_id)?;
     if s.state == BlowItUpStatus::Challenging {
         let Target::Member(n) = target else {
             return Err(invalid());
@@ -512,18 +573,61 @@ pub fn stage_input(db: &Connection, s: &BlowItUpState, target: &Target) -> Resul
     if s.state == BlowItUpStatus::Ruling && *target == Target::Judge {
         let ballots =
             squad_store::blow_it_up::ballots::<BlowItUpChallenge>(db, s.contest_id, "challenge")?;
+        if let Some(member) = fallback_participant(db, s.contest_id)? {
+            let own = pool
+                .provenance
+                .iter()
+                .filter(|p| p.attacker == member)
+                .map(|p| p.vector_id.clone())
+                .collect::<Vec<_>>();
+            pool.vectors.retain(|v| !own.contains(&v.vector_id));
+        }
+        let ids = pool
+            .vectors
+            .iter()
+            .map(|v| v.vector_id.clone())
+            .collect::<Vec<_>>();
+        let mut tallies = squad_store::blow_it_up::tally(db, s.contest_id)?;
+        tallies.vectors.retain(|v| ids.contains(&v.vector_id));
         let material = BlowItUpCaseMaterial {
             target: setup.target,
             scope: setup.scope,
             vectors: pool.vectors,
-            tallies: squad_store::blow_it_up::tally(db, s.contest_id)?,
-            challenges: ballots.into_iter().flat_map(|(_, b)| b.verdicts).collect(),
+            tallies,
+            challenges: ballots
+                .into_iter()
+                .flat_map(|(_, b)| b.verdicts)
+                .filter(|v| ids.contains(&v.vector_id))
+                .collect(),
         };
         let mut v = blind(serde_json::to_value(material)?, &p);
         v["wordLimit"] = p.settings["planWords"].clone();
         return Ok(v);
     }
     Err(invalid())
+}
+/// Restore formatting-only quote differences to their original contiguous source bytes.
+/// The subsequent shared validator still rejects invented evidence and wrong schemas.
+pub fn canonicalize_output(
+    kind: &WorkKind,
+    data: &Value,
+    output: &mut Value,
+) -> validation::ValidationResult {
+    let target = data["target"].as_str().unwrap_or_default();
+    for field in ["vectors", "additions", "verdicts"] {
+        if let Some(rows) = output.get_mut(field).and_then(Value::as_array_mut) {
+            for row in rows {
+                for field in ["targetQuote", "defeatingQuote"] {
+                    if let Some(quote) = row.get(field).and_then(Value::as_str)
+                        && let Some(span) = crate::orchestrator::verbatim::verbatim(quote, target)
+                    {
+                        row[field] = Value::String(target[span].to_owned());
+                    }
+                }
+            }
+        }
+    }
+    validate_output(kind, data, output)
 }
 /// Validate the exact projection used by a call, then repeat at the commit gate.
 pub fn validate_output(
@@ -580,7 +684,7 @@ pub fn validate_output(
                 quote(&v.clone().into())?;
             }
             ensure(
-                prose_words(output) <= data["wordLimit"].as_u64().unwrap_or(1200) as usize,
+                prose_words(output) <= validation::usize_field(data, "wordLimit", Some(1200))?,
                 "challenge prose budget exceeded",
             )
         }
@@ -593,7 +697,7 @@ pub fn validate_output(
             let tally: BlowItUpTally = decode(&data["tallies"])?;
             r.validate_against(&vectors, &tally)?;
             ensure(
-                prose_words(output) <= data["wordLimit"].as_u64().unwrap_or(1200) as usize,
+                prose_words(output) <= validation::usize_field(data, "wordLimit", Some(1200))?,
                 "ruling prose budget exceeded",
             )
         }
@@ -682,7 +786,7 @@ pub fn human_answer(_tx: &Connection, _p: &parser::PendingHuman, _complete: bool
 pub fn stop(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: ContestId) -> Result<()> {
     let mut s = load_state(tx, c)?;
     s.state = BlowItUpStatus::Stopped;
-    s.terminal_reason = Some(Text::new("stopped").unwrap());
+    s.terminal_reason = Some(Text::new("stopped").map_err(|_| invalid())?);
     save(tx, g, id, &mut s)
 }
 pub fn recover(db: &Connection, c: ContestId) -> Result<()> {
@@ -725,7 +829,7 @@ fn system_artifact(
     let artifact = ContestArtifact {
         contest_id: s.contest_id,
         step_id: s.step_id.ok_or_else(invalid)?,
-        artifact_kind: Text::new(name).unwrap(),
+        artifact_kind: Text::new(name).map_err(|_| invalid())?,
         work_id: None,
         source_refs: vec![],
         data: json!({}),
@@ -758,6 +862,47 @@ pub fn barrier(tx: &Transaction<'_>, g: &mut CommitGroup, commit: BarrierCommit)
         return Err(invalid());
     }
     complete_stage(tx, g, commit.barrier_event.base.id, &mut s)
+}
+fn fallback_binding(db: &Connection, c: ContestId) -> Result<Option<ExecutorBinding>> {
+    let raw: Option<String> = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='blow_it_up.fallback'", [c.to_string()], |r|r.get(0)).optional()?;
+    raw.map(|raw| {
+        let value: Value = serde_json::from_str(&raw)?;
+        serde_json::from_value(value.get("binding").unwrap_or(&value).clone()).map_err(Into::into)
+    })
+    .transpose()
+}
+fn fallback_participant(db: &Connection, c: ContestId) -> Result<Option<MemberNick>> {
+    let raw: Option<String> = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='blow_it_up.fallback'", [c.to_string()], |r|r.get(0)).optional()?;
+    let Some(raw) = raw else { return Ok(None) };
+    let value: Value = serde_json::from_str(&raw)?;
+    if let Some(member) = value.get("member") {
+        return Ok(Some(serde_json::from_value(member.clone())?));
+    }
+    // Resume fallback cases written before participant identity was persisted.
+    let binding: ExecutorBinding = serde_json::from_value(value)?;
+    let p = plan(db, c)?;
+    let attacks = squad_store::blow_it_up::ballots::<BlowItUpAttack>(db, c, "attack")?;
+    Ok(squad_store::blow_it_up::setup(db, c)?
+        .participants
+        .into_iter()
+        .find(|n| {
+            p.settings["bindings"][n.as_str()]["model"] == binding.model.as_str()
+                && attacks.iter().any(|(a, _)| a == n.as_str())
+        }))
+}
+fn choose_fallback(db: &Connection, c: ContestId) -> Result<Option<(MemberNick, ExecutorBinding)>> {
+    let p = plan(db, c)?;
+    let setup = squad_store::blow_it_up::setup(db, c)?;
+    let attacks = squad_store::blow_it_up::ballots::<BlowItUpAttack>(db, c, "attack")?;
+    for n in setup.participants {
+        let value = &p.settings["bindings"][n.as_str()];
+        if attacks.iter().any(|(a, _)| a == n.as_str())
+            && value["model"] != p.settings["bindings"]["judge"]["model"]
+        {
+            return Ok(Some((n, serde_json::from_value(value.clone())?)));
+        }
+    }
+    Ok(None)
 }
 fn complete_stage(
     tx: &Transaction<'_>,
@@ -795,19 +940,70 @@ fn complete_stage(
         BlowItUpStatus::Attacking => {
             let attacks =
                 squad_store::blow_it_up::ballots::<BlowItUpAttack>(tx, s.contest_id, "attack")?;
-            if attacks.len() < 2 {
-                s.state = BlowItUpStatus::Failed;
-                s.terminal_reason = Some(Text::new("insufficient_attacks").unwrap());
-            } else {
-                let mut pool = BlowItUpPool {
-                    vectors: vec![],
-                    provenance: vec![],
-                };
-                for (n, a) in attacks {
-                    for v in a.vectors {
-                        add_vector(&mut pool, n.parse().map_err(|_| invalid())?, v, false);
-                    }
+            let mut pool = BlowItUpPool {
+                vectors: vec![],
+                provenance: vec![],
+            };
+            for (n, a) in &attacks {
+                for v in &a.vectors {
+                    add_vector(
+                        &mut pool,
+                        n.parse().map_err(|_| invalid())?,
+                        v.clone(),
+                        false,
+                    );
                 }
+            }
+            if attacks.len() < 2 {
+                let participants = squad_store::blow_it_up::setup(tx, s.contest_id)?
+                    .participants
+                    .len();
+                push(tx,g,id,s.contest_id,EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("BLOW_IT_UP_QUORUM").map_err(|_| invalid())?,text:Text::new(format!("Only {}/{participants} attackers supplied usable answers after the allowed attempts; at least 2 are required. The contest has ended. Rerun, choose different models, or leave.",attacks.len())).map_err(|_| invalid())?,work_id:None,debate_id:None,case_id:None,contest_id:Some(s.contest_id)}))?;
+                if !pool.vectors.is_empty() {
+                    squad_store::blow_it_up::save_pool(tx, s.contest_id, &pool)?;
+                    let tally = script::tally(&pool, &[]);
+                    squad_store::blow_it_up::save_tally(tx, s.contest_id, &tally)?;
+                    system_artifact(
+                        tx,
+                        g,
+                        id,
+                        s,
+                        "blow_it_up.pool",
+                        serde_json::to_value(&pool)?,
+                    )?;
+                    let setup = squad_store::blow_it_up::setup(tx, s.contest_id)?;
+                    let skipped = setup
+                        .participants
+                        .iter()
+                        .filter(|n| !attacks.iter().any(|(a, _)| a == n.as_str()))
+                        .map(|n| SkippedMember {
+                            member: n.clone(),
+                            step: "attack".into(),
+                        })
+                        .collect();
+                    let mut report = script::report(
+                        &script::unruled(&pool, &tally),
+                        &pool,
+                        &tally,
+                        &[],
+                        skipped,
+                    );
+                    report.unruled = true;
+                    report.attack_answers = Some(attacks.len() as u32);
+                    report.challenge_answers = Some(0);
+                    report.participants = Some(participants as u32);
+                    system_artifact(
+                        tx,
+                        g,
+                        id,
+                        s,
+                        "blow_it_up.report",
+                        serde_json::to_value(report)?,
+                    )?;
+                }
+                s.state = BlowItUpStatus::Failed;
+                s.terminal_reason = Some(Text::new("insufficient_attacks").map_err(|_| invalid())?);
+            } else {
                 use rand::seq::SliceRandom;
                 pool.vectors.shuffle(&mut rand::rng());
                 squad_store::blow_it_up::save_pool(tx, s.contest_id, &pool)?;
@@ -863,11 +1059,40 @@ fn complete_stage(
         BlowItUpStatus::Ruling => {
             let rulings =
                 squad_store::blow_it_up::ballots::<BlowItUpRuling>(tx, s.contest_id, "rule")?;
-            if let Some((_, r)) = rulings.first() {
-                s.state = BlowItUpStatus::Reporting;
-                save(tx, g, id, s)?;
+            let fallback = fallback_binding(tx, s.contest_id)?;
+            let next_judge = if rulings.is_empty() && fallback.is_none() {
+                choose_fallback(tx, s.contest_id)?
+            } else {
+                None
+            };
+            if let Some((member, binding)) = next_judge {
+                tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?)",params![s.contest_id.to_string(),json!({"member":member,"binding":binding}).to_string()])?;
+                push(tx,g,id,s.contest_id,EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("JUDGE_FALLBACK").map_err(|_| invalid())?,text:Text::new(format!("The judge could not rule after one retry. Participant {member} will rule on other members’ findings; its own findings remain Unruled, kept. Wait, /stop, or review the result when ready.")).map_err(|_| invalid())?,work_id:None,debate_id:None,case_id:None,contest_id:Some(s.contest_id)}))?;
+            } else {
+                let unruled = rulings.is_empty();
                 let pool = squad_store::blow_it_up::pool(tx, s.contest_id)?;
                 let tally = squad_store::blow_it_up::tally(tx, s.contest_id)?;
+                let mut ruling = rulings
+                    .first()
+                    .map(|(_, r)| r.clone())
+                    .unwrap_or_else(|| script::unruled(&pool, &tally));
+                let participant_judge = fallback_participant(tx, s.contest_id)?;
+                if let Some(member) = &participant_judge
+                    && !unruled
+                {
+                    let mut own_pool = pool.clone();
+                    own_pool.vectors.retain(|v| {
+                        pool.provenance
+                            .iter()
+                            .any(|p| p.vector_id == v.vector_id && &p.attacker == member)
+                    });
+                    ruling
+                        .findings
+                        .extend(script::unruled(&own_pool, &tally).findings);
+                }
+                let r = &ruling;
+                s.state = BlowItUpStatus::Reporting;
+                save(tx, g, id, s)?;
                 let ballots = squad_store::blow_it_up::ballots::<BlowItUpChallenge>(
                     tx,
                     s.contest_id,
@@ -906,7 +1131,12 @@ fn complete_stage(
                         }
                     }
                 }
-                let report = script::report(r, &pool, &tally, &report_ballots, skipped);
+                let mut report = script::report(r, &pool, &tally, &report_ballots, skipped);
+                report.unruled = unruled;
+                report.participant_judge = participant_judge.filter(|_| !unruled);
+                report.attack_answers = Some(attacks.len() as u32);
+                report.challenge_answers = Some(ballots.len() as u32);
+                report.participants = Some(setup.participants.len() as u32);
                 system_artifact(
                     tx,
                     g,
@@ -916,10 +1146,14 @@ fn complete_stage(
                     serde_json::to_value(report)?,
                 )?;
                 s.state = BlowItUpStatus::Complete;
-                s.terminal_reason = Some(Text::new("reported").unwrap());
-            } else {
-                s.state = BlowItUpStatus::Failed;
-                s.terminal_reason = Some(Text::new("judge_failed").unwrap());
+                s.terminal_reason = Some(
+                    Text::new(if unruled {
+                        "reported_unruled"
+                    } else {
+                        "reported"
+                    })
+                    .map_err(|_| invalid())?,
+                );
             }
         }
         _ => return Err(invalid()),
@@ -941,6 +1175,7 @@ fn complete_stage(
     s.step_id = None;
     save(tx, g, id, s)
 }
+#[allow(clippy::unwrap_used)] // A UUID string has 36 characters, so Text cannot be empty.
 fn add_vector(pool: &mut BlowItUpPool, attacker: MemberNick, v: BlowItUpVector, addition: bool) {
     let id = Text::new(uuid::Uuid::new_v4().to_string()).unwrap();
     pool.provenance.push(VectorProvenance {
@@ -1011,7 +1246,13 @@ fn allocate(
         BlowItUpStatus::Ruling => (WorkKind::BlowItUpRule, 3, ContestMove::Judge),
         _ => return Err(invalid()),
     };
-    let targets = if ordinal == 3 {
+    let fallback = fallback_binding(tx, s.contest_id)?;
+    let ordinal = if ordinal == 3 && fallback.is_some() {
+        4
+    } else {
+        ordinal
+    };
+    let targets = if s.state == BlowItUpStatus::Ruling {
         vec![Target::Judge]
     } else {
         setup
@@ -1023,6 +1264,15 @@ fn allocate(
     };
     let step = StepId::new();
     let name = squad_protocol::blow_it_up::composition(&kind).ok_or_else(invalid)?;
+    let visible = match kind {
+        WorkKind::BlowItUpAttack => ATTACK_VISIBLE,
+        WorkKind::BlowItUpChallenge => CHALLENGE_VISIBLE,
+        WorkKind::BlowItUpRule => {
+            validation::u32_field(&p.settings, "ruleVisibleTokens", Some(RULE_VISIBLE))
+                .map_err(|_| invalid())?
+        }
+        _ => return Err(invalid()),
+    };
     let mut works = vec![];
     let mut assignments = vec![];
     let trigger: String=tx.query_row("SELECT e.id FROM contest_events c JOIN events e ON e.seq=c.event_seq WHERE c.contest_id=? ORDER BY e.seq LIMIT 1",[s.contest_id.to_string()],|r|r.get(0))?;
@@ -1042,24 +1292,24 @@ fn allocate(
             target: target.clone(),
             context_id: context.clone(),
             trigger_event_id: trigger,
-            history_through: HistoryPosition::new(1).unwrap(),
+            history_through: HistoryPosition::new(1).map_err(|_| invalid())?,
             attempt: 1,
             debate_id: None,
             round: None,
             replay: None,
             case_id,
             prompt_ref: Some(PromptRef {
-                template_id: Text::new(name).unwrap(),
+                template_id: Text::new(name).map_err(|_| invalid())?,
                 pack_version: Text::new(p.settings["packVersion"].as_str().ok_or_else(invalid)?)
-                    .unwrap(),
+                    .map_err(|_| invalid())?,
                 template_hash: Text::new(
                     p.settings["prompts"][name]["hash"]
                         .as_str()
                         .ok_or_else(invalid)?,
                 )
-                .unwrap(),
+                .map_err(|_| invalid())?,
             }),
-            max_output_tokens: Some(if ordinal == 1 { 2048 } else { 4096 }),
+            max_output_tokens: Some(visible),
             contest_id: Some(s.contest_id),
             step_id: Some(step),
         };
@@ -1075,7 +1325,7 @@ fn allocate(
         contest_id: s.contest_id,
         step_id: step,
         ordinal,
-        script_version: Text::new("blow_it_up-v1").unwrap(),
+        script_version: Text::new("blow_it_up-v1").map_err(|_| invalid())?,
         move_name: movement,
         inputs: vec![],
         assignments,
@@ -1095,6 +1345,9 @@ fn allocate(
         let mut binding: ExecutorBinding =
             serde_json::from_value(p.settings["bindings"][w.target.to_string()].clone())?;
         if w.target == Target::Judge {
+            if let Some(alternate) = &fallback {
+                binding = alternate.clone();
+            }
             binding.effort = constants::NEW_MODE_JUDGE_REASONING_EFFORT;
             let material: BlowItUpCaseMaterial = {
                 let mut d = data.clone();
@@ -1126,13 +1379,16 @@ fn allocate(
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
         let parameters: Vec<String> = serde_json::from_str(&params_json)?;
-        let frozen = json!({"data":data,"prompt":p.settings["prompts"][name],"contextLength":length,"outputLimit":output.unwrap_or(65536),"visibleTokens":if ordinal==1{2048}else{4096},"supportsReasoning":parameters.iter().any(|p|p=="reasoning")});
+        let supports_structured_output = ["response_format", "structured_outputs"]
+            .iter()
+            .all(|key| parameters.iter().any(|p| p == key));
+        let frozen = json!({"singleAttempt":ordinal==4,"data":data,"prompt":p.settings["prompts"][name],"contextLength":length,"outputLimit":output.unwrap_or(65536),"visibleTokens":visible,"supportsStructuredOutput":supports_structured_output,"supportsReasoning":parameters.iter().any(|p|p=="reasoning")});
         let boundary = squad_store::history::project(
             tx,
             &HistoryProjection {
                 context_id: w.context_id.clone(),
                 origin_event_id: source.base.id,
-                projection_key: Text::new("blow_it_up.input").unwrap(),
+                projection_key: Text::new("blow_it_up.input").map_err(|_| invalid())?,
                 role: HistoryRole::User,
                 name: None,
                 content: frozen.to_string(),
@@ -1178,6 +1434,43 @@ pub fn needs_advance(db: &Connection, c: ContestId) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compact_ruling_fits_four_members_at_128k_with_the_same_evidence_bound() {
+        let pack = PromptPack::from_override_dir(None).unwrap();
+        let setup = BlowItUpSetup {
+            contest_id: ContestId::new(),
+            target: "x".repeat(4000),
+            scope: String::new(),
+            participants: (0..4)
+                .map(|n| format!("member{n}").parse().unwrap())
+                .collect(),
+            lenses: Default::default(),
+            source_event_ids: vec![],
+        };
+        let standard = steps(&pack, &setup, constants::PLAN_WORDS).unwrap();
+        let compact =
+            steps_with_rule_limit(&pack, &setup, constants::PLAN_WORDS, COMPACT_RULE_VISIBLE)
+                .unwrap();
+        let context = 128_000;
+        let required = |step: &super::super::bounds::Step| {
+            super::super::bounds::request_envelope(
+                step,
+                step.visible,
+                constants::REASONING_MEDIUM_TOKENS,
+                context,
+            )
+            .required(step.data)
+        };
+        let standard_rule = standard.last().unwrap();
+        let compact_rule = compact.last().unwrap();
+        assert_eq!(standard_rule.data, compact_rule.data);
+        assert_eq!(standard_rule.attempts, compact_rule.attempts);
+        assert_eq!(standard_rule.alternatives, compact_rule.alternatives);
+        assert!(required(standard_rule) > context);
+        assert!(compact.iter().all(|step| required(step) <= context));
+    }
+
     #[test]
     fn anonymous_quote_maps_back_to_original_utf8_span() {
         let source = "The αlpha operator verifies every write before commit.";

@@ -52,7 +52,7 @@ Rule's exact text and canonical ErrorCode, including the different ordinary and
 survey codes for the same missing-recipient string. Busy errors select their code
 from the requested mode and print the currently active kind.
 
-Tests cover eighteen mode grammars and their enable switches, both pick kinds,
+Tests cover nineteen mode grammars and their enable switches, both pick kinds,
 quoting, standalone judging, explicit solution selections, source eligibility,
 nineteen export scopes, atomic eight-variable staging, Unicode spans, lexical
 precedence, segmented Tune/Rank/Trace inputs and version-bound human controls.

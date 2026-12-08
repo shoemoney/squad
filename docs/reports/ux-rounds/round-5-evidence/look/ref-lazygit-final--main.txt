@@ -1,0 +1,30 @@
+╭─[1]─Status─────────────────────╮╭─[0]─Unstaged changes───────────────────────────────────────────╮
+│Squad(docs-ux-round-5-look-fad0b││                                                                │
+╰────────────────────────────────╯│                                                                │
+╭─[2]─Files - Worktrees - Submod─╮│                                                                │
+│▼ docs/reports/ux-rounds/round-5▐│                                                                │
+│  ?? 16100--empty-size.txt      ││                                                                │
+│  ?? 16100--empty.ansi          ││                                                                │
+│  ?? 1610╭──────────────────────────────────────────────────────────────────────────────╮         │
+│  ?? 1610│Thanks for using lazygit! Seriously you rock. Three things to share with you: │         │
+│  ?? 1610│                                                                              │         │
+╰─────────│ 1) If you want to learn about lazygit's features, watch this vid:            │         │
+╭─[3]─Loca│      https://youtu.be/CPLdltN7wgE                                            │         │
+│  * docs/│                                                                              │         │
+│6m  perf/│ 2) Be sure to read the latest release notes at:                              │         │
+│15m main │      https://github.com/jesseduffield/lazygit/releases                       │         │
+│55m docs/│                                                                              │         │
+│55m ux/r5│ 3) If lazygit has made your life easier, you can say thanks by clicking the  │         │
+│3h  ux/r4│    donate button at the bottom right. Donation does not grant priority       │         │
+╰─────────│support,                                                                      │         │
+╭─[4]─Comm│    but it is much appreciated.                                               │         │
+│a7134115 │                                                                              │         │
+│60c233b0 │Press <enter> to get started.                                                 │         │
+│0989f216 ╰──────────────────────────────────────────────────────────────────────────────╯         │
+│6c917e5f JS ○ fix(tui): 🎨 Perpl││                                                                │
+│04e286cb JS ◎─╮ merge: 🔀 ux/r4-││                                                                │
+╰───────────────────────1 of 300─╯╰────────────────────────────────────────────────────────────────╯
+╭─[5]─Stash──────────────────────╮╭─Command log────────────────────────────────────────────────────╮
+│                                ││Random tip: press 'd' on a commit to drop it (delete it)        │
+╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+Confirm: <enter> | Close/Cancel: <esc> | Copy to clipboard: <ctrl+o>      Donate Ask Question 0.66.3

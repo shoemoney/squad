@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0           TOURNAMENT
+ready                   Cancelled
+member1 · 1             The contest was cancelled before it finished.
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+member2 · 2             /export tournament · F7 details
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+tournament · Cancelled · No champion selected
+/export tournament · F7 details · Esc dismiss
+─ Input · history 1/1 · Down newer · Esc restore draft · To @member0 @member1 @member2 @perplexity ─────────────────────
+> @all $tournament Keep a bounded queue and daily backups
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

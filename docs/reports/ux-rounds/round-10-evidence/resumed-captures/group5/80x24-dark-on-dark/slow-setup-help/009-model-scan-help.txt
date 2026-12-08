@@ -1,0 +1,24 @@
+
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking the models                                                          ┃
+┃ What can I do here?                                                          ┃
+┃ Setup scan: wait for the results, or Ctrl+C to quit. Esc/q outside help also ┃
+┃ quits setup.                                                                 ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃ super: waiting for this check                                                ┃
+┃ ultra: waiting for this check                                                ┃
+┃ nano: waiting for this check                                                 ┃
+┃ flint: waiting for this check                                                ┃
+┃ ernie: waiting for this check                                                ┃
+┃ lightning: waiting for this check                                            ┃
+┃ gemma: waiting for this check                                                ┃
+┃ particle: waiting for this check                                             ┃
+┃ gemma_26b: waiting for this check                                            ┃
+┃ judge: waiting for this check                                                ┃
+┃ Squad is checking which models can answer and follow the contest format.     ┃
+┃ Keep waiting is the default. Results lead to model selection or the room.    ┃
+┃ Topics: Checking the models · / search · Tab index                           ┃
+┃ 1-18 of 32 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+

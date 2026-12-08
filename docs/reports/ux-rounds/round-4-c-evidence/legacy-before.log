@@ -1,0 +1,23 @@
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-c-outcomes-110e1281937e384d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.18s
+     Running tests/ux_r4_outcomes.rs (target/debug/deps/ux_r4_outcomes-ab696bcec20462de)
+
+running 1 test
+test typed_legacy_reports_do_not_require_optional_kind_metadata ... FAILED
+
+failures:
+
+---- typed_legacy_reports_do_not_require_optional_kind_metadata stdout ----
+
+thread 'typed_legacy_reports_do_not_require_optional_kind_metadata' (3415857) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:652:5:
+rank · Complete · No ranking produced
+/save · /export rank · F7 details · Esc dismiss
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    typed_legacy_reports_do_not_require_optional_kind_metadata
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test ux_r4_outcomes`

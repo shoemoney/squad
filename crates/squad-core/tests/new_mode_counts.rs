@@ -8,6 +8,13 @@ use support::Fixture;
 async fn enabled_mode_preflights_match_the_specification_without_provider_calls() {
     let cases = [
         (
+            "negative_nancy",
+            6,
+            "@all $negative_nancy Deploy on Friday",
+            37,
+            74,
+        ),
+        (
             "forge",
             6,
             "@all $forge Write a compact launch post",

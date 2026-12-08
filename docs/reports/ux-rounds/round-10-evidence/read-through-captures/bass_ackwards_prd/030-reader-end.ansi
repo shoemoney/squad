@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0mkeep-jobs-in-a-bound-1.md
+  [1;3mPhase 1 of milestone 2 — Notify[0m[38;2;255;255;255m[48;2;0;0;0m
+  • [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page
+    available; after: Task 1; done: Done item 2; risk: Delivery failure)
+  [1mValidation checks[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1;3mChecks[0m[38;2;255;255;255m[48;2;0;0;0m
+  • Every line maps to DoD: true
+  • Every DoD item served: false
+  • No missing dependency: true
+  • No dependency cycle: true
+  • Uncovered DoD: Done item 3
+  [1;3mProvenance[0m[38;2;255;255;255m[48;2;0;0;0m
+  • Foundation: member1 — From member tree
+  • Alerts: member1 — From member tree
+  [1mRun details[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1;3mHow this was produced[0m[38;2;255;255;255m[48;2;0;0;0m
+  • [1mMembers:[0m[38;2;255;255;255m[48;2;0;0;0m member0, member1, member2, perplexity
+  • [1mCost:[0m[38;2;255;255;255m[48;2;0;0;0m $0.0004
+  • [1mDate:[0m[38;2;255;255;255m[48;2;0;0;0m 2026-12-03
+  • [1mSession:[0m[38;2;255;255;255m[48;2;0;0;0m not recorded
+  • [1mContest ID:[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;230;200;120m01a23a79-0bed-779b-9137-ec602c6ff4ba[38;2;255;255;255m
+  • [1mComplete transcript and evidence:[0m[38;2;255;255;255m[48;2;0;0;0m in the original room, run [38;2;230;200;120m/export[38;2;255;255;255m
+    [38;2;230;200;120mbass_ackwards_prd 01a23a79-0bed-779b-9137-ec602c6ff4ba[38;2;255;255;255m.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

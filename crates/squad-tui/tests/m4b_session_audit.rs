@@ -110,6 +110,7 @@ async fn census_pass_and_plan_references_survive_restore_and_duplicate_replay() 
             Actor::Me,
             EnvelopePayload::UserMessage(UserMessage {
                 input: UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: MessageId::new(),
                     text: Text::new(format!("@alpha {body}")).unwrap(),
                     quote: None,

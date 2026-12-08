@@ -1,0 +1,36 @@
+negotiate · Complete
+A rehearsal across 2 tables against modelled counterparts; the playbook opens: Ask about priorities. These are
+hypothetical counterparts, not facts.
+Saved to reliable-delivery-1.md
+Now what?
+[negotiate] → Read the result
+
+> [v] ▤  Read the result · free
+  [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

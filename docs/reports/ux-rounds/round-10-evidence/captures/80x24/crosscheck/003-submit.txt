@@ -1,0 +1,24 @@
+ SQUAD / Keep jobs in a bounded queue.
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $4.37 · remaining $195.62 · 5 unknown
+Members · member0 · member1 · member2 · member3 · perplexity
+ Stop rule: every retained cell has evidence, justified exclusion or explicit
+ human acceptance; audit has no unresolved material finding. Bounded coverage is
+ not proof of completeness.
+ Report in progress
+ Step 4 · fan out · 5 assignments
+ member0 · done
+ member1 · done
+ member2 · done
+ member3 · done
+ perplexity · done
+ judge · done
+ member0 · queued
+ member1 · queued
+ member2 · queued
+ member3 · queued
+ perplexity · queued
+
+member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

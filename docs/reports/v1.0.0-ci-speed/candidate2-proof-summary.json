@@ -1,0 +1,150 @@
+{
+  "run_id": 47106366248,
+  "head_sha": "fe93ac7510d9e9cebdb703fc552e27780f282f3b",
+  "jobs": [
+    {
+      "job": "rust (ubuntu-latest, 2/2)",
+      "partition": 2,
+      "os": "ubuntu-latest",
+      "expected_count": 1751,
+      "passed_count": 1751,
+      "summaries": [
+        {
+          "seconds": 932.477,
+          "run": 1751,
+          "passed": 1751,
+          "skipped": 1987
+        }
+      ],
+      "result_counts": {
+        "PASS": 1751
+      },
+      "missing_count": 0,
+      "extra_count": 0,
+      "duplicates_count": 0
+    },
+    {
+      "job": "rust (macos-latest, 1/2)",
+      "partition": 1,
+      "os": "macos-latest",
+      "expected_count": 1969,
+      "passed_count": 1969,
+      "summaries": [
+        {
+          "seconds": 935.091,
+          "run": 1969,
+          "passed": 1969,
+          "skipped": 1765
+        }
+      ],
+      "result_counts": {
+        "PASS": 1969
+      },
+      "missing_count": 0,
+      "extra_count": 0,
+      "duplicates_count": 0
+    },
+    {
+      "job": "rust (ubuntu-latest, 1/2)",
+      "partition": 1,
+      "os": "ubuntu-latest",
+      "expected_count": 1971,
+      "passed_count": 675,
+      "summaries": [],
+      "result_counts": {
+        "PASS": 675,
+        "FAIL": 2
+      },
+      "missing_count": 1296,
+      "extra_count": 0,
+      "duplicates_count": 0
+    },
+    {
+      "job": "rust (macos-latest, 2/2)",
+      "partition": 2,
+      "os": "macos-latest",
+      "expected_count": 1751,
+      "passed_count": 1751,
+      "summaries": [
+        {
+          "seconds": 596.45,
+          "run": 1751,
+          "passed": 1751,
+          "skipped": 1983
+        }
+      ],
+      "result_counts": {
+        "PASS": 1751
+      },
+      "missing_count": 0,
+      "extra_count": 0,
+      "duplicates_count": 0
+    }
+  ],
+  "platforms": {
+    "ubuntu-latest": {
+      "expected_count": 3722,
+      "passed_count": 2426,
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 1751,
+      "summary_passed_total": 1751,
+      "missing_count": 1296,
+      "extra_count": 0,
+      "duplicates_count": 0
+    },
+    "macos-latest": {
+      "expected_count": 3720,
+      "passed_count": 3720,
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 3720,
+      "summary_passed_total": 3720,
+      "missing_count": 0,
+      "extra_count": 0,
+      "duplicates_count": 0
+    }
+  },
+  "scope": "partition execution against unpartitioned inventory",
+  "errors": [
+    "Workflow is incomplete or unsuccessful",
+    "Not every workflow job completed successfully",
+    "Executed identities mismatch in rust (ubuntu-latest, 1/2)",
+    "Nonpassing test results in rust (ubuntu-latest, 1/2)",
+    "Nextest summary missing or mismatched in rust (ubuntu-latest, 1/2)",
+    "Executed partition union mismatch on ubuntu-latest"
+  ],
+  "workflow_log_files": 113,
+  "workflow_log_summaries": {
+    "0_rust (ubuntu-latest, 1_2).txt": [],
+    "2_rust (macos-latest, 2_2).txt": [
+      {
+        "seconds": 596.45,
+        "run": 1751,
+        "passed": 1751,
+        "skipped": 1983
+      }
+    ],
+    "4_rust (macos-latest, 1_2).txt": [
+      {
+        "seconds": 935.091,
+        "run": 1969,
+        "passed": 1969,
+        "skipped": 1765
+      }
+    ],
+    "7_rust (ubuntu-latest, 2_2).txt": [
+      {
+        "seconds": 932.477,
+        "run": 1751,
+        "passed": 1751,
+        "skipped": 1987
+      }
+    ]
+  },
+  "valid": false
+}

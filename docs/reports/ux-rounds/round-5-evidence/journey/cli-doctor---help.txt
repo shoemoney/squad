@@ -1,0 +1,21 @@
+Run independent checks and print one labeled result per check
+
+Usage: squad doctor [OPTIONS]
+
+Options:
+      --env                    Additionally print every supported variable, its default, effective nonsecret value, and source
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --online                 Check free OpenRouter catalog and key endpoints (never generate)
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad doctor
+  squad doctor --env
+  squad doctor --online
+
+exit=0

@@ -1,0 +1,66 @@
+{"time": 1796379416.343381, "pid": 52461, "parent": 50079, "args": ["--config", "env.CARGO.value=\"/tmp/squad-d-cargo-guard\"", "--config", "env.CARGO.force=true", "test", "-p", "squad-cli", "--offline", "--locked", "--no-fail-fast"], "nice": 15, "ciChecked": true}
+{"time": 1796381213.198564, "pid": 14421, "parent": 50079, "args": ["--config", "env.CARGO.value=\"/tmp/squad-d-cargo-guard\"", "--config", "env.CARGO.force=true", "build", "--release", "-p", "squad-cli", "--offline", "--locked"], "nice": 15, "ciChecked": true}
+{"time": 1796381369.457074, "pid": 15262, "parent": 15261, "args": ["fmt", "--all", "--", "--check"], "nice": 15, "ciChecked": true}
+{"time": 1796381373.850979, "pid": 15306, "parent": 15261, "args": ["clippy", "--workspace", "--all-targets", "--offline", "--locked"], "nice": 15, "ciChecked": true}
+{"time": 1796381375.929307, "pid": 15340, "parent": 15261, "args": ["test", "-p", "squad-cli", "--offline", "--locked", "--test", "e2e_inventory", "--test", "release"], "nice": 15, "ciChecked": true}
+{"time": 1796381396.527928, "pid": 15870, "parent": 15833, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381396.634342, "pid": 15892, "parent": 15833, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381396.9046028, "pid": 15896, "parent": 15833, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381397.571915, "pid": 15914, "parent": 15833, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381456.201608, "pid": 15849, "parent": 15833, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381550.12099, "pid": 16686, "parent": 15833, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381550.4121752, "pid": 16692, "parent": 15833, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381550.698112, "pid": 16705, "parent": 15833, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381703.919771, "pid": 17480, "parent": 17479, "args": ["fmt", "--all", "--", "--check"], "nice": 15, "ciChecked": true}
+{"time": 1796381708.0052512, "pid": 17506, "parent": 17479, "args": ["clippy", "--workspace", "--all-targets", "--offline", "--locked"], "nice": 15, "ciChecked": true}
+{"time": 1796381708.850982, "pid": 17514, "parent": 17479, "args": ["test", "-p", "squad-cli", "--offline", "--locked", "--test", "e2e_inventory", "--test", "release"], "nice": 15, "ciChecked": true}
+{"time": 1796381723.998435, "pid": 17660, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381723.998438, "pid": 17664, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.004642, "pid": 17663, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.004669, "pid": 17658, "parent": 17657, "args": ["package", "-p", "squad-protocol", "--list", "--allow-dirty", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.004679, "pid": 17661, "parent": 17657, "args": ["package", "-p", "squad-core", "--list", "--allow-dirty", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.0046542, "pid": 17659, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.004661, "pid": 17662, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.1097631, "pid": 17714, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.239182, "pid": 17719, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.239182, "pid": 17717, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.239608, "pid": 17716, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.240648, "pid": 17725, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.240681, "pid": 17720, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.2407029, "pid": 17723, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.240708, "pid": 17718, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.241184, "pid": 17724, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.244568, "pid": 17715, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.246154, "pid": 17722, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.290575, "pid": 17804, "parent": 17657, "args": ["package", "-p", "squad-store", "--list", "--allow-dirty", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.490996, "pid": 17828, "parent": 17657, "args": ["package", "-p", "squad-agents", "--list", "--allow-dirty", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.5172632, "pid": 17829, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.684465, "pid": 17833, "parent": 17657, "args": ["package", "-p", "squad-core", "--list", "--allow-dirty", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.7667258, "pid": 17835, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.8443992, "pid": 17837, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.86387, "pid": 17839, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.881949, "pid": 17841, "parent": 17657, "args": ["package", "-p", "squad-tui", "--list", "--allow-dirty", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381724.900668, "pid": 17843, "parent": 17657, "args": ["metadata", "--no-deps", "--format-version", "1", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381725.082624, "pid": 17847, "parent": 17657, "args": ["package", "-p", "squad-cli", "--list", "--allow-dirty", "--offline"], "nice": 15, "ciChecked": true}
+{"time": 1796381725.1835341, "pid": 17849, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381725.473197, "pid": 17852, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381725.7819881, "pid": 17869, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381726.078073, "pid": 17877, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381726.381105, "pid": 17896, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381726.693131, "pid": 17911, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381726.984237, "pid": 17915, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381727.272625, "pid": 17926, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381727.5848372, "pid": 17942, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381727.903308, "pid": 17954, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381728.228235, "pid": 17973, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381728.561901, "pid": 17989, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381728.9071171, "pid": 17999, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381729.2434518, "pid": 18013, "parent": 17657, "args": ["build", "--release", "--locked", "-p", "squad-cli"], "nice": 15, "ciChecked": true}
+{"time": 1796381753.396208, "pid": 18271, "parent": 18267, "args": ["--config", "env.CARGO.value=\"/tmp/squad-d-cargo-guard\"", "--config", "env.CARGO.force=true", "build", "-p", "squad-cli", "--bin", "squad", "--offline", "--locked"], "nice": 15, "ciChecked": true}
+{"time": 1796381813.392585, "pid": 18625, "parent": 18267, "args": ["--config", "env.CARGO.value=\"/tmp/squad-d-cargo-guard\"", "--config", "env.CARGO.force=true", "build", "-p", "squad-cli", "--bin", "squad", "--offline", "--locked"], "nice": 15, "ciChecked": true}
+{"time": 1796381822.113487, "pid": 18678, "parent": 18267, "args": ["--config", "env.CARGO.value=\"/tmp/squad-d-cargo-guard\"", "--config", "env.CARGO.force=true", "build", "-p", "squad-cli", "--bin", "squad", "--offline", "--locked"], "nice": 15, "ciChecked": true}
+{"time": 1796381830.730465, "pid": 18734, "parent": 18267, "args": ["--config", "env.CARGO.value=\"/tmp/squad-d-cargo-guard\"", "--config", "env.CARGO.force=true", "build", "-p", "squad-cli", "--bin", "squad", "--offline", "--locked"], "nice": 15, "ciChecked": true}
+{"time": 1796381839.411948, "pid": 18813, "parent": 18267, "args": ["--config", "env.CARGO.value=\"/tmp/squad-d-cargo-guard\"", "--config", "env.CARGO.force=true", "build", "-p", "squad-cli", "--bin", "squad", "--offline", "--locked"], "nice": 15, "ciChecked": true}
+{"time": 1796381848.245333, "pid": 18913, "parent": 18267, "args": ["--config", "env.CARGO.value=\"/tmp/squad-d-cargo-guard\"", "--config", "env.CARGO.force=true", "build", "-p", "squad-cli", "--bin", "squad", "--offline", "--locked"], "nice": 15, "ciChecked": true}
+{"time": 1796381878.2659671, "pid": 19142, "parent": 19117, "args": ["build", "-p", "squad-cli", "--example", "mock_openrouter", "--offline", "--locked", "--message-format=json"], "nice": 15, "ciChecked": true}
+{"time": 1796381881.2178931, "pid": 19177, "parent": 19117, "args": ["test", "-p", "squad-cli", "--test", "mcp", "--no-run", "--offline", "--locked", "--message-format=json"], "nice": 15, "ciChecked": true}

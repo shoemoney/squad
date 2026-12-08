@@ -1,0 +1,24 @@
+
+  ┌Sessions · Esc / q close──────────────────────────────────────────────────┐
+  │Drafts stay with their sessions while this app is open.                   │
+  │> 01a22bbd · 2026-11-30T09:16:05Z · 0 msgs · (no prompt)                  │
+  │Selected: 01a22bbd · 2026-11-30T09:16:05Z · 0 msgs · (no prompt)          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  └↑/↓ choose · PgUp/PgDn page · Enter switch · F1 help · Ctrl+C exit────────┘
+

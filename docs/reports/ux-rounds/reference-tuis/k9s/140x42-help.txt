@@ -1,0 +1,42 @@
+Context: n/a [RW]                                  <esc> Back                                                      ____  __ ________
+Cluster: n/a                                                                                                      |    |/  /   __   \______
+User:    n/a                                                                                                      |       /\____    /  ___/
+K9s Rev: v0.51.0                                                                                                  |    \   \  /    /\___  \
+K8s Rev: n/a                                                                                                      |____|\__ \/____//____  /
+CPU:     n/a                                                                                                               \/           \/
+MEM:     n/a
+┌────────────────────────────────────────────────────────────────── Help ──────────────────────────────────────────────────────────────────┐
+│ RESOURCE                             GENERAL                                    NAVIGATION                           HOTKEYS             │
+│ <c>          Copy                    <ctrl-a>         Aliases                   <j>            Down                                      │
+│ <ctrl-d>     Delete                  <q>              Back                      <shift-g>      Goto Bottom                               │
+│ <?>          Help                    <esc>            Back/Clear                <g>            Goto Top                                  │
+│ <ctrl-r>     Refresh                 <ctrl-u>         Command Clear             <[>            History Back                              │
+│ <r>          Rename                  <:cmd>           Command mode              <]>            History Forward                           │
+│ <shift-n>    Sort Name               <tab>            Field Next                <->            Last Used Command                         │
+│ <shift-o>    Sort Selected Column    <backtab>        Field Previous            <h>            Left                                      │
+│ <shift-s>    Sort Status             </term>          Filter mode               <ctrl-f>       Page Down                                 │
+│ <ctrl-z>     Toggle Faults           <?>              Help                      <ctrl-b>       Page Up                                   │
+│ <ctrl-w>     Toggle Wide             <space>          Mark                      <l>            Right                                     │
+│ <enter>      View                    <ctrl-\>         Mark Clear                <k>            Up                                        │
+│                                      <ctrl-space>     Mark Range                                                                         │
+│                                      <:q>             Quit                                                                               │
+│                                      <ctrl-r>         Reload                                                                             │
+│                                      <ctrl-s>         Save                                                                               │
+│                                      <shift-right>    Select Next Column                                                                 │
+│                                      <shift-left>     Select Previous Column                                                             │
+│                                      <ctrl-g>         Toggle Crumbs                                                                      │
+│                                      <ctrl-e>         Toggle Header                                                                      │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  <contexts>   <help>
+

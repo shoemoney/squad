@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b7e-7b65-71d9-9f04-55d66d40d056
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Global keys                                                                                       │
+idle W0 L0          │F1: Help                                                                                          │
+n/a tok · n/a       │?: help                                                                                           │
+member1 · 1         │Esc: Close / stop / dismiss outcome                                                               │
+idle W0 L0          │F6: Focus                                                                                         │
+n/a tok · n/a       │F8: Models                                                                                        │
+member2 · 2         │F7: Details                                                                                       │
+idle W0 L0          │F5: Grid                                                                                          │
+n/a tok · n/a       │F9: Trace claim                                                                                   │
+member3 · 3         │F12: Debug                                                                                        │
+idle W0 L0          │PgUp: Page up                                                                                     │
+n/a tok · n/a       │PgDn: Page down                                                                                   │
+member4 · 4         │End: Return live                                                                                  │
+idle W0 L0          │Ctrl+F: Search                                                                                    │
+n/a tok · n/a       │Ctrl+Y: Copy                                                                                      │
+member5 · 5         │Ctrl+C: Exit                                                                                      │
+idle W0 L0          │q: Close panel                                                                                    │
+n/a tok · n/a       │q: Close panel                                                                                    │
+perplexity · sonar-p│q: Close panel                                                                                    │
+idle W0 L0          │q: Close panel                                                                                    │
+n/a tok · n/a       │q: Quit from transcript                                                                           │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │All topics · 11/48 · / filter:                                                                    │
+                    │  Survey claim map report                                                                         │
+Next: Write @all and│  Probe matrix and decision tree                                                                  │
+                    │  Missing API key                                                                                 │
+                    │  Terminal too small                                                                              │
+Esc close           │> Room composer                                                                                   │
+─ Input · To squad ·│1-21 of 21 · end                                                                                  │────────────────────
+> @all your question└ / search · Up/Down select · Enter open topic · Tab reader · g globals ───────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Read the result                                                                                  ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ You are reading the retained result inside its action menu. Up/Down or j and k scroll one line;  ┃
+          ┃ PageUp/PageDown move one page; Home or g goes to the start, End or G to the end. The footer      ┃
+          ┃ shows position and the end of the document. Technical run details are hidden initially; use the  ┃
+          ┃ details toggle to read identifiers, provenance and export commands. Toggle back to restore your  ┃
+          ┃ result position. Esc from details returns to the result; Esc or v from the result returns to the ┃
+          ┃ same options. q leaves the result for the start menu or room. Ctrl+C exits Squad.                ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ d: Toggle technical run details / return to result                                               ┃
+          ┃ Up: Read earlier lines                                                                           ┃
+          ┃ Down: Read later lines                                                                           ┃
+          ┃ PgUp: Read the previous page                                                                     ┃
+          ┃ PgDn: Read the next page                                                                         ┃
+          ┃ Home: Start of document (also g)                                                                 ┃
+          ┃ g: Start of document                                                                             ┃
+          ┃ End: End of document (also G)                                                                    ┃
+          ┃ G: End of document                                                                               ┃
+          ┃ Esc: Back to result options                                                                      ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Exit Squad                                                                               ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ The saved file and exports retain the complete result and technical details. The details toggle  ┃
+          ┃ only changes this reader and never starts provider work.                                         ┃
+          ┃ If no readable result is retained, return with Esc and inspect its failure or save/export        ┃
+          ┃ options. Reading and opening help never starts another contest.                                  ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help result-menu: Choose the next step                                                          ┃
+          ┃ /help reports: Reports                                                                           ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Read the result · / search · Tab index                                                   ┃
+          ┃ 1-30 of 30 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

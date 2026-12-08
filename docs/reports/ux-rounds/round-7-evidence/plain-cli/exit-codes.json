@@ -1,0 +1,17 @@
+[
+  {
+    "case": "valid",
+    "exit": 0,
+    "ansi_escape_present": false
+  },
+  {
+    "case": "invalid",
+    "exit": 1,
+    "ansi_escape_present": false
+  },
+  {
+    "case": "missing-export",
+    "exit": 2,
+    "ansi_escape_present": false
+  }
+]

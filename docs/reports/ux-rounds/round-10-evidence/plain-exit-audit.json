@@ -1,0 +1,62 @@
+[
+  {
+    "case": "group5/120x36-dark-on-dark/dumb",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/plain",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/120x36-light-on-dark/dumb",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/120x36-light-on-dark/plain",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/120x36-light-on-light/dumb",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/120x36-light-on-light/plain",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/dumb",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/plain",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/80x24-light-on-dark/dumb",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/80x24-light-on-dark/plain",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/80x24-light-on-light/dumb",
+    "pane_dead": "1",
+    "exit_status": "0"
+  },
+  {
+    "case": "group5/80x24-light-on-light/plain",
+    "pane_dead": "1",
+    "exit_status": "0"
+  }
+]

@@ -1,0 +1,1221 @@
+screen,layout_theme,reached,png,text
+Tournament · Start,80x24-dark,R,final-modes/80x24-dark/tournament/001-start.png,final-modes/80x24-dark/tournament/001-start.txt
+Tournament · Start,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/001-start.png,final-modes/80x24-light-matched/tournament/001-start.txt
+Tournament · Start,120x36-dark,R,final-modes/120x36-dark/tournament/001-start.png,final-modes/120x36-dark/tournament/001-start.txt
+Tournament · Start,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/001-start.png,final-modes/120x36-light-matched/tournament/001-start.txt
+Tournament · Menu,80x24-dark,R,final-modes/80x24-dark/tournament/003-menu.png,final-modes/80x24-dark/tournament/003-menu.txt
+Tournament · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/003-menu.png,final-modes/80x24-light-matched/tournament/003-menu.txt
+Tournament · Menu,120x36-dark,R,final-modes/120x36-dark/tournament/003-menu.png,final-modes/120x36-dark/tournament/003-menu.txt
+Tournament · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/003-menu.png,final-modes/120x36-light-matched/tournament/003-menu.txt
+Tournament · Input,80x24-dark,R,final-modes/80x24-dark/tournament/005-input.png,final-modes/80x24-dark/tournament/005-input.txt
+Tournament · Input,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/005-input.png,final-modes/80x24-light-matched/tournament/005-input.txt
+Tournament · Input,120x36-dark,R,final-modes/120x36-dark/tournament/005-input.png,final-modes/120x36-dark/tournament/005-input.txt
+Tournament · Input,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/005-input.png,final-modes/120x36-light-matched/tournament/005-input.txt
+Tournament · Participants,80x24-dark,R,final-modes/80x24-dark/tournament/007-participants.png,final-modes/80x24-dark/tournament/007-participants.txt
+Tournament · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/007-participants.png,final-modes/80x24-light-matched/tournament/007-participants.txt
+Tournament · Participants,120x36-dark,R,final-modes/120x36-dark/tournament/007-participants.png,final-modes/120x36-dark/tournament/007-participants.txt
+Tournament · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/007-participants.png,final-modes/120x36-light-matched/tournament/007-participants.txt
+Tournament · Running,80x24-dark,R,final-modes/80x24-dark/tournament/009-running.png,final-modes/80x24-dark/tournament/009-running.txt
+Tournament · Running,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/009-running.png,final-modes/80x24-light-matched/tournament/009-running.txt
+Tournament · Running,120x36-dark,R,final-modes/120x36-dark/tournament/009-running.png,final-modes/120x36-dark/tournament/009-running.txt
+Tournament · Running,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/009-running.png,final-modes/120x36-light-matched/tournament/009-running.txt
+Tournament · Finished result,80x24-dark,R,final-modes/80x24-dark/tournament/011-result.png,final-modes/80x24-dark/tournament/011-result.txt
+Tournament · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/011-result.png,final-modes/80x24-light-matched/tournament/011-result.txt
+Tournament · Finished result,120x36-dark,R,final-modes/120x36-dark/tournament/011-result.png,final-modes/120x36-dark/tournament/011-result.txt
+Tournament · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/011-result.png,final-modes/120x36-light-matched/tournament/011-result.txt
+Tournament · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/tournament/013-saved-file-reader.png,final-modes/80x24-dark/tournament/013-saved-file-reader.txt
+Tournament · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/013-saved-file-reader.png,final-modes/80x24-light-matched/tournament/013-saved-file-reader.txt
+Tournament · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/tournament/013-saved-file-reader.png,final-modes/120x36-dark/tournament/013-saved-file-reader.txt
+Tournament · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/013-saved-file-reader.png,final-modes/120x36-light-matched/tournament/013-saved-file-reader.txt
+Tournament · Menu help,80x24-dark,R,final-modes/80x24-dark/tournament/004-menu-help-f1.png,final-modes/80x24-dark/tournament/004-menu-help-f1.txt
+Tournament · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/004-menu-help-f1.png,final-modes/80x24-light-matched/tournament/004-menu-help-f1.txt
+Tournament · Menu help,120x36-dark,R,final-modes/120x36-dark/tournament/004-menu-help-f1.png,final-modes/120x36-dark/tournament/004-menu-help-f1.txt
+Tournament · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/004-menu-help-f1.png,final-modes/120x36-light-matched/tournament/004-menu-help-f1.txt
+Tournament · Input help,80x24-dark,R,final-modes/80x24-dark/tournament/006-input-help-f1.png,final-modes/80x24-dark/tournament/006-input-help-f1.txt
+Tournament · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/006-input-help-f1.png,final-modes/80x24-light-matched/tournament/006-input-help-f1.txt
+Tournament · Input help,120x36-dark,R,final-modes/120x36-dark/tournament/006-input-help-f1.png,final-modes/120x36-dark/tournament/006-input-help-f1.txt
+Tournament · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/006-input-help-f1.png,final-modes/120x36-light-matched/tournament/006-input-help-f1.txt
+Tournament · Participants help,80x24-dark,R,final-modes/80x24-dark/tournament/008-participants-help-f1.png,final-modes/80x24-dark/tournament/008-participants-help-f1.txt
+Tournament · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/008-participants-help-f1.png,final-modes/80x24-light-matched/tournament/008-participants-help-f1.txt
+Tournament · Participants help,120x36-dark,R,final-modes/120x36-dark/tournament/008-participants-help-f1.png,final-modes/120x36-dark/tournament/008-participants-help-f1.txt
+Tournament · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/008-participants-help-f1.png,final-modes/120x36-light-matched/tournament/008-participants-help-f1.txt
+Tournament · Running help,80x24-dark,R,final-modes/80x24-dark/tournament/010-running-help-f1.png,final-modes/80x24-dark/tournament/010-running-help-f1.txt
+Tournament · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/010-running-help-f1.png,final-modes/80x24-light-matched/tournament/010-running-help-f1.txt
+Tournament · Running help,120x36-dark,R,final-modes/120x36-dark/tournament/010-running-help-f1.png,final-modes/120x36-dark/tournament/010-running-help-f1.txt
+Tournament · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/010-running-help-f1.png,final-modes/120x36-light-matched/tournament/010-running-help-f1.txt
+Tournament · Result help,80x24-dark,R,final-modes/80x24-dark/tournament/012-result-help-f1.png,final-modes/80x24-dark/tournament/012-result-help-f1.txt
+Tournament · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/012-result-help-f1.png,final-modes/80x24-light-matched/tournament/012-result-help-f1.txt
+Tournament · Result help,120x36-dark,R,final-modes/120x36-dark/tournament/012-result-help-f1.png,final-modes/120x36-dark/tournament/012-result-help-f1.txt
+Tournament · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/012-result-help-f1.png,final-modes/120x36-light-matched/tournament/012-result-help-f1.txt
+Tournament · Reader help,80x24-dark,R,final-modes/80x24-dark/tournament/014-reader-help-f1.png,final-modes/80x24-dark/tournament/014-reader-help-f1.txt
+Tournament · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/tournament/014-reader-help-f1.png,final-modes/80x24-light-matched/tournament/014-reader-help-f1.txt
+Tournament · Reader help,120x36-dark,R,final-modes/120x36-dark/tournament/014-reader-help-f1.png,final-modes/120x36-dark/tournament/014-reader-help-f1.txt
+Tournament · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/tournament/014-reader-help-f1.png,final-modes/120x36-light-matched/tournament/014-reader-help-f1.txt
+Forge · Start,80x24-dark,R,final-modes/80x24-dark/forge/001-start.png,final-modes/80x24-dark/forge/001-start.txt
+Forge · Start,80x24-light-matched,R,final-modes/80x24-light-matched/forge/001-start.png,final-modes/80x24-light-matched/forge/001-start.txt
+Forge · Start,120x36-dark,R,final-modes/120x36-dark/forge/001-start.png,final-modes/120x36-dark/forge/001-start.txt
+Forge · Start,120x36-light-matched,R,final-modes/120x36-light-matched/forge/001-start.png,final-modes/120x36-light-matched/forge/001-start.txt
+Forge · Menu,80x24-dark,R,final-modes/80x24-dark/forge/002-menu.png,final-modes/80x24-dark/forge/002-menu.txt
+Forge · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/forge/002-menu.png,final-modes/80x24-light-matched/forge/002-menu.txt
+Forge · Menu,120x36-dark,R,final-modes/120x36-dark/forge/002-menu.png,final-modes/120x36-dark/forge/002-menu.txt
+Forge · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/forge/002-menu.png,final-modes/120x36-light-matched/forge/002-menu.txt
+Forge · Input,80x24-dark,R,final-modes/80x24-dark/forge/004-input.png,final-modes/80x24-dark/forge/004-input.txt
+Forge · Input,80x24-light-matched,R,final-modes/80x24-light-matched/forge/004-input.png,final-modes/80x24-light-matched/forge/004-input.txt
+Forge · Input,120x36-dark,R,final-modes/120x36-dark/forge/004-input.png,final-modes/120x36-dark/forge/004-input.txt
+Forge · Input,120x36-light-matched,R,final-modes/120x36-light-matched/forge/004-input.png,final-modes/120x36-light-matched/forge/004-input.txt
+Forge · Participants,80x24-dark,R,final-modes/80x24-dark/forge/006-participants.png,final-modes/80x24-dark/forge/006-participants.txt
+Forge · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/forge/006-participants.png,final-modes/80x24-light-matched/forge/006-participants.txt
+Forge · Participants,120x36-dark,R,final-modes/120x36-dark/forge/006-participants.png,final-modes/120x36-dark/forge/006-participants.txt
+Forge · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/forge/006-participants.png,final-modes/120x36-light-matched/forge/006-participants.txt
+Forge · Running,80x24-dark,R,final-modes/80x24-dark/forge/008-running.png,final-modes/80x24-dark/forge/008-running.txt
+Forge · Running,80x24-light-matched,R,final-modes/80x24-light-matched/forge/008-running.png,final-modes/80x24-light-matched/forge/008-running.txt
+Forge · Running,120x36-dark,R,final-modes/120x36-dark/forge/008-running.png,final-modes/120x36-dark/forge/008-running.txt
+Forge · Running,120x36-light-matched,R,final-modes/120x36-light-matched/forge/008-running.png,final-modes/120x36-light-matched/forge/008-running.txt
+Forge · Finished result,80x24-dark,R,final-modes/80x24-dark/forge/010-result.png,final-modes/80x24-dark/forge/010-result.txt
+Forge · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/forge/010-result.png,final-modes/80x24-light-matched/forge/010-result.txt
+Forge · Finished result,120x36-dark,R,final-modes/120x36-dark/forge/010-result.png,final-modes/120x36-dark/forge/010-result.txt
+Forge · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/forge/010-result.png,final-modes/120x36-light-matched/forge/010-result.txt
+Forge · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/forge/012-saved-file-reader.png,final-modes/80x24-dark/forge/012-saved-file-reader.txt
+Forge · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/forge/012-saved-file-reader.png,final-modes/80x24-light-matched/forge/012-saved-file-reader.txt
+Forge · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/forge/012-saved-file-reader.png,final-modes/120x36-dark/forge/012-saved-file-reader.txt
+Forge · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/forge/012-saved-file-reader.png,final-modes/120x36-light-matched/forge/012-saved-file-reader.txt
+Forge · Menu help,80x24-dark,R,final-modes/80x24-dark/forge/003-menu-help-f1.png,final-modes/80x24-dark/forge/003-menu-help-f1.txt
+Forge · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/forge/003-menu-help-f1.png,final-modes/80x24-light-matched/forge/003-menu-help-f1.txt
+Forge · Menu help,120x36-dark,R,final-modes/120x36-dark/forge/003-menu-help-f1.png,final-modes/120x36-dark/forge/003-menu-help-f1.txt
+Forge · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/forge/003-menu-help-f1.png,final-modes/120x36-light-matched/forge/003-menu-help-f1.txt
+Forge · Input help,80x24-dark,R,final-modes/80x24-dark/forge/005-input-help-f1.png,final-modes/80x24-dark/forge/005-input-help-f1.txt
+Forge · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/forge/005-input-help-f1.png,final-modes/80x24-light-matched/forge/005-input-help-f1.txt
+Forge · Input help,120x36-dark,R,final-modes/120x36-dark/forge/005-input-help-f1.png,final-modes/120x36-dark/forge/005-input-help-f1.txt
+Forge · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/forge/005-input-help-f1.png,final-modes/120x36-light-matched/forge/005-input-help-f1.txt
+Forge · Participants help,80x24-dark,R,final-modes/80x24-dark/forge/007-participants-help-f1.png,final-modes/80x24-dark/forge/007-participants-help-f1.txt
+Forge · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/forge/007-participants-help-f1.png,final-modes/80x24-light-matched/forge/007-participants-help-f1.txt
+Forge · Participants help,120x36-dark,R,final-modes/120x36-dark/forge/007-participants-help-f1.png,final-modes/120x36-dark/forge/007-participants-help-f1.txt
+Forge · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/forge/007-participants-help-f1.png,final-modes/120x36-light-matched/forge/007-participants-help-f1.txt
+Forge · Running help,80x24-dark,R,final-modes/80x24-dark/forge/009-running-help-f1.png,final-modes/80x24-dark/forge/009-running-help-f1.txt
+Forge · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/forge/009-running-help-f1.png,final-modes/80x24-light-matched/forge/009-running-help-f1.txt
+Forge · Running help,120x36-dark,R,final-modes/120x36-dark/forge/009-running-help-f1.png,final-modes/120x36-dark/forge/009-running-help-f1.txt
+Forge · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/forge/009-running-help-f1.png,final-modes/120x36-light-matched/forge/009-running-help-f1.txt
+Forge · Result help,80x24-dark,R,final-modes/80x24-dark/forge/011-result-help-f1.png,final-modes/80x24-dark/forge/011-result-help-f1.txt
+Forge · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/forge/011-result-help-f1.png,final-modes/80x24-light-matched/forge/011-result-help-f1.txt
+Forge · Result help,120x36-dark,R,final-modes/120x36-dark/forge/011-result-help-f1.png,final-modes/120x36-dark/forge/011-result-help-f1.txt
+Forge · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/forge/011-result-help-f1.png,final-modes/120x36-light-matched/forge/011-result-help-f1.txt
+Forge · Reader help,80x24-dark,R,final-modes/80x24-dark/forge/013-reader-help-f1.png,final-modes/80x24-dark/forge/013-reader-help-f1.txt
+Forge · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/forge/013-reader-help-f1.png,final-modes/80x24-light-matched/forge/013-reader-help-f1.txt
+Forge · Reader help,120x36-dark,R,final-modes/120x36-dark/forge/013-reader-help-f1.png,final-modes/120x36-dark/forge/013-reader-help-f1.txt
+Forge · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/forge/013-reader-help-f1.png,final-modes/120x36-light-matched/forge/013-reader-help-f1.txt
+Debate · Start,80x24-dark,R,final-modes/80x24-dark/debate/001-start.png,final-modes/80x24-dark/debate/001-start.txt
+Debate · Start,80x24-light-matched,R,final-modes/80x24-light-matched/debate/001-start.png,final-modes/80x24-light-matched/debate/001-start.txt
+Debate · Start,120x36-dark,R,final-modes/120x36-dark/debate/001-start.png,final-modes/120x36-dark/debate/001-start.txt
+Debate · Start,120x36-light-matched,R,final-modes/120x36-light-matched/debate/001-start.png,final-modes/120x36-light-matched/debate/001-start.txt
+Debate · Menu,80x24-dark,R,final-modes/80x24-dark/debate/002-menu.png,final-modes/80x24-dark/debate/002-menu.txt
+Debate · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/debate/002-menu.png,final-modes/80x24-light-matched/debate/002-menu.txt
+Debate · Menu,120x36-dark,R,final-modes/120x36-dark/debate/002-menu.png,final-modes/120x36-dark/debate/002-menu.txt
+Debate · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/debate/002-menu.png,final-modes/120x36-light-matched/debate/002-menu.txt
+Debate · Input,80x24-dark,R,final-modes/80x24-dark/debate/004-input.png,final-modes/80x24-dark/debate/004-input.txt
+Debate · Input,80x24-light-matched,R,final-modes/80x24-light-matched/debate/004-input.png,final-modes/80x24-light-matched/debate/004-input.txt
+Debate · Input,120x36-dark,R,final-modes/120x36-dark/debate/004-input.png,final-modes/120x36-dark/debate/004-input.txt
+Debate · Input,120x36-light-matched,R,final-modes/120x36-light-matched/debate/004-input.png,final-modes/120x36-light-matched/debate/004-input.txt
+Debate · Participants,80x24-dark,R,final-modes/80x24-dark/debate/006-participants.png,final-modes/80x24-dark/debate/006-participants.txt
+Debate · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/debate/006-participants.png,final-modes/80x24-light-matched/debate/006-participants.txt
+Debate · Participants,120x36-dark,R,final-modes/120x36-dark/debate/006-participants.png,final-modes/120x36-dark/debate/006-participants.txt
+Debate · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/debate/006-participants.png,final-modes/120x36-light-matched/debate/006-participants.txt
+Debate · Running,80x24-dark,R,final-modes/80x24-dark/debate/008-running.png,final-modes/80x24-dark/debate/008-running.txt
+Debate · Running,80x24-light-matched,R,final-modes/80x24-light-matched/debate/008-running.png,final-modes/80x24-light-matched/debate/008-running.txt
+Debate · Running,120x36-dark,R,final-modes/120x36-dark/debate/008-running.png,final-modes/120x36-dark/debate/008-running.txt
+Debate · Running,120x36-light-matched,R,final-modes/120x36-light-matched/debate/008-running.png,final-modes/120x36-light-matched/debate/008-running.txt
+Debate · Finished result,80x24-dark,R,final-modes/80x24-dark/debate/012-result.png,final-modes/80x24-dark/debate/012-result.txt
+Debate · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/debate/012-result.png,final-modes/80x24-light-matched/debate/012-result.txt
+Debate · Finished result,120x36-dark,R,final-modes/120x36-dark/debate/012-result.png,final-modes/120x36-dark/debate/012-result.txt
+Debate · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/debate/012-result.png,final-modes/120x36-light-matched/debate/012-result.txt
+Debate · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/debate/014-saved-file-reader.png,final-modes/80x24-dark/debate/014-saved-file-reader.txt
+Debate · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/debate/014-saved-file-reader.png,final-modes/80x24-light-matched/debate/014-saved-file-reader.txt
+Debate · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/debate/014-saved-file-reader.png,final-modes/120x36-dark/debate/014-saved-file-reader.txt
+Debate · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/debate/014-saved-file-reader.png,final-modes/120x36-light-matched/debate/014-saved-file-reader.txt
+Debate · Menu help,80x24-dark,R,final-modes/80x24-dark/debate/003-menu-help-f1.png,final-modes/80x24-dark/debate/003-menu-help-f1.txt
+Debate · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/debate/003-menu-help-f1.png,final-modes/80x24-light-matched/debate/003-menu-help-f1.txt
+Debate · Menu help,120x36-dark,R,final-modes/120x36-dark/debate/003-menu-help-f1.png,final-modes/120x36-dark/debate/003-menu-help-f1.txt
+Debate · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/debate/003-menu-help-f1.png,final-modes/120x36-light-matched/debate/003-menu-help-f1.txt
+Debate · Input help,80x24-dark,R,final-modes/80x24-dark/debate/005-input-help-f1.png,final-modes/80x24-dark/debate/005-input-help-f1.txt
+Debate · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/debate/005-input-help-f1.png,final-modes/80x24-light-matched/debate/005-input-help-f1.txt
+Debate · Input help,120x36-dark,R,final-modes/120x36-dark/debate/005-input-help-f1.png,final-modes/120x36-dark/debate/005-input-help-f1.txt
+Debate · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/debate/005-input-help-f1.png,final-modes/120x36-light-matched/debate/005-input-help-f1.txt
+Debate · Participants help,80x24-dark,R,final-modes/80x24-dark/debate/007-participants-help-f1.png,final-modes/80x24-dark/debate/007-participants-help-f1.txt
+Debate · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/debate/007-participants-help-f1.png,final-modes/80x24-light-matched/debate/007-participants-help-f1.txt
+Debate · Participants help,120x36-dark,R,final-modes/120x36-dark/debate/007-participants-help-f1.png,final-modes/120x36-dark/debate/007-participants-help-f1.txt
+Debate · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/debate/007-participants-help-f1.png,final-modes/120x36-light-matched/debate/007-participants-help-f1.txt
+Debate · Running help,80x24-dark,R,final-modes/80x24-dark/debate/009-running-help-f1.png,final-modes/80x24-dark/debate/009-running-help-f1.txt
+Debate · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/debate/009-running-help-f1.png,final-modes/80x24-light-matched/debate/009-running-help-f1.txt
+Debate · Running help,120x36-dark,R,final-modes/120x36-dark/debate/009-running-help-f1.png,final-modes/120x36-dark/debate/009-running-help-f1.txt
+Debate · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/debate/009-running-help-f1.png,final-modes/120x36-light-matched/debate/009-running-help-f1.txt
+Debate · Result help,80x24-dark,R,final-modes/80x24-dark/debate/013-result-help-f1.png,final-modes/80x24-dark/debate/013-result-help-f1.txt
+Debate · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/debate/013-result-help-f1.png,final-modes/80x24-light-matched/debate/013-result-help-f1.txt
+Debate · Result help,120x36-dark,R,final-modes/120x36-dark/debate/013-result-help-f1.png,final-modes/120x36-dark/debate/013-result-help-f1.txt
+Debate · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/debate/013-result-help-f1.png,final-modes/120x36-light-matched/debate/013-result-help-f1.txt
+Debate · Reader help,80x24-dark,R,final-modes/80x24-dark/debate/015-reader-help-f1.png,final-modes/80x24-dark/debate/015-reader-help-f1.txt
+Debate · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/debate/015-reader-help-f1.png,final-modes/80x24-light-matched/debate/015-reader-help-f1.txt
+Debate · Reader help,120x36-dark,R,final-modes/120x36-dark/debate/015-reader-help-f1.png,final-modes/120x36-dark/debate/015-reader-help-f1.txt
+Debate · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/debate/015-reader-help-f1.png,final-modes/120x36-light-matched/debate/015-reader-help-f1.txt
+Decide · Start,80x24-dark,R,final-modes/80x24-dark/decide/001-start.png,final-modes/80x24-dark/decide/001-start.txt
+Decide · Start,80x24-light-matched,R,final-modes/80x24-light-matched/decide/001-start.png,final-modes/80x24-light-matched/decide/001-start.txt
+Decide · Start,120x36-dark,R,final-modes/120x36-dark/decide/001-start.png,final-modes/120x36-dark/decide/001-start.txt
+Decide · Start,120x36-light-matched,R,final-modes/120x36-light-matched/decide/001-start.png,final-modes/120x36-light-matched/decide/001-start.txt
+Decide · Menu,80x24-dark,R,final-modes/80x24-dark/decide/002-menu.png,final-modes/80x24-dark/decide/002-menu.txt
+Decide · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/decide/002-menu.png,final-modes/80x24-light-matched/decide/002-menu.txt
+Decide · Menu,120x36-dark,R,final-modes/120x36-dark/decide/002-menu.png,final-modes/120x36-dark/decide/002-menu.txt
+Decide · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/decide/002-menu.png,final-modes/120x36-light-matched/decide/002-menu.txt
+Decide · Input,80x24-dark,R,final-modes/80x24-dark/decide/004-input.png,final-modes/80x24-dark/decide/004-input.txt
+Decide · Input,80x24-light-matched,R,final-modes/80x24-light-matched/decide/004-input.png,final-modes/80x24-light-matched/decide/004-input.txt
+Decide · Input,120x36-dark,R,final-modes/120x36-dark/decide/004-input.png,final-modes/120x36-dark/decide/004-input.txt
+Decide · Input,120x36-light-matched,R,final-modes/120x36-light-matched/decide/004-input.png,final-modes/120x36-light-matched/decide/004-input.txt
+Decide · Participants,80x24-dark,R,final-modes/80x24-dark/decide/006-participants.png,final-modes/80x24-dark/decide/006-participants.txt
+Decide · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/decide/006-participants.png,final-modes/80x24-light-matched/decide/006-participants.txt
+Decide · Participants,120x36-dark,R,final-modes/120x36-dark/decide/006-participants.png,final-modes/120x36-dark/decide/006-participants.txt
+Decide · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/decide/006-participants.png,final-modes/120x36-light-matched/decide/006-participants.txt
+Decide · Running,80x24-dark,R,final-modes/80x24-dark/decide/008-running.png,final-modes/80x24-dark/decide/008-running.txt
+Decide · Running,80x24-light-matched,R,final-modes/80x24-light-matched/decide/008-running.png,final-modes/80x24-light-matched/decide/008-running.txt
+Decide · Running,120x36-dark,R,final-modes/120x36-dark/decide/008-running.png,final-modes/120x36-dark/decide/008-running.txt
+Decide · Running,120x36-light-matched,R,final-modes/120x36-light-matched/decide/008-running.png,final-modes/120x36-light-matched/decide/008-running.txt
+Decide · Finished result,80x24-dark,R,final-modes/80x24-dark/decide/010-result.png,final-modes/80x24-dark/decide/010-result.txt
+Decide · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/decide/010-result.png,final-modes/80x24-light-matched/decide/010-result.txt
+Decide · Finished result,120x36-dark,R,final-modes/120x36-dark/decide/010-result.png,final-modes/120x36-dark/decide/010-result.txt
+Decide · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/decide/010-result.png,final-modes/120x36-light-matched/decide/010-result.txt
+Decide · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/decide/012-saved-file-reader.png,final-modes/80x24-dark/decide/012-saved-file-reader.txt
+Decide · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/decide/012-saved-file-reader.png,final-modes/80x24-light-matched/decide/012-saved-file-reader.txt
+Decide · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/decide/012-saved-file-reader.png,final-modes/120x36-dark/decide/012-saved-file-reader.txt
+Decide · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/decide/012-saved-file-reader.png,final-modes/120x36-light-matched/decide/012-saved-file-reader.txt
+Decide · Menu help,80x24-dark,R,final-modes/80x24-dark/decide/003-menu-help-f1.png,final-modes/80x24-dark/decide/003-menu-help-f1.txt
+Decide · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/decide/003-menu-help-f1.png,final-modes/80x24-light-matched/decide/003-menu-help-f1.txt
+Decide · Menu help,120x36-dark,R,final-modes/120x36-dark/decide/003-menu-help-f1.png,final-modes/120x36-dark/decide/003-menu-help-f1.txt
+Decide · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/decide/003-menu-help-f1.png,final-modes/120x36-light-matched/decide/003-menu-help-f1.txt
+Decide · Input help,80x24-dark,R,final-modes/80x24-dark/decide/005-input-help-f1.png,final-modes/80x24-dark/decide/005-input-help-f1.txt
+Decide · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/decide/005-input-help-f1.png,final-modes/80x24-light-matched/decide/005-input-help-f1.txt
+Decide · Input help,120x36-dark,R,final-modes/120x36-dark/decide/005-input-help-f1.png,final-modes/120x36-dark/decide/005-input-help-f1.txt
+Decide · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/decide/005-input-help-f1.png,final-modes/120x36-light-matched/decide/005-input-help-f1.txt
+Decide · Participants help,80x24-dark,R,final-modes/80x24-dark/decide/007-participants-help-f1.png,final-modes/80x24-dark/decide/007-participants-help-f1.txt
+Decide · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/decide/007-participants-help-f1.png,final-modes/80x24-light-matched/decide/007-participants-help-f1.txt
+Decide · Participants help,120x36-dark,R,final-modes/120x36-dark/decide/007-participants-help-f1.png,final-modes/120x36-dark/decide/007-participants-help-f1.txt
+Decide · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/decide/007-participants-help-f1.png,final-modes/120x36-light-matched/decide/007-participants-help-f1.txt
+Decide · Running help,80x24-dark,R,final-modes/80x24-dark/decide/009-running-help-f1.png,final-modes/80x24-dark/decide/009-running-help-f1.txt
+Decide · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/decide/009-running-help-f1.png,final-modes/80x24-light-matched/decide/009-running-help-f1.txt
+Decide · Running help,120x36-dark,R,final-modes/120x36-dark/decide/009-running-help-f1.png,final-modes/120x36-dark/decide/009-running-help-f1.txt
+Decide · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/decide/009-running-help-f1.png,final-modes/120x36-light-matched/decide/009-running-help-f1.txt
+Decide · Result help,80x24-dark,R,final-modes/80x24-dark/decide/011-result-help-f1.png,final-modes/80x24-dark/decide/011-result-help-f1.txt
+Decide · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/decide/011-result-help-f1.png,final-modes/80x24-light-matched/decide/011-result-help-f1.txt
+Decide · Result help,120x36-dark,R,final-modes/120x36-dark/decide/011-result-help-f1.png,final-modes/120x36-dark/decide/011-result-help-f1.txt
+Decide · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/decide/011-result-help-f1.png,final-modes/120x36-light-matched/decide/011-result-help-f1.txt
+Decide · Reader help,80x24-dark,R,final-modes/80x24-dark/decide/013-reader-help-f1.png,final-modes/80x24-dark/decide/013-reader-help-f1.txt
+Decide · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/decide/013-reader-help-f1.png,final-modes/80x24-light-matched/decide/013-reader-help-f1.txt
+Decide · Reader help,120x36-dark,R,final-modes/120x36-dark/decide/013-reader-help-f1.png,final-modes/120x36-dark/decide/013-reader-help-f1.txt
+Decide · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/decide/013-reader-help-f1.png,final-modes/120x36-light-matched/decide/013-reader-help-f1.txt
+Forecast · Start,80x24-dark,R,final-modes/80x24-dark/forecast/001-start.png,final-modes/80x24-dark/forecast/001-start.txt
+Forecast · Start,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/001-start.png,final-modes/80x24-light-matched/forecast/001-start.txt
+Forecast · Start,120x36-dark,R,final-modes/120x36-dark/forecast/001-start.png,final-modes/120x36-dark/forecast/001-start.txt
+Forecast · Start,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/001-start.png,final-modes/120x36-light-matched/forecast/001-start.txt
+Forecast · Menu,80x24-dark,R,final-modes/80x24-dark/forecast/002-menu.png,final-modes/80x24-dark/forecast/002-menu.txt
+Forecast · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/002-menu.png,final-modes/80x24-light-matched/forecast/002-menu.txt
+Forecast · Menu,120x36-dark,R,final-modes/120x36-dark/forecast/002-menu.png,final-modes/120x36-dark/forecast/002-menu.txt
+Forecast · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/002-menu.png,final-modes/120x36-light-matched/forecast/002-menu.txt
+Forecast · Input,80x24-dark,R,final-modes/80x24-dark/forecast/004-input.png,final-modes/80x24-dark/forecast/004-input.txt
+Forecast · Input,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/004-input.png,final-modes/80x24-light-matched/forecast/004-input.txt
+Forecast · Input,120x36-dark,R,final-modes/120x36-dark/forecast/004-input.png,final-modes/120x36-dark/forecast/004-input.txt
+Forecast · Input,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/004-input.png,final-modes/120x36-light-matched/forecast/004-input.txt
+Forecast · Participants,80x24-dark,R,final-modes/80x24-dark/forecast/006-participants.png,final-modes/80x24-dark/forecast/006-participants.txt
+Forecast · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/006-participants.png,final-modes/80x24-light-matched/forecast/006-participants.txt
+Forecast · Participants,120x36-dark,R,final-modes/120x36-dark/forecast/006-participants.png,final-modes/120x36-dark/forecast/006-participants.txt
+Forecast · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/006-participants.png,final-modes/120x36-light-matched/forecast/006-participants.txt
+Forecast · Running,80x24-dark,R,final-modes/80x24-dark/forecast/008-running.png,final-modes/80x24-dark/forecast/008-running.txt
+Forecast · Running,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/008-running.png,final-modes/80x24-light-matched/forecast/008-running.txt
+Forecast · Running,120x36-dark,R,final-modes/120x36-dark/forecast/008-running.png,final-modes/120x36-dark/forecast/008-running.txt
+Forecast · Running,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/008-running.png,final-modes/120x36-light-matched/forecast/008-running.txt
+Forecast · Finished result,80x24-dark,R,final-modes/80x24-dark/forecast/010-result.png,final-modes/80x24-dark/forecast/010-result.txt
+Forecast · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/010-result.png,final-modes/80x24-light-matched/forecast/010-result.txt
+Forecast · Finished result,120x36-dark,R,final-modes/120x36-dark/forecast/010-result.png,final-modes/120x36-dark/forecast/010-result.txt
+Forecast · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/010-result.png,final-modes/120x36-light-matched/forecast/010-result.txt
+Forecast · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/forecast/012-saved-file-reader.png,final-modes/80x24-dark/forecast/012-saved-file-reader.txt
+Forecast · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/012-saved-file-reader.png,final-modes/80x24-light-matched/forecast/012-saved-file-reader.txt
+Forecast · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/forecast/012-saved-file-reader.png,final-modes/120x36-dark/forecast/012-saved-file-reader.txt
+Forecast · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/012-saved-file-reader.png,final-modes/120x36-light-matched/forecast/012-saved-file-reader.txt
+Forecast · Menu help,80x24-dark,R,final-modes/80x24-dark/forecast/003-menu-help-f1.png,final-modes/80x24-dark/forecast/003-menu-help-f1.txt
+Forecast · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/003-menu-help-f1.png,final-modes/80x24-light-matched/forecast/003-menu-help-f1.txt
+Forecast · Menu help,120x36-dark,R,final-modes/120x36-dark/forecast/003-menu-help-f1.png,final-modes/120x36-dark/forecast/003-menu-help-f1.txt
+Forecast · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/003-menu-help-f1.png,final-modes/120x36-light-matched/forecast/003-menu-help-f1.txt
+Forecast · Input help,80x24-dark,R,final-modes/80x24-dark/forecast/005-input-help-f1.png,final-modes/80x24-dark/forecast/005-input-help-f1.txt
+Forecast · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/005-input-help-f1.png,final-modes/80x24-light-matched/forecast/005-input-help-f1.txt
+Forecast · Input help,120x36-dark,R,final-modes/120x36-dark/forecast/005-input-help-f1.png,final-modes/120x36-dark/forecast/005-input-help-f1.txt
+Forecast · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/005-input-help-f1.png,final-modes/120x36-light-matched/forecast/005-input-help-f1.txt
+Forecast · Participants help,80x24-dark,R,final-modes/80x24-dark/forecast/007-participants-help-f1.png,final-modes/80x24-dark/forecast/007-participants-help-f1.txt
+Forecast · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/007-participants-help-f1.png,final-modes/80x24-light-matched/forecast/007-participants-help-f1.txt
+Forecast · Participants help,120x36-dark,R,final-modes/120x36-dark/forecast/007-participants-help-f1.png,final-modes/120x36-dark/forecast/007-participants-help-f1.txt
+Forecast · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/007-participants-help-f1.png,final-modes/120x36-light-matched/forecast/007-participants-help-f1.txt
+Forecast · Running help,80x24-dark,R,final-modes/80x24-dark/forecast/009-running-help-f1.png,final-modes/80x24-dark/forecast/009-running-help-f1.txt
+Forecast · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/009-running-help-f1.png,final-modes/80x24-light-matched/forecast/009-running-help-f1.txt
+Forecast · Running help,120x36-dark,R,final-modes/120x36-dark/forecast/009-running-help-f1.png,final-modes/120x36-dark/forecast/009-running-help-f1.txt
+Forecast · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/009-running-help-f1.png,final-modes/120x36-light-matched/forecast/009-running-help-f1.txt
+Forecast · Result help,80x24-dark,R,final-modes/80x24-dark/forecast/011-result-help-f1.png,final-modes/80x24-dark/forecast/011-result-help-f1.txt
+Forecast · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/011-result-help-f1.png,final-modes/80x24-light-matched/forecast/011-result-help-f1.txt
+Forecast · Result help,120x36-dark,R,final-modes/120x36-dark/forecast/011-result-help-f1.png,final-modes/120x36-dark/forecast/011-result-help-f1.txt
+Forecast · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/011-result-help-f1.png,final-modes/120x36-light-matched/forecast/011-result-help-f1.txt
+Forecast · Reader help,80x24-dark,R,final-modes/80x24-dark/forecast/013-reader-help-f1.png,final-modes/80x24-dark/forecast/013-reader-help-f1.txt
+Forecast · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/forecast/013-reader-help-f1.png,final-modes/80x24-light-matched/forecast/013-reader-help-f1.txt
+Forecast · Reader help,120x36-dark,R,final-modes/120x36-dark/forecast/013-reader-help-f1.png,final-modes/120x36-dark/forecast/013-reader-help-f1.txt
+Forecast · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/forecast/013-reader-help-f1.png,final-modes/120x36-light-matched/forecast/013-reader-help-f1.txt
+Write requirements backward · Start,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/001-start.png,final-modes/80x24-dark/bass_ackwards_prd/001-start.txt
+Write requirements backward · Start,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/001-start.png,final-modes/80x24-light-matched/bass_ackwards_prd/001-start.txt
+Write requirements backward · Start,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/001-start.png,final-mode-retries/120x36-dark/bass_ackwards_prd/001-start.txt
+Write requirements backward · Start,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/001-start.png,final-modes/120x36-light-matched/bass_ackwards_prd/001-start.txt
+Write requirements backward · Menu,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/002-menu.png,final-modes/80x24-dark/bass_ackwards_prd/002-menu.txt
+Write requirements backward · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/002-menu.png,final-modes/80x24-light-matched/bass_ackwards_prd/002-menu.txt
+Write requirements backward · Menu,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/002-menu.png,final-mode-retries/120x36-dark/bass_ackwards_prd/002-menu.txt
+Write requirements backward · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/002-menu.png,final-modes/120x36-light-matched/bass_ackwards_prd/002-menu.txt
+Write requirements backward · Input,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/004-input.png,final-modes/80x24-dark/bass_ackwards_prd/004-input.txt
+Write requirements backward · Input,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/004-input.png,final-modes/80x24-light-matched/bass_ackwards_prd/004-input.txt
+Write requirements backward · Input,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/004-input.png,final-mode-retries/120x36-dark/bass_ackwards_prd/004-input.txt
+Write requirements backward · Input,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/004-input.png,final-modes/120x36-light-matched/bass_ackwards_prd/004-input.txt
+Write requirements backward · Participants,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/006-participants.png,final-modes/80x24-dark/bass_ackwards_prd/006-participants.txt
+Write requirements backward · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/006-participants.png,final-modes/80x24-light-matched/bass_ackwards_prd/006-participants.txt
+Write requirements backward · Participants,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/006-participants.png,final-mode-retries/120x36-dark/bass_ackwards_prd/006-participants.txt
+Write requirements backward · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/006-participants.png,final-modes/120x36-light-matched/bass_ackwards_prd/006-participants.txt
+Write requirements backward · Running,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/008-running.png,final-modes/80x24-dark/bass_ackwards_prd/008-running.txt
+Write requirements backward · Running,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/008-running.png,final-modes/80x24-light-matched/bass_ackwards_prd/008-running.txt
+Write requirements backward · Running,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/008-running.png,final-mode-retries/120x36-dark/bass_ackwards_prd/008-running.txt
+Write requirements backward · Running,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/008-running.png,final-modes/120x36-light-matched/bass_ackwards_prd/008-running.txt
+Write requirements backward · Finished result,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/010-result.png,final-modes/80x24-dark/bass_ackwards_prd/010-result.txt
+Write requirements backward · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/010-result.png,final-modes/80x24-light-matched/bass_ackwards_prd/010-result.txt
+Write requirements backward · Finished result,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/010-result.png,final-mode-retries/120x36-dark/bass_ackwards_prd/010-result.txt
+Write requirements backward · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/010-result.png,final-modes/120x36-light-matched/bass_ackwards_prd/010-result.txt
+Write requirements backward · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/012-saved-file-reader.png,final-modes/80x24-dark/bass_ackwards_prd/012-saved-file-reader.txt
+Write requirements backward · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/012-saved-file-reader.png,final-modes/80x24-light-matched/bass_ackwards_prd/012-saved-file-reader.txt
+Write requirements backward · Saved-file reader,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/012-saved-file-reader.png,final-mode-retries/120x36-dark/bass_ackwards_prd/012-saved-file-reader.txt
+Write requirements backward · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/012-saved-file-reader.png,final-modes/120x36-light-matched/bass_ackwards_prd/012-saved-file-reader.txt
+Write requirements backward · Menu help,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/003-menu-help-f1.png,final-modes/80x24-dark/bass_ackwards_prd/003-menu-help-f1.txt
+Write requirements backward · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/003-menu-help-f1.png,final-modes/80x24-light-matched/bass_ackwards_prd/003-menu-help-f1.txt
+Write requirements backward · Menu help,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/003-menu-help-f1.png,final-mode-retries/120x36-dark/bass_ackwards_prd/003-menu-help-f1.txt
+Write requirements backward · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/003-menu-help-f1.png,final-modes/120x36-light-matched/bass_ackwards_prd/003-menu-help-f1.txt
+Write requirements backward · Input help,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/005-input-help-f1.png,final-modes/80x24-dark/bass_ackwards_prd/005-input-help-f1.txt
+Write requirements backward · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/005-input-help-f1.png,final-modes/80x24-light-matched/bass_ackwards_prd/005-input-help-f1.txt
+Write requirements backward · Input help,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/005-input-help-f1.png,final-mode-retries/120x36-dark/bass_ackwards_prd/005-input-help-f1.txt
+Write requirements backward · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/005-input-help-f1.png,final-modes/120x36-light-matched/bass_ackwards_prd/005-input-help-f1.txt
+Write requirements backward · Participants help,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/007-participants-help-f1.png,final-modes/80x24-dark/bass_ackwards_prd/007-participants-help-f1.txt
+Write requirements backward · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/007-participants-help-f1.png,final-modes/80x24-light-matched/bass_ackwards_prd/007-participants-help-f1.txt
+Write requirements backward · Participants help,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/007-participants-help-f1.png,final-mode-retries/120x36-dark/bass_ackwards_prd/007-participants-help-f1.txt
+Write requirements backward · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/007-participants-help-f1.png,final-modes/120x36-light-matched/bass_ackwards_prd/007-participants-help-f1.txt
+Write requirements backward · Running help,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/009-running-help-f1.png,final-modes/80x24-dark/bass_ackwards_prd/009-running-help-f1.txt
+Write requirements backward · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/009-running-help-f1.png,final-modes/80x24-light-matched/bass_ackwards_prd/009-running-help-f1.txt
+Write requirements backward · Running help,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/009-running-help-f1.png,final-mode-retries/120x36-dark/bass_ackwards_prd/009-running-help-f1.txt
+Write requirements backward · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/009-running-help-f1.png,final-modes/120x36-light-matched/bass_ackwards_prd/009-running-help-f1.txt
+Write requirements backward · Result help,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/011-result-help-f1.png,final-modes/80x24-dark/bass_ackwards_prd/011-result-help-f1.txt
+Write requirements backward · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/011-result-help-f1.png,final-modes/80x24-light-matched/bass_ackwards_prd/011-result-help-f1.txt
+Write requirements backward · Result help,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/011-result-help-f1.png,final-mode-retries/120x36-dark/bass_ackwards_prd/011-result-help-f1.txt
+Write requirements backward · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/011-result-help-f1.png,final-modes/120x36-light-matched/bass_ackwards_prd/011-result-help-f1.txt
+Write requirements backward · Reader help,80x24-dark,R,final-modes/80x24-dark/bass_ackwards_prd/013-reader-help-f1.png,final-modes/80x24-dark/bass_ackwards_prd/013-reader-help-f1.txt
+Write requirements backward · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/bass_ackwards_prd/013-reader-help-f1.png,final-modes/80x24-light-matched/bass_ackwards_prd/013-reader-help-f1.txt
+Write requirements backward · Reader help,120x36-dark,R,final-mode-retries/120x36-dark/bass_ackwards_prd/013-reader-help-f1.png,final-mode-retries/120x36-dark/bass_ackwards_prd/013-reader-help-f1.txt
+Write requirements backward · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/bass_ackwards_prd/013-reader-help-f1.png,final-modes/120x36-light-matched/bass_ackwards_prd/013-reader-help-f1.txt
+Negotiate · Start,80x24-dark,R,final-modes/80x24-dark/negotiate/001-start.png,final-modes/80x24-dark/negotiate/001-start.txt
+Negotiate · Start,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/001-start.png,final-modes/80x24-light-matched/negotiate/001-start.txt
+Negotiate · Start,120x36-dark,R,final-modes/120x36-dark/negotiate/001-start.png,final-modes/120x36-dark/negotiate/001-start.txt
+Negotiate · Start,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/001-start.png,final-modes/120x36-light-matched/negotiate/001-start.txt
+Negotiate · Menu,80x24-dark,R,final-modes/80x24-dark/negotiate/002-menu.png,final-modes/80x24-dark/negotiate/002-menu.txt
+Negotiate · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/002-menu.png,final-modes/80x24-light-matched/negotiate/002-menu.txt
+Negotiate · Menu,120x36-dark,R,final-modes/120x36-dark/negotiate/002-menu.png,final-modes/120x36-dark/negotiate/002-menu.txt
+Negotiate · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/002-menu.png,final-modes/120x36-light-matched/negotiate/002-menu.txt
+Negotiate · Input,80x24-dark,R,final-modes/80x24-dark/negotiate/004-input.png,final-modes/80x24-dark/negotiate/004-input.txt
+Negotiate · Input,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/004-input.png,final-modes/80x24-light-matched/negotiate/004-input.txt
+Negotiate · Input,120x36-dark,R,final-modes/120x36-dark/negotiate/004-input.png,final-modes/120x36-dark/negotiate/004-input.txt
+Negotiate · Input,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/004-input.png,final-modes/120x36-light-matched/negotiate/004-input.txt
+Negotiate · Participants,80x24-dark,R,final-modes/80x24-dark/negotiate/006-participants.png,final-modes/80x24-dark/negotiate/006-participants.txt
+Negotiate · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/006-participants.png,final-modes/80x24-light-matched/negotiate/006-participants.txt
+Negotiate · Participants,120x36-dark,R,final-modes/120x36-dark/negotiate/006-participants.png,final-modes/120x36-dark/negotiate/006-participants.txt
+Negotiate · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/006-participants.png,final-modes/120x36-light-matched/negotiate/006-participants.txt
+Negotiate · Running,80x24-dark,R,final-modes/80x24-dark/negotiate/008-running.png,final-modes/80x24-dark/negotiate/008-running.txt
+Negotiate · Running,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/008-running.png,final-modes/80x24-light-matched/negotiate/008-running.txt
+Negotiate · Running,120x36-dark,R,final-modes/120x36-dark/negotiate/008-running.png,final-modes/120x36-dark/negotiate/008-running.txt
+Negotiate · Running,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/008-running.png,final-modes/120x36-light-matched/negotiate/008-running.txt
+Negotiate · Finished result,80x24-dark,R,final-modes/80x24-dark/negotiate/010-result.png,final-modes/80x24-dark/negotiate/010-result.txt
+Negotiate · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/010-result.png,final-modes/80x24-light-matched/negotiate/010-result.txt
+Negotiate · Finished result,120x36-dark,R,final-modes/120x36-dark/negotiate/010-result.png,final-modes/120x36-dark/negotiate/010-result.txt
+Negotiate · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/010-result.png,final-modes/120x36-light-matched/negotiate/010-result.txt
+Negotiate · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/negotiate/012-saved-file-reader.png,final-modes/80x24-dark/negotiate/012-saved-file-reader.txt
+Negotiate · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/012-saved-file-reader.png,final-modes/80x24-light-matched/negotiate/012-saved-file-reader.txt
+Negotiate · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/negotiate/012-saved-file-reader.png,final-modes/120x36-dark/negotiate/012-saved-file-reader.txt
+Negotiate · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/012-saved-file-reader.png,final-modes/120x36-light-matched/negotiate/012-saved-file-reader.txt
+Negotiate · Menu help,80x24-dark,R,final-modes/80x24-dark/negotiate/003-menu-help-f1.png,final-modes/80x24-dark/negotiate/003-menu-help-f1.txt
+Negotiate · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/003-menu-help-f1.png,final-modes/80x24-light-matched/negotiate/003-menu-help-f1.txt
+Negotiate · Menu help,120x36-dark,R,final-modes/120x36-dark/negotiate/003-menu-help-f1.png,final-modes/120x36-dark/negotiate/003-menu-help-f1.txt
+Negotiate · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/003-menu-help-f1.png,final-modes/120x36-light-matched/negotiate/003-menu-help-f1.txt
+Negotiate · Input help,80x24-dark,R,final-modes/80x24-dark/negotiate/005-input-help-f1.png,final-modes/80x24-dark/negotiate/005-input-help-f1.txt
+Negotiate · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/005-input-help-f1.png,final-modes/80x24-light-matched/negotiate/005-input-help-f1.txt
+Negotiate · Input help,120x36-dark,R,final-modes/120x36-dark/negotiate/005-input-help-f1.png,final-modes/120x36-dark/negotiate/005-input-help-f1.txt
+Negotiate · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/005-input-help-f1.png,final-modes/120x36-light-matched/negotiate/005-input-help-f1.txt
+Negotiate · Participants help,80x24-dark,R,final-modes/80x24-dark/negotiate/007-participants-help-f1.png,final-modes/80x24-dark/negotiate/007-participants-help-f1.txt
+Negotiate · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/007-participants-help-f1.png,final-modes/80x24-light-matched/negotiate/007-participants-help-f1.txt
+Negotiate · Participants help,120x36-dark,R,final-modes/120x36-dark/negotiate/007-participants-help-f1.png,final-modes/120x36-dark/negotiate/007-participants-help-f1.txt
+Negotiate · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/007-participants-help-f1.png,final-modes/120x36-light-matched/negotiate/007-participants-help-f1.txt
+Negotiate · Running help,80x24-dark,R,final-modes/80x24-dark/negotiate/009-running-help-f1.png,final-modes/80x24-dark/negotiate/009-running-help-f1.txt
+Negotiate · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/009-running-help-f1.png,final-modes/80x24-light-matched/negotiate/009-running-help-f1.txt
+Negotiate · Running help,120x36-dark,R,final-modes/120x36-dark/negotiate/009-running-help-f1.png,final-modes/120x36-dark/negotiate/009-running-help-f1.txt
+Negotiate · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/009-running-help-f1.png,final-modes/120x36-light-matched/negotiate/009-running-help-f1.txt
+Negotiate · Result help,80x24-dark,R,final-modes/80x24-dark/negotiate/011-result-help-f1.png,final-modes/80x24-dark/negotiate/011-result-help-f1.txt
+Negotiate · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/011-result-help-f1.png,final-modes/80x24-light-matched/negotiate/011-result-help-f1.txt
+Negotiate · Result help,120x36-dark,R,final-modes/120x36-dark/negotiate/011-result-help-f1.png,final-modes/120x36-dark/negotiate/011-result-help-f1.txt
+Negotiate · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/011-result-help-f1.png,final-modes/120x36-light-matched/negotiate/011-result-help-f1.txt
+Negotiate · Reader help,80x24-dark,R,final-modes/80x24-dark/negotiate/013-reader-help-f1.png,final-modes/80x24-dark/negotiate/013-reader-help-f1.txt
+Negotiate · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/negotiate/013-reader-help-f1.png,final-modes/80x24-light-matched/negotiate/013-reader-help-f1.txt
+Negotiate · Reader help,120x36-dark,R,final-modes/120x36-dark/negotiate/013-reader-help-f1.png,final-modes/120x36-dark/negotiate/013-reader-help-f1.txt
+Negotiate · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/negotiate/013-reader-help-f1.png,final-modes/120x36-light-matched/negotiate/013-reader-help-f1.txt
+Rank · Start,80x24-dark,R,final-modes/80x24-dark/rank/001-start.png,final-modes/80x24-dark/rank/001-start.txt
+Rank · Start,80x24-light-matched,R,final-modes/80x24-light-matched/rank/001-start.png,final-modes/80x24-light-matched/rank/001-start.txt
+Rank · Start,120x36-dark,R,final-mode-retries/120x36-dark/rank/001-start.png,final-mode-retries/120x36-dark/rank/001-start.txt
+Rank · Start,120x36-light-matched,R,final-modes/120x36-light-matched/rank/001-start.png,final-modes/120x36-light-matched/rank/001-start.txt
+Rank · Menu,80x24-dark,R,final-modes/80x24-dark/rank/002-menu.png,final-modes/80x24-dark/rank/002-menu.txt
+Rank · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/rank/002-menu.png,final-modes/80x24-light-matched/rank/002-menu.txt
+Rank · Menu,120x36-dark,R,final-mode-retries/120x36-dark/rank/002-menu.png,final-mode-retries/120x36-dark/rank/002-menu.txt
+Rank · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/rank/002-menu.png,final-modes/120x36-light-matched/rank/002-menu.txt
+Rank · Input,80x24-dark,R,final-modes/80x24-dark/rank/004-input.png,final-modes/80x24-dark/rank/004-input.txt
+Rank · Input,80x24-light-matched,R,final-modes/80x24-light-matched/rank/004-input.png,final-modes/80x24-light-matched/rank/004-input.txt
+Rank · Input,120x36-dark,R,final-mode-retries/120x36-dark/rank/004-input.png,final-mode-retries/120x36-dark/rank/004-input.txt
+Rank · Input,120x36-light-matched,R,final-modes/120x36-light-matched/rank/004-input.png,final-modes/120x36-light-matched/rank/004-input.txt
+Rank · Participants,80x24-dark,R,final-modes/80x24-dark/rank/006-participants.png,final-modes/80x24-dark/rank/006-participants.txt
+Rank · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/rank/006-participants.png,final-modes/80x24-light-matched/rank/006-participants.txt
+Rank · Participants,120x36-dark,R,final-mode-retries/120x36-dark/rank/006-participants.png,final-mode-retries/120x36-dark/rank/006-participants.txt
+Rank · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/rank/006-participants.png,final-modes/120x36-light-matched/rank/006-participants.txt
+Rank · Running,80x24-dark,R,final-modes/80x24-dark/rank/008-running.png,final-modes/80x24-dark/rank/008-running.txt
+Rank · Running,80x24-light-matched,R,final-modes/80x24-light-matched/rank/008-running.png,final-modes/80x24-light-matched/rank/008-running.txt
+Rank · Running,120x36-dark,R,final-mode-retries/120x36-dark/rank/008-running.png,final-mode-retries/120x36-dark/rank/008-running.txt
+Rank · Running,120x36-light-matched,R,final-modes/120x36-light-matched/rank/008-running.png,final-modes/120x36-light-matched/rank/008-running.txt
+Rank · Finished result,80x24-dark,R,final-modes/80x24-dark/rank/010-result.png,final-modes/80x24-dark/rank/010-result.txt
+Rank · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/rank/010-result.png,final-modes/80x24-light-matched/rank/010-result.txt
+Rank · Finished result,120x36-dark,R,final-mode-retries/120x36-dark/rank/010-result.png,final-mode-retries/120x36-dark/rank/010-result.txt
+Rank · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/rank/010-result.png,final-modes/120x36-light-matched/rank/010-result.txt
+Rank · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/rank/012-saved-file-reader.png,final-modes/80x24-dark/rank/012-saved-file-reader.txt
+Rank · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/rank/012-saved-file-reader.png,final-modes/80x24-light-matched/rank/012-saved-file-reader.txt
+Rank · Saved-file reader,120x36-dark,R,final-mode-retries/120x36-dark/rank/012-saved-file-reader.png,final-mode-retries/120x36-dark/rank/012-saved-file-reader.txt
+Rank · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/rank/012-saved-file-reader.png,final-modes/120x36-light-matched/rank/012-saved-file-reader.txt
+Rank · Menu help,80x24-dark,R,final-modes/80x24-dark/rank/003-menu-help-f1.png,final-modes/80x24-dark/rank/003-menu-help-f1.txt
+Rank · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/rank/003-menu-help-f1.png,final-modes/80x24-light-matched/rank/003-menu-help-f1.txt
+Rank · Menu help,120x36-dark,R,final-mode-retries/120x36-dark/rank/003-menu-help-f1.png,final-mode-retries/120x36-dark/rank/003-menu-help-f1.txt
+Rank · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/rank/003-menu-help-f1.png,final-modes/120x36-light-matched/rank/003-menu-help-f1.txt
+Rank · Input help,80x24-dark,R,final-modes/80x24-dark/rank/005-input-help-f1.png,final-modes/80x24-dark/rank/005-input-help-f1.txt
+Rank · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/rank/005-input-help-f1.png,final-modes/80x24-light-matched/rank/005-input-help-f1.txt
+Rank · Input help,120x36-dark,R,final-mode-retries/120x36-dark/rank/005-input-help-f1.png,final-mode-retries/120x36-dark/rank/005-input-help-f1.txt
+Rank · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/rank/005-input-help-f1.png,final-modes/120x36-light-matched/rank/005-input-help-f1.txt
+Rank · Participants help,80x24-dark,R,final-modes/80x24-dark/rank/007-participants-help-f1.png,final-modes/80x24-dark/rank/007-participants-help-f1.txt
+Rank · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/rank/007-participants-help-f1.png,final-modes/80x24-light-matched/rank/007-participants-help-f1.txt
+Rank · Participants help,120x36-dark,R,final-mode-retries/120x36-dark/rank/007-participants-help-f1.png,final-mode-retries/120x36-dark/rank/007-participants-help-f1.txt
+Rank · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/rank/007-participants-help-f1.png,final-modes/120x36-light-matched/rank/007-participants-help-f1.txt
+Rank · Running help,80x24-dark,R,final-modes/80x24-dark/rank/009-running-help-f1.png,final-modes/80x24-dark/rank/009-running-help-f1.txt
+Rank · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/rank/009-running-help-f1.png,final-modes/80x24-light-matched/rank/009-running-help-f1.txt
+Rank · Running help,120x36-dark,R,final-mode-retries/120x36-dark/rank/009-running-help-f1.png,final-mode-retries/120x36-dark/rank/009-running-help-f1.txt
+Rank · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/rank/009-running-help-f1.png,final-modes/120x36-light-matched/rank/009-running-help-f1.txt
+Rank · Result help,80x24-dark,R,final-modes/80x24-dark/rank/011-result-help-f1.png,final-modes/80x24-dark/rank/011-result-help-f1.txt
+Rank · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/rank/011-result-help-f1.png,final-modes/80x24-light-matched/rank/011-result-help-f1.txt
+Rank · Result help,120x36-dark,R,final-mode-retries/120x36-dark/rank/011-result-help-f1.png,final-mode-retries/120x36-dark/rank/011-result-help-f1.txt
+Rank · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/rank/011-result-help-f1.png,final-modes/120x36-light-matched/rank/011-result-help-f1.txt
+Rank · Reader help,80x24-dark,R,final-modes/80x24-dark/rank/013-reader-help-f1.png,final-modes/80x24-dark/rank/013-reader-help-f1.txt
+Rank · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/rank/013-reader-help-f1.png,final-modes/80x24-light-matched/rank/013-reader-help-f1.txt
+Rank · Reader help,120x36-dark,R,final-mode-retries/120x36-dark/rank/013-reader-help-f1.png,final-mode-retries/120x36-dark/rank/013-reader-help-f1.txt
+Rank · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/rank/013-reader-help-f1.png,final-modes/120x36-light-matched/rank/013-reader-help-f1.txt
+Survey · Start,80x24-dark,R,final-modes/80x24-dark/survey/001-start.png,final-modes/80x24-dark/survey/001-start.txt
+Survey · Start,80x24-light-matched,R,final-modes/80x24-light-matched/survey/001-start.png,final-modes/80x24-light-matched/survey/001-start.txt
+Survey · Start,120x36-dark,R,final-modes/120x36-dark/survey/001-start.png,final-modes/120x36-dark/survey/001-start.txt
+Survey · Start,120x36-light-matched,R,final-modes/120x36-light-matched/survey/001-start.png,final-modes/120x36-light-matched/survey/001-start.txt
+Survey · Menu,80x24-dark,R,final-modes/80x24-dark/survey/002-menu.png,final-modes/80x24-dark/survey/002-menu.txt
+Survey · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/survey/002-menu.png,final-modes/80x24-light-matched/survey/002-menu.txt
+Survey · Menu,120x36-dark,R,final-modes/120x36-dark/survey/002-menu.png,final-modes/120x36-dark/survey/002-menu.txt
+Survey · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/survey/002-menu.png,final-modes/120x36-light-matched/survey/002-menu.txt
+Survey · Input,80x24-dark,R,final-modes/80x24-dark/survey/004-input.png,final-modes/80x24-dark/survey/004-input.txt
+Survey · Input,80x24-light-matched,R,final-modes/80x24-light-matched/survey/004-input.png,final-modes/80x24-light-matched/survey/004-input.txt
+Survey · Input,120x36-dark,R,final-modes/120x36-dark/survey/004-input.png,final-modes/120x36-dark/survey/004-input.txt
+Survey · Input,120x36-light-matched,R,final-modes/120x36-light-matched/survey/004-input.png,final-modes/120x36-light-matched/survey/004-input.txt
+Survey · Participants,80x24-dark,R,final-modes/80x24-dark/survey/006-participants.png,final-modes/80x24-dark/survey/006-participants.txt
+Survey · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/survey/006-participants.png,final-modes/80x24-light-matched/survey/006-participants.txt
+Survey · Participants,120x36-dark,R,final-modes/120x36-dark/survey/006-participants.png,final-modes/120x36-dark/survey/006-participants.txt
+Survey · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/survey/006-participants.png,final-modes/120x36-light-matched/survey/006-participants.txt
+Survey · Running,80x24-dark,R,final-modes/80x24-dark/survey/008-running.png,final-modes/80x24-dark/survey/008-running.txt
+Survey · Running,80x24-light-matched,R,final-modes/80x24-light-matched/survey/008-running.png,final-modes/80x24-light-matched/survey/008-running.txt
+Survey · Running,120x36-dark,R,final-modes/120x36-dark/survey/008-running.png,final-modes/120x36-dark/survey/008-running.txt
+Survey · Running,120x36-light-matched,R,final-modes/120x36-light-matched/survey/008-running.png,final-modes/120x36-light-matched/survey/008-running.txt
+Survey · Finished result,80x24-dark,R,final-modes/80x24-dark/survey/010-result.png,final-modes/80x24-dark/survey/010-result.txt
+Survey · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/survey/010-result.png,final-modes/80x24-light-matched/survey/010-result.txt
+Survey · Finished result,120x36-dark,R,final-modes/120x36-dark/survey/010-result.png,final-modes/120x36-dark/survey/010-result.txt
+Survey · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/survey/010-result.png,final-modes/120x36-light-matched/survey/010-result.txt
+Survey · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/survey/012-saved-file-reader.png,final-modes/80x24-dark/survey/012-saved-file-reader.txt
+Survey · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/survey/012-saved-file-reader.png,final-modes/80x24-light-matched/survey/012-saved-file-reader.txt
+Survey · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/survey/012-saved-file-reader.png,final-modes/120x36-dark/survey/012-saved-file-reader.txt
+Survey · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/survey/012-saved-file-reader.png,final-modes/120x36-light-matched/survey/012-saved-file-reader.txt
+Survey · Menu help,80x24-dark,R,final-modes/80x24-dark/survey/003-menu-help-f1.png,final-modes/80x24-dark/survey/003-menu-help-f1.txt
+Survey · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/survey/003-menu-help-f1.png,final-modes/80x24-light-matched/survey/003-menu-help-f1.txt
+Survey · Menu help,120x36-dark,R,final-modes/120x36-dark/survey/003-menu-help-f1.png,final-modes/120x36-dark/survey/003-menu-help-f1.txt
+Survey · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/survey/003-menu-help-f1.png,final-modes/120x36-light-matched/survey/003-menu-help-f1.txt
+Survey · Input help,80x24-dark,R,final-modes/80x24-dark/survey/005-input-help-f1.png,final-modes/80x24-dark/survey/005-input-help-f1.txt
+Survey · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/survey/005-input-help-f1.png,final-modes/80x24-light-matched/survey/005-input-help-f1.txt
+Survey · Input help,120x36-dark,R,final-modes/120x36-dark/survey/005-input-help-f1.png,final-modes/120x36-dark/survey/005-input-help-f1.txt
+Survey · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/survey/005-input-help-f1.png,final-modes/120x36-light-matched/survey/005-input-help-f1.txt
+Survey · Participants help,80x24-dark,R,final-modes/80x24-dark/survey/007-participants-help-f1.png,final-modes/80x24-dark/survey/007-participants-help-f1.txt
+Survey · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/survey/007-participants-help-f1.png,final-modes/80x24-light-matched/survey/007-participants-help-f1.txt
+Survey · Participants help,120x36-dark,R,final-modes/120x36-dark/survey/007-participants-help-f1.png,final-modes/120x36-dark/survey/007-participants-help-f1.txt
+Survey · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/survey/007-participants-help-f1.png,final-modes/120x36-light-matched/survey/007-participants-help-f1.txt
+Survey · Running help,80x24-dark,R,final-modes/80x24-dark/survey/009-running-help-f1.png,final-modes/80x24-dark/survey/009-running-help-f1.txt
+Survey · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/survey/009-running-help-f1.png,final-modes/80x24-light-matched/survey/009-running-help-f1.txt
+Survey · Running help,120x36-dark,R,final-modes/120x36-dark/survey/009-running-help-f1.png,final-modes/120x36-dark/survey/009-running-help-f1.txt
+Survey · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/survey/009-running-help-f1.png,final-modes/120x36-light-matched/survey/009-running-help-f1.txt
+Survey · Result help,80x24-dark,R,final-modes/80x24-dark/survey/011-result-help-f1.png,final-modes/80x24-dark/survey/011-result-help-f1.txt
+Survey · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/survey/011-result-help-f1.png,final-modes/80x24-light-matched/survey/011-result-help-f1.txt
+Survey · Result help,120x36-dark,R,final-modes/120x36-dark/survey/011-result-help-f1.png,final-modes/120x36-dark/survey/011-result-help-f1.txt
+Survey · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/survey/011-result-help-f1.png,final-modes/120x36-light-matched/survey/011-result-help-f1.txt
+Survey · Reader help,80x24-dark,R,final-modes/80x24-dark/survey/013-reader-help-f1.png,final-modes/80x24-dark/survey/013-reader-help-f1.txt
+Survey · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/survey/013-reader-help-f1.png,final-modes/80x24-light-matched/survey/013-reader-help-f1.txt
+Survey · Reader help,120x36-dark,R,final-modes/120x36-dark/survey/013-reader-help-f1.png,final-modes/120x36-dark/survey/013-reader-help-f1.txt
+Survey · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/survey/013-reader-help-f1.png,final-modes/120x36-light-matched/survey/013-reader-help-f1.txt
+Census · Start,80x24-dark,R,final-modes/80x24-dark/census/001-start.png,final-modes/80x24-dark/census/001-start.txt
+Census · Start,80x24-light-matched,R,final-modes/80x24-light-matched/census/001-start.png,final-modes/80x24-light-matched/census/001-start.txt
+Census · Start,120x36-dark,R,final-modes/120x36-dark/census/001-start.png,final-modes/120x36-dark/census/001-start.txt
+Census · Start,120x36-light-matched,R,final-modes/120x36-light-matched/census/001-start.png,final-modes/120x36-light-matched/census/001-start.txt
+Census · Menu,80x24-dark,R,final-modes/80x24-dark/census/002-menu.png,final-modes/80x24-dark/census/002-menu.txt
+Census · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/census/002-menu.png,final-modes/80x24-light-matched/census/002-menu.txt
+Census · Menu,120x36-dark,R,final-modes/120x36-dark/census/002-menu.png,final-modes/120x36-dark/census/002-menu.txt
+Census · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/census/002-menu.png,final-modes/120x36-light-matched/census/002-menu.txt
+Census · Input,80x24-dark,R,final-modes/80x24-dark/census/004-input.png,final-modes/80x24-dark/census/004-input.txt
+Census · Input,80x24-light-matched,R,final-modes/80x24-light-matched/census/004-input.png,final-modes/80x24-light-matched/census/004-input.txt
+Census · Input,120x36-dark,R,final-modes/120x36-dark/census/004-input.png,final-modes/120x36-dark/census/004-input.txt
+Census · Input,120x36-light-matched,R,final-modes/120x36-light-matched/census/004-input.png,final-modes/120x36-light-matched/census/004-input.txt
+Census · Participants,80x24-dark,R,final-modes/80x24-dark/census/006-participants.png,final-modes/80x24-dark/census/006-participants.txt
+Census · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/census/006-participants.png,final-modes/80x24-light-matched/census/006-participants.txt
+Census · Participants,120x36-dark,R,final-modes/120x36-dark/census/006-participants.png,final-modes/120x36-dark/census/006-participants.txt
+Census · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/census/006-participants.png,final-modes/120x36-light-matched/census/006-participants.txt
+Census · Running,80x24-dark,R,final-modes/80x24-dark/census/008-running.png,final-modes/80x24-dark/census/008-running.txt
+Census · Running,80x24-light-matched,R,final-modes/80x24-light-matched/census/008-running.png,final-modes/80x24-light-matched/census/008-running.txt
+Census · Running,120x36-dark,R,final-modes/120x36-dark/census/008-running.png,final-modes/120x36-dark/census/008-running.txt
+Census · Running,120x36-light-matched,R,final-modes/120x36-light-matched/census/008-running.png,final-modes/120x36-light-matched/census/008-running.txt
+Census · Finished result,80x24-dark,R,final-modes/80x24-dark/census/012-result.png,final-modes/80x24-dark/census/012-result.txt
+Census · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/census/012-result.png,final-modes/80x24-light-matched/census/012-result.txt
+Census · Finished result,120x36-dark,R,final-modes/120x36-dark/census/012-result.png,final-modes/120x36-dark/census/012-result.txt
+Census · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/census/012-result.png,final-modes/120x36-light-matched/census/012-result.txt
+Census · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/census/014-saved-file-reader.png,final-modes/80x24-dark/census/014-saved-file-reader.txt
+Census · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/census/014-saved-file-reader.png,final-modes/80x24-light-matched/census/014-saved-file-reader.txt
+Census · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/census/014-saved-file-reader.png,final-modes/120x36-dark/census/014-saved-file-reader.txt
+Census · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/census/014-saved-file-reader.png,final-modes/120x36-light-matched/census/014-saved-file-reader.txt
+Census · Menu help,80x24-dark,R,final-modes/80x24-dark/census/003-menu-help-f1.png,final-modes/80x24-dark/census/003-menu-help-f1.txt
+Census · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/census/003-menu-help-f1.png,final-modes/80x24-light-matched/census/003-menu-help-f1.txt
+Census · Menu help,120x36-dark,R,final-modes/120x36-dark/census/003-menu-help-f1.png,final-modes/120x36-dark/census/003-menu-help-f1.txt
+Census · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/census/003-menu-help-f1.png,final-modes/120x36-light-matched/census/003-menu-help-f1.txt
+Census · Input help,80x24-dark,R,final-modes/80x24-dark/census/005-input-help-f1.png,final-modes/80x24-dark/census/005-input-help-f1.txt
+Census · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/census/005-input-help-f1.png,final-modes/80x24-light-matched/census/005-input-help-f1.txt
+Census · Input help,120x36-dark,R,final-modes/120x36-dark/census/005-input-help-f1.png,final-modes/120x36-dark/census/005-input-help-f1.txt
+Census · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/census/005-input-help-f1.png,final-modes/120x36-light-matched/census/005-input-help-f1.txt
+Census · Participants help,80x24-dark,R,final-modes/80x24-dark/census/007-participants-help-f1.png,final-modes/80x24-dark/census/007-participants-help-f1.txt
+Census · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/census/007-participants-help-f1.png,final-modes/80x24-light-matched/census/007-participants-help-f1.txt
+Census · Participants help,120x36-dark,R,final-modes/120x36-dark/census/007-participants-help-f1.png,final-modes/120x36-dark/census/007-participants-help-f1.txt
+Census · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/census/007-participants-help-f1.png,final-modes/120x36-light-matched/census/007-participants-help-f1.txt
+Census · Running help,80x24-dark,R,final-modes/80x24-dark/census/009-running-help-f1.png,final-modes/80x24-dark/census/009-running-help-f1.txt
+Census · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/census/009-running-help-f1.png,final-modes/80x24-light-matched/census/009-running-help-f1.txt
+Census · Running help,120x36-dark,R,final-modes/120x36-dark/census/009-running-help-f1.png,final-modes/120x36-dark/census/009-running-help-f1.txt
+Census · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/census/009-running-help-f1.png,final-modes/120x36-light-matched/census/009-running-help-f1.txt
+Census · Result help,80x24-dark,R,final-modes/80x24-dark/census/013-result-help-f1.png,final-modes/80x24-dark/census/013-result-help-f1.txt
+Census · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/census/013-result-help-f1.png,final-modes/80x24-light-matched/census/013-result-help-f1.txt
+Census · Result help,120x36-dark,R,final-modes/120x36-dark/census/013-result-help-f1.png,final-modes/120x36-dark/census/013-result-help-f1.txt
+Census · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/census/013-result-help-f1.png,final-modes/120x36-light-matched/census/013-result-help-f1.txt
+Census · Reader help,80x24-dark,R,final-modes/80x24-dark/census/015-reader-help-f1.png,final-modes/80x24-dark/census/015-reader-help-f1.txt
+Census · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/census/015-reader-help-f1.png,final-modes/80x24-light-matched/census/015-reader-help-f1.txt
+Census · Reader help,120x36-dark,R,final-modes/120x36-dark/census/015-reader-help-f1.png,final-modes/120x36-dark/census/015-reader-help-f1.txt
+Census · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/census/015-reader-help-f1.png,final-modes/120x36-light-matched/census/015-reader-help-f1.txt
+Blow it up · Start,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/001-start.png,final-mode-retries/80x24-dark/blow_it_up/001-start.txt
+Blow it up · Start,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/001-start.png,final-modes/80x24-light-matched/blow_it_up/001-start.txt
+Blow it up · Start,120x36-dark,R,final-modes/120x36-dark/blow_it_up/001-start.png,final-modes/120x36-dark/blow_it_up/001-start.txt
+Blow it up · Start,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/001-start.png,final-modes/120x36-light-matched/blow_it_up/001-start.txt
+Blow it up · Menu,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/002-menu.png,final-mode-retries/80x24-dark/blow_it_up/002-menu.txt
+Blow it up · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/002-menu.png,final-modes/80x24-light-matched/blow_it_up/002-menu.txt
+Blow it up · Menu,120x36-dark,R,final-modes/120x36-dark/blow_it_up/002-menu.png,final-modes/120x36-dark/blow_it_up/002-menu.txt
+Blow it up · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/002-menu.png,final-modes/120x36-light-matched/blow_it_up/002-menu.txt
+Blow it up · Input,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/004-input.png,final-mode-retries/80x24-dark/blow_it_up/004-input.txt
+Blow it up · Input,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/004-input.png,final-modes/80x24-light-matched/blow_it_up/004-input.txt
+Blow it up · Input,120x36-dark,R,final-modes/120x36-dark/blow_it_up/004-input.png,final-modes/120x36-dark/blow_it_up/004-input.txt
+Blow it up · Input,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/004-input.png,final-modes/120x36-light-matched/blow_it_up/004-input.txt
+Blow it up · Participants,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/006-participants.png,final-mode-retries/80x24-dark/blow_it_up/006-participants.txt
+Blow it up · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/006-participants.png,final-modes/80x24-light-matched/blow_it_up/006-participants.txt
+Blow it up · Participants,120x36-dark,R,final-modes/120x36-dark/blow_it_up/006-participants.png,final-modes/120x36-dark/blow_it_up/006-participants.txt
+Blow it up · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/006-participants.png,final-modes/120x36-light-matched/blow_it_up/006-participants.txt
+Blow it up · Running,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/008-running.png,final-mode-retries/80x24-dark/blow_it_up/008-running.txt
+Blow it up · Running,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/008-running.png,final-modes/80x24-light-matched/blow_it_up/008-running.txt
+Blow it up · Running,120x36-dark,R,final-modes/120x36-dark/blow_it_up/008-running.png,final-modes/120x36-dark/blow_it_up/008-running.txt
+Blow it up · Running,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/008-running.png,final-modes/120x36-light-matched/blow_it_up/008-running.txt
+Blow it up · Finished result,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/010-result.png,final-mode-retries/80x24-dark/blow_it_up/010-result.txt
+Blow it up · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/010-result.png,final-modes/80x24-light-matched/blow_it_up/010-result.txt
+Blow it up · Finished result,120x36-dark,R,final-modes/120x36-dark/blow_it_up/010-result.png,final-modes/120x36-dark/blow_it_up/010-result.txt
+Blow it up · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/010-result.png,final-modes/120x36-light-matched/blow_it_up/010-result.txt
+Blow it up · Saved-file reader,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/012-saved-file-reader.png,final-mode-retries/80x24-dark/blow_it_up/012-saved-file-reader.txt
+Blow it up · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/012-saved-file-reader.png,final-modes/80x24-light-matched/blow_it_up/012-saved-file-reader.txt
+Blow it up · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/blow_it_up/012-saved-file-reader.png,final-modes/120x36-dark/blow_it_up/012-saved-file-reader.txt
+Blow it up · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/012-saved-file-reader.png,final-modes/120x36-light-matched/blow_it_up/012-saved-file-reader.txt
+Blow it up · Menu help,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/003-menu-help-f1.png,final-mode-retries/80x24-dark/blow_it_up/003-menu-help-f1.txt
+Blow it up · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/003-menu-help-f1.png,final-modes/80x24-light-matched/blow_it_up/003-menu-help-f1.txt
+Blow it up · Menu help,120x36-dark,R,final-modes/120x36-dark/blow_it_up/003-menu-help-f1.png,final-modes/120x36-dark/blow_it_up/003-menu-help-f1.txt
+Blow it up · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/003-menu-help-f1.png,final-modes/120x36-light-matched/blow_it_up/003-menu-help-f1.txt
+Blow it up · Input help,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/005-input-help-f1.png,final-mode-retries/80x24-dark/blow_it_up/005-input-help-f1.txt
+Blow it up · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/005-input-help-f1.png,final-modes/80x24-light-matched/blow_it_up/005-input-help-f1.txt
+Blow it up · Input help,120x36-dark,R,final-modes/120x36-dark/blow_it_up/005-input-help-f1.png,final-modes/120x36-dark/blow_it_up/005-input-help-f1.txt
+Blow it up · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/005-input-help-f1.png,final-modes/120x36-light-matched/blow_it_up/005-input-help-f1.txt
+Blow it up · Participants help,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/007-participants-help-f1.png,final-mode-retries/80x24-dark/blow_it_up/007-participants-help-f1.txt
+Blow it up · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/007-participants-help-f1.png,final-modes/80x24-light-matched/blow_it_up/007-participants-help-f1.txt
+Blow it up · Participants help,120x36-dark,R,final-modes/120x36-dark/blow_it_up/007-participants-help-f1.png,final-modes/120x36-dark/blow_it_up/007-participants-help-f1.txt
+Blow it up · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/007-participants-help-f1.png,final-modes/120x36-light-matched/blow_it_up/007-participants-help-f1.txt
+Blow it up · Running help,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/009-running-help-f1.png,final-mode-retries/80x24-dark/blow_it_up/009-running-help-f1.txt
+Blow it up · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/009-running-help-f1.png,final-modes/80x24-light-matched/blow_it_up/009-running-help-f1.txt
+Blow it up · Running help,120x36-dark,R,final-modes/120x36-dark/blow_it_up/009-running-help-f1.png,final-modes/120x36-dark/blow_it_up/009-running-help-f1.txt
+Blow it up · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/009-running-help-f1.png,final-modes/120x36-light-matched/blow_it_up/009-running-help-f1.txt
+Blow it up · Result help,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/011-result-help-f1.png,final-mode-retries/80x24-dark/blow_it_up/011-result-help-f1.txt
+Blow it up · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/011-result-help-f1.png,final-modes/80x24-light-matched/blow_it_up/011-result-help-f1.txt
+Blow it up · Result help,120x36-dark,R,final-modes/120x36-dark/blow_it_up/011-result-help-f1.png,final-modes/120x36-dark/blow_it_up/011-result-help-f1.txt
+Blow it up · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/011-result-help-f1.png,final-modes/120x36-light-matched/blow_it_up/011-result-help-f1.txt
+Blow it up · Reader help,80x24-dark,R,final-mode-retries/80x24-dark/blow_it_up/013-reader-help-f1.png,final-mode-retries/80x24-dark/blow_it_up/013-reader-help-f1.txt
+Blow it up · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/blow_it_up/013-reader-help-f1.png,final-modes/80x24-light-matched/blow_it_up/013-reader-help-f1.txt
+Blow it up · Reader help,120x36-dark,R,final-modes/120x36-dark/blow_it_up/013-reader-help-f1.png,final-modes/120x36-dark/blow_it_up/013-reader-help-f1.txt
+Blow it up · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/blow_it_up/013-reader-help-f1.png,final-modes/120x36-light-matched/blow_it_up/013-reader-help-f1.txt
+Negative Nancy · Start,80x24-dark,R,final-modes/80x24-dark/negative_nancy/001-start.png,final-modes/80x24-dark/negative_nancy/001-start.txt
+Negative Nancy · Start,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/001-start.png,final-modes/80x24-light-matched/negative_nancy/001-start.txt
+Negative Nancy · Start,120x36-dark,R,final-modes/120x36-dark/negative_nancy/001-start.png,final-modes/120x36-dark/negative_nancy/001-start.txt
+Negative Nancy · Start,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/001-start.png,final-modes/120x36-light-matched/negative_nancy/001-start.txt
+Negative Nancy · Menu,80x24-dark,R,final-modes/80x24-dark/negative_nancy/002-menu.png,final-modes/80x24-dark/negative_nancy/002-menu.txt
+Negative Nancy · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/002-menu.png,final-modes/80x24-light-matched/negative_nancy/002-menu.txt
+Negative Nancy · Menu,120x36-dark,R,final-modes/120x36-dark/negative_nancy/002-menu.png,final-modes/120x36-dark/negative_nancy/002-menu.txt
+Negative Nancy · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/002-menu.png,final-modes/120x36-light-matched/negative_nancy/002-menu.txt
+Negative Nancy · Input,80x24-dark,R,final-modes/80x24-dark/negative_nancy/004-input.png,final-modes/80x24-dark/negative_nancy/004-input.txt
+Negative Nancy · Input,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/004-input.png,final-modes/80x24-light-matched/negative_nancy/004-input.txt
+Negative Nancy · Input,120x36-dark,R,final-modes/120x36-dark/negative_nancy/004-input.png,final-modes/120x36-dark/negative_nancy/004-input.txt
+Negative Nancy · Input,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/004-input.png,final-modes/120x36-light-matched/negative_nancy/004-input.txt
+Negative Nancy · Participants,80x24-dark,R,final-modes/80x24-dark/negative_nancy/006-participants.png,final-modes/80x24-dark/negative_nancy/006-participants.txt
+Negative Nancy · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/006-participants.png,final-modes/80x24-light-matched/negative_nancy/006-participants.txt
+Negative Nancy · Participants,120x36-dark,R,final-modes/120x36-dark/negative_nancy/006-participants.png,final-modes/120x36-dark/negative_nancy/006-participants.txt
+Negative Nancy · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/006-participants.png,final-modes/120x36-light-matched/negative_nancy/006-participants.txt
+Negative Nancy · Running,80x24-dark,R,final-modes/80x24-dark/negative_nancy/008-running.png,final-modes/80x24-dark/negative_nancy/008-running.txt
+Negative Nancy · Running,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/008-running.png,final-modes/80x24-light-matched/negative_nancy/008-running.txt
+Negative Nancy · Running,120x36-dark,R,final-modes/120x36-dark/negative_nancy/008-running.png,final-modes/120x36-dark/negative_nancy/008-running.txt
+Negative Nancy · Running,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/008-running.png,final-modes/120x36-light-matched/negative_nancy/008-running.txt
+Negative Nancy · Finished result,80x24-dark,R,final-modes/80x24-dark/negative_nancy/010-result.png,final-modes/80x24-dark/negative_nancy/010-result.txt
+Negative Nancy · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/010-result.png,final-modes/80x24-light-matched/negative_nancy/010-result.txt
+Negative Nancy · Finished result,120x36-dark,R,final-modes/120x36-dark/negative_nancy/010-result.png,final-modes/120x36-dark/negative_nancy/010-result.txt
+Negative Nancy · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/010-result.png,final-modes/120x36-light-matched/negative_nancy/010-result.txt
+Negative Nancy · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/negative_nancy/012-saved-file-reader.png,final-modes/80x24-dark/negative_nancy/012-saved-file-reader.txt
+Negative Nancy · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/012-saved-file-reader.png,final-modes/80x24-light-matched/negative_nancy/012-saved-file-reader.txt
+Negative Nancy · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/negative_nancy/012-saved-file-reader.png,final-modes/120x36-dark/negative_nancy/012-saved-file-reader.txt
+Negative Nancy · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/012-saved-file-reader.png,final-modes/120x36-light-matched/negative_nancy/012-saved-file-reader.txt
+Negative Nancy · Menu help,80x24-dark,R,final-modes/80x24-dark/negative_nancy/003-menu-help-f1.png,final-modes/80x24-dark/negative_nancy/003-menu-help-f1.txt
+Negative Nancy · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/003-menu-help-f1.png,final-modes/80x24-light-matched/negative_nancy/003-menu-help-f1.txt
+Negative Nancy · Menu help,120x36-dark,R,final-modes/120x36-dark/negative_nancy/003-menu-help-f1.png,final-modes/120x36-dark/negative_nancy/003-menu-help-f1.txt
+Negative Nancy · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/003-menu-help-f1.png,final-modes/120x36-light-matched/negative_nancy/003-menu-help-f1.txt
+Negative Nancy · Input help,80x24-dark,R,final-modes/80x24-dark/negative_nancy/005-input-help-f1.png,final-modes/80x24-dark/negative_nancy/005-input-help-f1.txt
+Negative Nancy · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/005-input-help-f1.png,final-modes/80x24-light-matched/negative_nancy/005-input-help-f1.txt
+Negative Nancy · Input help,120x36-dark,R,final-modes/120x36-dark/negative_nancy/005-input-help-f1.png,final-modes/120x36-dark/negative_nancy/005-input-help-f1.txt
+Negative Nancy · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/005-input-help-f1.png,final-modes/120x36-light-matched/negative_nancy/005-input-help-f1.txt
+Negative Nancy · Participants help,80x24-dark,R,final-modes/80x24-dark/negative_nancy/007-participants-help-f1.png,final-modes/80x24-dark/negative_nancy/007-participants-help-f1.txt
+Negative Nancy · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/007-participants-help-f1.png,final-modes/80x24-light-matched/negative_nancy/007-participants-help-f1.txt
+Negative Nancy · Participants help,120x36-dark,R,final-modes/120x36-dark/negative_nancy/007-participants-help-f1.png,final-modes/120x36-dark/negative_nancy/007-participants-help-f1.txt
+Negative Nancy · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/007-participants-help-f1.png,final-modes/120x36-light-matched/negative_nancy/007-participants-help-f1.txt
+Negative Nancy · Running help,80x24-dark,R,final-modes/80x24-dark/negative_nancy/009-running-help-f1.png,final-modes/80x24-dark/negative_nancy/009-running-help-f1.txt
+Negative Nancy · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/009-running-help-f1.png,final-modes/80x24-light-matched/negative_nancy/009-running-help-f1.txt
+Negative Nancy · Running help,120x36-dark,R,final-modes/120x36-dark/negative_nancy/009-running-help-f1.png,final-modes/120x36-dark/negative_nancy/009-running-help-f1.txt
+Negative Nancy · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/009-running-help-f1.png,final-modes/120x36-light-matched/negative_nancy/009-running-help-f1.txt
+Negative Nancy · Result help,80x24-dark,R,final-modes/80x24-dark/negative_nancy/011-result-help-f1.png,final-modes/80x24-dark/negative_nancy/011-result-help-f1.txt
+Negative Nancy · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/011-result-help-f1.png,final-modes/80x24-light-matched/negative_nancy/011-result-help-f1.txt
+Negative Nancy · Result help,120x36-dark,R,final-modes/120x36-dark/negative_nancy/011-result-help-f1.png,final-modes/120x36-dark/negative_nancy/011-result-help-f1.txt
+Negative Nancy · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/011-result-help-f1.png,final-modes/120x36-light-matched/negative_nancy/011-result-help-f1.txt
+Negative Nancy · Reader help,80x24-dark,R,final-modes/80x24-dark/negative_nancy/013-reader-help-f1.png,final-modes/80x24-dark/negative_nancy/013-reader-help-f1.txt
+Negative Nancy · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/negative_nancy/013-reader-help-f1.png,final-modes/80x24-light-matched/negative_nancy/013-reader-help-f1.txt
+Negative Nancy · Reader help,120x36-dark,R,final-modes/120x36-dark/negative_nancy/013-reader-help-f1.png,final-modes/120x36-dark/negative_nancy/013-reader-help-f1.txt
+Negative Nancy · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/negative_nancy/013-reader-help-f1.png,final-modes/120x36-light-matched/negative_nancy/013-reader-help-f1.txt
+Grill · Start,80x24-dark,R,final-modes/80x24-dark/grill/001-start.png,final-modes/80x24-dark/grill/001-start.txt
+Grill · Start,80x24-light-matched,R,final-modes/80x24-light-matched/grill/001-start.png,final-modes/80x24-light-matched/grill/001-start.txt
+Grill · Start,120x36-dark,R,final-modes/120x36-dark/grill/001-start.png,final-modes/120x36-dark/grill/001-start.txt
+Grill · Start,120x36-light-matched,R,final-modes/120x36-light-matched/grill/001-start.png,final-modes/120x36-light-matched/grill/001-start.txt
+Grill · Menu,80x24-dark,R,final-modes/80x24-dark/grill/002-menu.png,final-modes/80x24-dark/grill/002-menu.txt
+Grill · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/grill/002-menu.png,final-modes/80x24-light-matched/grill/002-menu.txt
+Grill · Menu,120x36-dark,R,final-modes/120x36-dark/grill/002-menu.png,final-modes/120x36-dark/grill/002-menu.txt
+Grill · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/grill/002-menu.png,final-modes/120x36-light-matched/grill/002-menu.txt
+Grill · Input,80x24-dark,R,final-modes/80x24-dark/grill/004-input.png,final-modes/80x24-dark/grill/004-input.txt
+Grill · Input,80x24-light-matched,R,final-modes/80x24-light-matched/grill/004-input.png,final-modes/80x24-light-matched/grill/004-input.txt
+Grill · Input,120x36-dark,R,final-modes/120x36-dark/grill/004-input.png,final-modes/120x36-dark/grill/004-input.txt
+Grill · Input,120x36-light-matched,R,final-modes/120x36-light-matched/grill/004-input.png,final-modes/120x36-light-matched/grill/004-input.txt
+Grill · Participants,80x24-dark,R,final-modes/80x24-dark/grill/006-participants.png,final-modes/80x24-dark/grill/006-participants.txt
+Grill · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/grill/006-participants.png,final-modes/80x24-light-matched/grill/006-participants.txt
+Grill · Participants,120x36-dark,R,final-modes/120x36-dark/grill/006-participants.png,final-modes/120x36-dark/grill/006-participants.txt
+Grill · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/grill/006-participants.png,final-modes/120x36-light-matched/grill/006-participants.txt
+Grill · Running,80x24-dark,R,final-modes/80x24-dark/grill/008-running.png,final-modes/80x24-dark/grill/008-running.txt
+Grill · Running,80x24-light-matched,R,final-modes/80x24-light-matched/grill/008-running.png,final-modes/80x24-light-matched/grill/008-running.txt
+Grill · Running,120x36-dark,R,final-modes/120x36-dark/grill/008-running.png,final-modes/120x36-dark/grill/008-running.txt
+Grill · Running,120x36-light-matched,R,final-modes/120x36-light-matched/grill/008-running.png,final-modes/120x36-light-matched/grill/008-running.txt
+Grill · Finished result,80x24-dark,R,final-modes/80x24-dark/grill/012-result.png,final-modes/80x24-dark/grill/012-result.txt
+Grill · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/grill/012-result.png,final-modes/80x24-light-matched/grill/012-result.txt
+Grill · Finished result,120x36-dark,R,final-modes/120x36-dark/grill/012-result.png,final-modes/120x36-dark/grill/012-result.txt
+Grill · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/grill/012-result.png,final-modes/120x36-light-matched/grill/012-result.txt
+Grill · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/grill/014-saved-file-reader.png,final-modes/80x24-dark/grill/014-saved-file-reader.txt
+Grill · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/grill/014-saved-file-reader.png,final-modes/80x24-light-matched/grill/014-saved-file-reader.txt
+Grill · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/grill/014-saved-file-reader.png,final-modes/120x36-dark/grill/014-saved-file-reader.txt
+Grill · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/grill/014-saved-file-reader.png,final-modes/120x36-light-matched/grill/014-saved-file-reader.txt
+Grill · Menu help,80x24-dark,R,final-modes/80x24-dark/grill/003-menu-help-f1.png,final-modes/80x24-dark/grill/003-menu-help-f1.txt
+Grill · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/grill/003-menu-help-f1.png,final-modes/80x24-light-matched/grill/003-menu-help-f1.txt
+Grill · Menu help,120x36-dark,R,final-modes/120x36-dark/grill/003-menu-help-f1.png,final-modes/120x36-dark/grill/003-menu-help-f1.txt
+Grill · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/grill/003-menu-help-f1.png,final-modes/120x36-light-matched/grill/003-menu-help-f1.txt
+Grill · Input help,80x24-dark,R,final-modes/80x24-dark/grill/005-input-help-f1.png,final-modes/80x24-dark/grill/005-input-help-f1.txt
+Grill · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/grill/005-input-help-f1.png,final-modes/80x24-light-matched/grill/005-input-help-f1.txt
+Grill · Input help,120x36-dark,R,final-modes/120x36-dark/grill/005-input-help-f1.png,final-modes/120x36-dark/grill/005-input-help-f1.txt
+Grill · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/grill/005-input-help-f1.png,final-modes/120x36-light-matched/grill/005-input-help-f1.txt
+Grill · Participants help,80x24-dark,R,final-modes/80x24-dark/grill/007-participants-help-f1.png,final-modes/80x24-dark/grill/007-participants-help-f1.txt
+Grill · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/grill/007-participants-help-f1.png,final-modes/80x24-light-matched/grill/007-participants-help-f1.txt
+Grill · Participants help,120x36-dark,R,final-modes/120x36-dark/grill/007-participants-help-f1.png,final-modes/120x36-dark/grill/007-participants-help-f1.txt
+Grill · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/grill/007-participants-help-f1.png,final-modes/120x36-light-matched/grill/007-participants-help-f1.txt
+Grill · Running help,80x24-dark,R,final-modes/80x24-dark/grill/009-running-help-f1.png,final-modes/80x24-dark/grill/009-running-help-f1.txt
+Grill · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/grill/009-running-help-f1.png,final-modes/80x24-light-matched/grill/009-running-help-f1.txt
+Grill · Running help,120x36-dark,R,final-modes/120x36-dark/grill/009-running-help-f1.png,final-modes/120x36-dark/grill/009-running-help-f1.txt
+Grill · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/grill/009-running-help-f1.png,final-modes/120x36-light-matched/grill/009-running-help-f1.txt
+Grill · Result help,80x24-dark,R,final-modes/80x24-dark/grill/013-result-help-f1.png,final-modes/80x24-dark/grill/013-result-help-f1.txt
+Grill · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/grill/013-result-help-f1.png,final-modes/80x24-light-matched/grill/013-result-help-f1.txt
+Grill · Result help,120x36-dark,R,final-modes/120x36-dark/grill/013-result-help-f1.png,final-modes/120x36-dark/grill/013-result-help-f1.txt
+Grill · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/grill/013-result-help-f1.png,final-modes/120x36-light-matched/grill/013-result-help-f1.txt
+Grill · Reader help,80x24-dark,R,final-modes/80x24-dark/grill/015-reader-help-f1.png,final-modes/80x24-dark/grill/015-reader-help-f1.txt
+Grill · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/grill/015-reader-help-f1.png,final-modes/80x24-light-matched/grill/015-reader-help-f1.txt
+Grill · Reader help,120x36-dark,R,final-modes/120x36-dark/grill/015-reader-help-f1.png,final-modes/120x36-dark/grill/015-reader-help-f1.txt
+Grill · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/grill/015-reader-help-f1.png,final-modes/120x36-light-matched/grill/015-reader-help-f1.txt
+Debug · Start,80x24-dark,R,final-modes/80x24-dark/debug/001-start.png,final-modes/80x24-dark/debug/001-start.txt
+Debug · Start,80x24-light-matched,R,final-modes/80x24-light-matched/debug/001-start.png,final-modes/80x24-light-matched/debug/001-start.txt
+Debug · Start,120x36-dark,R,final-modes/120x36-dark/debug/001-start.png,final-modes/120x36-dark/debug/001-start.txt
+Debug · Start,120x36-light-matched,R,final-modes/120x36-light-matched/debug/001-start.png,final-modes/120x36-light-matched/debug/001-start.txt
+Debug · Menu,80x24-dark,R,final-modes/80x24-dark/debug/002-menu.png,final-modes/80x24-dark/debug/002-menu.txt
+Debug · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/debug/002-menu.png,final-modes/80x24-light-matched/debug/002-menu.txt
+Debug · Menu,120x36-dark,R,final-modes/120x36-dark/debug/002-menu.png,final-modes/120x36-dark/debug/002-menu.txt
+Debug · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/debug/002-menu.png,final-modes/120x36-light-matched/debug/002-menu.txt
+Debug · Input,80x24-dark,R,final-modes/80x24-dark/debug/004-input.png,final-modes/80x24-dark/debug/004-input.txt
+Debug · Input,80x24-light-matched,R,final-modes/80x24-light-matched/debug/004-input.png,final-modes/80x24-light-matched/debug/004-input.txt
+Debug · Input,120x36-dark,R,final-modes/120x36-dark/debug/004-input.png,final-modes/120x36-dark/debug/004-input.txt
+Debug · Input,120x36-light-matched,R,final-modes/120x36-light-matched/debug/004-input.png,final-modes/120x36-light-matched/debug/004-input.txt
+Debug · Participants,80x24-dark,R,final-modes/80x24-dark/debug/006-participants.png,final-modes/80x24-dark/debug/006-participants.txt
+Debug · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/debug/006-participants.png,final-modes/80x24-light-matched/debug/006-participants.txt
+Debug · Participants,120x36-dark,R,final-modes/120x36-dark/debug/006-participants.png,final-modes/120x36-dark/debug/006-participants.txt
+Debug · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/debug/006-participants.png,final-modes/120x36-light-matched/debug/006-participants.txt
+Debug · Running,80x24-dark,R,final-modes/80x24-dark/debug/008-running.png,final-modes/80x24-dark/debug/008-running.txt
+Debug · Running,80x24-light-matched,R,final-modes/80x24-light-matched/debug/008-running.png,final-modes/80x24-light-matched/debug/008-running.txt
+Debug · Running,120x36-dark,R,final-modes/120x36-dark/debug/008-running.png,final-modes/120x36-dark/debug/008-running.txt
+Debug · Running,120x36-light-matched,R,final-modes/120x36-light-matched/debug/008-running.png,final-modes/120x36-light-matched/debug/008-running.txt
+Debug · Finished result,80x24-dark,R,final-modes/80x24-dark/debug/014-result.png,final-modes/80x24-dark/debug/014-result.txt
+Debug · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/debug/014-result.png,final-modes/80x24-light-matched/debug/014-result.txt
+Debug · Finished result,120x36-dark,R,final-modes/120x36-dark/debug/014-result.png,final-modes/120x36-dark/debug/014-result.txt
+Debug · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/debug/014-result.png,final-modes/120x36-light-matched/debug/014-result.txt
+Debug · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/debug/016-saved-file-reader.png,final-modes/80x24-dark/debug/016-saved-file-reader.txt
+Debug · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/debug/016-saved-file-reader.png,final-modes/80x24-light-matched/debug/016-saved-file-reader.txt
+Debug · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/debug/016-saved-file-reader.png,final-modes/120x36-dark/debug/016-saved-file-reader.txt
+Debug · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/debug/016-saved-file-reader.png,final-modes/120x36-light-matched/debug/016-saved-file-reader.txt
+Debug · Menu help,80x24-dark,R,final-modes/80x24-dark/debug/003-menu-help-f1.png,final-modes/80x24-dark/debug/003-menu-help-f1.txt
+Debug · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/debug/003-menu-help-f1.png,final-modes/80x24-light-matched/debug/003-menu-help-f1.txt
+Debug · Menu help,120x36-dark,R,final-modes/120x36-dark/debug/003-menu-help-f1.png,final-modes/120x36-dark/debug/003-menu-help-f1.txt
+Debug · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/debug/003-menu-help-f1.png,final-modes/120x36-light-matched/debug/003-menu-help-f1.txt
+Debug · Input help,80x24-dark,R,final-modes/80x24-dark/debug/005-input-help-f1.png,final-modes/80x24-dark/debug/005-input-help-f1.txt
+Debug · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/debug/005-input-help-f1.png,final-modes/80x24-light-matched/debug/005-input-help-f1.txt
+Debug · Input help,120x36-dark,R,final-modes/120x36-dark/debug/005-input-help-f1.png,final-modes/120x36-dark/debug/005-input-help-f1.txt
+Debug · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/debug/005-input-help-f1.png,final-modes/120x36-light-matched/debug/005-input-help-f1.txt
+Debug · Participants help,80x24-dark,R,final-modes/80x24-dark/debug/007-participants-help-f1.png,final-modes/80x24-dark/debug/007-participants-help-f1.txt
+Debug · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/debug/007-participants-help-f1.png,final-modes/80x24-light-matched/debug/007-participants-help-f1.txt
+Debug · Participants help,120x36-dark,R,final-modes/120x36-dark/debug/007-participants-help-f1.png,final-modes/120x36-dark/debug/007-participants-help-f1.txt
+Debug · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/debug/007-participants-help-f1.png,final-modes/120x36-light-matched/debug/007-participants-help-f1.txt
+Debug · Running help,80x24-dark,R,final-modes/80x24-dark/debug/009-running-help-f1.png,final-modes/80x24-dark/debug/009-running-help-f1.txt
+Debug · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/debug/009-running-help-f1.png,final-modes/80x24-light-matched/debug/009-running-help-f1.txt
+Debug · Running help,120x36-dark,R,final-modes/120x36-dark/debug/009-running-help-f1.png,final-modes/120x36-dark/debug/009-running-help-f1.txt
+Debug · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/debug/009-running-help-f1.png,final-modes/120x36-light-matched/debug/009-running-help-f1.txt
+Debug · Result help,80x24-dark,R,final-modes/80x24-dark/debug/015-result-help-f1.png,final-modes/80x24-dark/debug/015-result-help-f1.txt
+Debug · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/debug/015-result-help-f1.png,final-modes/80x24-light-matched/debug/015-result-help-f1.txt
+Debug · Result help,120x36-dark,R,final-modes/120x36-dark/debug/015-result-help-f1.png,final-modes/120x36-dark/debug/015-result-help-f1.txt
+Debug · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/debug/015-result-help-f1.png,final-modes/120x36-light-matched/debug/015-result-help-f1.txt
+Debug · Reader help,80x24-dark,R,final-modes/80x24-dark/debug/017-reader-help-f1.png,final-modes/80x24-dark/debug/017-reader-help-f1.txt
+Debug · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/debug/017-reader-help-f1.png,final-modes/80x24-light-matched/debug/017-reader-help-f1.txt
+Debug · Reader help,120x36-dark,R,final-modes/120x36-dark/debug/017-reader-help-f1.png,final-modes/120x36-dark/debug/017-reader-help-f1.txt
+Debug · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/debug/017-reader-help-f1.png,final-modes/120x36-light-matched/debug/017-reader-help-f1.txt
+Trace · Start,80x24-dark,R,final-modes/80x24-dark/trace/001-start.png,final-modes/80x24-dark/trace/001-start.txt
+Trace · Start,80x24-light-matched,R,final-modes/80x24-light-matched/trace/001-start.png,final-modes/80x24-light-matched/trace/001-start.txt
+Trace · Start,120x36-dark,R,final-modes/120x36-dark/trace/001-start.png,final-modes/120x36-dark/trace/001-start.txt
+Trace · Start,120x36-light-matched,R,final-modes/120x36-light-matched/trace/001-start.png,final-modes/120x36-light-matched/trace/001-start.txt
+Trace · Menu,80x24-dark,R,final-modes/80x24-dark/trace/002-menu.png,final-modes/80x24-dark/trace/002-menu.txt
+Trace · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/trace/002-menu.png,final-modes/80x24-light-matched/trace/002-menu.txt
+Trace · Menu,120x36-dark,R,final-modes/120x36-dark/trace/002-menu.png,final-modes/120x36-dark/trace/002-menu.txt
+Trace · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/trace/002-menu.png,final-modes/120x36-light-matched/trace/002-menu.txt
+Trace · Input,80x24-dark,R,final-modes/80x24-dark/trace/004-input.png,final-modes/80x24-dark/trace/004-input.txt
+Trace · Input,80x24-light-matched,R,final-modes/80x24-light-matched/trace/004-input.png,final-modes/80x24-light-matched/trace/004-input.txt
+Trace · Input,120x36-dark,R,final-modes/120x36-dark/trace/004-input.png,final-modes/120x36-dark/trace/004-input.txt
+Trace · Input,120x36-light-matched,R,final-modes/120x36-light-matched/trace/004-input.png,final-modes/120x36-light-matched/trace/004-input.txt
+Trace · Participants,80x24-dark,R,final-modes/80x24-dark/trace/006-participants.png,final-modes/80x24-dark/trace/006-participants.txt
+Trace · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/trace/006-participants.png,final-modes/80x24-light-matched/trace/006-participants.txt
+Trace · Participants,120x36-dark,R,final-modes/120x36-dark/trace/006-participants.png,final-modes/120x36-dark/trace/006-participants.txt
+Trace · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/trace/006-participants.png,final-modes/120x36-light-matched/trace/006-participants.txt
+Trace · Running,80x24-dark,R,final-modes/80x24-dark/trace/008-running.png,final-modes/80x24-dark/trace/008-running.txt
+Trace · Running,80x24-light-matched,R,final-modes/80x24-light-matched/trace/008-running.png,final-modes/80x24-light-matched/trace/008-running.txt
+Trace · Running,120x36-dark,R,final-modes/120x36-dark/trace/008-running.png,final-modes/120x36-dark/trace/008-running.txt
+Trace · Running,120x36-light-matched,R,final-modes/120x36-light-matched/trace/008-running.png,final-modes/120x36-light-matched/trace/008-running.txt
+Trace · Finished result,80x24-dark,R,final-modes/80x24-dark/trace/010-result.png,final-modes/80x24-dark/trace/010-result.txt
+Trace · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/trace/010-result.png,final-modes/80x24-light-matched/trace/010-result.txt
+Trace · Finished result,120x36-dark,R,final-modes/120x36-dark/trace/010-result.png,final-modes/120x36-dark/trace/010-result.txt
+Trace · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/trace/010-result.png,final-modes/120x36-light-matched/trace/010-result.txt
+Trace · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/trace/012-saved-file-reader.png,final-modes/80x24-dark/trace/012-saved-file-reader.txt
+Trace · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/trace/012-saved-file-reader.png,final-modes/80x24-light-matched/trace/012-saved-file-reader.txt
+Trace · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/trace/012-saved-file-reader.png,final-modes/120x36-dark/trace/012-saved-file-reader.txt
+Trace · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/trace/012-saved-file-reader.png,final-modes/120x36-light-matched/trace/012-saved-file-reader.txt
+Trace · Menu help,80x24-dark,R,final-modes/80x24-dark/trace/003-menu-help-f1.png,final-modes/80x24-dark/trace/003-menu-help-f1.txt
+Trace · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/trace/003-menu-help-f1.png,final-modes/80x24-light-matched/trace/003-menu-help-f1.txt
+Trace · Menu help,120x36-dark,R,final-modes/120x36-dark/trace/003-menu-help-f1.png,final-modes/120x36-dark/trace/003-menu-help-f1.txt
+Trace · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/trace/003-menu-help-f1.png,final-modes/120x36-light-matched/trace/003-menu-help-f1.txt
+Trace · Input help,80x24-dark,R,final-modes/80x24-dark/trace/005-input-help-f1.png,final-modes/80x24-dark/trace/005-input-help-f1.txt
+Trace · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/trace/005-input-help-f1.png,final-modes/80x24-light-matched/trace/005-input-help-f1.txt
+Trace · Input help,120x36-dark,R,final-modes/120x36-dark/trace/005-input-help-f1.png,final-modes/120x36-dark/trace/005-input-help-f1.txt
+Trace · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/trace/005-input-help-f1.png,final-modes/120x36-light-matched/trace/005-input-help-f1.txt
+Trace · Participants help,80x24-dark,R,final-modes/80x24-dark/trace/007-participants-help-f1.png,final-modes/80x24-dark/trace/007-participants-help-f1.txt
+Trace · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/trace/007-participants-help-f1.png,final-modes/80x24-light-matched/trace/007-participants-help-f1.txt
+Trace · Participants help,120x36-dark,R,final-modes/120x36-dark/trace/007-participants-help-f1.png,final-modes/120x36-dark/trace/007-participants-help-f1.txt
+Trace · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/trace/007-participants-help-f1.png,final-modes/120x36-light-matched/trace/007-participants-help-f1.txt
+Trace · Running help,80x24-dark,R,final-modes/80x24-dark/trace/009-running-help-f1.png,final-modes/80x24-dark/trace/009-running-help-f1.txt
+Trace · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/trace/009-running-help-f1.png,final-modes/80x24-light-matched/trace/009-running-help-f1.txt
+Trace · Running help,120x36-dark,R,final-modes/120x36-dark/trace/009-running-help-f1.png,final-modes/120x36-dark/trace/009-running-help-f1.txt
+Trace · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/trace/009-running-help-f1.png,final-modes/120x36-light-matched/trace/009-running-help-f1.txt
+Trace · Result help,80x24-dark,R,final-modes/80x24-dark/trace/011-result-help-f1.png,final-modes/80x24-dark/trace/011-result-help-f1.txt
+Trace · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/trace/011-result-help-f1.png,final-modes/80x24-light-matched/trace/011-result-help-f1.txt
+Trace · Result help,120x36-dark,R,final-modes/120x36-dark/trace/011-result-help-f1.png,final-modes/120x36-dark/trace/011-result-help-f1.txt
+Trace · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/trace/011-result-help-f1.png,final-modes/120x36-light-matched/trace/011-result-help-f1.txt
+Trace · Reader help,80x24-dark,R,final-modes/80x24-dark/trace/013-reader-help-f1.png,final-modes/80x24-dark/trace/013-reader-help-f1.txt
+Trace · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/trace/013-reader-help-f1.png,final-modes/80x24-light-matched/trace/013-reader-help-f1.txt
+Trace · Reader help,120x36-dark,R,final-modes/120x36-dark/trace/013-reader-help-f1.png,final-modes/120x36-dark/trace/013-reader-help-f1.txt
+Trace · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/trace/013-reader-help-f1.png,final-modes/120x36-light-matched/trace/013-reader-help-f1.txt
+Probe · Start,80x24-dark,R,final-mode-retries/80x24-dark/probe/001-start.png,final-mode-retries/80x24-dark/probe/001-start.txt
+Probe · Start,80x24-light-matched,R,final-modes/80x24-light-matched/probe/001-start.png,final-modes/80x24-light-matched/probe/001-start.txt
+Probe · Start,120x36-dark,R,final-modes/120x36-dark/probe/001-start.png,final-modes/120x36-dark/probe/001-start.txt
+Probe · Start,120x36-light-matched,R,final-modes/120x36-light-matched/probe/001-start.png,final-modes/120x36-light-matched/probe/001-start.txt
+Probe · Menu,80x24-dark,R,final-mode-retries/80x24-dark/probe/002-menu.png,final-mode-retries/80x24-dark/probe/002-menu.txt
+Probe · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/probe/002-menu.png,final-modes/80x24-light-matched/probe/002-menu.txt
+Probe · Menu,120x36-dark,R,final-modes/120x36-dark/probe/002-menu.png,final-modes/120x36-dark/probe/002-menu.txt
+Probe · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/probe/002-menu.png,final-modes/120x36-light-matched/probe/002-menu.txt
+Probe · Input,80x24-dark,R,final-mode-retries/80x24-dark/probe/004-input.png,final-mode-retries/80x24-dark/probe/004-input.txt
+Probe · Input,80x24-light-matched,R,final-modes/80x24-light-matched/probe/004-input.png,final-modes/80x24-light-matched/probe/004-input.txt
+Probe · Input,120x36-dark,R,final-modes/120x36-dark/probe/004-input.png,final-modes/120x36-dark/probe/004-input.txt
+Probe · Input,120x36-light-matched,R,final-modes/120x36-light-matched/probe/004-input.png,final-modes/120x36-light-matched/probe/004-input.txt
+Probe · Participants,80x24-dark,R,final-mode-retries/80x24-dark/probe/006-participants.png,final-mode-retries/80x24-dark/probe/006-participants.txt
+Probe · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/probe/006-participants.png,final-modes/80x24-light-matched/probe/006-participants.txt
+Probe · Participants,120x36-dark,R,final-modes/120x36-dark/probe/006-participants.png,final-modes/120x36-dark/probe/006-participants.txt
+Probe · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/probe/006-participants.png,final-modes/120x36-light-matched/probe/006-participants.txt
+Probe · Running,80x24-dark,R,final-mode-retries/80x24-dark/probe/008-running.png,final-mode-retries/80x24-dark/probe/008-running.txt
+Probe · Running,80x24-light-matched,R,final-modes/80x24-light-matched/probe/008-running.png,final-modes/80x24-light-matched/probe/008-running.txt
+Probe · Running,120x36-dark,R,final-modes/120x36-dark/probe/008-running.png,final-modes/120x36-dark/probe/008-running.txt
+Probe · Running,120x36-light-matched,R,final-modes/120x36-light-matched/probe/008-running.png,final-modes/120x36-light-matched/probe/008-running.txt
+Probe · Finished result,80x24-dark,R,final-mode-retries/80x24-dark/probe/010-result.png,final-mode-retries/80x24-dark/probe/010-result.txt
+Probe · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/probe/010-result.png,final-modes/80x24-light-matched/probe/010-result.txt
+Probe · Finished result,120x36-dark,R,final-modes/120x36-dark/probe/010-result.png,final-modes/120x36-dark/probe/010-result.txt
+Probe · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/probe/010-result.png,final-modes/120x36-light-matched/probe/010-result.txt
+Probe · Saved-file reader,80x24-dark,R,final-mode-retries/80x24-dark/probe/012-saved-file-reader.png,final-mode-retries/80x24-dark/probe/012-saved-file-reader.txt
+Probe · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/probe/012-saved-file-reader.png,final-modes/80x24-light-matched/probe/012-saved-file-reader.txt
+Probe · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/probe/012-saved-file-reader.png,final-modes/120x36-dark/probe/012-saved-file-reader.txt
+Probe · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/probe/012-saved-file-reader.png,final-modes/120x36-light-matched/probe/012-saved-file-reader.txt
+Probe · Menu help,80x24-dark,R,final-mode-retries/80x24-dark/probe/003-menu-help-f1.png,final-mode-retries/80x24-dark/probe/003-menu-help-f1.txt
+Probe · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/probe/003-menu-help-f1.png,final-modes/80x24-light-matched/probe/003-menu-help-f1.txt
+Probe · Menu help,120x36-dark,R,final-modes/120x36-dark/probe/003-menu-help-f1.png,final-modes/120x36-dark/probe/003-menu-help-f1.txt
+Probe · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/probe/003-menu-help-f1.png,final-modes/120x36-light-matched/probe/003-menu-help-f1.txt
+Probe · Input help,80x24-dark,R,final-mode-retries/80x24-dark/probe/005-input-help-f1.png,final-mode-retries/80x24-dark/probe/005-input-help-f1.txt
+Probe · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/probe/005-input-help-f1.png,final-modes/80x24-light-matched/probe/005-input-help-f1.txt
+Probe · Input help,120x36-dark,R,final-modes/120x36-dark/probe/005-input-help-f1.png,final-modes/120x36-dark/probe/005-input-help-f1.txt
+Probe · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/probe/005-input-help-f1.png,final-modes/120x36-light-matched/probe/005-input-help-f1.txt
+Probe · Participants help,80x24-dark,R,final-mode-retries/80x24-dark/probe/007-participants-help-f1.png,final-mode-retries/80x24-dark/probe/007-participants-help-f1.txt
+Probe · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/probe/007-participants-help-f1.png,final-modes/80x24-light-matched/probe/007-participants-help-f1.txt
+Probe · Participants help,120x36-dark,R,final-modes/120x36-dark/probe/007-participants-help-f1.png,final-modes/120x36-dark/probe/007-participants-help-f1.txt
+Probe · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/probe/007-participants-help-f1.png,final-modes/120x36-light-matched/probe/007-participants-help-f1.txt
+Probe · Running help,80x24-dark,R,final-mode-retries/80x24-dark/probe/009-running-help-f1.png,final-mode-retries/80x24-dark/probe/009-running-help-f1.txt
+Probe · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/probe/009-running-help-f1.png,final-modes/80x24-light-matched/probe/009-running-help-f1.txt
+Probe · Running help,120x36-dark,R,final-modes/120x36-dark/probe/009-running-help-f1.png,final-modes/120x36-dark/probe/009-running-help-f1.txt
+Probe · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/probe/009-running-help-f1.png,final-modes/120x36-light-matched/probe/009-running-help-f1.txt
+Probe · Result help,80x24-dark,R,final-mode-retries/80x24-dark/probe/011-result-help-f1.png,final-mode-retries/80x24-dark/probe/011-result-help-f1.txt
+Probe · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/probe/011-result-help-f1.png,final-modes/80x24-light-matched/probe/011-result-help-f1.txt
+Probe · Result help,120x36-dark,R,final-modes/120x36-dark/probe/011-result-help-f1.png,final-modes/120x36-dark/probe/011-result-help-f1.txt
+Probe · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/probe/011-result-help-f1.png,final-modes/120x36-light-matched/probe/011-result-help-f1.txt
+Probe · Reader help,80x24-dark,R,final-mode-retries/80x24-dark/probe/013-reader-help-f1.png,final-mode-retries/80x24-dark/probe/013-reader-help-f1.txt
+Probe · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/probe/013-reader-help-f1.png,final-modes/80x24-light-matched/probe/013-reader-help-f1.txt
+Probe · Reader help,120x36-dark,R,final-modes/120x36-dark/probe/013-reader-help-f1.png,final-modes/120x36-dark/probe/013-reader-help-f1.txt
+Probe · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/probe/013-reader-help-f1.png,final-modes/120x36-light-matched/probe/013-reader-help-f1.txt
+Crosscheck · Start,80x24-dark,R,final-modes/80x24-dark/crosscheck/001-start.png,final-modes/80x24-dark/crosscheck/001-start.txt
+Crosscheck · Start,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/001-start.png,final-modes/80x24-light-matched/crosscheck/001-start.txt
+Crosscheck · Start,120x36-dark,R,final-modes/120x36-dark/crosscheck/001-start.png,final-modes/120x36-dark/crosscheck/001-start.txt
+Crosscheck · Start,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/001-start.png,final-modes/120x36-light-matched/crosscheck/001-start.txt
+Crosscheck · Menu,80x24-dark,R,final-modes/80x24-dark/crosscheck/002-menu.png,final-modes/80x24-dark/crosscheck/002-menu.txt
+Crosscheck · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/002-menu.png,final-modes/80x24-light-matched/crosscheck/002-menu.txt
+Crosscheck · Menu,120x36-dark,R,final-modes/120x36-dark/crosscheck/002-menu.png,final-modes/120x36-dark/crosscheck/002-menu.txt
+Crosscheck · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/002-menu.png,final-modes/120x36-light-matched/crosscheck/002-menu.txt
+Crosscheck · Input,80x24-dark,R,final-modes/80x24-dark/crosscheck/004-input.png,final-modes/80x24-dark/crosscheck/004-input.txt
+Crosscheck · Input,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/004-input.png,final-modes/80x24-light-matched/crosscheck/004-input.txt
+Crosscheck · Input,120x36-dark,R,final-modes/120x36-dark/crosscheck/004-input.png,final-modes/120x36-dark/crosscheck/004-input.txt
+Crosscheck · Input,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/004-input.png,final-modes/120x36-light-matched/crosscheck/004-input.txt
+Crosscheck · Participants,80x24-dark,R,final-modes/80x24-dark/crosscheck/006-participants.png,final-modes/80x24-dark/crosscheck/006-participants.txt
+Crosscheck · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/006-participants.png,final-modes/80x24-light-matched/crosscheck/006-participants.txt
+Crosscheck · Participants,120x36-dark,R,final-modes/120x36-dark/crosscheck/006-participants.png,final-modes/120x36-dark/crosscheck/006-participants.txt
+Crosscheck · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/006-participants.png,final-modes/120x36-light-matched/crosscheck/006-participants.txt
+Crosscheck · Running,80x24-dark,R,final-modes/80x24-dark/crosscheck/008-running.png,final-modes/80x24-dark/crosscheck/008-running.txt
+Crosscheck · Running,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/008-running.png,final-modes/80x24-light-matched/crosscheck/008-running.txt
+Crosscheck · Running,120x36-dark,R,final-modes/120x36-dark/crosscheck/008-running.png,final-modes/120x36-dark/crosscheck/008-running.txt
+Crosscheck · Running,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/008-running.png,final-modes/120x36-light-matched/crosscheck/008-running.txt
+Crosscheck · Finished result,80x24-dark,R,final-modes/80x24-dark/crosscheck/010-result.png,final-modes/80x24-dark/crosscheck/010-result.txt
+Crosscheck · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/010-result.png,final-modes/80x24-light-matched/crosscheck/010-result.txt
+Crosscheck · Finished result,120x36-dark,R,final-modes/120x36-dark/crosscheck/010-result.png,final-modes/120x36-dark/crosscheck/010-result.txt
+Crosscheck · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/010-result.png,final-modes/120x36-light-matched/crosscheck/010-result.txt
+Crosscheck · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/crosscheck/012-saved-file-reader.png,final-modes/80x24-dark/crosscheck/012-saved-file-reader.txt
+Crosscheck · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/012-saved-file-reader.png,final-modes/80x24-light-matched/crosscheck/012-saved-file-reader.txt
+Crosscheck · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/crosscheck/012-saved-file-reader.png,final-modes/120x36-dark/crosscheck/012-saved-file-reader.txt
+Crosscheck · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/012-saved-file-reader.png,final-modes/120x36-light-matched/crosscheck/012-saved-file-reader.txt
+Crosscheck · Menu help,80x24-dark,R,final-modes/80x24-dark/crosscheck/003-menu-help-f1.png,final-modes/80x24-dark/crosscheck/003-menu-help-f1.txt
+Crosscheck · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/003-menu-help-f1.png,final-modes/80x24-light-matched/crosscheck/003-menu-help-f1.txt
+Crosscheck · Menu help,120x36-dark,R,final-modes/120x36-dark/crosscheck/003-menu-help-f1.png,final-modes/120x36-dark/crosscheck/003-menu-help-f1.txt
+Crosscheck · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/003-menu-help-f1.png,final-modes/120x36-light-matched/crosscheck/003-menu-help-f1.txt
+Crosscheck · Input help,80x24-dark,R,final-modes/80x24-dark/crosscheck/005-input-help-f1.png,final-modes/80x24-dark/crosscheck/005-input-help-f1.txt
+Crosscheck · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/005-input-help-f1.png,final-modes/80x24-light-matched/crosscheck/005-input-help-f1.txt
+Crosscheck · Input help,120x36-dark,R,final-modes/120x36-dark/crosscheck/005-input-help-f1.png,final-modes/120x36-dark/crosscheck/005-input-help-f1.txt
+Crosscheck · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/005-input-help-f1.png,final-modes/120x36-light-matched/crosscheck/005-input-help-f1.txt
+Crosscheck · Participants help,80x24-dark,R,final-modes/80x24-dark/crosscheck/007-participants-help-f1.png,final-modes/80x24-dark/crosscheck/007-participants-help-f1.txt
+Crosscheck · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/007-participants-help-f1.png,final-modes/80x24-light-matched/crosscheck/007-participants-help-f1.txt
+Crosscheck · Participants help,120x36-dark,R,final-modes/120x36-dark/crosscheck/007-participants-help-f1.png,final-modes/120x36-dark/crosscheck/007-participants-help-f1.txt
+Crosscheck · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/007-participants-help-f1.png,final-modes/120x36-light-matched/crosscheck/007-participants-help-f1.txt
+Crosscheck · Running help,80x24-dark,R,final-modes/80x24-dark/crosscheck/009-running-help-f1.png,final-modes/80x24-dark/crosscheck/009-running-help-f1.txt
+Crosscheck · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/009-running-help-f1.png,final-modes/80x24-light-matched/crosscheck/009-running-help-f1.txt
+Crosscheck · Running help,120x36-dark,R,final-modes/120x36-dark/crosscheck/009-running-help-f1.png,final-modes/120x36-dark/crosscheck/009-running-help-f1.txt
+Crosscheck · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/009-running-help-f1.png,final-modes/120x36-light-matched/crosscheck/009-running-help-f1.txt
+Crosscheck · Result help,80x24-dark,R,final-modes/80x24-dark/crosscheck/011-result-help-f1.png,final-modes/80x24-dark/crosscheck/011-result-help-f1.txt
+Crosscheck · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/011-result-help-f1.png,final-modes/80x24-light-matched/crosscheck/011-result-help-f1.txt
+Crosscheck · Result help,120x36-dark,R,final-modes/120x36-dark/crosscheck/011-result-help-f1.png,final-modes/120x36-dark/crosscheck/011-result-help-f1.txt
+Crosscheck · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/011-result-help-f1.png,final-modes/120x36-light-matched/crosscheck/011-result-help-f1.txt
+Crosscheck · Reader help,80x24-dark,R,final-modes/80x24-dark/crosscheck/013-reader-help-f1.png,final-modes/80x24-dark/crosscheck/013-reader-help-f1.txt
+Crosscheck · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/crosscheck/013-reader-help-f1.png,final-modes/80x24-light-matched/crosscheck/013-reader-help-f1.txt
+Crosscheck · Reader help,120x36-dark,R,final-modes/120x36-dark/crosscheck/013-reader-help-f1.png,final-modes/120x36-dark/crosscheck/013-reader-help-f1.txt
+Crosscheck · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/crosscheck/013-reader-help-f1.png,final-modes/120x36-light-matched/crosscheck/013-reader-help-f1.txt
+Readback · Start,80x24-dark,R,final-modes/80x24-dark/readback/001-start.png,final-modes/80x24-dark/readback/001-start.txt
+Readback · Start,80x24-light-matched,R,final-modes/80x24-light-matched/readback/001-start.png,final-modes/80x24-light-matched/readback/001-start.txt
+Readback · Start,120x36-dark,R,final-modes/120x36-dark/readback/001-start.png,final-modes/120x36-dark/readback/001-start.txt
+Readback · Start,120x36-light-matched,R,final-modes/120x36-light-matched/readback/001-start.png,final-modes/120x36-light-matched/readback/001-start.txt
+Readback · Menu,80x24-dark,R,final-modes/80x24-dark/readback/002-menu.png,final-modes/80x24-dark/readback/002-menu.txt
+Readback · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/readback/002-menu.png,final-modes/80x24-light-matched/readback/002-menu.txt
+Readback · Menu,120x36-dark,R,final-modes/120x36-dark/readback/002-menu.png,final-modes/120x36-dark/readback/002-menu.txt
+Readback · Menu,120x36-light-matched,R,final-modes/120x36-light-matched/readback/002-menu.png,final-modes/120x36-light-matched/readback/002-menu.txt
+Readback · Input,80x24-dark,R,final-modes/80x24-dark/readback/004-input.png,final-modes/80x24-dark/readback/004-input.txt
+Readback · Input,80x24-light-matched,R,final-modes/80x24-light-matched/readback/004-input.png,final-modes/80x24-light-matched/readback/004-input.txt
+Readback · Input,120x36-dark,R,final-modes/120x36-dark/readback/004-input.png,final-modes/120x36-dark/readback/004-input.txt
+Readback · Input,120x36-light-matched,R,final-modes/120x36-light-matched/readback/004-input.png,final-modes/120x36-light-matched/readback/004-input.txt
+Readback · Participants,80x24-dark,R,final-modes/80x24-dark/readback/006-participants.png,final-modes/80x24-dark/readback/006-participants.txt
+Readback · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/readback/006-participants.png,final-modes/80x24-light-matched/readback/006-participants.txt
+Readback · Participants,120x36-dark,R,final-modes/120x36-dark/readback/006-participants.png,final-modes/120x36-dark/readback/006-participants.txt
+Readback · Participants,120x36-light-matched,R,final-modes/120x36-light-matched/readback/006-participants.png,final-modes/120x36-light-matched/readback/006-participants.txt
+Readback · Running,80x24-dark,R,final-modes/80x24-dark/readback/008-running.png,final-modes/80x24-dark/readback/008-running.txt
+Readback · Running,80x24-light-matched,R,final-modes/80x24-light-matched/readback/008-running.png,final-modes/80x24-light-matched/readback/008-running.txt
+Readback · Running,120x36-dark,R,final-modes/120x36-dark/readback/008-running.png,final-modes/120x36-dark/readback/008-running.txt
+Readback · Running,120x36-light-matched,R,final-modes/120x36-light-matched/readback/008-running.png,final-modes/120x36-light-matched/readback/008-running.txt
+Readback · Finished result,80x24-dark,R,final-modes/80x24-dark/readback/014-result.png,final-modes/80x24-dark/readback/014-result.txt
+Readback · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/readback/014-result.png,final-modes/80x24-light-matched/readback/014-result.txt
+Readback · Finished result,120x36-dark,R,final-modes/120x36-dark/readback/014-result.png,final-modes/120x36-dark/readback/014-result.txt
+Readback · Finished result,120x36-light-matched,R,final-modes/120x36-light-matched/readback/014-result.png,final-modes/120x36-light-matched/readback/014-result.txt
+Readback · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/readback/016-saved-file-reader.png,final-modes/80x24-dark/readback/016-saved-file-reader.txt
+Readback · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/readback/016-saved-file-reader.png,final-modes/80x24-light-matched/readback/016-saved-file-reader.txt
+Readback · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/readback/016-saved-file-reader.png,final-modes/120x36-dark/readback/016-saved-file-reader.txt
+Readback · Saved-file reader,120x36-light-matched,R,final-modes/120x36-light-matched/readback/016-saved-file-reader.png,final-modes/120x36-light-matched/readback/016-saved-file-reader.txt
+Readback · Menu help,80x24-dark,R,final-modes/80x24-dark/readback/003-menu-help-f1.png,final-modes/80x24-dark/readback/003-menu-help-f1.txt
+Readback · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/readback/003-menu-help-f1.png,final-modes/80x24-light-matched/readback/003-menu-help-f1.txt
+Readback · Menu help,120x36-dark,R,final-modes/120x36-dark/readback/003-menu-help-f1.png,final-modes/120x36-dark/readback/003-menu-help-f1.txt
+Readback · Menu help,120x36-light-matched,R,final-modes/120x36-light-matched/readback/003-menu-help-f1.png,final-modes/120x36-light-matched/readback/003-menu-help-f1.txt
+Readback · Input help,80x24-dark,R,final-modes/80x24-dark/readback/005-input-help-f1.png,final-modes/80x24-dark/readback/005-input-help-f1.txt
+Readback · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/readback/005-input-help-f1.png,final-modes/80x24-light-matched/readback/005-input-help-f1.txt
+Readback · Input help,120x36-dark,R,final-modes/120x36-dark/readback/005-input-help-f1.png,final-modes/120x36-dark/readback/005-input-help-f1.txt
+Readback · Input help,120x36-light-matched,R,final-modes/120x36-light-matched/readback/005-input-help-f1.png,final-modes/120x36-light-matched/readback/005-input-help-f1.txt
+Readback · Participants help,80x24-dark,R,final-modes/80x24-dark/readback/007-participants-help-f1.png,final-modes/80x24-dark/readback/007-participants-help-f1.txt
+Readback · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/readback/007-participants-help-f1.png,final-modes/80x24-light-matched/readback/007-participants-help-f1.txt
+Readback · Participants help,120x36-dark,R,final-modes/120x36-dark/readback/007-participants-help-f1.png,final-modes/120x36-dark/readback/007-participants-help-f1.txt
+Readback · Participants help,120x36-light-matched,R,final-modes/120x36-light-matched/readback/007-participants-help-f1.png,final-modes/120x36-light-matched/readback/007-participants-help-f1.txt
+Readback · Running help,80x24-dark,R,final-modes/80x24-dark/readback/009-running-help-f1.png,final-modes/80x24-dark/readback/009-running-help-f1.txt
+Readback · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/readback/009-running-help-f1.png,final-modes/80x24-light-matched/readback/009-running-help-f1.txt
+Readback · Running help,120x36-dark,R,final-modes/120x36-dark/readback/009-running-help-f1.png,final-modes/120x36-dark/readback/009-running-help-f1.txt
+Readback · Running help,120x36-light-matched,R,final-modes/120x36-light-matched/readback/009-running-help-f1.png,final-modes/120x36-light-matched/readback/009-running-help-f1.txt
+Readback · Result help,80x24-dark,R,final-modes/80x24-dark/readback/015-result-help-f1.png,final-modes/80x24-dark/readback/015-result-help-f1.txt
+Readback · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/readback/015-result-help-f1.png,final-modes/80x24-light-matched/readback/015-result-help-f1.txt
+Readback · Result help,120x36-dark,R,final-modes/120x36-dark/readback/015-result-help-f1.png,final-modes/120x36-dark/readback/015-result-help-f1.txt
+Readback · Result help,120x36-light-matched,R,final-modes/120x36-light-matched/readback/015-result-help-f1.png,final-modes/120x36-light-matched/readback/015-result-help-f1.txt
+Readback · Reader help,80x24-dark,R,final-modes/80x24-dark/readback/017-reader-help-f1.png,final-modes/80x24-dark/readback/017-reader-help-f1.txt
+Readback · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/readback/017-reader-help-f1.png,final-modes/80x24-light-matched/readback/017-reader-help-f1.txt
+Readback · Reader help,120x36-dark,R,final-modes/120x36-dark/readback/017-reader-help-f1.png,final-modes/120x36-dark/readback/017-reader-help-f1.txt
+Readback · Reader help,120x36-light-matched,R,final-modes/120x36-light-matched/readback/017-reader-help-f1.png,final-modes/120x36-light-matched/readback/017-reader-help-f1.txt
+Tune · Start,80x24-dark,R,final-modes/80x24-dark/tune/001-start.png,final-modes/80x24-dark/tune/001-start.txt
+Tune · Start,80x24-light-matched,R,final-modes/80x24-light-matched/tune/001-start.png,final-modes/80x24-light-matched/tune/001-start.txt
+Tune · Start,120x36-dark,R,final-modes/120x36-dark/tune/001-start.png,final-modes/120x36-dark/tune/001-start.txt
+Tune · Start,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/001-start.png,final-mode-retries/120x36-light-matched/tune/001-start.txt
+Tune · Menu,80x24-dark,R,final-modes/80x24-dark/tune/002-menu.png,final-modes/80x24-dark/tune/002-menu.txt
+Tune · Menu,80x24-light-matched,R,final-modes/80x24-light-matched/tune/002-menu.png,final-modes/80x24-light-matched/tune/002-menu.txt
+Tune · Menu,120x36-dark,R,final-modes/120x36-dark/tune/002-menu.png,final-modes/120x36-dark/tune/002-menu.txt
+Tune · Menu,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/002-menu.png,final-mode-retries/120x36-light-matched/tune/002-menu.txt
+Tune · Input,80x24-dark,R,final-modes/80x24-dark/tune/004-input.png,final-modes/80x24-dark/tune/004-input.txt
+Tune · Input,80x24-light-matched,R,final-modes/80x24-light-matched/tune/004-input.png,final-modes/80x24-light-matched/tune/004-input.txt
+Tune · Input,120x36-dark,R,final-modes/120x36-dark/tune/004-input.png,final-modes/120x36-dark/tune/004-input.txt
+Tune · Input,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/004-input.png,final-mode-retries/120x36-light-matched/tune/004-input.txt
+Tune · Participants,80x24-dark,R,final-modes/80x24-dark/tune/006-participants.png,final-modes/80x24-dark/tune/006-participants.txt
+Tune · Participants,80x24-light-matched,R,final-modes/80x24-light-matched/tune/006-participants.png,final-modes/80x24-light-matched/tune/006-participants.txt
+Tune · Participants,120x36-dark,R,final-modes/120x36-dark/tune/006-participants.png,final-modes/120x36-dark/tune/006-participants.txt
+Tune · Participants,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/006-participants.png,final-mode-retries/120x36-light-matched/tune/006-participants.txt
+Tune · Running,80x24-dark,R,final-modes/80x24-dark/tune/008-running.png,final-modes/80x24-dark/tune/008-running.txt
+Tune · Running,80x24-light-matched,R,final-modes/80x24-light-matched/tune/008-running.png,final-modes/80x24-light-matched/tune/008-running.txt
+Tune · Running,120x36-dark,R,final-modes/120x36-dark/tune/008-running.png,final-modes/120x36-dark/tune/008-running.txt
+Tune · Running,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/008-running.png,final-mode-retries/120x36-light-matched/tune/008-running.txt
+Tune · Finished result,80x24-dark,R,final-modes/80x24-dark/tune/010-result.png,final-modes/80x24-dark/tune/010-result.txt
+Tune · Finished result,80x24-light-matched,R,final-modes/80x24-light-matched/tune/010-result.png,final-modes/80x24-light-matched/tune/010-result.txt
+Tune · Finished result,120x36-dark,R,final-modes/120x36-dark/tune/010-result.png,final-modes/120x36-dark/tune/010-result.txt
+Tune · Finished result,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/010-result.png,final-mode-retries/120x36-light-matched/tune/010-result.txt
+Tune · Saved-file reader,80x24-dark,R,final-modes/80x24-dark/tune/012-saved-file-reader.png,final-modes/80x24-dark/tune/012-saved-file-reader.txt
+Tune · Saved-file reader,80x24-light-matched,R,final-modes/80x24-light-matched/tune/012-saved-file-reader.png,final-modes/80x24-light-matched/tune/012-saved-file-reader.txt
+Tune · Saved-file reader,120x36-dark,R,final-modes/120x36-dark/tune/012-saved-file-reader.png,final-modes/120x36-dark/tune/012-saved-file-reader.txt
+Tune · Saved-file reader,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/012-saved-file-reader.png,final-mode-retries/120x36-light-matched/tune/012-saved-file-reader.txt
+Tune · Menu help,80x24-dark,R,final-modes/80x24-dark/tune/003-menu-help-f1.png,final-modes/80x24-dark/tune/003-menu-help-f1.txt
+Tune · Menu help,80x24-light-matched,R,final-modes/80x24-light-matched/tune/003-menu-help-f1.png,final-modes/80x24-light-matched/tune/003-menu-help-f1.txt
+Tune · Menu help,120x36-dark,R,final-modes/120x36-dark/tune/003-menu-help-f1.png,final-modes/120x36-dark/tune/003-menu-help-f1.txt
+Tune · Menu help,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/003-menu-help-f1.png,final-mode-retries/120x36-light-matched/tune/003-menu-help-f1.txt
+Tune · Input help,80x24-dark,R,final-modes/80x24-dark/tune/005-input-help-f1.png,final-modes/80x24-dark/tune/005-input-help-f1.txt
+Tune · Input help,80x24-light-matched,R,final-modes/80x24-light-matched/tune/005-input-help-f1.png,final-modes/80x24-light-matched/tune/005-input-help-f1.txt
+Tune · Input help,120x36-dark,R,final-modes/120x36-dark/tune/005-input-help-f1.png,final-modes/120x36-dark/tune/005-input-help-f1.txt
+Tune · Input help,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/005-input-help-f1.png,final-mode-retries/120x36-light-matched/tune/005-input-help-f1.txt
+Tune · Participants help,80x24-dark,R,final-modes/80x24-dark/tune/007-participants-help-f1.png,final-modes/80x24-dark/tune/007-participants-help-f1.txt
+Tune · Participants help,80x24-light-matched,R,final-modes/80x24-light-matched/tune/007-participants-help-f1.png,final-modes/80x24-light-matched/tune/007-participants-help-f1.txt
+Tune · Participants help,120x36-dark,R,final-modes/120x36-dark/tune/007-participants-help-f1.png,final-modes/120x36-dark/tune/007-participants-help-f1.txt
+Tune · Participants help,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/007-participants-help-f1.png,final-mode-retries/120x36-light-matched/tune/007-participants-help-f1.txt
+Tune · Running help,80x24-dark,R,final-modes/80x24-dark/tune/009-running-help-f1.png,final-modes/80x24-dark/tune/009-running-help-f1.txt
+Tune · Running help,80x24-light-matched,R,final-modes/80x24-light-matched/tune/009-running-help-f1.png,final-modes/80x24-light-matched/tune/009-running-help-f1.txt
+Tune · Running help,120x36-dark,R,final-modes/120x36-dark/tune/009-running-help-f1.png,final-modes/120x36-dark/tune/009-running-help-f1.txt
+Tune · Running help,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/009-running-help-f1.png,final-mode-retries/120x36-light-matched/tune/009-running-help-f1.txt
+Tune · Result help,80x24-dark,R,final-modes/80x24-dark/tune/011-result-help-f1.png,final-modes/80x24-dark/tune/011-result-help-f1.txt
+Tune · Result help,80x24-light-matched,R,final-modes/80x24-light-matched/tune/011-result-help-f1.png,final-modes/80x24-light-matched/tune/011-result-help-f1.txt
+Tune · Result help,120x36-dark,R,final-modes/120x36-dark/tune/011-result-help-f1.png,final-modes/120x36-dark/tune/011-result-help-f1.txt
+Tune · Result help,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/011-result-help-f1.png,final-mode-retries/120x36-light-matched/tune/011-result-help-f1.txt
+Tune · Reader help,80x24-dark,R,final-modes/80x24-dark/tune/013-reader-help-f1.png,final-modes/80x24-dark/tune/013-reader-help-f1.txt
+Tune · Reader help,80x24-light-matched,R,final-modes/80x24-light-matched/tune/013-reader-help-f1.png,final-modes/80x24-light-matched/tune/013-reader-help-f1.txt
+Tune · Reader help,120x36-dark,R,final-modes/120x36-dark/tune/013-reader-help-f1.png,final-modes/120x36-dark/tune/013-reader-help-f1.txt
+Tune · Reader help,120x36-light-matched,R,final-mode-retries/120x36-light-matched/tune/013-reader-help-f1.png,final-mode-retries/120x36-light-matched/tune/013-reader-help-f1.txt
+First run: no key,80x24-dark,R,final-special/80x24-dark/setup-paste/001-first-run.png,final-special/80x24-dark/setup-paste/001-first-run.txt
+First run: no key,80x24-light-matched,R,final-special/80x24-light-matched/setup-paste/001-first-run.png,final-special/80x24-light-matched/setup-paste/001-first-run.txt
+First run: no key,120x36-dark,R,final-special/120x36-dark/setup-paste/001-first-run.png,final-special/120x36-dark/setup-paste/001-first-run.txt
+First run: no key,120x36-light-matched,R,final-special/120x36-light-matched/setup-paste/001-first-run.png,final-special/120x36-light-matched/setup-paste/001-first-run.txt
+Empty-key validation,80x24-dark,R,final-special/80x24-dark/setup-paste/006-missing-key.png,final-special/80x24-dark/setup-paste/006-missing-key.txt
+Empty-key validation,80x24-light-matched,R,final-special/80x24-light-matched/setup-paste/006-missing-key.png,final-special/80x24-light-matched/setup-paste/006-missing-key.txt
+Empty-key validation,120x36-dark,R,final-special/120x36-dark/setup-paste/006-missing-key.png,final-special/120x36-dark/setup-paste/006-missing-key.txt
+Empty-key validation,120x36-light-matched,R,final-special/120x36-light-matched/setup-paste/006-missing-key.png,final-special/120x36-light-matched/setup-paste/006-missing-key.txt
+"Pasted key, masked",80x24-dark,R,final-special/80x24-dark/setup-paste/010-pasted-key.png,final-special/80x24-dark/setup-paste/010-pasted-key.txt
+"Pasted key, masked",80x24-light-matched,R,final-special/80x24-light-matched/setup-paste/010-pasted-key.png,final-special/80x24-light-matched/setup-paste/010-pasted-key.txt
+"Pasted key, masked",120x36-dark,R,final-special/120x36-dark/setup-paste/010-pasted-key.png,final-special/120x36-dark/setup-paste/010-pasted-key.txt
+"Pasted key, masked",120x36-light-matched,R,final-special/120x36-light-matched/setup-paste/010-pasted-key.png,final-special/120x36-light-matched/setup-paste/010-pasted-key.txt
+Pasted key with F1 help,80x24-dark,R,final-special/80x24-dark/setup-paste/011-pasted-key-help-f1.png,final-special/80x24-dark/setup-paste/011-pasted-key-help-f1.txt
+Pasted key with F1 help,80x24-light-matched,R,final-special/80x24-light-matched/setup-paste/011-pasted-key-help-f1.png,final-special/80x24-light-matched/setup-paste/011-pasted-key-help-f1.txt
+Pasted key with F1 help,120x36-dark,R,final-special/120x36-dark/setup-paste/011-pasted-key-help-f1.png,final-special/120x36-dark/setup-paste/011-pasted-key-help-f1.txt
+Pasted key with F1 help,120x36-light-matched,R,final-special/120x36-light-matched/setup-paste/011-pasted-key-help-f1.png,final-special/120x36-light-matched/setup-paste/011-pasted-key-help-f1.txt
+Free model picker,80x24-dark,R,final-special/80x24-dark/setup-paste/015-picker.png,final-special/80x24-dark/setup-paste/015-picker.txt
+Free model picker,80x24-light-matched,R,final-special/80x24-light-matched/setup-paste/015-picker.png,final-special/80x24-light-matched/setup-paste/015-picker.txt
+Free model picker,120x36-dark,R,final-special/120x36-dark/setup-paste/015-picker.png,final-special/120x36-dark/setup-paste/015-picker.txt
+Free model picker,120x36-light-matched,R,final-special/120x36-light-matched/setup-paste/015-picker.png,final-special/120x36-light-matched/setup-paste/015-picker.txt
+Paid scan consent,80x24-dark,R,final-special/80x24-dark/paid-setup/004-paid-consent.png,final-special/80x24-dark/paid-setup/004-paid-consent.txt
+Paid scan consent,80x24-light-matched,R,final-special/80x24-light-matched/paid-setup/004-paid-consent.png,final-special/80x24-light-matched/paid-setup/004-paid-consent.txt
+Paid scan consent,120x36-dark,R,final-special/120x36-dark/paid-setup/004-paid-consent.png,final-special/120x36-dark/paid-setup/004-paid-consent.txt
+Paid scan consent,120x36-light-matched,R,final-special/120x36-light-matched/paid-setup/004-paid-consent.png,final-special/120x36-light-matched/paid-setup/004-paid-consent.txt
+Paid model picker,80x24-dark,R,final-special/80x24-dark/paid-setup/010-paid-picker.png,final-special/80x24-dark/paid-setup/010-paid-picker.txt
+Paid model picker,80x24-light-matched,R,final-special/80x24-light-matched/paid-setup/010-paid-picker.png,final-special/80x24-light-matched/paid-setup/010-paid-picker.txt
+Paid model picker,120x36-dark,R,final-special/120x36-dark/paid-setup/010-paid-picker.png,final-special/120x36-dark/paid-setup/010-paid-picker.txt
+Paid model picker,120x36-light-matched,R,final-special/120x36-light-matched/paid-setup/010-paid-picker.png,final-special/120x36-light-matched/paid-setup/010-paid-picker.txt
+Setup quit choices,80x24-dark,R,advanced-help/80x24-dark/setup-quit-help/002-setup-quit-options.png,advanced-help/80x24-dark/setup-quit-help/002-setup-quit-options.txt
+Setup quit choices,80x24-light-matched,R,advanced-help/80x24-light-matched/setup-quit-help/002-setup-quit-options.png,advanced-help/80x24-light-matched/setup-quit-help/002-setup-quit-options.txt
+Setup quit choices,120x36-dark,R,advanced-help/120x36-dark/setup-quit-help/002-setup-quit-options.png,advanced-help/120x36-dark/setup-quit-help/002-setup-quit-options.txt
+Setup quit choices,120x36-light-matched,R,advanced-help/120x36-light-matched/setup-quit-help/002-setup-quit-options.png,advanced-help/120x36-light-matched/setup-quit-help/002-setup-quit-options.txt
+Setup quit help,80x24-dark,R,advanced-help/80x24-dark/setup-quit-help/003-setup-quit-help-f1.png,advanced-help/80x24-dark/setup-quit-help/003-setup-quit-help-f1.txt
+Setup quit help,80x24-light-matched,R,advanced-help/80x24-light-matched/setup-quit-help/003-setup-quit-help-f1.png,advanced-help/80x24-light-matched/setup-quit-help/003-setup-quit-help-f1.txt
+Setup quit help,120x36-dark,R,advanced-help/120x36-dark/setup-quit-help/003-setup-quit-help-f1.png,advanced-help/120x36-dark/setup-quit-help/003-setup-quit-help-f1.txt
+Setup quit help,120x36-light-matched,R,advanced-help/120x36-light-matched/setup-quit-help/003-setup-quit-help-f1.png,advanced-help/120x36-light-matched/setup-quit-help/003-setup-quit-help-f1.txt
+No models answered,80x24-dark,R,empty-picker/80x24-dark/no-models-help-recovery/003-no-models.png,empty-picker/80x24-dark/no-models-help-recovery/003-no-models.txt
+No models answered,80x24-light-matched,R,empty-picker/80x24-light-matched/no-models-help-recovery/003-no-models.png,empty-picker/80x24-light-matched/no-models-help-recovery/003-no-models.txt
+No models answered,120x36-dark,R,empty-picker/120x36-dark/no-models-help-recovery/003-no-models.png,empty-picker/120x36-dark/no-models-help-recovery/003-no-models.txt
+No models answered,120x36-light-matched,R,empty-picker/120x36-light-matched/no-models-help-recovery/003-no-models.png,empty-picker/120x36-light-matched/no-models-help-recovery/003-no-models.txt
+No-models help,80x24-dark,R,empty-picker/80x24-dark/no-models-help-recovery/004-no-models-help-f1.png,empty-picker/80x24-dark/no-models-help-recovery/004-no-models-help-f1.txt
+No-models help,80x24-light-matched,R,empty-picker/80x24-light-matched/no-models-help-recovery/004-no-models-help-f1.png,empty-picker/80x24-light-matched/no-models-help-recovery/004-no-models-help-f1.txt
+No-models help,120x36-dark,R,empty-picker/120x36-dark/no-models-help-recovery/004-no-models-help-f1.png,empty-picker/120x36-dark/no-models-help-recovery/004-no-models-help-f1.txt
+No-models help,120x36-light-matched,R,empty-picker/120x36-light-matched/no-models-help-recovery/004-no-models-help-f1.png,empty-picker/120x36-light-matched/no-models-help-recovery/004-no-models-help-f1.txt
+No-models retry recovered,80x24-dark,R,empty-picker/80x24-dark/no-models-help-recovery/012-recovered-room.png,empty-picker/80x24-dark/no-models-help-recovery/012-recovered-room.txt
+No-models retry recovered,80x24-light-matched,R,empty-picker/80x24-light-matched/no-models-help-recovery/012-recovered-room.png,empty-picker/80x24-light-matched/no-models-help-recovery/012-recovered-room.txt
+No-models retry recovered,120x36-dark,R,empty-picker/120x36-dark/no-models-help-recovery/012-recovered-room.png,empty-picker/120x36-dark/no-models-help-recovery/012-recovered-room.txt
+No-models retry recovered,120x36-light-matched,R,empty-picker/120x36-light-matched/no-models-help-recovery/012-recovered-room.png,empty-picker/120x36-light-matched/no-models-help-recovery/012-recovered-room.txt
+Unsent-draft quit confirmation,80x24-dark,R,advanced-help/80x24-dark/quit-draft-help/005-quit-state.png,advanced-help/80x24-dark/quit-draft-help/005-quit-state.txt
+Unsent-draft quit confirmation,80x24-light-matched,R,advanced-help/80x24-light-matched/quit-draft-help/005-quit-state.png,advanced-help/80x24-light-matched/quit-draft-help/005-quit-state.txt
+Unsent-draft quit confirmation,120x36-dark,R,advanced-help/120x36-dark/quit-draft-help/005-quit-state.png,advanced-help/120x36-dark/quit-draft-help/005-quit-state.txt
+Unsent-draft quit confirmation,120x36-light-matched,R,advanced-help/120x36-light-matched/quit-draft-help/005-quit-state.png,advanced-help/120x36-light-matched/quit-draft-help/005-quit-state.txt
+Unsent-draft quit help,80x24-dark,R,advanced-help/80x24-dark/quit-draft-help/006-quit-state-help-f1.png,advanced-help/80x24-dark/quit-draft-help/006-quit-state-help-f1.txt
+Unsent-draft quit help,80x24-light-matched,R,advanced-help/80x24-light-matched/quit-draft-help/006-quit-state-help-f1.png,advanced-help/80x24-light-matched/quit-draft-help/006-quit-state-help-f1.txt
+Unsent-draft quit help,120x36-dark,R,advanced-help/120x36-dark/quit-draft-help/006-quit-state-help-f1.png,advanced-help/120x36-dark/quit-draft-help/006-quit-state-help-f1.txt
+Unsent-draft quit help,120x36-light-matched,R,advanced-help/120x36-light-matched/quit-draft-help/006-quit-state-help-f1.png,advanced-help/120x36-light-matched/quit-draft-help/006-quit-state-help-f1.txt
+Cost confirmation,80x24-dark,R,advanced-help/80x24-dark/cost-help/007-cost-confirmation.png,advanced-help/80x24-dark/cost-help/007-cost-confirmation.txt
+Cost confirmation,80x24-light-matched,R,advanced-help/80x24-light-matched/cost-help/007-cost-confirmation.png,advanced-help/80x24-light-matched/cost-help/007-cost-confirmation.txt
+Cost confirmation,120x36-dark,R,advanced-help/120x36-dark/cost-help/007-cost-confirmation.png,advanced-help/120x36-dark/cost-help/007-cost-confirmation.txt
+Cost confirmation,120x36-light-matched,R,advanced-help/120x36-light-matched/cost-help/007-cost-confirmation.png,advanced-help/120x36-light-matched/cost-help/007-cost-confirmation.txt
+Cost confirmation help,80x24-dark,R,advanced-help/80x24-dark/cost-help/008-cost-confirmation-help-f1.png,advanced-help/80x24-dark/cost-help/008-cost-confirmation-help-f1.txt
+Cost confirmation help,80x24-light-matched,R,advanced-help/80x24-light-matched/cost-help/008-cost-confirmation-help-f1.png,advanced-help/80x24-light-matched/cost-help/008-cost-confirmation-help-f1.txt
+Cost confirmation help,120x36-dark,R,advanced-help/120x36-dark/cost-help/008-cost-confirmation-help-f1.png,advanced-help/120x36-dark/cost-help/008-cost-confirmation-help-f1.txt
+Cost confirmation help,120x36-light-matched,R,advanced-help/120x36-light-matched/cost-help/008-cost-confirmation-help-f1.png,advanced-help/120x36-light-matched/cost-help/008-cost-confirmation-help-f1.txt
+Patch admission,80x24-dark,R,advanced-help/80x24-dark/patch-help/012-patch-preview.png,advanced-help/80x24-dark/patch-help/012-patch-preview.txt
+Patch admission,80x24-light-matched,R,advanced-help/80x24-light-matched/patch-help/012-patch-preview.png,advanced-help/80x24-light-matched/patch-help/012-patch-preview.txt
+Patch admission,120x36-dark,R,advanced-help/120x36-dark/patch-help/012-patch-preview.png,advanced-help/120x36-dark/patch-help/012-patch-preview.txt
+Patch admission,120x36-light-matched,R,advanced-help/120x36-light-matched/patch-help/012-patch-preview.png,advanced-help/120x36-light-matched/patch-help/012-patch-preview.txt
+Patch admission help,80x24-dark,R,advanced-help/80x24-dark/patch-help/013-patch-preview-help-f1.png,advanced-help/80x24-dark/patch-help/013-patch-preview-help-f1.txt
+Patch admission help,80x24-light-matched,R,advanced-help/80x24-light-matched/patch-help/013-patch-preview-help-f1.png,advanced-help/80x24-light-matched/patch-help/013-patch-preview-help-f1.txt
+Patch admission help,120x36-dark,R,advanced-help/120x36-dark/patch-help/013-patch-preview-help-f1.png,advanced-help/120x36-dark/patch-help/013-patch-preview-help-f1.txt
+Patch admission help,120x36-light-matched,R,advanced-help/120x36-light-matched/patch-help/013-patch-preview-help-f1.png,advanced-help/120x36-light-matched/patch-help/013-patch-preview-help-f1.txt
+Patch running,80x24-dark,R,advanced-help/80x24-dark/patch-help/018-patch-running.png,advanced-help/80x24-dark/patch-help/018-patch-running.txt
+Patch running,80x24-light-matched,R,advanced-help/80x24-light-matched/patch-help/018-patch-running.png,advanced-help/80x24-light-matched/patch-help/018-patch-running.txt
+Patch running,120x36-dark,R,advanced-help/120x36-dark/patch-help/018-patch-running.png,advanced-help/120x36-dark/patch-help/018-patch-running.txt
+Patch running,120x36-light-matched,R,advanced-help/120x36-light-matched/patch-help/018-patch-running.png,advanced-help/120x36-light-matched/patch-help/018-patch-running.txt
+Patch running help,80x24-dark,R,advanced-help/80x24-dark/patch-help/019-patch-running-help-f1.png,advanced-help/80x24-dark/patch-help/019-patch-running-help-f1.txt
+Patch running help,80x24-light-matched,R,advanced-help/80x24-light-matched/patch-help/019-patch-running-help-f1.png,advanced-help/80x24-light-matched/patch-help/019-patch-running-help-f1.txt
+Patch running help,120x36-dark,R,advanced-help/120x36-dark/patch-help/019-patch-running-help-f1.png,advanced-help/120x36-dark/patch-help/019-patch-running-help-f1.txt
+Patch running help,120x36-light-matched,R,advanced-help/120x36-light-matched/patch-help/019-patch-running-help-f1.png,advanced-help/120x36-light-matched/patch-help/019-patch-running-help-f1.txt
+Patch result,80x24-dark,R,advanced-help/80x24-dark/patch-help/023-patch-result.png,advanced-help/80x24-dark/patch-help/023-patch-result.txt
+Patch result,80x24-light-matched,R,advanced-help/80x24-light-matched/patch-help/023-patch-result.png,advanced-help/80x24-light-matched/patch-help/023-patch-result.txt
+Patch result,120x36-dark,R,advanced-help/120x36-dark/patch-help/023-patch-result.png,advanced-help/120x36-dark/patch-help/023-patch-result.txt
+Patch result,120x36-light-matched,R,advanced-help/120x36-light-matched/patch-help/023-patch-result.png,advanced-help/120x36-light-matched/patch-help/023-patch-result.txt
+Patch result help,80x24-dark,R,advanced-help/80x24-dark/patch-help/024-patch-result-help-f1.png,advanced-help/80x24-dark/patch-help/024-patch-result-help-f1.txt
+Patch result help,80x24-light-matched,R,advanced-help/80x24-light-matched/patch-help/024-patch-result-help-f1.png,advanced-help/80x24-light-matched/patch-help/024-patch-result-help-f1.txt
+Patch result help,120x36-dark,R,advanced-help/120x36-dark/patch-help/024-patch-result-help-f1.png,advanced-help/120x36-dark/patch-help/024-patch-result-help-f1.txt
+Patch result help,120x36-light-matched,R,advanced-help/120x36-light-matched/patch-help/024-patch-result-help-f1.png,advanced-help/120x36-light-matched/patch-help/024-patch-result-help-f1.txt
+Patch saved-file reader,80x24-dark,R,advanced-help/80x24-dark/patch-help/028-patch-reader.png,advanced-help/80x24-dark/patch-help/028-patch-reader.txt
+Patch saved-file reader,80x24-light-matched,R,advanced-help/80x24-light-matched/patch-help/028-patch-reader.png,advanced-help/80x24-light-matched/patch-help/028-patch-reader.txt
+Patch saved-file reader,120x36-dark,R,advanced-help/120x36-dark/patch-help/028-patch-reader.png,advanced-help/120x36-dark/patch-help/028-patch-reader.txt
+Patch saved-file reader,120x36-light-matched,R,advanced-help/120x36-light-matched/patch-help/028-patch-reader.png,advanced-help/120x36-light-matched/patch-help/028-patch-reader.txt
+Patch reader help,80x24-dark,R,advanced-help/80x24-dark/patch-help/029-patch-reader-help-f1.png,advanced-help/80x24-dark/patch-help/029-patch-reader-help-f1.txt
+Patch reader help,80x24-light-matched,R,advanced-help/80x24-light-matched/patch-help/029-patch-reader-help-f1.png,advanced-help/80x24-light-matched/patch-help/029-patch-reader-help-f1.txt
+Patch reader help,120x36-dark,R,advanced-help/120x36-dark/patch-help/029-patch-reader-help-f1.png,advanced-help/120x36-dark/patch-help/029-patch-reader-help-f1.txt
+Patch reader help,120x36-light-matched,R,advanced-help/120x36-light-matched/patch-help/029-patch-reader-help-f1.png,advanced-help/120x36-light-matched/patch-help/029-patch-reader-help-f1.txt
+Free Enter-only chain: PRD reader,80x24-dark,R,final-special/80x24-dark/chain-free/025-prd-reader.png,final-special/80x24-dark/chain-free/025-prd-reader.txt
+Free Enter-only chain: PRD reader,80x24-light-matched,R,final-special/80x24-light-matched/chain-free/025-prd-reader.png,final-special/80x24-light-matched/chain-free/025-prd-reader.txt
+Free Enter-only chain: PRD reader,120x36-dark,R,final-special/120x36-dark/chain-free/025-prd-reader.png,final-special/120x36-dark/chain-free/025-prd-reader.txt
+Free Enter-only chain: PRD reader,120x36-light-matched,R,final-special/120x36-light-matched/chain-free/025-prd-reader.png,final-special/120x36-light-matched/chain-free/025-prd-reader.txt
+After-chain menu-style help,80x24-dark,R,final-special/80x24-dark/chain-free/027-post-chain-guidance-help-f1.png,final-special/80x24-dark/chain-free/027-post-chain-guidance-help-f1.txt
+After-chain menu-style help,80x24-light-matched,R,final-special/80x24-light-matched/chain-free/027-post-chain-guidance-help-f1.png,final-special/80x24-light-matched/chain-free/027-post-chain-guidance-help-f1.txt
+After-chain menu-style help,120x36-dark,R,final-special/120x36-dark/chain-free/027-post-chain-guidance-help-f1.png,final-special/120x36-dark/chain-free/027-post-chain-guidance-help-f1.txt
+After-chain menu-style help,120x36-light-matched,R,final-special/120x36-light-matched/chain-free/027-post-chain-guidance-help-f1.png,final-special/120x36-light-matched/chain-free/027-post-chain-guidance-help-f1.txt
+Paid small-context refusal,80x24-dark,R,final-special/80x24-dark/chain-paid-small/007-chain-step.png,final-special/80x24-dark/chain-paid-small/007-chain-step.txt
+Paid small-context refusal,80x24-light-matched,R,final-special/80x24-light-matched/chain-paid-small/007-chain-step.png,final-special/80x24-light-matched/chain-paid-small/007-chain-step.txt
+Paid small-context refusal,120x36-dark,R,final-special/120x36-dark/chain-paid-small/007-chain-step.png,final-special/120x36-dark/chain-paid-small/007-chain-step.txt
+Paid small-context refusal,120x36-light-matched,R,final-special/120x36-light-matched/chain-paid-small/007-chain-step.png,final-special/120x36-light-matched/chain-paid-small/007-chain-step.txt
+Paid small-context model repair,80x24-dark,R,final-special/80x24-dark/chain-paid-small/009-model-change-no-models.png,final-special/80x24-dark/chain-paid-small/009-model-change-no-models.txt
+Paid small-context model repair,80x24-light-matched,R,final-special/80x24-light-matched/chain-paid-small/009-model-change-no-models.png,final-special/80x24-light-matched/chain-paid-small/009-model-change-no-models.txt
+Paid small-context model repair,120x36-dark,R,final-special/120x36-dark/chain-paid-small/009-model-change-no-models.png,final-special/120x36-dark/chain-paid-small/009-model-change-no-models.txt
+Paid small-context model repair,120x36-light-matched,R,final-special/120x36-light-matched/chain-paid-small/009-model-change-no-models.png,final-special/120x36-light-matched/chain-paid-small/009-model-change-no-models.txt
+Member rate-limit backoff,80x24-dark,R,final-special/80x24-dark/member-rate/007-rate-backoff.png,final-special/80x24-dark/member-rate/007-rate-backoff.txt
+Member rate-limit backoff,80x24-light-matched,R,final-special/80x24-light-matched/member-rate/007-rate-backoff.png,final-special/80x24-light-matched/member-rate/007-rate-backoff.txt
+Member rate-limit backoff,120x36-dark,R,final-special/120x36-dark/member-rate/007-rate-backoff.png,final-special/120x36-dark/member-rate/007-rate-backoff.txt
+Member rate-limit backoff,120x36-light-matched,R,final-special/120x36-light-matched/member-rate/007-rate-backoff.png,final-special/120x36-light-matched/member-rate/007-rate-backoff.txt
+Malformed member: finished outcome,80x24-dark,R,final-special/80x24-dark/bad-format/007-failure-outcome.png,final-special/80x24-dark/bad-format/007-failure-outcome.txt
+Malformed member: finished outcome,80x24-light-matched,R,final-special/80x24-light-matched/bad-format/007-failure-outcome.png,final-special/80x24-light-matched/bad-format/007-failure-outcome.txt
+Malformed member: finished outcome,120x36-dark,R,final-special/120x36-dark/bad-format/007-failure-outcome.png,final-special/120x36-dark/bad-format/007-failure-outcome.txt
+Malformed member: finished outcome,120x36-light-matched,R,final-special/120x36-light-matched/bad-format/007-failure-outcome.png,final-special/120x36-light-matched/bad-format/007-failure-outcome.txt
+Context too large,80x24-dark,R,final-special/80x24-dark/context/007-failure-outcome.png,final-special/80x24-dark/context/007-failure-outcome.txt
+Context too large,80x24-light-matched,R,final-special/80x24-light-matched/context/007-failure-outcome.png,final-special/80x24-light-matched/context/007-failure-outcome.txt
+Context too large,120x36-dark,R,final-special/120x36-dark/context/007-failure-outcome.png,final-special/120x36-dark/context/007-failure-outcome.txt
+Context too large,120x36-light-matched,R,final-special/120x36-light-matched/context/007-failure-outcome.png,final-special/120x36-light-matched/context/007-failure-outcome.txt
+Daily budget reached,80x24-dark,R,final-special/80x24-dark/budget/007-failure-outcome.png,final-special/80x24-dark/budget/007-failure-outcome.txt
+Daily budget reached,80x24-light-matched,R,final-special/80x24-light-matched/budget/007-failure-outcome.png,final-special/80x24-light-matched/budget/007-failure-outcome.txt
+Daily budget reached,120x36-dark,R,final-special/120x36-dark/budget/007-failure-outcome.png,final-special/120x36-dark/budget/007-failure-outcome.txt
+Daily budget reached,120x36-light-matched,R,final-special/120x36-light-matched/budget/007-failure-outcome.png,final-special/120x36-light-matched/budget/007-failure-outcome.txt
+Network loss during work,80x24-dark,R,final-special/80x24-dark/no-network/007-failure-outcome.png,final-special/80x24-dark/no-network/007-failure-outcome.txt
+Network loss during work,80x24-light-matched,R,final-special/80x24-light-matched/no-network/007-failure-outcome.png,final-special/80x24-light-matched/no-network/007-failure-outcome.txt
+Network loss during work,120x36-dark,R,final-special/120x36-dark/no-network/007-failure-outcome.png,final-special/120x36-dark/no-network/007-failure-outcome.txt
+Network loss during work,120x36-light-matched,R,final-special/120x36-light-matched/no-network/007-failure-outcome.png,final-special/120x36-light-matched/no-network/007-failure-outcome.txt
+Quit and resume failed work,80x24-dark,R,final-special/80x24-dark/no-network/013-quit-and-resume.png,final-special/80x24-dark/no-network/013-quit-and-resume.txt
+Quit and resume failed work,80x24-light-matched,R,final-special/80x24-light-matched/no-network/013-quit-and-resume.png,final-special/80x24-light-matched/no-network/013-quit-and-resume.txt
+Quit and resume failed work,120x36-dark,R,final-special/120x36-dark/no-network/013-quit-and-resume.png,final-special/120x36-dark/no-network/013-quit-and-resume.txt
+Quit and resume failed work,120x36-light-matched,R,final-special/120x36-light-matched/no-network/013-quit-and-resume.png,final-special/120x36-light-matched/no-network/013-quit-and-resume.txt
+Network retry recovered,80x24-dark,R,final-special/80x24-dark/no-network/022-recovered.png,final-special/80x24-dark/no-network/022-recovered.txt
+Network retry recovered,80x24-light-matched,R,final-special/80x24-light-matched/no-network/022-recovered.png,final-special/80x24-light-matched/no-network/022-recovered.txt
+Network retry recovered,120x36-dark,R,final-special/120x36-dark/no-network/022-recovered.png,final-special/120x36-dark/no-network/022-recovered.txt
+Network retry recovered,120x36-light-matched,R,final-special/120x36-light-matched/no-network/022-recovered.png,final-special/120x36-light-matched/no-network/022-recovered.txt
+No network at fresh startup: CLI exit,80x24-dark,R,offline-startup/80x24-dark/offline-startup/001-offline-startup-exit.png,offline-startup/80x24-dark/offline-startup/001-offline-startup-exit.txt
+No network at fresh startup: CLI exit,80x24-light-matched,R,offline-startup/80x24-light-matched/offline-startup/001-offline-startup-exit.png,offline-startup/80x24-light-matched/offline-startup/001-offline-startup-exit.txt
+No network at fresh startup: CLI exit,120x36-dark,R,offline-startup/120x36-dark/offline-startup/001-offline-startup-exit.png,offline-startup/120x36-dark/offline-startup/001-offline-startup-exit.txt
+No network at fresh startup: CLI exit,120x36-light-matched,R,offline-startup/120x36-light-matched/offline-startup/001-offline-startup-exit.png,offline-startup/120x36-light-matched/offline-startup/001-offline-startup-exit.txt
+Fresh startup restored,80x24-dark,R,offline-startup/80x24-dark/offline-startup/003-connection-restored.png,offline-startup/80x24-dark/offline-startup/003-connection-restored.txt
+Fresh startup restored,80x24-light-matched,R,offline-startup/80x24-light-matched/offline-startup/003-connection-restored.png,offline-startup/80x24-light-matched/offline-startup/003-connection-restored.txt
+Fresh startup restored,120x36-dark,R,offline-startup/120x36-dark/offline-startup/003-connection-restored.png,offline-startup/120x36-dark/offline-startup/003-connection-restored.txt
+Fresh startup restored,120x36-light-matched,R,offline-startup/120x36-light-matched/offline-startup/003-connection-restored.png,offline-startup/120x36-light-matched/offline-startup/003-connection-restored.txt
+User cancel mid-run,80x24-dark,R,final-special/80x24-dark/cancel/012-failure-outcome.png,final-special/80x24-dark/cancel/012-failure-outcome.txt
+User cancel mid-run,80x24-light-matched,R,final-special/80x24-light-matched/cancel/012-failure-outcome.png,final-special/80x24-light-matched/cancel/012-failure-outcome.txt
+User cancel mid-run,120x36-dark,R,final-special/120x36-dark/cancel/012-failure-outcome.png,final-special/120x36-dark/cancel/012-failure-outcome.txt
+User cancel mid-run,120x36-light-matched,R,final-special/120x36-light-matched/cancel/012-failure-outcome.png,final-special/120x36-light-matched/cancel/012-failure-outcome.txt
+Hostile long-line / Markdown / JSON input,80x24-dark,R,final-special/80x24-dark/hostile/004-hostile-input.png,final-special/80x24-dark/hostile/004-hostile-input.txt
+Hostile long-line / Markdown / JSON input,80x24-light-matched,R,final-special/80x24-light-matched/hostile/004-hostile-input.png,final-special/80x24-light-matched/hostile/004-hostile-input.txt
+Hostile long-line / Markdown / JSON input,120x36-dark,R,final-special/120x36-dark/hostile/004-hostile-input.png,final-special/120x36-dark/hostile/004-hostile-input.txt
+Hostile long-line / Markdown / JSON input,120x36-light-matched,R,final-special/120x36-light-matched/hostile/004-hostile-input.png,final-special/120x36-light-matched/hostile/004-hostile-input.txt
+"Emoji, wide and RTL input",80x24-dark,R,final-special/80x24-dark/unicode/004-unicode-line.png,final-special/80x24-dark/unicode/004-unicode-line.txt
+"Emoji, wide and RTL input",80x24-light-matched,R,final-special/80x24-light-matched/unicode/004-unicode-line.png,final-special/80x24-light-matched/unicode/004-unicode-line.txt
+"Emoji, wide and RTL input",120x36-dark,R,final-special/120x36-dark/unicode/004-unicode-line.png,final-special/120x36-dark/unicode/004-unicode-line.txt
+"Emoji, wide and RTL input",120x36-light-matched,R,final-special/120x36-light-matched/unicode/004-unicode-line.png,final-special/120x36-light-matched/unicode/004-unicode-line.txt
+NO_COLOR,80x24-dark,R,final-special/80x24-dark/no-color/001-plain-output.png,final-special/80x24-dark/no-color/001-plain-output.txt
+NO_COLOR,80x24-light-matched,R,final-special/80x24-light-matched/no-color/001-plain-output.png,final-special/80x24-light-matched/no-color/001-plain-output.txt
+NO_COLOR,120x36-dark,R,final-special/120x36-dark/no-color/001-plain-output.png,final-special/120x36-dark/no-color/001-plain-output.txt
+NO_COLOR,120x36-light-matched,R,final-special/120x36-light-matched/no-color/001-plain-output.png,final-special/120x36-light-matched/no-color/001-plain-output.txt
+TERM=dumb,80x24-dark,R,final-special/80x24-dark/term-dumb/001-plain-output.png,final-special/80x24-dark/term-dumb/001-plain-output.txt
+TERM=dumb,80x24-light-matched,R,final-special/80x24-light-matched/term-dumb/001-plain-output.png,final-special/80x24-light-matched/term-dumb/001-plain-output.txt
+TERM=dumb,120x36-dark,R,final-special/120x36-dark/term-dumb/001-plain-output.png,final-special/120x36-dark/term-dumb/001-plain-output.txt
+TERM=dumb,120x36-light-matched,R,final-special/120x36-light-matched/term-dumb/001-plain-output.png,final-special/120x36-light-matched/term-dumb/001-plain-output.txt
+Explicit plain mode,80x24-dark,R,final-special/80x24-dark/explicit-plain/001-plain-output.png,final-special/80x24-dark/explicit-plain/001-plain-output.txt
+Explicit plain mode,80x24-light-matched,R,final-special/80x24-light-matched/explicit-plain/001-plain-output.png,final-special/80x24-light-matched/explicit-plain/001-plain-output.txt
+Explicit plain mode,120x36-dark,R,final-special/120x36-dark/explicit-plain/001-plain-output.png,final-special/120x36-dark/explicit-plain/001-plain-output.txt
+Explicit plain mode,120x36-light-matched,R,final-special/120x36-light-matched/explicit-plain/001-plain-output.png,final-special/120x36-light-matched/explicit-plain/001-plain-output.txt
+Tiny 28×9 warning,80x24-dark,R,final-extras/80x24-dark/tiny-recovery/002-tiny-root.png,final-extras/80x24-dark/tiny-recovery/002-tiny-root.txt
+Tiny 28×9 warning,80x24-light-matched,R,final-extras/80x24-light-matched/tiny-recovery/002-tiny-root.png,final-extras/80x24-light-matched/tiny-recovery/002-tiny-root.txt
+Tiny 28×9 warning,120x36-dark,R,final-extras/120x36-dark/tiny-recovery/002-tiny-root.png,final-extras/120x36-dark/tiny-recovery/002-tiny-root.txt
+Tiny 28×9 warning,120x36-light-matched,R,final-extras/120x36-light-matched/tiny-recovery/002-tiny-root.png,final-extras/120x36-light-matched/tiny-recovery/002-tiny-root.txt
+Resize restores forward navigation,80x24-dark,R,final-extras/80x24-dark/tiny-recovery/015-forward-after-resize.png,final-extras/80x24-dark/tiny-recovery/015-forward-after-resize.txt
+Resize restores forward navigation,80x24-light-matched,R,final-extras/80x24-light-matched/tiny-recovery/015-forward-after-resize.png,final-extras/80x24-light-matched/tiny-recovery/015-forward-after-resize.txt
+Resize restores forward navigation,120x36-dark,R,final-extras/120x36-dark/tiny-recovery/015-forward-after-resize.png,final-extras/120x36-dark/tiny-recovery/015-forward-after-resize.txt
+Resize restores forward navigation,120x36-light-matched,R,final-extras/120x36-light-matched/tiny-recovery/015-forward-after-resize.png,final-extras/120x36-light-matched/tiny-recovery/015-forward-after-resize.txt
+Expert menu,80x24-dark,R,final-extras/80x24-dark/expert-palette-theme/002-expert-menu.png,final-extras/80x24-dark/expert-palette-theme/002-expert-menu.txt
+Expert menu,80x24-light-matched,R,final-extras/80x24-light-matched/expert-palette-theme/002-expert-menu.png,final-extras/80x24-light-matched/expert-palette-theme/002-expert-menu.txt
+Expert menu,120x36-dark,R,final-extras/120x36-dark/expert-palette-theme/002-expert-menu.png,final-extras/120x36-dark/expert-palette-theme/002-expert-menu.txt
+Expert menu,120x36-light-matched,R,final-extras/120x36-light-matched/expert-palette-theme/002-expert-menu.png,final-extras/120x36-light-matched/expert-palette-theme/002-expert-menu.txt
+Command palette,80x24-dark,R,final-extras/80x24-dark/expert-palette-theme/007-palette.png,final-extras/80x24-dark/expert-palette-theme/007-palette.txt
+Command palette,80x24-light-matched,R,final-extras/80x24-light-matched/expert-palette-theme/007-palette.png,final-extras/80x24-light-matched/expert-palette-theme/007-palette.txt
+Command palette,120x36-dark,R,final-extras/120x36-dark/expert-palette-theme/007-palette.png,final-extras/120x36-dark/expert-palette-theme/007-palette.txt
+Command palette,120x36-light-matched,R,final-extras/120x36-light-matched/expert-palette-theme/007-palette.png,final-extras/120x36-light-matched/expert-palette-theme/007-palette.txt
+Theme picker help,80x24-dark,R,final-extras/80x24-dark/expert-palette-theme/015-theme-help-f1.png,final-extras/80x24-dark/expert-palette-theme/015-theme-help-f1.txt
+Theme picker help,80x24-light-matched,R,final-extras/80x24-light-matched/expert-palette-theme/015-theme-help-f1.png,final-extras/80x24-light-matched/expert-palette-theme/015-theme-help-f1.txt
+Theme picker help,120x36-dark,R,final-extras/120x36-dark/expert-palette-theme/015-theme-help-f1.png,final-extras/120x36-dark/expert-palette-theme/015-theme-help-f1.txt
+Theme picker help,120x36-light-matched,R,final-extras/120x36-light-matched/expert-palette-theme/015-theme-help-f1.png,final-extras/120x36-light-matched/expert-palette-theme/015-theme-help-f1.txt
+Paid small-context chain downstream screens,80x24-dark,U,,
+Fresh offline fullscreen startup,80x24-dark,U,,
+Paid small-context chain downstream screens,80x24-light-matched,U,,
+Fresh offline fullscreen startup,80x24-light-matched,U,,
+Paid small-context chain downstream screens,120x36-dark,U,,
+Fresh offline fullscreen startup,120x36-dark,U,,
+Paid small-context chain downstream screens,120x36-light-matched,U,,
+Fresh offline fullscreen startup,120x36-light-matched,U,,
+Debug human observation,80x24-dark,R,final-modes/80x24-dark/debug/010-debug-awaiting-answer.png,final-modes/80x24-dark/debug/010-debug-awaiting-answer.txt
+Debug human observation,80x24-light-matched,R,final-modes/80x24-light-matched/debug/010-debug-awaiting-answer.png,final-modes/80x24-light-matched/debug/010-debug-awaiting-answer.txt
+Debug human observation,120x36-dark,R,final-modes/120x36-dark/debug/010-debug-awaiting-answer.png,final-modes/120x36-dark/debug/010-debug-awaiting-answer.txt
+Debug human observation,120x36-light-matched,R,final-modes/120x36-light-matched/debug/010-debug-awaiting-answer.png,final-modes/120x36-light-matched/debug/010-debug-awaiting-answer.txt
+Debug observation help,80x24-dark,R,final-modes/80x24-dark/debug/011-debug-awaiting-answer-help-f1.png,final-modes/80x24-dark/debug/011-debug-awaiting-answer-help-f1.txt
+Debug observation help,80x24-light-matched,R,final-modes/80x24-light-matched/debug/011-debug-awaiting-answer-help-f1.png,final-modes/80x24-light-matched/debug/011-debug-awaiting-answer-help-f1.txt
+Debug observation help,120x36-dark,R,final-modes/120x36-dark/debug/011-debug-awaiting-answer-help-f1.png,final-modes/120x36-dark/debug/011-debug-awaiting-answer-help-f1.txt
+Debug observation help,120x36-light-matched,R,final-modes/120x36-light-matched/debug/011-debug-awaiting-answer-help-f1.png,final-modes/120x36-light-matched/debug/011-debug-awaiting-answer-help-f1.txt
+Readback human choices,80x24-dark,R,final-modes/80x24-dark/readback/010-readback-awaiting-answer.png,final-modes/80x24-dark/readback/010-readback-awaiting-answer.txt
+Readback human choices,80x24-light-matched,R,final-modes/80x24-light-matched/readback/010-readback-awaiting-answer.png,final-modes/80x24-light-matched/readback/010-readback-awaiting-answer.txt
+Readback human choices,120x36-dark,R,final-modes/120x36-dark/readback/010-readback-awaiting-answer.png,final-modes/120x36-dark/readback/010-readback-awaiting-answer.txt
+Readback human choices,120x36-light-matched,R,final-modes/120x36-light-matched/readback/010-readback-awaiting-answer.png,final-modes/120x36-light-matched/readback/010-readback-awaiting-answer.txt
+Readback choices help,80x24-dark,R,final-modes/80x24-dark/readback/011-readback-awaiting-answer-help-f1.png,final-modes/80x24-dark/readback/011-readback-awaiting-answer-help-f1.txt
+Readback choices help,80x24-light-matched,R,final-modes/80x24-light-matched/readback/011-readback-awaiting-answer-help-f1.png,final-modes/80x24-light-matched/readback/011-readback-awaiting-answer-help-f1.txt
+Readback choices help,120x36-dark,R,final-modes/120x36-dark/readback/011-readback-awaiting-answer-help-f1.png,final-modes/120x36-dark/readback/011-readback-awaiting-answer-help-f1.txt
+Readback choices help,120x36-light-matched,R,final-modes/120x36-light-matched/readback/011-readback-awaiting-answer-help-f1.png,final-modes/120x36-light-matched/readback/011-readback-awaiting-answer-help-f1.txt
+Debate participant picker,80x24-dark,R,final-modes/80x24-dark/debate/010-debate-speaker-picker.png,final-modes/80x24-dark/debate/010-debate-speaker-picker.txt
+Debate participant picker,80x24-light-matched,R,final-modes/80x24-light-matched/debate/010-debate-speaker-picker.png,final-modes/80x24-light-matched/debate/010-debate-speaker-picker.txt
+Debate participant picker,120x36-dark,R,final-modes/120x36-dark/debate/010-debate-speaker-picker.png,final-modes/120x36-dark/debate/010-debate-speaker-picker.txt
+Debate participant picker,120x36-light-matched,R,final-modes/120x36-light-matched/debate/010-debate-speaker-picker.png,final-modes/120x36-light-matched/debate/010-debate-speaker-picker.txt
+Debate participant help,80x24-dark,R,final-modes/80x24-dark/debate/011-debate-speaker-picker-help-f1.png,final-modes/80x24-dark/debate/011-debate-speaker-picker-help-f1.txt
+Debate participant help,80x24-light-matched,R,final-modes/80x24-light-matched/debate/011-debate-speaker-picker-help-f1.png,final-modes/80x24-light-matched/debate/011-debate-speaker-picker-help-f1.txt
+Debate participant help,120x36-dark,R,final-modes/120x36-dark/debate/011-debate-speaker-picker-help-f1.png,final-modes/120x36-dark/debate/011-debate-speaker-picker-help-f1.txt
+Debate participant help,120x36-light-matched,R,final-modes/120x36-light-matched/debate/011-debate-speaker-picker-help-f1.png,final-modes/120x36-light-matched/debate/011-debate-speaker-picker-help-f1.txt
+Grill leader picker,80x24-dark,R,final-modes/80x24-dark/grill/010-grill-picker.png,final-modes/80x24-dark/grill/010-grill-picker.txt
+Grill leader picker,80x24-light-matched,R,final-modes/80x24-light-matched/grill/010-grill-picker.png,final-modes/80x24-light-matched/grill/010-grill-picker.txt
+Grill leader picker,120x36-dark,R,final-modes/120x36-dark/grill/010-grill-picker.png,final-modes/120x36-dark/grill/010-grill-picker.txt
+Grill leader picker,120x36-light-matched,R,final-modes/120x36-light-matched/grill/010-grill-picker.png,final-modes/120x36-light-matched/grill/010-grill-picker.txt
+Grill leader help,80x24-dark,R,final-modes/80x24-dark/grill/011-grill-picker-help-f1.png,final-modes/80x24-dark/grill/011-grill-picker-help-f1.txt
+Grill leader help,80x24-light-matched,R,final-modes/80x24-light-matched/grill/011-grill-picker-help-f1.png,final-modes/80x24-light-matched/grill/011-grill-picker-help-f1.txt
+Grill leader help,120x36-dark,R,final-modes/120x36-dark/grill/011-grill-picker-help-f1.png,final-modes/120x36-dark/grill/011-grill-picker-help-f1.txt
+Grill leader help,120x36-light-matched,R,final-modes/120x36-light-matched/grill/011-grill-picker-help-f1.png,final-modes/120x36-light-matched/grill/011-grill-picker-help-f1.txt

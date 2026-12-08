@@ -69,7 +69,18 @@ async fn all_scopes_preserve_core_markdown_and_report_success_only_after_flush()
             matches!(result, RequestResult::Internal(InternalResult::Text { .. })),
             "{result:?}"
         );
-        assert_eq!(std::fs::read(destination).unwrap(), saved);
+        let expected_file = if scope == ExportScope::Room && id.is_none() {
+            squad_tui::session::RoomPort::saved_room_document(&room)
+                .await
+                .unwrap()
+        } else {
+            expected
+        };
+        assert!(!expected_file.contains("fake-room-key"));
+        assert_eq!(
+            std::fs::read(destination).unwrap(),
+            squad_store::document::escape_markdown(&expected_file).as_bytes()
+        );
     }
     assert_eq!(server.received_requests().await.unwrap().len(), calls);
     room.shutdown().await.unwrap();

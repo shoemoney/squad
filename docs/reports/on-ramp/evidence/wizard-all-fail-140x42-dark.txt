@@ -1,0 +1,42 @@
+ Model check needs attention
+
+ ✗ member0: not found; replace this model in your environment file
+ ✗ member1: not found; replace this model in your environment file
+ ✗ member2: not found; replace this model in your environment file
+ ✗ member3: not found; replace this model in your environment file
+ ✗ member4: not found; replace this model in your environment file
+ ✗ member5: not found; replace this model in your environment file
+ ✗ perplexity: not found; replace this model in your environment file
+ ✗ judge: not found; replace this model in your environment file
+
+ Need at least 1 working member and 1 working judge. Retry or quit.
+ r Retry check · q Quit · ? Help
+ To change models or keys after quitting: squad setup
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

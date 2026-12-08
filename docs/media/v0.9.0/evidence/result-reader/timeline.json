@@ -1,0 +1,303 @@
+{
+  "schema": 7,
+  "source_width": 1312,
+  "source_height": 900,
+  "published_body_height": 480,
+  "fps": 10,
+  "raw_frame_count": 124,
+  "output_frame_count": 116,
+  "anchors": {
+    "title": {
+      "raw_frame": 0,
+      "tape_line": 32,
+      "match_error": 0.40485209235209235,
+      "key_moment": true,
+      "output_frame": 8,
+      "source_anchor": "title",
+      "spotlight_box": [
+        65,
+        190,
+        1181,
+        227
+      ],
+      "render_cell_px": 14.968902644628098,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            202,
+            1157,
+            59
+          ],
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            77,
+            271,
+            1157,
+            33
+          ],
+          "render_cell_px": 16.465792909090908
+        },
+        {
+          "box": [
+            77,
+            314,
+            1157,
+            91
+          ],
+          "render_cell_px": 16.17176089285714
+        }
+      ]
+    },
+    "evidence": {
+      "raw_frame": 65,
+      "tape_line": 36,
+      "match_error": 0.3172799422799423,
+      "key_moment": true,
+      "output_frame": 66,
+      "source_anchor": "content",
+      "spotlight_box": [
+        65,
+        196,
+        1181,
+        216
+      ],
+      "render_cell_px": 15.749888869565215,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            208,
+            1157,
+            152
+          ],
+          "render_cell_px": 15.749888869565215
+        },
+        {
+          "box": [
+            77,
+            370,
+            1157,
+            30
+          ],
+          "render_cell_px": 14.968902644628098
+        }
+      ]
+    },
+    "content": {
+      "raw_frame": 65,
+      "tape_line": 36,
+      "match_error": 0.3172799422799423,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 58,
+      "end_frame": 65,
+      "removed_seconds": 0.7,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 58
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "title",
+      "start": 0.0,
+      "end": 5.8,
+      "stable_start": 0.4,
+      "stable_end": 5.3999999999999995,
+      "stable_seconds": 5,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 29,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 6,
+      "panel_layout": [
+        {
+          "box": [
+            45,
+            72,
+            1210,
+            62
+          ],
+          "source_anchor": "title",
+          "source_frame": 0,
+          "ocr_text": "design-a-job-queue-t-1.md - in this session's folder\nTournament: Design a job queue that survives a crash",
+          "words": 14,
+          "scale_width": 1210,
+          "dynamic": true,
+          "scale": 0.956198347107438,
+          "top": 12,
+          "height": 59,
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            75,
+            285,
+            1100,
+            31
+          ],
+          "source_anchor": "title",
+          "source_frame": 0,
+          "ocr_text": "Champion: claude - trophies 1",
+          "words": 4,
+          "scale_width": 1100,
+          "dynamic": true,
+          "scale": 1.0518181818181818,
+          "top": 81,
+          "height": 33,
+          "render_cell_px": 16.465792909090908
+        },
+        {
+          "box": [
+            75,
+            438,
+            1120,
+            88
+          ],
+          "source_anchor": "title",
+          "source_frame": 0,
+          "ocr_text": "Champion's final answer\nLedgerQueue: durable jobs\n\u00ab Save jobs before saying OK.",
+          "words": 11,
+          "scale_width": 1120,
+          "dynamic": true,
+          "scale": 1.0330357142857143,
+          "top": 124,
+          "height": 91,
+          "render_cell_px": 16.17176089285714
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 14.968902644628098,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 227,
+      "card_box": [
+        65,
+        126,
+        1181,
+        227
+      ]
+    },
+    {
+      "moment": "evidence",
+      "start": 5.8,
+      "end": 11.6,
+      "stable_start": 6.2,
+      "stable_end": 11.6,
+      "stable_seconds": 5.4,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 46,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 10,
+      "panel_layout": [
+        {
+          "box": [
+            75,
+            283,
+            1150,
+            151
+          ],
+          "source_anchor": "content",
+          "source_frame": 65,
+          "ocr_text": "Supporting evidence\n\nAccepted ranking - round 1 - replay 0\n\n1. claude - 9/10 - Stale worker can commit twice.\n\n2. openai - 8/10 - A lost disk loses all jobs.\n\n3. gemini - 6/10 - Claimed jobs vanish after a crash. - ELIMINATED",
+          "words": 35,
+          "scale_width": 1150,
+          "dynamic": true,
+          "scale": 1.0060869565217392,
+          "top": 12,
+          "height": 152,
+          "render_cell_px": 15.749888869565215
+        },
+        {
+          "box": [
+            45,
+            832,
+            1210,
+            31
+          ],
+          "source_anchor": "content",
+          "source_frame": 65,
+          "ocr_text": "100% - End of document - PgUp/Dn - Home/End - Esc: menu - Enter/q: room - Fl",
+          "words": 11,
+          "scale_width": 1210,
+          "dynamic": true,
+          "scale": 0.956198347107438,
+          "top": 174,
+          "height": 30,
+          "render_cell_px": 14.968902644628098
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 15.749888869565215,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 216,
+      "card_box": [
+        65,
+        132,
+        1181,
+        216
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 0.0,
+      "end": 5.8,
+      "text": "Saved result"
+    },
+    {
+      "start": 5.8,
+      "end": 11.6,
+      "text": "PgDn \u00b7 Evidence"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "title",
+      "source_anchor": "title",
+      "raw_start": 0,
+      "raw_end": 58,
+      "output_start": 0,
+      "output_end": 58,
+      "kind": "spotlight",
+      "words": 29,
+      "stable_seconds": 5,
+      "context_y": 0
+    },
+    {
+      "moment": "evidence",
+      "source_anchor": "content",
+      "raw_start": 65,
+      "raw_end": 123,
+      "output_start": 58,
+      "output_end": 116,
+      "kind": "spotlight",
+      "words": 46,
+      "stable_seconds": 5.4,
+      "context_y": 0
+    }
+  ],
+  "payoff": {
+    "name": "title",
+    "description": "title",
+    "begins": 0.4
+  },
+  "source_capture_sha256": "45a169c2f3d09b527bb484929b9f79ae49ea467b52df89bbbf6ee741ebd1f436",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

@@ -1,0 +1,24 @@
+ SQUAD / New room                                                               
+Free · paid requests disabled · request limits apply                            
+ernie            ╭ Start here ─────────────────────────────────────────────────╮
+ready            │ Ask everyone: @all <question>                               │
+                 │ Ask one: @ernie …                                           │
+                 │ Run a contest: type $ to see 19 modes                       │
+                 │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
+                 │ TIP: @all what's the most underrated Unix command?          │
+                 ╰─────────────────────────────────────────────────────────────╯
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

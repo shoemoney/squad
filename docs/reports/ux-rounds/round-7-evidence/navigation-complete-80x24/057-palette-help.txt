@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+  ┏ Commands ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+  ┃ Filter: ?                                                                ┃
+  ┃ > Help                                                      runs F1 / ?  ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃ Help                                                                     ┃
+  ┃ Up / Down move · PgUp / PgDn page                                        ┃
+  ┃ Enter run / insert · Esc close · 1 of 1                                  ┃
+  ┃                                                                          ┃
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+> Design a synthetic bounded offline queue
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

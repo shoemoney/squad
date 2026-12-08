@@ -1,0 +1,709 @@
+{
+  "source": "af3d68618",
+  "complete_iterations": 9,
+  "total_runs_per_test_including_cli": 10,
+  "rounds": [
+    {
+      "iteration": 1,
+      "passed": 18,
+      "results": [
+        {
+          "test": "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+          "seconds": 13.89
+        },
+        {
+          "test": "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+          "seconds": 9.914
+        },
+        {
+          "test": "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
+          "seconds": 8.749
+        },
+        {
+          "test": "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+          "seconds": 25.456
+        },
+        {
+          "test": "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+          "seconds": 20.207
+        },
+        {
+          "test": "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+          "seconds": 6.843
+        },
+        {
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "seconds": 23.14
+        },
+        {
+          "test": "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.371
+        },
+        {
+          "test": "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.511
+        },
+        {
+          "test": "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+          "seconds": 12.546
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+          "seconds": 13.614
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+          "seconds": 9.375
+        },
+        {
+          "test": "guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+          "seconds": 1.396
+        },
+        {
+          "test": "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+          "seconds": 2.42
+        },
+        {
+          "test": "guided_pty::keyboard_contract_root_exits_restore_terminal",
+          "seconds": 3.447
+        },
+        {
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "seconds": 9.189
+        },
+        {
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "seconds": 13.31
+        },
+        {
+          "test": "guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+          "seconds": 1.628
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "passed": 18,
+      "results": [
+        {
+          "test": "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+          "seconds": 10.718
+        },
+        {
+          "test": "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+          "seconds": 10.44
+        },
+        {
+          "test": "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
+          "seconds": 8.831
+        },
+        {
+          "test": "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+          "seconds": 25.502
+        },
+        {
+          "test": "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+          "seconds": 20.006
+        },
+        {
+          "test": "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+          "seconds": 6.9
+        },
+        {
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "seconds": 22.938
+        },
+        {
+          "test": "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.266
+        },
+        {
+          "test": "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.185
+        },
+        {
+          "test": "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+          "seconds": 12.552
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+          "seconds": 13.574
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+          "seconds": 9.353
+        },
+        {
+          "test": "guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+          "seconds": 1.379
+        },
+        {
+          "test": "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+          "seconds": 2.385
+        },
+        {
+          "test": "guided_pty::keyboard_contract_root_exits_restore_terminal",
+          "seconds": 3.426
+        },
+        {
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "seconds": 9.281
+        },
+        {
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "seconds": 13.391
+        },
+        {
+          "test": "guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+          "seconds": 1.68
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "passed": 18,
+      "results": [
+        {
+          "test": "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+          "seconds": 10.932
+        },
+        {
+          "test": "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+          "seconds": 10.413
+        },
+        {
+          "test": "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
+          "seconds": 8.832
+        },
+        {
+          "test": "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+          "seconds": 25.799
+        },
+        {
+          "test": "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+          "seconds": 19.838
+        },
+        {
+          "test": "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+          "seconds": 6.681
+        },
+        {
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "seconds": 22.906
+        },
+        {
+          "test": "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.105
+        },
+        {
+          "test": "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.087
+        },
+        {
+          "test": "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+          "seconds": 12.425
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+          "seconds": 13.287
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+          "seconds": 9.23
+        },
+        {
+          "test": "guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+          "seconds": 1.355
+        },
+        {
+          "test": "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+          "seconds": 2.381
+        },
+        {
+          "test": "guided_pty::keyboard_contract_root_exits_restore_terminal",
+          "seconds": 3.425
+        },
+        {
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "seconds": 9.029
+        },
+        {
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "seconds": 13.087
+        },
+        {
+          "test": "guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+          "seconds": 1.623
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "passed": 18,
+      "results": [
+        {
+          "test": "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+          "seconds": 10.676
+        },
+        {
+          "test": "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+          "seconds": 9.59
+        },
+        {
+          "test": "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
+          "seconds": 8.952
+        },
+        {
+          "test": "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+          "seconds": 25.564
+        },
+        {
+          "test": "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+          "seconds": 19.836
+        },
+        {
+          "test": "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+          "seconds": 6.886
+        },
+        {
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "seconds": 22.989
+        },
+        {
+          "test": "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 7.967
+        },
+        {
+          "test": "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 7.864
+        },
+        {
+          "test": "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+          "seconds": 12.587
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+          "seconds": 13.532
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+          "seconds": 9.372
+        },
+        {
+          "test": "guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+          "seconds": 1.419
+        },
+        {
+          "test": "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+          "seconds": 2.421
+        },
+        {
+          "test": "guided_pty::keyboard_contract_root_exits_restore_terminal",
+          "seconds": 3.446
+        },
+        {
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "seconds": 9.496
+        },
+        {
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "seconds": 13.468
+        },
+        {
+          "test": "guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+          "seconds": 1.643
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "passed": 18,
+      "results": [
+        {
+          "test": "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+          "seconds": 10.435
+        },
+        {
+          "test": "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+          "seconds": 9.551
+        },
+        {
+          "test": "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
+          "seconds": 8.487
+        },
+        {
+          "test": "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+          "seconds": 26.135
+        },
+        {
+          "test": "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+          "seconds": 20.25
+        },
+        {
+          "test": "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+          "seconds": 6.956
+        },
+        {
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "seconds": 25.093
+        },
+        {
+          "test": "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 10.551
+        },
+        {
+          "test": "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.576
+        },
+        {
+          "test": "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+          "seconds": 13.66
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+          "seconds": 18.439
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+          "seconds": 14.087
+        },
+        {
+          "test": "guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+          "seconds": 1.826
+        },
+        {
+          "test": "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+          "seconds": 3.059
+        },
+        {
+          "test": "guided_pty::keyboard_contract_root_exits_restore_terminal",
+          "seconds": 3.472
+        },
+        {
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "seconds": 9.195
+        },
+        {
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "seconds": 13.811
+        },
+        {
+          "test": "guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+          "seconds": 1.622
+        }
+      ]
+    },
+    {
+      "iteration": 6,
+      "passed": 18,
+      "results": [
+        {
+          "test": "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+          "seconds": 10.902
+        },
+        {
+          "test": "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+          "seconds": 10.301
+        },
+        {
+          "test": "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
+          "seconds": 9.118
+        },
+        {
+          "test": "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+          "seconds": 26.71
+        },
+        {
+          "test": "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+          "seconds": 19.822
+        },
+        {
+          "test": "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+          "seconds": 6.805
+        },
+        {
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "seconds": 23.02
+        },
+        {
+          "test": "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.352
+        },
+        {
+          "test": "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.609
+        },
+        {
+          "test": "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+          "seconds": 13.151
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+          "seconds": 13.598
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+          "seconds": 9.435
+        },
+        {
+          "test": "guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+          "seconds": 1.376
+        },
+        {
+          "test": "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+          "seconds": 2.622
+        },
+        {
+          "test": "guided_pty::keyboard_contract_root_exits_restore_terminal",
+          "seconds": 3.384
+        },
+        {
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "seconds": 9.213
+        },
+        {
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "seconds": 13.273
+        },
+        {
+          "test": "guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+          "seconds": 1.624
+        }
+      ]
+    },
+    {
+      "iteration": 7,
+      "passed": 18,
+      "results": [
+        {
+          "test": "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+          "seconds": 10.742
+        },
+        {
+          "test": "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+          "seconds": 9.596
+        },
+        {
+          "test": "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
+          "seconds": 9.027
+        },
+        {
+          "test": "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+          "seconds": 25.716
+        },
+        {
+          "test": "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+          "seconds": 19.895
+        },
+        {
+          "test": "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+          "seconds": 6.786
+        },
+        {
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "seconds": 22.878
+        },
+        {
+          "test": "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.226
+        },
+        {
+          "test": "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 7.894
+        },
+        {
+          "test": "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+          "seconds": 12.474
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+          "seconds": 14.092
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+          "seconds": 9.986
+        },
+        {
+          "test": "guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+          "seconds": 1.513
+        },
+        {
+          "test": "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+          "seconds": 2.404
+        },
+        {
+          "test": "guided_pty::keyboard_contract_root_exits_restore_terminal",
+          "seconds": 4.175
+        },
+        {
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "seconds": 9.419
+        },
+        {
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "seconds": 13.814
+        },
+        {
+          "test": "guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+          "seconds": 1.643
+        }
+      ]
+    },
+    {
+      "iteration": 8,
+      "passed": 18,
+      "results": [
+        {
+          "test": "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+          "seconds": 10.762
+        },
+        {
+          "test": "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+          "seconds": 10.306
+        },
+        {
+          "test": "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
+          "seconds": 8.894
+        },
+        {
+          "test": "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+          "seconds": 25.747
+        },
+        {
+          "test": "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+          "seconds": 20.464
+        },
+        {
+          "test": "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+          "seconds": 7.248
+        },
+        {
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "seconds": 23.138
+        },
+        {
+          "test": "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 10.449
+        },
+        {
+          "test": "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 8.358
+        },
+        {
+          "test": "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+          "seconds": 12.511
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+          "seconds": 13.37
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+          "seconds": 9.434
+        },
+        {
+          "test": "guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+          "seconds": 1.358
+        },
+        {
+          "test": "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+          "seconds": 2.36
+        },
+        {
+          "test": "guided_pty::keyboard_contract_root_exits_restore_terminal",
+          "seconds": 3.666
+        },
+        {
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "seconds": 9.49
+        },
+        {
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "seconds": 14.486
+        },
+        {
+          "test": "guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+          "seconds": 1.735
+        }
+      ]
+    },
+    {
+      "iteration": 9,
+      "passed": 18,
+      "results": [
+        {
+          "test": "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+          "seconds": 10.698
+        },
+        {
+          "test": "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+          "seconds": 9.756
+        },
+        {
+          "test": "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
+          "seconds": 8.777
+        },
+        {
+          "test": "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+          "seconds": 25.52
+        },
+        {
+          "test": "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+          "seconds": 19.76
+        },
+        {
+          "test": "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+          "seconds": 6.619
+        },
+        {
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "seconds": 22.882
+        },
+        {
+          "test": "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 7.806
+        },
+        {
+          "test": "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+          "seconds": 7.824
+        },
+        {
+          "test": "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+          "seconds": 12.536
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+          "seconds": 16.288
+        },
+        {
+          "test": "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+          "seconds": 11.421
+        },
+        {
+          "test": "guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+          "seconds": 1.691
+        },
+        {
+          "test": "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+          "seconds": 2.984
+        },
+        {
+          "test": "guided_pty::keyboard_contract_root_exits_restore_terminal",
+          "seconds": 3.984
+        },
+        {
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "seconds": 12.087
+        },
+        {
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "seconds": 17.498
+        },
+        {
+          "test": "guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+          "seconds": 1.982
+        }
+      ]
+    }
+  ]
+}

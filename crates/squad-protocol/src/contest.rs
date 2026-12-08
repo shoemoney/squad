@@ -21,6 +21,8 @@ pub enum ContestKind {
     Negotiate,
     #[serde(rename = "blow_it_up")]
     BlowItUp,
+    #[serde(rename = "negative_nancy")]
+    NegativeNancy,
     #[serde(rename = "readback")]
     Readback,
     #[serde(rename = "debug")]
@@ -147,6 +149,8 @@ pub enum ContestState {
     Negotiate(NegotiateState),
     #[serde(rename = "blow_it_up")]
     BlowItUp(BlowItUpState),
+    #[serde(rename = "negative_nancy")]
+    NegativeNancy(NegativeNancyState),
     #[serde(rename = "readback")]
     Readback(ReadbackState),
     #[serde(rename = "debug")]
@@ -194,6 +198,42 @@ pub struct ContestPreflightResult {
     pub error: Option<ErrorPayload>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum AdmissionPriceClass {
+    Free,
+    Paid,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AdmissionQuoteView {
+    pub fingerprint: String,
+    pub upper_bound_micros: u64,
+    pub price_class: AdmissionPriceClass,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum QuestionReviewReason {
+    AboveThreshold,
+    Requested,
+    Expired,
+    Changed,
+    PriceClassChange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct QuestionPreflight {
+    pub run_id: EventId,
+    pub receipt_id: String,
+    pub quote: AdmissionQuoteView,
+    pub work_ids: Vec<WorkId>,
+    pub expires_at: DateTime,
+    pub reason: QuestionReviewReason,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(
     tag = "kind",
@@ -202,6 +242,7 @@ pub struct ContestPreflightResult {
     rename_all_fields = "camelCase"
 )]
 pub enum PendingPreflight {
+    Question(QuestionPreflight),
     Debate(DebatePreflight),
     Contest(ContestPreflight),
 }
@@ -274,6 +315,20 @@ pub struct ContestReport {
     pub data: serde_json::Value,
 }
 
+impl ContestReport {
+    pub fn is_entry_checkpoint(&self) -> bool {
+        self.data.get("tournamentEntryChunk").is_some()
+    }
+
+    pub fn peer_voter_count(&self) -> Option<usize> {
+        usize::try_from(self.data.get("voterCount")?.as_u64()?).ok()
+    }
+
+    pub fn entry_checkpoint(&self) -> Option<crate::Delta> {
+        serde_json::from_value(self.data.get("tournamentEntryChunk")?.clone()).ok()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ContestTransitionSubmission {
@@ -306,6 +361,8 @@ pub enum ContestTransition {
     Negotiate(NegotiateTransition),
     #[serde(rename = "blow_it_up")]
     BlowItUp(BlowItUpTransition),
+    #[serde(rename = "negative_nancy")]
+    NegativeNancy(NegativeNancyTransition),
     #[serde(rename = "readback")]
     Readback(ReadbackTransition),
     #[serde(rename = "debug")]
@@ -334,6 +391,7 @@ impl ContestKind {
             Self::Decide => "decide",
             Self::Negotiate => "negotiate",
             Self::BlowItUp => "blow_it_up",
+            Self::NegativeNancy => "negative_nancy",
             Self::Readback => "readback",
             Self::Debugging => "debug",
             Self::Trace => "trace",
@@ -356,6 +414,7 @@ impl ContestKind {
             Self::Decide => return decide::ENABLED,
             Self::Negotiate => return negotiate::ENABLED,
             Self::BlowItUp => return blow_it_up::ENABLED,
+            Self::NegativeNancy => return negative_nancy::ENABLED,
             Self::Readback => return readback::ENABLED,
             Self::Debugging => return debugging::ENABLED,
             Self::Trace => return trace::ENABLED,
@@ -428,6 +487,7 @@ impl ContestArtifact {
         )?;
         Ok(())
     }
+    // validate_header proves both kind and object body are present.
     pub fn validate_mode(&self) -> crate::validation::ValidationResult {
         self.validate_header()?;
         use crate::validation::ensure;
@@ -446,6 +506,9 @@ impl ContestArtifact {
             }
             ContestKind::BlowItUp => {
                 blow_it_up::validate_artifact(self.artifact_kind.as_str(), body)
+            }
+            ContestKind::NegativeNancy => {
+                negative_nancy::validate_artifact(self.artifact_kind.as_str(), body)
             }
             ContestKind::Readback => readback::validate_artifact(self.artifact_kind.as_str(), body),
             ContestKind::Debugging => {

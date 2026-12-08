@@ -1,0 +1,10 @@
+     Running tests/polish_f.rs (/data/cache/targets/chain-d/debug/deps/polish_f-91c555697f7a2087)
+
+running 4 tests
+test completion_hint_scopes_fit_without_duplicate_controls ... ok
+test locators_do_not_disclose_temp_roots_and_summaries_drop_markers ... ok
+test complete_room_hint_rows_have_unique_keys_and_no_dangling_separators ... ok
+test captures_reflowed_room_and_consent_at_both_widths ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

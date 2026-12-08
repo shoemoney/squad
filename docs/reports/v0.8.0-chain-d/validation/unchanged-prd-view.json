@@ -1,0 +1,20 @@
+{
+  "task_base": "b61e2ddec410dc8cdc97d1153d0424d70cb2bcc2",
+  "files": [
+    {
+      "path": "crates/squad-tui/src/startup.rs",
+      "unchanged": true,
+      "sha256": "8f4554169f2d31ba62daf548641520db48a79fbc5d7067cc495d7c7f378915b9"
+    },
+    {
+      "path": "crates/squad-tui/src/widgets/bass_ackwards_prd.rs",
+      "unchanged": true,
+      "sha256": "789a78d5b9b58f6668395e566bdcc9655eb45be1198d8bd8977739a462a5e223"
+    },
+    {
+      "path": "crates/squad-tui/tests/bass_ackwards_prd_view.rs",
+      "unchanged": true,
+      "sha256": "d673eff83bfe7a6b5e444b002961aaf0c9f4a9f868e348dcfe06e52a5ea3675b"
+    }
+  ]
+}

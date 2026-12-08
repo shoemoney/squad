@@ -1,0 +1,1 @@
+$ /bin/bash /repo/.release-sandboxes/squad-release-7zmzbrj7/source-cli/scripts/e2e/run-all.sh /repo/.release-sandboxes/squad-release-7zmzbrj7/home/.local/bin/squad

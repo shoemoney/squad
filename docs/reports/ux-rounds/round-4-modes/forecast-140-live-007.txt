@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a54-6b12-72ec-83ad-760dcbc13296
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.62 · remaining $198.37 · 6 unknown
+member0 · 0          │PLAYBOOK
+think W1 L0          │Opening: Ask about priorities
+28 tok · $0.000      │Anchor: Predictable delivery
+member1 · 1          │Give Earlier payment only for Delivery guarantee
+think W0 L1          │Objection: Too low → Trade timing
+28 tok · $0.000      │Walk away: Prefer fallback
+member2 · 2          │ZOPA price: our limit PRIVATE_LIMIT_17; modelled counterpart 100; overlap unknown
+think W0 L0          │Ask: What timing helps?
+28 tok · $0.000      │TABLE 1 left on table: Timing
+member3 · 3          │TABLE 2 left on table: Timing
+think W0 L0          │TABLE 3 left on table: Timing
+28 tok · $0.000      │Depends on assumption: Cash pressure is inferred
+member4 · 4          │/save · /export negotiate · F7 details
+think W0 L0
+28 tok · $0.000      │CONTEST
+member5 · 5          │  FORECAST
+think W0 L0          │  REVISION
+28 tok · $0.000      │  revising
+                     │  FRAME
+                     │  Will the project launch by 2027-12-31?
+                     │  Resolve 2027-12-31: Public production release
+                     │  Source: Official release notes
+                     │  Void: Void if project ceases
+                     │  member0: 20%
+                     │  member1: 30%
+                     │  member2: 40%
+                     │  member3: 50%
+                     │  member4: 60%
+                     │  member5: 70%
+                     │  POOLED
+                     │  Pooled 44.7% · spread of the room 26.3%–64.8%
+                     │  0% [          │  ░░│░░░░│░█░░│░░░░│░░  │               ] 100%
+
+Next: Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting settles later; Esc dismisses this
+notice.
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

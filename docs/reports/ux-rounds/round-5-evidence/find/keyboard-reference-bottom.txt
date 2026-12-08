@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b84-8b13-7721-a01c-5a9692621b63
+┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────┐
+│F1: Help                                                                      │
+│Ctrl+J newline · Enter send                                                   │
+│Ctrl+J: newline                                                               │
+│Alt+Enter: newline                                                            │
+│Up / Down: Recall previous / next submitted input on the first / last line    │
+│Esc: Put your draft back after recalling history                              │
+│Ctrl+A: Select all input                                                      │
+│Shift+Left: Extend selection left                                             │
+│Shift+Right: Extend selection right                                           │
+│Shift+Up: Extend selection up                                                 │
+│Shift+Down: Extend selection down                                             │
+│Shift+Home: Select to line start                                              │
+│Shift+End: Select to line end                                                 │
+│Shift+Tab: Previous suggestion                                                │
+│Mouse wheel: Scroll transcript or roster under pointer                        │
+│Ctrl+R: Insert last recipients and focus composer                             │
+│Left: Move cursor left                                                        │
+│Right: Move cursor right                                                      │
+│Topics: Room composer · / search · Tab index                                  │
+│11-28 of 44 · PgDn more                                                       │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

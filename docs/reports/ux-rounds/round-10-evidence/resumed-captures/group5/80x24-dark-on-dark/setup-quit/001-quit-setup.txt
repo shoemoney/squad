@@ -1,0 +1,24 @@
+Quit setup? Unsaved changes will be lost.
+
+> 1. [n] Continue setup
+  2. [q] Quit setup
+
+    Keep editing
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter selects · Esc / n continue · q Quit setup

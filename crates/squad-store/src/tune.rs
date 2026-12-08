@@ -53,7 +53,14 @@ pub fn load(db: &Connection, id: ContestId) -> Result<TuneRun> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    let run: TuneRun = serde_json::from_str(&raw)?;
+    run.setup.validate().map_err(|_| {
+        StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved Tune setup has invalid limits, participants or rotation",
+        )
+    })?;
+    Ok(run)
 }
 pub fn save(db: &Connection, id: ContestId, run: &TuneRun) -> Result<()> {
     db.execute("INSERT INTO tune_runs VALUES(?,?) ON CONFLICT(contest_id) DO UPDATE SET run_json=excluded.run_json",params![id.to_string(),serde_json::to_string(run)?])?;

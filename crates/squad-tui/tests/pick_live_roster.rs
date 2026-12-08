@@ -7,8 +7,8 @@ use squad_tui::{
 #[test]
 fn all_pick_modes_example_uses_first_eligible_names_and_explains_submission() {
     for (kind, example) in [
-        (PickKind::Debate, "Select: @b @c"),
-        (PickKind::Grill, "Select: @b"),
+        (PickKind::Debate, "> [Enter] Use @b @c"),
+        (PickKind::Grill, "> [Enter] Use @b"),
     ] {
         let mut view = PickView::new(
             kind,
@@ -33,7 +33,7 @@ fn all_pick_modes_example_uses_first_eligible_names_and_explains_submission() {
             .map(|cell| cell.symbol())
             .collect::<String>();
         assert!(text.contains(example), "{text}");
-        assert!(text.contains("names only"));
+        assert!(text.contains("type names"));
         assert!(text.contains("Adding text sends an ordinary message; quotes are not picks."));
         assert_eq!(text.matches(kind.banner()).count(), 1);
         assert!(!text.contains("@grok") && !text.contains("@gemini"));

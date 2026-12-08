@@ -17,6 +17,9 @@ use std::{
 };
 use tokio::sync::{broadcast, watch};
 
+mod prd_retirement;
+pub(crate) use prd_retirement::PrdStageRetirement;
+
 pub type RoomFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 #[derive(Debug, Clone, PartialEq)]
 pub struct RoomError {
@@ -39,13 +42,32 @@ pub struct DailySpendView {
 }
 impl DailySpendView {
     pub fn label(&self) -> String {
+        use squad_protocol::human_money::Rounding as MoneyRounding;
+        if self.spent_usd == 0.0
+            && self.reserved_usd == 0.0
+            && self.limit_usd == 0.0
+            && self.unknown_calls == 0
+        {
+            return "Free · Session limit $0.00 · paid requests disabled".into();
+        }
+        let (parts, limit) = squad_protocol::human_money::sum_usd(
+            &[
+                (self.spent_usd, MoneyRounding::Nearest),
+                (self.reserved_usd, MoneyRounding::Up),
+                (
+                    (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.),
+                    MoneyRounding::Down,
+                ),
+            ],
+            (self.limit_usd, MoneyRounding::Up),
+        );
         format!(
-            "Today {}${:.4} / ${:.2} · pending ${:.4} · remaining ${:.4}",
+            "Session limit: {}{} / {} · pending {} · remaining {}",
             if self.unknown_calls > 0 { "~" } else { "" },
-            self.spent_usd,
-            self.limit_usd,
-            self.reserved_usd,
-            (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.)
+            parts.first().map_or("unavailable", String::as_str),
+            limit,
+            parts.get(1).map_or("unavailable", String::as_str),
+            parts.get(2).map_or("unavailable", String::as_str)
         )
     }
 }
@@ -57,11 +79,16 @@ pub struct RoomSnapshot {
     pub context: ParseContext,
     pub participants: Vec<Presence>,
     pub models: Vec<Model>,
+    pub document_prices: Vec<squad_core::export::advice::WorkPrice>,
     pub preflights: Vec<PendingPreflight>,
+    pub cancelled_admissions: BTreeMap<ContestId, UserMessageInput>,
     pub daily_spend: DailySpendView,
     pub trophies: BTreeMap<Nick, u64>,
     pub scoreboard: Vec<Score>,
     pub events: Vec<CommittedEnvelope>,
+    pub tournament_entry_changes: BTreeMap<MessageId, bool>,
+    /// Latest accepted references for archived Tournament entrants.
+    pub archived_tournament_entries: BTreeMap<ContestId, BTreeMap<MemberNick, (Cursor, EventId)>>,
 }
 /// M3 implements this port for RoomHandle. Receivers report lag explicitly.
 /// A subscribe cursor requests committed events strictly after that position;
@@ -122,7 +149,32 @@ pub fn rejection_text(result: &RequestResult) -> Option<&str> {
     }
 }
 pub trait RoomPort: Send + Sync {
+    fn acknowledge_upgrade_notice(&self) -> Result<(), RoomError> {
+        Err(RoomError {
+            code: ErrorCode::NOT_READY,
+            message: "Durable upgrade acknowledgment is unavailable for this room.".into(),
+        })
+    }
+    fn upgrade_notice(&self) -> Result<Option<crate::upgrade_notice::Notice>, RoomError> {
+        Ok(None)
+    }
+
+    fn storage_errors(&self) -> Option<Arc<Mutex<Option<String>>>> {
+        None
+    }
+
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult>;
+    fn refresh_question(&self, _run_id: EventId) -> RoomFuture<'_, RequestResult> {
+        Box::pin(async {
+            squad_core::router::rejected(
+                EventId::new(),
+                squad_store::StoreError::Domain(
+                    ErrorCode::NOT_READY,
+                    "Question quote refresh is unavailable. Press Esc to cancel.",
+                ),
+            )
+        })
+    }
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError>;
     fn page_events(
         &self,
@@ -135,7 +187,24 @@ pub trait RoomPort: Send + Sync {
         scope: ExportScope,
         id: Option<ContestId>,
     ) -> RoomFuture<'_, Result<String, RoomError>>;
+    fn document_session_id(&self) -> RoomFuture<'_, Option<String>> {
+        Box::pin(async {
+            self.export(ExportScope::Room, None)
+                .await
+                .ok()
+                .and_then(|full| squad_core::export::result::managed_session(&full))
+        })
+    }
+    fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
+        self.export(ExportScope::Room, None)
+    }
+    fn has_active_work(&self) -> RoomFuture<'_, Result<bool, RoomError>> {
+        Box::pin(async { Ok(false) })
+    }
     fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>>;
+    fn shutdown_interrupted(&self) -> RoomFuture<'_, Result<(), RoomError>> {
+        self.shutdown()
+    }
 }
 #[derive(Debug, Clone, Default)]
 pub struct ContestView {
@@ -147,6 +216,7 @@ pub struct ContestView {
     pub decide: crate::widgets::decide::View,
     pub negotiate: crate::widgets::negotiate::View,
     pub blow_it_up: crate::widgets::blow_it_up::View,
+    pub negative_nancy: crate::widgets::negative_nancy::View,
     pub readback: crate::widgets::readback::View,
     pub debugging: crate::widgets::debugging::View,
     pub trace: crate::widgets::trace::View,
@@ -185,6 +255,7 @@ impl ContestView {
             ContestState::Decide(s) => s.state_version,
             ContestState::Negotiate(s) => s.state_version,
             ContestState::BlowItUp(s) => s.state_version,
+            ContestState::NegativeNancy(s) => s.state_version,
             ContestState::Readback(s) => s.state_version,
             ContestState::Debugging(s) => s.state_version,
             ContestState::Trace(s) => s.state_version,
@@ -213,10 +284,72 @@ impl ContestView {
         out
     }
     pub fn report_header(&self) -> String {
+        if matches!(self.state.as_ref(), Some(ContestState::Census(s)) if s.status == CensusStatus::WaitingForPlan)
+        {
+            return "Waiting for your plan · /continue keeps this plan · /continue \"replacement plan\" revises it · /stop cancels".into();
+        }
+        if self.state.as_ref().is_some_and(crate::pause::is_human_wait) {
+            return "Waiting for you · review the pending question · /stop cancels".into();
+        }
         crate::widgets::contest_status::report_header(
             self.outcome()
                 .unwrap_or(crate::widgets::contest_status::RunOutcome::Running),
             &self.skipped_members(),
+        )
+    }
+}
+/// Authoritative presentation state. Terminal committed state wins over stale prompts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum LifecycleStatus {
+    Running,
+    HumanWaiting,
+    Complete,
+    CompleteWithOpenItems,
+    Unjudged,
+    Failed,
+    Stopped,
+    Cancelled,
+    Superseded,
+}
+impl LifecycleStatus {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Running => "Running",
+            Self::HumanWaiting => "waiting for you",
+            Self::Complete => "Complete",
+            Self::CompleteWithOpenItems => "Complete with open items",
+            Self::Unjudged => "Complete · unjudged",
+            Self::Failed => "Failed",
+            Self::Stopped => "Stopped",
+            Self::Cancelled => "Cancelled",
+            Self::Superseded => "Superseded",
+        }
+    }
+    pub fn is_terminal(self) -> bool {
+        !matches!(self, Self::Running | Self::HumanWaiting)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContestLifecycle {
+    pub id: ContestId,
+    pub kind: ContestKind,
+    pub status: LifecycleStatus,
+    pub next_actions: String,
+}
+impl ContestLifecycle {
+    /// Context help can use this without guessing whether a result is still running.
+    pub fn context_line(&self) -> String {
+        format!(
+            "{}: {} · {}",
+            if self.status.is_terminal() {
+                "Latest result"
+            } else if self.status == LifecycleStatus::HumanWaiting {
+                "Waiting for you"
+            } else {
+                "Now running"
+            },
+            self.kind.as_str(),
+            self.status.label()
         )
     }
 }
@@ -226,18 +359,36 @@ pub struct PickView {
 }
 #[derive(Debug, Default)]
 pub struct Session {
+    /// Initial interactive replay boundary; reopening is not a provider start.
+    pub quota_reopen_cursor: Option<Cursor>,
+    pub quota_held_back: bool,
+    pub quota_discard_confirmation: bool,
+    pub quota_held_selection: Option<crate::free_quota::HeldJob>,
+    pub quota_discard_target: Option<(WorkId, Cursor)>,
+    pub(crate) quota_paid_pending: BTreeMap<EventId, (WorkId, Cursor)>,
+    pub(crate) quota_paid_refusals: BTreeMap<(WorkId, Cursor), String>,
+    pub(crate) quota_paid_error_row: Option<(WorkId, Cursor)>,
     pub presentation_epoch: u64,
+    pub followup_cards: BTreeMap<MessageId, FollowupDisplay>,
     pub snapshot: RoomSnapshot,
     pub transcript: Transcript,
     failed_replies: BTreeMap<WorkId, MessageId>,
     work_states: BTreeMap<WorkId, (EventId, WorkStateEvent)>,
+    work_started: BTreeMap<WorkId, DateTime>,
+    provider_limits: BTreeMap<WorkId, String>,
+    provider_retry: BTreeMap<WorkId, String>,
+    /// Replacement identity belongs to the new work, not its logical target.
+    replacements: BTreeMap<WorkId, (String, String)>,
     retried: BTreeSet<WorkId>,
     pending_retries: BTreeMap<EventId, WorkId>,
+    pending_question_decision: Option<(EventId, EventId, String)>,
     pub contests: BTreeMap<ContestId, ContestView>,
+    superseded_prd_refusals: BTreeSet<ContestId>,
     pub pick: Option<PickView>,
     pub seen: BTreeSet<EventId>,
     pub recovery_dismissed: bool,
     pub last_error: Option<String>,
+    pub phase_notice: Option<(ContestId, String)>,
     pub error_payload: Option<ErrorPayload>,
     error_request: Option<EventId>,
     error_kind: Option<std::mem::Discriminant<Request>>,
@@ -252,6 +403,11 @@ pub struct Session {
     pub probes: BTreeMap<ContestId, crate::widgets::probe::ProbeView>,
     pub debates: BTreeMap<ContestId, crate::widgets::debate::DebateView>,
     pub tournaments: BTreeMap<ContestId, crate::widgets::tournament::TournamentView>,
+    pub full_log_path: Option<std::path::PathBuf>,
+    pub(crate) archived_tournament_through: Option<Cursor>,
+    pub(crate) tournament_entry_changes: BTreeMap<MessageId, bool>,
+    tournament_previous_text: BTreeMap<(ContestId, MemberNick), (u32, u64)>,
+    tournament_ballots: BTreeMap<(ContestId, u32, u8), BTreeSet<MemberNick>>,
     pub debate_messages: BTreeSet<MessageId>,
     pub debate_streams: BTreeMap<MessageId, Delta>,
     pub cases: BTreeMap<CaseId, crate::widgets::case::CaseView>,
@@ -266,7 +422,11 @@ fn sent_inputs(events: &[CommittedEnvelope]) -> Vec<String> {
         .iter()
         .filter(|e| e.base.sender == Actor::Me)
         .filter_map(|e| match &e.content {
-            EnvelopePayload::UserMessage(m) => Some(m.input.text.as_str().to_owned()),
+            EnvelopePayload::UserMessage(m)
+                if saved_followup_source(m.input.text.as_str()).is_none() =>
+            {
+                Some(m.input.text.as_str().to_owned())
+            }
             _ => None,
         })
         .collect()
@@ -296,16 +456,29 @@ impl Session {
     }
 
     pub fn restore(&mut self, mut snapshot: RoomSnapshot) {
+        if self.quota_reopen_cursor.is_none() && self.seen.is_empty() {
+            self.quota_reopen_cursor = snapshot
+                .cursor
+                .or_else(|| snapshot.events.iter().map(|e| e.commit.seq).max());
+        }
+        self.quota_held_back = false;
+        self.quota_discard_confirmation = false;
         self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
         let anchor = self.transcript.anchor;
         let follow = self.transcript.follow;
         let unread = self.transcript.unread_ids();
         let events = std::mem::take(&mut snapshot.events);
+        let archived = std::mem::take(&mut snapshot.archived_tournament_entries);
         self.snapshot = snapshot;
+        self.phase_notice = None;
         self.seen.clear();
         self.contests.clear();
         self.debates.clear();
         self.tournaments.clear();
+        self.tournament_ballots.clear();
+        self.archived_tournament_through = None;
+        self.tournament_entry_changes.clear();
+        self.tournament_previous_text.clear();
         self.grills.clear();
         self.probes.clear();
         self.debate_streams.clear();
@@ -314,9 +487,15 @@ impl Session {
         self.census.clear();
         self.pick = None;
         self.transcript.clear();
+        self.followup_cards.clear();
         self.failed_replies.clear();
         self.work_states.clear();
+        let active_work_times = std::mem::take(&mut self.work_started);
+        self.provider_limits.clear();
+        self.provider_retry.clear();
+        self.replacements.clear();
         self.retried.clear();
+        self.pending_retries.clear();
         // Reduce history, then restore the newer authoritative room snapshot.
         let authoritative = self.snapshot.clone();
         let mut queue = FxQueue::new();
@@ -331,13 +510,19 @@ impl Session {
                 &mut queue,
             );
         }
+        self.tournament_entry_changes
+            .extend(authoritative.tournament_entry_changes);
         let reports = self
             .snapshot
             .context
             .records
             .iter()
             .filter(|record| {
-                record.kind.as_str().ends_with(".report") || record.kind.as_str() == "work.failed"
+                record.kind.as_str().ends_with(".report")
+                    || matches!(
+                        record.kind.as_str(),
+                        "work.failed" | "case.opened" | "case.ruling"
+                    )
             })
             .cloned()
             .collect::<Vec<_>>();
@@ -352,6 +537,7 @@ impl Session {
             {
                 existing.content = record.content;
                 existing.contest_id = record.contest_id;
+                existing.case_id = record.case_id;
             } else {
                 self.snapshot.context.records.push(record);
             }
@@ -359,16 +545,46 @@ impl Session {
         self.snapshot.cursor = authoritative.cursor;
         self.snapshot.participants = authoritative.participants;
         self.snapshot.preflights = authoritative.preflights;
+        self.snapshot.cancelled_admissions = authoritative.cancelled_admissions;
+        self.retire_prd_preflights();
         self.snapshot.daily_spend = authoritative.daily_spend;
         self.snapshot.trophies = authoritative.trophies;
         self.snapshot.scoreboard = authoritative.scoreboard;
         if let Some(state) = self.snapshot.context.active_contest.clone() {
-            self.update_mode_state(state);
+            let current = self
+                .contests
+                .get(&crate::widgets::contest_status::identity(&state).0)
+                .and_then(|v| v.state.as_ref())
+                .filter(|s| {
+                    crate::widgets::contest_status::identity(s).1
+                        >= crate::widgets::contest_status::identity(&state).1
+                })
+                .cloned()
+                .unwrap_or(state);
+            self.update_mode_state(current);
         }
         if self.snapshot.context.active_contest.is_none()
             && self.snapshot.context.pending_pick.is_none()
         {
             self.pick = None;
+        }
+        // Replayed timestamps include time while the application was closed.
+        // Keep clocks already observed in this process (lag catch-up), and start
+        // restored active work at this process's observation time.
+        let resumed_at: DateTime = std::time::SystemTime::now().into();
+        for (id, started) in &mut self.work_started {
+            *started = active_work_times.get(id).copied().unwrap_or(resumed_at);
+        }
+        for presence in &self.snapshot.participants {
+            if matches!(
+                presence.status,
+                PresenceStatus::Thinking | PresenceStatus::Streaming
+            ) && let Some(id) = presence.work_id
+            {
+                self.work_started
+                    .entry(id)
+                    .or_insert_with(|| active_work_times.get(&id).copied().unwrap_or(resumed_at));
+            }
         }
         self.restored_messages = Some(
             self.snapshot
@@ -378,6 +594,17 @@ impl Session {
                 .filter(|r| r.message_id.is_some())
                 .count(),
         );
+        for (contest, members) in archived {
+            let restored = self
+                .snapshot
+                .archived_tournament_entries
+                .entry(contest)
+                .or_default();
+            for (member, original) in members {
+                let entry = restored.entry(member).or_insert(original);
+                *entry = (*entry).max(original);
+            }
+        }
         self.dismiss_error(); // Historical errors stay beside their failed work, never in the active banner.
         self.transcript.anchor = anchor.filter(|(id, _)| self.transcript.cards.contains_key(id));
         self.transcript.follow = follow;
@@ -385,6 +612,78 @@ impl Session {
             self.transcript.restore_unread(unread);
         }
     }
+    /// Keep standings and provenance in the room while the completed exchange
+    /// lives in the flushed session log. The current round retains its full text.
+    fn archive_tournament_rounds(&mut self, id: ContestId, current: u32, boundary: Cursor) {
+        self.archived_tournament_through = Some(boundary);
+        let archived_entries = self
+            .snapshot
+            .archived_tournament_entries
+            .entry(id)
+            .or_default();
+        let mut archived_cases = BTreeSet::new();
+        self.snapshot.events.retain_mut(|event| {
+            match &mut event.content {
+                EnvelopePayload::ContestReport(report) if report.contest_id == id
+                    && report.data["tournamentEntryChunk"]["round"].as_u64()
+                        .is_some_and(|round| round < u64::from(current)) => return false,
+                EnvelopePayload::TournamentEntry(entry) if entry.contest_id == id && entry.round < current => {
+                    if matches!(entry.outcome, DebateTurnOutcome::Completed { .. }) {
+                        let current = (event.commit.seq, event.base.id);
+                        let latest = archived_entries.entry(entry.entrant.clone()).or_insert(current);
+                        *latest = (*latest).max(current);
+                    }
+                    self.transcript.cards.remove(&entry.generation.message_id);
+                    self.tournament_entry_changes.remove(&entry.generation.message_id);
+                    return false;
+                }
+                EnvelopePayload::ContestReport(report) if report.contest_id == id
+                    && report.data.get("peerBallot").is_some()
+                    && report.data["round"].as_u64().is_some_and(|round| round < u64::from(current)) => return false,
+                EnvelopePayload::CaseOpened(case) if case.contest_id == Some(id)
+                    && matches!(&case.material, CaseMaterial::Tournament { material } if material.round < current) => {
+                    archived_cases.insert(case.case_id);
+                    return false;
+                }
+                EnvelopePayload::TournamentRanking(rank) if rank.contest_id == id && rank.round < current => {
+                    if let Some(peer) = &mut rank.peer {
+                        peer.ballots.clear();
+                    }
+                    for row in &mut rank.ranking {
+                        row.critique = None;
+                    }
+                }
+                EnvelopePayload::TournamentResult(result) if result.contest_id == id && result.round < current => {
+                    result.critique = None;
+                }
+                _ => {}
+            }
+            true
+        });
+        self.cases.retain(|id, _| !archived_cases.contains(id));
+        if let Some(contest) = self.contests.get_mut(&id) {
+            contest.reports.retain(|_, report| {
+                report.data.get("peerBallot").is_none()
+                    || report.data["round"]
+                        .as_u64()
+                        .is_none_or(|round| round >= u64::from(current))
+            });
+        }
+        if let Some(view) = self.tournaments.get_mut(&id) {
+            for round in view
+                .rounds
+                .iter_mut()
+                .filter(|round| round.number < current)
+            {
+                round.entries.clear();
+                for row in &mut round.ranking {
+                    row.critique.clear();
+                }
+                round.vote_details.clear();
+            }
+        }
+    }
+
     /// Add an older durable page while preserving newer authoritative state,
     /// reading anchor and the caller-owned pending request/draft.
     pub async fn page_older(&mut self, room: &dyn RoomPort) -> Result<usize, RoomError> {
@@ -433,6 +732,7 @@ impl Session {
             ContestState::Decide(s) => s.contest_id,
             ContestState::Negotiate(s) => s.contest_id,
             ContestState::BlowItUp(s) => s.contest_id,
+            ContestState::NegativeNancy(s) => s.contest_id,
             ContestState::Readback(s) => s.contest_id,
             ContestState::Debugging(s) => s.contest_id,
             ContestState::Trace(s) => s.contest_id,
@@ -477,6 +777,36 @@ impl Session {
                 s.contest_id
             }
         };
+        if contest_active(&state) {
+            self.snapshot.context.active_contest = Some(state.clone());
+        } else {
+            if self
+                .snapshot
+                .context
+                .active_contest
+                .as_ref()
+                .is_some_and(|s| crate::widgets::contest_status::identity(s).0 == id)
+            {
+                self.snapshot.context.active_contest = None;
+            }
+            if self
+                .snapshot
+                .context
+                .pending_human
+                .as_ref()
+                .is_some_and(|p| p.contest_id == id)
+            {
+                self.snapshot.context.pending_human = None;
+            }
+            if self
+                .pick
+                .as_ref()
+                .is_some_and(|p| p.request.contest_id == id)
+            {
+                self.pick = None;
+                self.snapshot.context.pending_pick = None;
+            }
+        }
         // A case can precede its owner's first state event, including in history.
         // Reclassify those cards once the owner is known (also on restore).
         if !contest_active(&state)
@@ -523,8 +853,17 @@ impl Session {
                 .or_insert_with(|| s.into());
         }
         view.state = Some(state.clone());
-        if crate::widgets::contest_status::outcome(&state)
-            == crate::widgets::contest_status::RunOutcome::Complete
+        if !contest_active(&state)
+            && self
+                .phase_notice
+                .as_ref()
+                .is_some_and(|(owner, _)| *owner == id)
+        {
+            self.phase_notice = None;
+        }
+        if !matches!(&state, ContestState::BassAckwardsPrd(_))
+            && crate::widgets::contest_status::outcome(&state)
+                == crate::widgets::contest_status::RunOutcome::Complete
             && self
                 .error_payload
                 .as_ref()
@@ -539,7 +878,36 @@ impl Session {
     /// Register every request, including local save/export jobs, before its result.
     /// Recovery only retires request errors from the same request kind.
     pub fn begin_request(&mut self, request: &Request) {
+        if matches!(
+            request,
+            Request::Retry { .. } | Request::FollowupStart { .. } | Request::FollowupApprove { .. }
+        ) {
+            self.dismiss_error();
+        }
+        if let Request::FreeQuotaPaidFor {
+            request_id,
+            work_id: Some(work),
+            ..
+        } = request
+            && let Some(marker) = crate::free_quota::marker_for(self, *work)
+        {
+            self.quota_paid_pending.insert(*request_id, (*work, marker));
+        }
         self.current_kind = Some(std::mem::discriminant(request));
+        if let Request::QuestionConfirm {
+            request_id, run_id, ..
+        }
+        | Request::QuestionCancel { request_id, run_id } = request
+        {
+            self.pending_question_decision =
+                self.snapshot.preflights.iter().find_map(|plan| match plan {
+                    PendingPreflight::Question(plan) if plan.run_id == *run_id => {
+                        Some((*request_id, *run_id, plan.receipt_id.clone()))
+                    }
+                    _ => None,
+                });
+        }
+
         if let Request::Retry {
             request_id,
             work_id,
@@ -549,15 +917,82 @@ impl Session {
         }
     }
     pub fn dismiss_error(&mut self) {
+        self.quota_paid_error_row = None;
         self.recovery_dismissed = true;
         self.last_error = None;
         self.error_payload = None;
         self.error_request = None;
         self.error_kind = None;
     }
+    pub(crate) fn failure_phase(&self, error: &ErrorPayload) -> String {
+        let work = error
+            .work_id
+            .and_then(|id| self.work_states.get(&id))
+            .map(|(_, w)| w);
+        let who = work
+            .map(|w| w.target.to_string())
+            .unwrap_or_else(|| "Model".into());
+        let step = error
+            .contest_id
+            .and_then(|id| self.contests.get(&id))
+            .and_then(|view| {
+                view.steps
+                    .values()
+                    .find(|s| s.assignments.iter().any(|a| a.work_id == error.work_id))
+                    .map(|step| (view.state.as_ref(), step))
+            });
+        let phase = step
+            .map(|(state, step)| {
+                if matches!(state, Some(ContestState::BassAckwardsPrd(_))) {
+                    match step.ordinal {
+                        1 => "PRD completion criteria".into(),
+                        2 => "PRD shared criteria".into(),
+                        3 => "PRD tree".into(),
+                        4 => "PRD merge".into(),
+                        5 => "PRD review".into(),
+                        6 => "PRD revision".into(),
+                        7 => "PRD must-haves".into(),
+                        8 => "PRD finalization".into(),
+                        _ => format!("PRD step {}", step.ordinal),
+                    }
+                } else {
+                    let failed = step
+                        .assignments
+                        .iter()
+                        .filter(|a| {
+                            a.work_id.is_some_and(|id| {
+                                Some(id) == error.work_id
+                                    || self
+                                        .work_states
+                                        .get(&id)
+                                        .is_some_and(|(_, w)| w.status == WorkStatus::Failed)
+                            })
+                        })
+                        .count();
+                    format!(
+                        "Step {} · {} · {}/{} assignments",
+                        step.ordinal,
+                        crate::widgets::contest_status::move_label(&step.move_name),
+                        failed,
+                        step.assignments.len()
+                    )
+                }
+            })
+            .unwrap_or_else(|| "contest call".into());
+        format!("{who} · {phase}")
+    }
     fn set_error(&mut self, error: &ErrorPayload) {
+        self.quota_paid_error_row = None;
         self.recovery_dismissed = false;
-        self.last_error = Some(crate::actions::notice_message(error.text.as_str()));
+        self.last_error = Some(if error.contest_id.is_some() {
+            format!(
+                "{} failed: {}. F7 details.",
+                self.failure_phase(error),
+                squad_core::contest_failure::reason(error)
+            )
+        } else {
+            crate::actions::notice_message(error.text.as_str())
+        });
         self.error_payload = Some(error.clone());
         self.error_request = None;
         self.error_kind = None;
@@ -577,13 +1012,16 @@ impl Session {
                 Some(amounts[1] + amounts[2])
             } else {
                 self.snapshot.preflights.first().map(|p| {
-                    let estimate = match p {
-                        PendingPreflight::Debate(p) => &p.estimate,
-                        PendingPreflight::Contest(p) => &p.estimate,
+                    let reserved = match p {
+                        PendingPreflight::Question(p) => {
+                            p.quote.upper_bound_micros as f64 / 1_000_000.0
+                        }
+                        PendingPreflight::Debate(p) => p.estimate.reserved_usd,
+                        PendingPreflight::Contest(p) => p.estimate.reserved_usd,
                     };
                     self.snapshot.daily_spend.spent_usd
                         + self.snapshot.daily_spend.reserved_usd
-                        + estimate.reserved_usd
+                        + reserved
                 })
             }
         } else {
@@ -591,6 +1029,27 @@ impl Session {
         };
     }
     pub fn note_result(&mut self, result: &RequestResult) {
+        let resolved = match result {
+            RequestResult::Accepted { request_id, .. }
+            | RequestResult::Rejected { request_id, .. }
+            | RequestResult::PendingConfirmation { request_id, .. } => Some(*request_id),
+            _ => None,
+        };
+        if self
+            .pending_question_decision
+            .as_ref()
+            .is_some_and(|(id, _, _)| Some(*id) == resolved)
+            && let Some((_, run_id, receipt_id)) = self.pending_question_decision.take()
+            && matches!(result, RequestResult::Accepted { .. })
+        {
+            // An acknowledgement consumes its reviewed receipt, including
+            // cancellation with no feed events. A replacement stays visible.
+            self.snapshot.preflights.retain(|plan| {
+                !matches!(plan, PendingPreflight::Question(plan)
+                    if plan.run_id == run_id && plan.receipt_id == receipt_id)
+            });
+        }
+
         if let RequestResult::Accepted { request_id, .. } = result
             && let Some(work) = self.pending_retries.get(request_id)
             && let Some(message) = self.failed_replies.get(work)
@@ -639,32 +1098,231 @@ impl Session {
             }
             _ => {}
         }
+        let response = match result {
+            RequestResult::Accepted { request_id, .. }
+            | RequestResult::Rejected { request_id, .. } => Some(*request_id),
+            _ => None,
+        };
+        if let Some(key) = response.and_then(|id| self.quota_paid_pending.remove(&id)) {
+            match result {
+                RequestResult::Rejected { error, .. } => {
+                    self.quota_paid_refusals.insert(key, error.text.to_string());
+                    self.quota_paid_error_row = Some(key);
+                }
+                RequestResult::Accepted { .. } => {
+                    self.quota_paid_refusals.remove(&key);
+                }
+                _ => {}
+            }
+        }
+    }
+    /// Resolve pause actions against canonical contest state after a resync. Most
+    /// calls borrow the snapshot; only a stale projection requires a copy.
+    pub fn command_context(&self) -> std::borrow::Cow<'_, ParseContext> {
+        let context = &self.snapshot.context;
+        let canonical = context.active_contest.as_ref().and_then(|state| {
+            self.contests
+                .get(&crate::widgets::contest_status::identity(state).0)
+                .and_then(|view| view.state.as_ref())
+        });
+        let stale_active = canonical.is_some_and(|state| {
+            Some(state) != context.active_contest.as_ref()
+                || crate::widgets::contest_status::outcome(state)
+                    != crate::widgets::contest_status::RunOutcome::Running
+        });
+        let stale_human = context.pending_human.is_some() && self.pending_human().is_none();
+        let stale_pick = context.pending_pick.as_ref().is_some_and(|pick| {
+            self.contest_lifecycle(pick.contest_id)
+                .is_some_and(|l| l.status.is_terminal())
+        });
+        if !stale_active && !stale_human && !stale_pick {
+            return std::borrow::Cow::Borrowed(context);
+        }
+        let mut current = context.clone();
+        if let Some(state) = canonical {
+            current.active_contest = (crate::widgets::contest_status::outcome(state)
+                == crate::widgets::contest_status::RunOutcome::Running)
+                .then(|| state.clone());
+        }
+        if stale_human {
+            current.pending_human = None;
+        }
+        if stale_pick {
+            current.pending_pick = None;
+        }
+        std::borrow::Cow::Owned(current)
+    }
+
+    /// Terminal committed state fences a stale pending-human projection.
+    pub fn pending_human(&self) -> Option<&squad_protocol::parser::PendingHuman> {
+        let pending = self.snapshot.context.pending_human.as_ref()?;
+        let state = self
+            .contests
+            .get(&pending.contest_id)
+            .and_then(|view| view.state.as_ref())
+            .or_else(|| {
+                self.snapshot
+                    .context
+                    .active_contest
+                    .as_ref()
+                    .filter(|state| {
+                        crate::widgets::contest_status::identity(state).0 == pending.contest_id
+                    })
+            });
+        if state.is_some_and(|state| {
+            crate::widgets::contest_status::outcome(state)
+                != crate::widgets::contest_status::RunOutcome::Running
+        }) {
+            return None;
+        }
+        Some(pending)
+    }
+
+    pub fn contest_lifecycle(&self, id: ContestId) -> Option<ContestLifecycle> {
+        use crate::widgets::contest_status::{self, RunOutcome};
+        let view = self.contests.get(&id)?;
+        let state = view.state.as_ref()?;
+        let kind = contest_status::identity(state).2;
+        let mut status = match contest_status::outcome(state) {
+            RunOutcome::Running => LifecycleStatus::Running,
+            RunOutcome::Complete => LifecycleStatus::Complete,
+            RunOutcome::Failed => LifecycleStatus::Failed,
+            RunOutcome::Stopped => LifecycleStatus::Stopped,
+            RunOutcome::Cancelled => LifecycleStatus::Cancelled,
+        };
+        let mut next_actions = if status.is_terminal() {
+            if matches!(state, ContestState::Debate(s) if s.state == DebateStatus::CompleteUnjudged)
+            {
+                status = LifecycleStatus::Unjudged;
+            } else if status == LifecycleStatus::Complete
+                && view.artifacts.values().any(|a| {
+                    a.artifact_kind.as_str() == "readback.report"
+                        && a.body
+                            .as_ref()
+                            .and_then(|b| {
+                                serde_json::from_value::<squad_protocol::readback::ReadbackReport>(
+                                    b.clone(),
+                                )
+                                .ok()
+                            })
+                            .is_some_and(|r| {
+                                r.rounds
+                                    .last()
+                                    .and_then(|round| {
+                                        round.ledger.as_ref().map(|ledger| (round, ledger))
+                                    })
+                                    .is_some_and(|(round, ledger)| {
+                                        ledger.entries.iter().any(|entry| {
+                                            round
+                                                .choices
+                                                .as_ref()
+                                                .and_then(|choices| {
+                                                    choices.answers.get(&entry.entry_id)
+                                                })
+                                                .is_none()
+                                        })
+                                    })
+                            })
+                })
+            {
+                status = LifecycleStatus::CompleteWithOpenItems;
+            }
+            contest_status::action_row(self, state)
+        } else if matches!(state, ContestState::Census(s) if s.status == CensusStatus::WaitingForPlan)
+        {
+            status = LifecycleStatus::HumanWaiting;
+            "/continue keeps this plan · /continue \"replacement plan\" revises it · /stop cancels"
+                .into()
+        } else if let Some(pending) = self
+            .snapshot
+            .context
+            .pending_human
+            .as_ref()
+            .filter(|p| p.contest_id == id)
+        {
+            status = LifecycleStatus::HumanWaiting;
+            let answer = contest_status::command("/answer");
+            let continue_command = contest_status::command("/continue");
+            match pending.kind {
+                ContestKind::Debugging => format!(
+                    "{answer} {} <what you saw>",
+                    pending
+                        .outcome_labels
+                        .first()
+                        .map(String::as_str)
+                        .unwrap_or("other")
+                ),
+                ContestKind::Readback => format!(
+                    "{answer} {}: <your reading> · {continue_command} leaves items open",
+                    (1..=pending.items.len() as u32)
+                        .find(|n| !pending.answers.contains_key(n))
+                        .unwrap_or(1)
+                ),
+                _ => format!("{answer} <your note> · {continue_command}"),
+            }
+        } else if crate::pause::is_human_wait(state) {
+            status = LifecycleStatus::HumanWaiting;
+            crate::pause::UNAVAILABLE_ROW.into()
+        } else if let Some(pick) = self.pick.as_ref().filter(|p| p.request.contest_id == id) {
+            status = LifecycleStatus::HumanWaiting;
+            format!(
+                "Choose {} @names from the answers above; Enter sends, Esc cancels.",
+                pick.request.required_picks
+            )
+        } else {
+            contest_status::command("/stop").into()
+        };
+        if self.superseded_prd_refusals.contains(&id) {
+            status = LifecycleStatus::Superseded;
+            next_actions = "Superseded by a later admitted PRD. Read the current result or return to the room.".into();
+        }
+        Some(ContestLifecycle {
+            id,
+            kind,
+            status,
+            next_actions,
+        })
+    }
+    /// Shared help/hint snapshot: read this at render time so completion cannot leave
+    /// a stale "Now running" notice. Actions are parser/binding inventory backed.
+    pub fn latest_lifecycle(&self) -> Option<ContestLifecycle> {
+        self.snapshot
+            .context
+            .active_contest
+            .as_ref()
+            .map(|s| crate::widgets::contest_status::identity(s).0)
+            .or_else(|| crate::widgets::contest_status::latest_contest(self))
+            .and_then(|id| self.contest_lifecycle(id))
     }
     pub fn active_contest(&self) -> bool {
-        self.snapshot.context.active_contest.is_some()
+        self.snapshot
+            .context
+            .active_contest
+            .as_ref()
+            .is_some_and(|state| {
+                self.contest_lifecycle(crate::widgets::contest_status::identity(state).0)
+                    .map_or_else(
+                        || contest_active(state),
+                        |lifecycle| !lifecycle.status.is_terminal(),
+                    )
+            })
     }
     fn update_mode_state(&mut self, state: ContestState) {
-        self.restore_contest(state.clone());
         // Catch-up events still advance their own views, but another running
         // contest can already own the room in the authoritative snapshot.
-        if let Some(active) = &self.snapshot.context.active_contest
-            && contest_active(active)
-            && mode_identity(active).map(|(id, _)| id) != mode_identity(&state).map(|(id, _)| id)
-        {
-            return;
-        }
-        if contest_active(&state) {
-            self.snapshot.context.active_contest = Some(state);
-        } else if mode_identity(&state).map(|(id, _)| id)
-            == self
-                .snapshot
-                .context
-                .active_contest
-                .as_ref()
-                .and_then(mode_identity)
-                .map(|(id, _)| id)
-        {
-            self.snapshot.context.active_contest = None;
+        let id = mode_identity(&state).map(|(id, _)| id);
+        let owner = self
+            .snapshot
+            .context
+            .active_contest
+            .clone()
+            .filter(|active| {
+                contest_active(active)
+                    && Some(crate::widgets::contest_status::identity(active).0) != id
+            });
+        self.restore_contest(state);
+        if owner.is_some() {
+            self.snapshot.context.active_contest = owner;
         }
     }
     /// Explicit retry is available only for an unsuperseded ordinary failure.
@@ -680,15 +1338,77 @@ impl Session {
                     .any(|pending| *pending == work)
         })
     }
+    /// Only completed ordinary replies that remain current can be regenerated.
+    pub fn can_regenerate(&self, message: MessageId) -> bool {
+        self.transcript.cards.get(&message).is_some_and(|c| {
+            c.complete
+                && !self.transcript.superseded.contains_key(&message)
+                && c.work_id.is_some_and(|id| {
+                    self.work_states.get(&id).is_some_and(|(_, w)| {
+                        w.status == WorkStatus::Completed
+                            && w.contest_id.is_none()
+                            && w.case_id.is_none()
+                    })
+                })
+        })
+    }
+    pub fn can_stop(&self, message: MessageId) -> bool {
+        self.transcript.cards.get(&message).is_some_and(|c| {
+            c.work_id.is_some_and(|id| self.work_in_flight(id))
+                && !self.transcript.superseded.contains_key(&message)
+        })
+    }
+    /// The failed card's diagnostic. A retryable reply always shows the retry
+    /// steps exactly once; a reply that is not a contest is never told to
+    /// rerun one.
+    fn failure_next_step(&self, work: WorkId, error: &ErrorPayload) -> String {
+        const RETRY_STEPS: &str = "F6, then ↑/↓ to this reply, then t";
+        if !self.can_retry(work) {
+            return self.retry_next_action(work).to_string();
+        }
+        let class = crate::help::classify_error(error);
+        let mut next = crate::help::next_action(class).message;
+        if next.to_lowercase().contains("contest") {
+            next = match class {
+                crate::help::DeadEnd::InvalidOutput => "The output was malformed.".into(),
+                _ => "Inspect the error details.".into(),
+            };
+        }
+        if !next.contains(RETRY_STEPS) {
+            next.push_str(&format!(" To retry: {RETRY_STEPS}."));
+        }
+        next.replace(RETRY_STEPS, &format!("From Input: {RETRY_STEPS}"))
+    }
     pub fn retry_next_action(&self, work: WorkId) -> &'static str {
         if self.can_retry(work) {
-            "t retry"
+            "From Input: F6, then ↑/↓ to this reply, then t"
         } else if self
             .work_states
             .get(&work)
             .is_some_and(|(_, w)| w.contest_id.is_some())
         {
-            "rerun the contest"
+            let contest = self.work_states[&work].1.contest_id.expect("contest work");
+            let state = self
+                .contests
+                .get(&contest)
+                .and_then(|view| view.state.as_ref())
+                .or_else(|| {
+                    self.snapshot
+                        .context
+                        .active_contest
+                        .as_ref()
+                        .filter(|state| {
+                            crate::widgets::contest_status::identity(state).0 == contest
+                        })
+                });
+            if state.is_some_and(|state| {
+                crate::widgets::contest_status::outcome(state)
+                    == crate::widgets::contest_status::RunOutcome::Running
+            }) {
+                "the contest continues; wait, or /stop to end it"
+            } else {
+                "rerun the contest"
+            }
         } else {
             "send again: Up recalls it"
         }
@@ -715,16 +1435,14 @@ impl Session {
         let Some(work) = error.work_id else {
             return;
         };
-        let diagnostic = if self.can_retry(work) {
-            crate::help::next_action(crate::help::classify_error(error)).message
-        } else {
-            String::new()
-        };
+        let next = self.failure_next_step(work, error);
         let message = format!(
-            "{}\n{}\n{}",
-            crate::actions::notice_message(error.text.as_str()),
-            diagnostic,
-            self.retry_next_action(work)
+            "{}\n{next}",
+            if error.contest_id.is_some() {
+                squad_core::contest_failure::reason(error)
+            } else {
+                crate::actions::notice_message(error.text.as_str())
+            },
         );
         let mut changed = Vec::new();
         for card in self
@@ -778,9 +1496,105 @@ impl Session {
             }
             return false;
         }
+        if let EnvelopePayload::SystemNotice(notice) = content
+            && notice.code.as_str() == "MODEL_FAILOVER"
+            && let Some(failed) = notice.work_id.and_then(|id| self.work_states.get(&id))
+        {
+            // The router commits failed work, queued replacement, then this
+            // notice together. Recover the same association during live/replay.
+            let replacement = self.snapshot.events.iter().rev().find_map(|event| {
+                let EnvelopePayload::WorkState(work) = &event.content else {
+                    return None;
+                };
+                (work.status == WorkStatus::Queued
+                    && work.work_id != failed.1.work_id
+                    && work.trigger_event_id == failed.1.trigger_event_id
+                    && work.target == failed.1.target
+                    && work.contest_id == failed.1.contest_id
+                    && work.case_id == failed.1.case_id)
+                    .then_some(work.work_id)
+            });
+            // Keep compatibility with already committed failover notices.
+            let member = notice
+                .text
+                .as_str()
+                .split_once(". ")
+                .and_then(|(_, tail)| tail.split_once(" is "))
+                .map(|(member, _)| member);
+            if let (Some(work), Some(member)) = (replacement, member) {
+                self.replacements
+                    .insert(work, (member.to_owned(), notice.text.to_string()));
+                if let Some(contest) = notice.contest_id
+                    && let Some(card) = self
+                        .contests
+                        .get_mut(&contest)
+                        .and_then(|view| view.work.get_mut(&work))
+                {
+                    card.target = format!("{} · {member}", failed.1.target);
+                }
+            }
+        }
+        if let EnvelopePayload::SystemNotice(notice) = content
+            && notice.code.as_str() == "JUDGE_FALLBACK"
+            && let Some(contest) = notice.contest_id
+        {
+            let member = notice
+                .text
+                .as_str()
+                .split_once("Participant ")
+                .and_then(|(_, tail)| tail.split_whitespace().next())
+                .unwrap_or("Another model");
+            let name = crate::now_what::display_member(member);
+            self.dismiss_error();
+            self.phase_notice = Some((
+                contest,
+                format!("{name} is judging instead; its own findings stay unruled"),
+            ));
+        }
+        if let EnvelopePayload::SystemNotice(notice) = content
+            && let Some(work) = notice.work_id
+        {
+            match notice.code.as_str() {
+                "PROVIDER_LIMITS" => {
+                    if !self.provider_limits.contains_key(&work) {
+                        self.work_started.insert(work, base.created_at);
+                    }
+                    self.provider_limits.insert(work, notice.text.to_string());
+                }
+                "PROVIDER_RETRY" => {
+                    self.provider_retry.insert(work, notice.text.to_string());
+                }
+                _ => {}
+            }
+        }
         if committed.is_some()
             && let EnvelopePayload::WorkState(w) = content
         {
+            if matches!(w.status, WorkStatus::Queued | WorkStatus::Running) {
+                if self
+                    .error_payload
+                    .as_ref()
+                    .is_some_and(|e| e.work_id == Some(w.work_id))
+                    && self
+                        .work_states
+                        .get(&w.work_id)
+                        .is_some_and(|(_, old)| w.attempt > old.attempt)
+                {
+                    self.dismiss_error();
+                }
+                if self
+                    .work_states
+                    .get(&w.work_id)
+                    .is_none_or(|(_, old)| old.attempt != w.attempt || old.status != w.status)
+                {
+                    self.work_started.insert(w.work_id, base.created_at);
+                    self.provider_limits.remove(&w.work_id);
+                }
+            } else {
+                self.work_started.remove(&w.work_id);
+                self.provider_limits.remove(&w.work_id);
+                self.provider_retry.remove(&w.work_id);
+            }
             self.work_states.insert(w.work_id, (base.id, w.clone()));
         }
         if let EnvelopePayload::WorkState(w) = content
@@ -792,7 +1606,12 @@ impl Session {
         if let EnvelopePayload::WorkState(w) = content
             && let Some(id) = w.contest_id
         {
-            let card = crate::widgets::contest_status::WorkCard::from_event(w);
+            let mut card = crate::widgets::contest_status::WorkCard::from_event(w);
+            if self.replacements.contains_key(&w.work_id)
+                && let Some(actor) = self.work_actor(w.work_id)
+            {
+                card.target = actor;
+            }
             let view = self.contests.entry(id).or_default();
             match view.work.get(&w.work_id) {
                 Some(old) if !old.accepts(&card) => {}
@@ -802,6 +1621,21 @@ impl Session {
             }
         }
         if let EnvelopePayload::ContestStep(step) = content {
+            let prior_step = self
+                .error_payload
+                .as_ref()
+                .filter(|e| e.contest_id == Some(step.contest_id))
+                .and_then(|e| e.work_id)
+                .and_then(|work| {
+                    self.contests.get(&step.contest_id).and_then(|view| {
+                        view.steps
+                            .values()
+                            .find(|s| s.assignments.iter().any(|a| a.work_id == Some(work)))
+                    })
+                });
+            if prior_step.is_some_and(|prior| prior.ordinal < step.ordinal) {
+                self.dismiss_error();
+            }
             self.contests
                 .entry(step.contest_id)
                 .or_default()
@@ -820,6 +1654,52 @@ impl Session {
             )
         {
             return false;
+        }
+        if base.sender == Actor::System
+            && let Some(commit) = committed
+        {
+            let epoch = crate::free_quota::current_epoch(self);
+            let resolved = self
+                .error_payload
+                .as_ref()
+                .is_some_and(|error| match content {
+                    EnvelopePayload::WorkState(work)
+                        if matches!(
+                            work.status,
+                            WorkStatus::Running
+                                | WorkStatus::Completed
+                                | WorkStatus::Failed
+                                | WorkStatus::Cancelled
+                        ) =>
+                    {
+                        crate::free_quota::resolves_hold_error(
+                            error,
+                            work.work_id,
+                            commit.seq,
+                            epoch,
+                        )
+                    }
+                    EnvelopePayload::SystemNotice(notice)
+                        if notice.code.as_str() == "FREE_QUOTA_REARMED" =>
+                    {
+                        notice.work_id.is_some_and(|work| {
+                            crate::free_quota::resolves_hold_error(error, work, commit.seq, epoch)
+                        })
+                    }
+                    EnvelopePayload::SystemNotice(notice)
+                        if notice.code.as_str() == "FREE_QUOTA_PAID_APPROVED"
+                            && notice.contest_id.is_some()
+                            && notice.contest_id == error.contest_id =>
+                    {
+                        crate::free_quota::hold_facts(error).is_some_and(|facts| {
+                            facts.marker_epoch == epoch && facts.marker_seq < commit.seq
+                        })
+                    }
+                    _ => false,
+                });
+            if resolved {
+                self.dismiss_error();
+            }
         }
         if let EnvelopePayload::WorkState(w) = content
             && w.status == WorkStatus::Completed
@@ -895,6 +1775,12 @@ impl Session {
                 .or_default()
                 .blow_it_up
                 .apply(base.id, content),
+            EnvelopePayload::NegativeNancyState(s) => self
+                .contests
+                .entry(s.contest_id)
+                .or_default()
+                .negative_nancy
+                .apply(base.id, content),
             EnvelopePayload::ReadbackState(s) => self
                 .contests
                 .entry(s.contest_id)
@@ -961,6 +1847,12 @@ impl Session {
                     .entry(a.contest_id)
                     .or_default()
                     .blow_it_up
+                    .apply(base.id, content),
+                Some(ContestKind::NegativeNancy) => self
+                    .contests
+                    .entry(a.contest_id)
+                    .or_default()
+                    .negative_nancy
                     .apply(base.id, content),
                 Some(ContestKind::Readback) => self
                     .contests
@@ -1035,6 +1927,7 @@ impl Session {
                 }
             }
             EnvelopePayload::Delta(d) => {
+                self.provider_retry.remove(&d.generation.work_id);
                 // A replaced card no longer exists under the original message ID.
                 // Its durable terminal event must still fence delayed old tokens.
                 if self
@@ -1151,11 +2044,18 @@ impl Session {
                     target: m.input.message_id.to_string(),
                     duration: Duration::from_millis(600),
                 });
+                let display = followup_display(&m.input, &self.snapshot.events);
+                let visible = display
+                    .as_ref()
+                    .map_or_else(|| m.body.clone(), |d| d.message.clone());
+                if let Some(display) = display {
+                    self.followup_cards.insert(m.input.message_id, display);
+                }
                 self.transcript.complete(
                     m.input.message_id,
                     base.sender.clone(),
                     0,
-                    m.body.clone(),
+                    visible.clone(),
                 );
                 self.record(
                     base,
@@ -1163,10 +2063,13 @@ impl Session {
                     "user.message",
                     Some(m.input.message_id),
                     None,
-                    m.body.clone(),
+                    visible,
                 );
             }
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
+                self.work_started.remove(&m.completed.generation.work_id);
+                self.provider_limits.remove(&m.completed.generation.work_id);
+                self.provider_retry.remove(&m.completed.generation.work_id);
                 self.replace_failed_identity(
                     m.completed.generation.work_id,
                     m.completed.generation.message_id,
@@ -1249,7 +2152,16 @@ impl Session {
                     case.failure = Some(
                         w.error
                             .as_ref()
-                            .map(|e| e.text.to_string())
+                            .map(|e| {
+                                if w.contest_id.is_some() {
+                                    format!(
+                                        "No decision from this call: {}. F7 opens call details.",
+                                        squad_core::contest_failure::reason(e)
+                                    )
+                                } else {
+                                    e.text.to_string()
+                                }
+                            })
                             .unwrap_or_else(|| "Work ended before a ruling".into()),
                     );
                 }
@@ -1294,6 +2206,24 @@ impl Session {
                 }
             }
             EnvelopePayload::Presence(p) => {
+                if matches!(
+                    p.status,
+                    PresenceStatus::Thinking | PresenceStatus::Streaming
+                ) {
+                    if let Some(work) = p.work_id {
+                        self.work_started.entry(work).or_insert(p.observed_at);
+                    }
+                } else if let Some(work) = self
+                    .snapshot
+                    .participants
+                    .iter()
+                    .find(|old| old.nick == p.nick)
+                    .and_then(|old| old.work_id)
+                {
+                    self.work_started.remove(&work);
+                    self.provider_limits.remove(&work);
+                    self.provider_retry.remove(&work);
+                }
                 self.snapshot.participants.retain(|old| old.nick != p.nick);
                 self.snapshot.participants.push(p.clone());
             }
@@ -1339,11 +2269,44 @@ impl Session {
                     .entry(s.contest_id)
                     .or_default()
                     .apply_payload(content);
+                if let Some(commit) = committed
+                    && s.state == TournamentStatus::Answering
+                    && s.round > 1
+                    && self.full_log_path.as_deref().is_some_and(|path| {
+                        crate::tournament_scrollback::log_covers(path, commit.seq.get())
+                            .unwrap_or(false)
+                    })
+                {
+                    self.archive_tournament_rounds(s.contest_id, s.round, commit.seq);
+                }
                 self.restore_contest(ContestState::Tournament(s.clone()));
                 self.snapshot.context.active_contest =
                     (!s.state.is_terminal()).then(|| ContestState::Tournament(s.clone()));
             }
             EnvelopePayload::TournamentEntry(e) => {
+                if let DebateTurnOutcome::Completed { content, .. } = &e.outcome {
+                    let work = e.generation.work_id.to_string();
+                    self.snapshot.events.retain(|event| {
+                        !matches!(&event.content, EnvelopePayload::ContestReport(report)
+                            if report.data["tournamentEntryChunk"]["workId"].as_str() == Some(&work)
+                                && report.data["tournamentEntryChunk"]["attempt"].as_u64()
+                                    == Some(u64::from(e.generation.attempt)))
+                    });
+                    use std::hash::{DefaultHasher, Hash, Hasher};
+                    let mut hasher = DefaultHasher::new();
+                    content.hash(&mut hasher);
+                    let fingerprint = hasher.finish();
+                    let key = (e.contest_id, e.entrant.clone());
+                    if let Some((previous_round, previous)) = self
+                        .tournament_previous_text
+                        .insert(key, (e.round, fingerprint))
+                        && previous_round.checked_add(1) == Some(e.round)
+                    {
+                        self.tournament_entry_changes
+                            .insert(e.generation.message_id, previous != fingerprint);
+                    }
+                }
+                self.debate_streams.remove(&e.generation.message_id);
                 self.debate_messages.insert(e.generation.message_id);
                 if let Some(card) = self.transcript.cards.get_mut(&e.generation.message_id) {
                     card.complete = true;
@@ -1353,8 +2316,22 @@ impl Session {
                     .entry(e.contest_id)
                     .or_default()
                     .apply_payload(content);
+                if matches!(e.outcome, DebateTurnOutcome::Forfeit { .. })
+                    && self
+                        .error_payload
+                        .as_ref()
+                        .is_some_and(|error| error.work_id == Some(e.generation.work_id))
+                {
+                    // The durable entrant card now owns this outcome and its next action.
+                    self.dismiss_error();
+                }
             }
             EnvelopePayload::TournamentRanking(r) => {
+                if let Some(case) = self.cases.get_mut(&r.case_id) {
+                    case.tournament_ranking = Some(r.clone());
+                    case.failure = None;
+                    case.settled = true;
+                }
                 cue = self
                     .tournaments
                     .entry(r.contest_id)
@@ -1596,7 +2573,7 @@ impl Session {
                     artifact_id: base.id,
                 });
             }
-            EnvelopePayload::ContestSetup(s) => {
+            EnvelopePayload::ContestSetup(s) | EnvelopePayload::BassAckwardsPrdSetup(s) => {
                 self.contests.entry(s.contest_id).or_default().setup = Some(s.clone())
             }
             EnvelopePayload::ContestState(s) => {
@@ -1693,6 +2670,17 @@ impl Session {
                 }
             }
             EnvelopePayload::CaseOpened(c) => {
+                self.record(base, committed, "case.opened", None, None, String::new());
+                if let Some(record) = self
+                    .snapshot
+                    .context
+                    .records
+                    .iter_mut()
+                    .find(|record| record.event_id == base.id)
+                {
+                    record.case_id = Some(c.case_id);
+                    record.contest_id = c.contest_id;
+                }
                 if let (Some(id), CaseMaterial::Probe(_)) = (c.contest_id, &c.material) {
                     self.probes
                         .entry(id)
@@ -1712,10 +2700,35 @@ impl Session {
                     // is a contest artifact, not a standalone case.ruling.
                     // Tune currently uses Standalone material for these jobs, so
                     // classify by the owning contest rather than case material.
-                    self.cases.insert(c.case_id, c.into());
+                    let mut view = crate::widgets::case::CaseView::from(c);
+                    if let Some(tournament) = c
+                        .contest_id
+                        .and_then(|id| self.tournaments.get(&id))
+                        .filter(|t| t.judge_model == "peers")
+                    {
+                        view.tournament_honorary_judge = Some(tournament.honorary_judge.clone());
+                    }
+                    self.cases.insert(c.case_id, view);
                 }
             }
             EnvelopePayload::CaseRuling(r) => {
+                self.record(
+                    base,
+                    committed,
+                    "case.ruling",
+                    None,
+                    None,
+                    r.content.to_string(),
+                );
+                if let Some(record) = self
+                    .snapshot
+                    .context
+                    .records
+                    .iter_mut()
+                    .find(|record| record.event_id == base.id)
+                {
+                    record.case_id = Some(r.case_id);
+                }
                 self.restore_case(r.case_id);
                 if let Some(c) = self.cases.get_mut(&r.case_id) {
                     c.add_ruling(r);
@@ -1790,6 +2803,13 @@ impl Session {
                 self.update_mode_state(ContestState::Tune(s.clone()));
             }
             EnvelopePayload::BassAckwardsPrdState(s) => {
+                // Historical logs may lack a preflight result on admission refusal.
+                // Only this contest's admission modal expires when its state advances.
+                if s.state != BassAckwardsPrdStatus::Preflight {
+                    self.snapshot.preflights.retain(
+                        |p| !matches!(p, PendingPreflight::Contest(p) if p.contest_id == s.contest_id),
+                    );
+                }
                 self.update_mode_state(ContestState::BassAckwardsPrd(s.clone()));
             }
             EnvelopePayload::ForgeState(s) => {
@@ -1806,6 +2826,12 @@ impl Session {
             }
             EnvelopePayload::BlowItUpState(s) => {
                 self.update_mode_state(ContestState::BlowItUp(s.clone()));
+            }
+            EnvelopePayload::NegativeNancyState(s) => {
+                let state = ContestState::NegativeNancy(s.clone());
+                self.snapshot.context.active_contest =
+                    contest_active(&state).then(|| state.clone());
+                self.restore_contest(state);
             }
             EnvelopePayload::ReadbackState(s) => {
                 self.update_mode_state(ContestState::Readback(s.clone()));
@@ -1858,7 +2884,32 @@ impl Session {
                     .artifacts
                     .insert(base.id, a.clone());
             }
+            EnvelopePayload::ContestReport(r) if r.is_entry_checkpoint() => {}
             EnvelopePayload::ContestReport(r) => {
+                if let Some(round) = r.data["round"].as_u64().and_then(|n| u32::try_from(n).ok())
+                    && let Some(voter) = r.data["peerBallot"]["voter"]
+                        .as_str()
+                        .and_then(|nick| nick.parse().ok())
+                {
+                    let replay = r.data["replay"]
+                        .as_u64()
+                        .and_then(|n| u8::try_from(n).ok())
+                        .unwrap_or(0);
+                    self.tournament_ballots
+                        .entry((r.contest_id, round, replay))
+                        .or_default()
+                        .insert(voter);
+                }
+                self.record(base, committed, "contest.report", None, None, String::new());
+                if let Some(record) = self
+                    .snapshot
+                    .context
+                    .records
+                    .iter_mut()
+                    .find(|record| record.event_id == base.id)
+                {
+                    record.contest_id = Some(r.contest_id);
+                }
                 self.contests
                     .entry(r.contest_id)
                     .or_default()
@@ -1948,10 +2999,7 @@ impl Session {
                     .or_default()
                     .reports
                     .push(r.clone());
-                cue = Some(FxCue::CensusEstimateReady {
-                    contest_id: r.contest_id.to_string().parse().expect("UUID"),
-                    pass: u32::from(r.pass),
-                });
+                // The report widget owns the accepted estimate; no overlay is needed.
             }
             EnvelopePayload::DebatePreflight(p) => self
                 .snapshot
@@ -2008,22 +3056,94 @@ impl Session {
                         .supersede(s.superseded_message_id, s.replacement_message_id);
                 }
             }
+            EnvelopePayload::SystemNotice(notice)
+                if matches!(
+                    notice.code.as_str(),
+                    "FREE_QUOTA_AUTOMATIC_LIMIT"
+                        | "FREE_QUOTA_REARMED"
+                        | "FREE_QUOTA_HELD_CANCELLED"
+                        | "FREE_QUOTA_PAID_APPROVED"
+                ) && base.sender == Actor::System
+                    && committed.is_some_and(|commit| {
+                        self.snapshot.events.iter().all(|event| {
+                            !matches!(event.content, EnvelopePayload::RoomCleared(_))
+                                || event.commit.seq < commit.seq
+                        })
+                    }) =>
+            {
+                if notice.code.as_str() == "FREE_QUOTA_AUTOMATIC_LIMIT" {
+                    self.quota_held_back = false;
+                }
+                self.quota_discard_confirmation = false;
+                if let Ok(message) = base.id.to_string().parse::<MessageId>() {
+                    self.record(
+                        base,
+                        committed,
+                        "quota.report",
+                        Some(message),
+                        None,
+                        notice.text.to_string(),
+                    );
+                    self.transcript
+                        .complete(message, Actor::System, 1, notice.text.to_string());
+                }
+            }
             EnvelopePayload::Error(e) => {
-                self.annotate_error(e);
-                self.set_error(e)
+                let facts = crate::free_quota::hold_facts(e);
+                if facts.as_ref().is_some_and(|facts| {
+                    facts.state == squad_protocol::free_quota::FreeQuotaHoldState::Rearmed
+                }) && committed.is_some_and(|commit| {
+                    facts
+                        .as_ref()
+                        .is_some_and(|facts| facts.marker_seq < commit.seq)
+                }) && base.sender == Actor::System
+                    && facts.as_ref().is_some_and(|facts| {
+                        facts.marker_epoch == crate::free_quota::current_epoch(self)
+                    })
+                    && self
+                        .error_payload
+                        .as_ref()
+                        .and_then(crate::free_quota::hold_facts)
+                        .is_some_and(|old| {
+                            facts.as_ref().is_some_and(|new| {
+                                old.work_id == new.work_id && old.marker_seq == new.marker_seq
+                            })
+                        })
+                {
+                    self.dismiss_error();
+                }
+                if facts.is_none()
+                    || (committed.is_some()
+                        && base.sender == Actor::System
+                        && crate::free_quota::is_current_hold_error(self, e))
+                {
+                    self.annotate_error(e);
+                    self.set_error(e)
+                }
             }
             EnvelopePayload::RoomCleared(_) => {
                 self.cleared_notice = true;
+                self.phase_notice = None;
                 self.dismiss_error();
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
                 self.transcript.clear();
+                self.followup_cards.clear();
                 self.failed_replies.clear();
                 self.work_states.clear();
+                self.work_started.clear();
+                self.provider_limits.clear();
+                self.provider_retry.clear();
+                self.replacements.clear();
                 self.retried.clear();
                 self.pending_retries.clear();
                 self.contests.clear();
                 self.debates.clear();
                 self.tournaments.clear();
+                self.tournament_ballots.clear();
+                self.archived_tournament_through = None;
+                self.snapshot.archived_tournament_entries.clear();
+                self.tournament_entry_changes.clear();
+                self.tournament_previous_text.clear();
                 self.grills.clear();
                 self.probes.clear();
                 self.debate_streams.clear();
@@ -2035,6 +3155,7 @@ impl Session {
                 self.snapshot.context.active_contest = None;
                 self.snapshot.context.pending_pick = None;
                 self.snapshot.preflights.clear();
+                self.snapshot.cancelled_admissions.clear();
                 self.snapshot.trophies.clear();
                 self.snapshot.scoreboard.clear();
             }
@@ -2069,6 +3190,11 @@ impl Session {
             let report =
                 report.map(|(id, scope, kind)| (id, scope, kind, e.base.clone(), e.commit.clone()));
             self.snapshot.events.push(e);
+            self.retire_prd_preflights();
+            let scope = self.prd_stage_retirement();
+            if self.prd_error_retired(&scope) {
+                self.dismiss_error();
+            }
 
             if let Some((id, scope, kind, base, commit)) = report {
                 let source = squad_core::export::ExportSnapshot {
@@ -2169,6 +3295,7 @@ pub fn contest_active(s: &ContestState) -> bool {
         ContestState::Decide(s) => !s.state.is_terminal(),
         ContestState::Negotiate(s) => !s.state.is_terminal(),
         ContestState::BlowItUp(s) => !s.state.is_terminal(),
+        ContestState::NegativeNancy(s) => !s.state.is_terminal(),
         ContestState::Readback(s) => !s.state.is_terminal(),
         ContestState::Debugging(s) => !s.state.is_terminal(),
         ContestState::Trace(s) => !s.state.is_terminal(),
@@ -2204,6 +3331,8 @@ pub struct FakeRoom {
     feed: broadcast::Sender<FeedItem>,
     stop: watch::Sender<bool>,
     stopped_nicks: Arc<Mutex<BTreeSet<Nick>>>,
+    #[cfg(test)]
+    pub(crate) work_without_feed: bool,
 }
 impl Default for FakeRoom {
     fn default() -> Self {
@@ -2215,18 +3344,11 @@ impl FakeRoom {
         let (feed, _) = broadcast::channel(4096);
         let (stop, _) = watch::channel(false);
         let mut session = Session::default();
-        session.snapshot.context.roster = crate::fx::palette::MEMBERS
+        session.snapshot.context.roster = squad_protocol::config::DEFAULT_MODELS
             .iter()
-            .map(|s| Nick::new(s).expect("demo nick"))
+            .map(|(suffix, _)| Nick::new(&suffix.to_lowercase()).expect("demo nick"))
             .collect();
-        let slugs = [
-            "~anthropic/claude-opus-latest",
-            "~anthropic/claude-fable-latest",
-            "~openai/gpt-sol-latest",
-            "google/gemini-4-neon",
-            "~x-ai/grok-latest",
-            "meta/muse-wonder",
-        ];
+        let slugs = squad_protocol::config::DEFAULT_MODELS.map(|(_, model)| model);
         session.snapshot.models = session
             .snapshot
             .context
@@ -2250,6 +3372,8 @@ impl FakeRoom {
             feed,
             stop,
             stopped_nicks: Arc::default(),
+            #[cfg(test)]
+            work_without_feed: false,
         }
     }
     fn reject(message: &str) -> RequestResult {
@@ -2267,6 +3391,7 @@ impl FakeRoom {
                 retry_action: None,
                 contest_id: None,
                 provider_status: None,
+                recovery: None,
                 provider_message: None,
             },
         }
@@ -2381,6 +3506,7 @@ impl FakeRoom {
             Actor::Me,
             EnvelopePayload::UserMessage(UserMessage {
                 input: UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: question,
                     text: Text::new("@all How should we build a reliable agent room?").unwrap(),
                     quote: None,
@@ -2395,11 +3521,12 @@ impl FakeRoom {
         );
         let replies = [
             "**Trust starts with a receipt.** Give one writer ownership of the durable log. A token is a preview; a committed answer is a promise.\n\n```rust\ncommit(outcome).await?;\nacknowledge(receipt);\n```\n\nRecovery should replay facts, never repeat side effects.",
-            "I picture a quiet control room: six coloured rails, one clear draft, and room to think. Let the models disagree without making the person fight the interface. **Motion should explain a change**, then get out of the way.",
+            "I picture a quiet control room: the coloured rails, one clear draft, and room to think. Let the models disagree without making the person fight the interface. **Motion should explain a change**, then get out of the way.",
             "Make the contract executable. Typed requests enter one validated parser; a bounded scheduler prioritizes keyboard input. Keep provisional tokens separate from final outcomes.\n\n- Preserve rejected drafts\n- Deduplicate by message and attempt\n- Measure latency during twelve simultaneous streams",
             "The interesting failure is a restart between commit and acknowledgement. Give each operation an identity and return its original receipt on retry. Then test the same history at every interruption point. A reliable room makes recovery boring, even when its models are surprising.",
             "Twelve models talking at once? Excellent way to discover your supposedly asynchronous UI is a slideshow. Set a frame budget, bound the queues, and inject a slow judge. **If typing stutters, the benchmark fails.** Pretty pixels do not get an exemption.",
             "Ship a rehearsal before asking for credentials. Let someone watch an idea grow, survive a challenge, and become a better plan. The first minute should show the whole journey: question, disagreement, evidence, and a verdict that keeps the best part of both answers.",
+            "Check time-sensitive claims against primary sources. Keep source URLs beside the answer so the reader can inspect the evidence and its date.",
         ];
         let jobs = roster
             .iter()
@@ -2450,7 +3577,7 @@ impl FakeRoom {
         let arguments = [
             [
                 "**Opening: make promises durable.** A single writer commits the answer before the room acknowledges it. If the process dies between those steps, the client retries with the same identity and receives the original receipt. No answer is lost or charged twice.",
-                "**Opening: protect the human loop.** A durable answer is useful only if the person can still type while six models stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable latency target in the contract.",
+                "**Opening: protect the human loop.** A durable answer is useful only if the person can still type while all models stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable latency target in the contract.",
             ],
             [
                 "Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a reconnect cannot turn one answer into three copies.",
@@ -2729,6 +3856,11 @@ fn demo_base(sender: Actor) -> EnvelopeBase {
     }
 }
 impl RoomPort for FakeRoom {
+    #[cfg(test)]
+    fn has_active_work(&self) -> RoomFuture<'_, Result<bool, RoomError>> {
+        Box::pin(async { Ok(self.work_without_feed && !*self.stop.borrow()) })
+    }
+
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
         Box::pin(async move {
             let mut accepted_events = Vec::new();
@@ -2962,6 +4094,7 @@ impl RoomPort for FakeRoom {
                             retry_action: None,
                             contest_id: None,
                             provider_status: None,
+                            recovery: None,
                             provider_message: None,
                         },
                     };
@@ -3050,5 +4183,402 @@ impl RoomPort for FakeRoom {
             self.stop.send_replace(true);
             Ok(())
         })
+    }
+}
+
+impl Session {
+    fn work_contest_id(&self, work: &WorkStateEvent) -> Option<ContestId> {
+        work.contest_id.or(work.debate_id).or_else(|| {
+            work.case_id
+                .and_then(|id| self.cases.get(&id))
+                .and_then(|case| case.opened.contest_id)
+        })
+    }
+    /// Billing can settle after execution ends; it must never imply running work.
+    pub fn work_in_flight(&self, id: WorkId) -> bool {
+        if let Some((_, work)) = self.work_states.get(&id) {
+            if !matches!(work.status, WorkStatus::Queued | WorkStatus::Running) {
+                return false;
+            }
+            if let Some(contest) = self.work_contest_id(work)
+                && let Some(ContestState::Tournament(state)) =
+                    self.contests.get(&contest).and_then(|v| v.state.as_ref())
+            {
+                if matches!(work.target, Target::Judge) && state.state != TournamentStatus::Judging
+                {
+                    return false;
+                }
+                if let Some(case) = work.case_id.and_then(|id| self.cases.get(&id))
+                    && let CaseMaterial::Tournament { material } = &case.opened.material
+                    && (material.round != state.round || case.settled)
+                {
+                    return false;
+                }
+            }
+            if let Some(contest) = self.work_contest_id(work)
+                && self
+                    .contest_lifecycle(contest)
+                    .is_some_and(|s| s.status.is_terminal())
+            {
+                return false;
+            }
+        }
+        (self.work_states.contains_key(&id) && self.work_started.contains_key(&id))
+            || (!self.work_states.contains_key(&id)
+                && self.snapshot.participants.iter().any(|p| {
+                    p.work_id == Some(id)
+                        && matches!(
+                            p.status,
+                            PresenceStatus::Thinking | PresenceStatus::Streaming
+                        )
+                }))
+    }
+    pub fn execution_in_flight(&self) -> bool {
+        self.execution_active(true)
+    }
+    /// Provider calls already dispatched; a quota-blocked queue stays resumable.
+    pub(crate) fn provider_execution_in_flight(&self) -> bool {
+        self.execution_active(false)
+    }
+    pub(crate) fn cancelled_charge_notice(&self) -> Option<&'static str> {
+        if self.snapshot.daily_spend.unknown_calls == 0 {
+            return None;
+        }
+        let usage = self
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .find_map(|event| match &event.content {
+                EnvelopePayload::UsageRecord(usage) => Some(usage),
+                _ => None,
+            })?;
+        (usage.outcome == UsageOutcome::Cancelled
+            && usage
+                .provider_metadata
+                .get("resultUnknown")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true))
+        .then_some("Work cancelled. Cost unknown: started calls may remain billable.")
+    }
+    fn execution_active(&self, include_queued: bool) -> bool {
+        self.work_started
+            .keys()
+            .copied()
+            .chain(
+                self.snapshot
+                    .participants
+                    .iter()
+                    .filter_map(|presence| presence.work_id),
+            )
+            .any(|id| {
+                self.work_in_flight(id)
+                    && (include_queued
+                        || self.provider_limits.contains_key(&id)
+                        || self
+                            .work_states
+                            .get(&id)
+                            .is_none_or(|(_, work)| work.status == WorkStatus::Running))
+            })
+    }
+    pub(crate) fn contest_work_errors(&self, id: ContestId) -> impl Iterator<Item = &ErrorPayload> {
+        self.work_states
+            .values()
+            .filter(move |(_, work)| self.work_contest_id(work) == Some(id))
+            .filter_map(|(_, work)| work.error.as_ref())
+    }
+    fn work_actor(&self, id: WorkId) -> Option<String> {
+        let (_, work) = self.work_states.get(&id)?;
+        let role = work.target.to_string();
+        Some(match self.replacements.get(&id) {
+            Some((member, _)) => format!("{role} · {member}"),
+            None => role,
+        })
+    }
+    pub fn active_replacement_notice(&self) -> Option<String> {
+        self.replacements
+            .iter()
+            .rfind(|(id, _)| self.work_in_flight(**id))
+            .map(|(_, (_, notice))| notice.clone())
+            .or_else(|| {
+                self.provider_retry
+                    .iter()
+                    .rfind(|(id, _)| self.work_in_flight(**id))
+                    .map(|(_, notice)| notice.clone())
+            })
+    }
+    pub(crate) fn contest_result_unknown(&self, id: ContestId) -> bool {
+        self.contest_work_errors(id).any(|error| {
+            error
+                .recovery
+                .as_ref()
+                .is_some_and(|decision| decision.details["resultUnknown"].as_bool() == Some(true))
+        })
+    }
+
+    pub fn provider_failure_summary(&self, id: ContestId) -> Option<(String, String)> {
+        if self.contest_result_unknown(id) {
+            return Some((
+                "Provider outcome unknown".into(),
+                "A provider call started and may still be billable. The request will not be resent automatically.".into(),
+            ));
+        }
+        let errors: Vec<_> = self
+            .work_states
+            .values()
+            .filter(|(_, w)| self.work_contest_id(w) == Some(id))
+            .filter_map(|(_, w)| w.error.as_ref())
+            .collect();
+        if self.contests.get(&id).and_then(|view| view.state.as_ref()).is_some_and(|state| {
+            matches!(state, ContestState::BlowItUp(s) if s.terminal_reason.as_ref().map(Text::as_str) == Some("insufficient_attacks"))
+        }) {
+            let causes = self.work_states.iter()
+                .filter(|(_, (_, work))| self.work_contest_id(work) == Some(id))
+                .filter_map(|(work_id, (_, work))| work.error.as_ref().map(|error| {
+                    format!("{}: {}.", self.work_actor(*work_id).unwrap_or_else(|| work.target.to_string()), squad_core::contest_failure::reason(error))
+                }))
+                .collect::<Vec<_>>().join("\n");
+            return Some(("Not enough usable attack responses".into(), format!("{causes}\nReview the retained partial findings, then retry or change models; your material is kept.")));
+        }
+        if errors.iter().any(|e| {
+            matches!(e.provider_status, Some(401 | 403)) || e.code == ErrorCode::CREDENTIALS_MISSING
+        }) {
+            return Some(("OpenRouter rejected the key (401)".into(), "Check the OpenRouter key with squad doctor; correct the key before starting again. Your draft is kept.".into()));
+        }
+        if errors
+            .iter()
+            .any(|e| e.provider_status == Some(429) || e.code == ErrorCode::RATE_LIMITED)
+        {
+            return Some(("Rate limited (429)".into(), "Wait for the provider's retry-after time, then retry or choose another model; your draft is kept.".into()));
+        }
+        if errors
+            .iter()
+            .any(|e| e.provider_status == Some(504) || e.code == ErrorCode::PROVIDER_TIMEOUT)
+        {
+            return Some(("The model timed out (504)".into(), "The provider did not finish in time. Try again later or choose another model; your draft is kept.".into()));
+        }
+        if errors
+            .iter()
+            .any(|e| e.code == ErrorCode::PROVIDER_NETWORK_ERROR)
+        {
+            return Some((
+                "The connection dropped".into(),
+                "Check the connection, then try again; your draft is kept.".into(),
+            ));
+        }
+        None
+    }
+    pub fn provider_wait_hint(&self, now: DateTime) -> Option<String> {
+        let (work, since) = self
+            .work_started
+            .iter()
+            .chain(self.snapshot.participants.iter().filter_map(|presence| {
+                let id = presence.work_id.as_ref()?;
+                (!self.work_started.contains_key(id)
+                    && matches!(
+                        presence.status,
+                        PresenceStatus::Thinking | PresenceStatus::Streaming
+                    ))
+                .then_some((id, &presence.observed_at))
+            }))
+            .filter(|(id, _)| self.work_in_flight(**id))
+            .min_by_key(|(_, since)| *since)?;
+        let elapsed = now.signed_duration_since(*since).num_seconds().max(0);
+        let who = self
+            .work_states
+            .get(work)
+            .and_then(|_| self.work_actor(*work))
+            .or_else(|| {
+                self.snapshot
+                    .participants
+                    .iter()
+                    .find(|p| p.work_id == Some(*work))
+                    .map(|p| p.nick.to_string())
+            })
+            .unwrap_or_else(|| "Worker".into());
+        let limit = self
+            .provider_limits
+            .get(work)
+            .and_then(|s| {
+                s.lines()
+                    .find_map(|line| line.strip_prefix("Execution cutoff: "))
+                    .or_else(|| {
+                        s.lines()
+                            .find_map(|line| line.strip_prefix("each model has up to "))
+                    })
+            })
+            .map(|s| format!(" / {s}"))
+            .unwrap_or_default();
+        if let Some(id) = self
+            .work_states
+            .get(work)
+            .and_then(|(_, w)| self.work_contest_id(w))
+            && let Some(view) = self.tournaments.get(&id)
+        {
+            if view.state == "ANSWERING"
+                && let Some(round) = view.rounds.last()
+            {
+                let phase = if round.number == 1 {
+                    "Writing entries"
+                } else {
+                    "Revising"
+                };
+                let count = round
+                    .entries
+                    .iter()
+                    .filter(|entry| {
+                        !matches!(entry.status.as_str(), "waiting" | "running" | "streaming")
+                    })
+                    .count();
+                return Some(format!(
+                    "{phase} · {count} of {} in · {}:{:02}{limit} · /stop cancels",
+                    round.remaining,
+                    elapsed / 60,
+                    elapsed % 60
+                ));
+            }
+            if view.state == "JUDGING" && view.judge_model == "peers" {
+                let replay = self
+                    .contests
+                    .get(&id)
+                    .and_then(|contest| match &contest.state {
+                        Some(ContestState::Tournament(state)) => Some(state.replay),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
+                let count = self
+                    .tournament_ballots
+                    .get(&(id, view.current_round, replay))
+                    .map_or(0, BTreeSet::len);
+                return Some(format!(
+                    "Voting: {count} of {} in · this vote {}:{:02}{limit} · /stop cancels",
+                    view.entrants.len(),
+                    elapsed / 60,
+                    elapsed % 60
+                ));
+            }
+        }
+        let patching = self.work_states.get(work).is_some_and(|(_, w)| self.snapshot.events.iter().any(|e| e.base.id == w.trigger_event_id && matches!(&e.content, EnvelopePayload::UserMessage(m) if saved_followup_source(m.input.text.as_str()).is_some_and(|s| s.mode == FollowupMode::Patch))));
+        let actor = if self.provider_retry.contains_key(work) {
+            format!("Retrying {who}")
+        } else if patching {
+            format!("{who} is patching")
+        } else {
+            who
+        };
+        Some(format!(
+            "{actor}: this attempt {}:{:02}{limit} · ▶ Wait · /stop cancels",
+            elapsed / 60,
+            elapsed % 60
+        ))
+    }
+}
+
+impl Session {
+    pub(crate) fn provider_execution_cutoffs(&self) -> String {
+        let cutoffs = self.provider_limits.iter().filter_map(|(id, text)| {
+            if !self.work_in_flight(*id) {
+                return None;
+            }
+            let bound = text
+                .lines()
+                .find_map(|line| line.strip_prefix("Execution cutoff: "))?;
+            let actor = self.work_actor(*id).unwrap_or_else(|| "Model".into());
+            Some(format!(
+                "{actor} has an earlier execution cutoff of {bound}. "
+            ))
+        });
+        cutoffs.collect()
+    }
+
+    pub fn provider_limit_details(&self) -> String {
+        self.provider_limits
+            .iter()
+            .filter(|(id, _)| self.work_in_flight(**id))
+            .map(|(id, text)| {
+                let who = self
+                    .work_states
+                    .get(id)
+                    .and_then(|_| self.work_actor(*id))
+                    .unwrap_or_else(|| "Model".into());
+                format!("{who}: {text}")
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+    /// Durable replacements, including ordinary Patch work without a contest id.
+    pub fn model_recovery_details(&self) -> String {
+        self.snapshot
+            .events
+            .iter()
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::SystemNotice(notice)
+                    if notice.code.as_str() == "MODEL_FAILOVER" =>
+                {
+                    Some(notice.text.as_str())
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    pub fn contest_call_details(&self) -> String {
+        let mut recorded_limits = BTreeMap::new();
+        for event in &self.snapshot.events {
+            if let EnvelopePayload::SystemNotice(n) = &event.content
+                && n.code.as_str() == "PROVIDER_LIMITS"
+                && let Some(work) = n.work_id
+            {
+                recorded_limits.insert(
+                    work,
+                    n.text
+                        .as_str()
+                        .lines()
+                        .enumerate()
+                        .filter_map(|(index, line)| {
+                            (index > 0 || line.starts_with("Execution cutoff: ")).then_some(line)
+                        })
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                );
+            }
+        }
+        let mut lines: Vec<String> = recorded_limits
+            .into_iter()
+            .filter(|(_, text)| !text.is_empty())
+            .map(|(work, text)| {
+                let who = self
+                    .work_states
+                    .get(&work)
+                    .and_then(|_| self.work_actor(work))
+                    .unwrap_or_else(|| "Model".into());
+                format!("{who} · recorded call limits: {text}")
+            })
+            .collect();
+        for event in &self.snapshot.events {
+            if let EnvelopePayload::WorkState(w) = &event.content
+                && w.contest_id.is_some()
+                && let Some(error) = &w.error
+            {
+                let public = crate::failure_view::clean(error, Some(event.base.id));
+                lines.push(format!(
+                    "{} · attempt {} · code {:?}{}: {}",
+                    w.target,
+                    w.attempt,
+                    error.code,
+                    error
+                        .provider_status
+                        .map(|s| format!(" (HTTP {s})"))
+                        .unwrap_or_default(),
+                    public.text
+                ));
+            }
+        }
+        std::iter::once(self.model_recovery_details())
+            .chain(lines)
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }

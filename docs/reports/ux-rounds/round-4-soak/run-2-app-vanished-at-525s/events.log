@@ -1,0 +1,50 @@
+     6.5s baseline done
+     6.8s started squad pid=708050 startup=0.3s
+     7.3s ask 1 sent load=0.98 cargo_rustc_procs=0
+    27.3s ask 2 sent load=1.00 cargo_rustc_procs=0
+    47.3s ask 3 sent load=1.28 cargo_rustc_procs=0
+    49.1s paging ask=3 changed=True
+    67.3s ask 4 sent load=1.57 cargo_rustc_procs=0
+    87.3s ask 5 sent load=1.56 cargo_rustc_procs=0
+   107.3s ask 6 sent load=2.01 cargo_rustc_procs=0
+   109.1s paging ask=6 changed=True
+   111.2s resize cycle ask=6
+   127.3s ask 7 sent load=1.87 cargo_rustc_procs=0
+   147.3s ask 8 sent load=1.77 cargo_rustc_procs=0
+   148.8s search ask=8 marker=SOAK-4-2 found=True
+   167.3s ask 9 sent load=1.62 cargo_rustc_procs=0
+   169.1s paging ask=9 changed=True
+   187.3s ask 10 sent load=1.73 cargo_rustc_procs=0
+   207.3s ask 11 sent load=1.89 cargo_rustc_procs=0
+   227.3s ask 12 sent load=1.89 cargo_rustc_procs=0
+   229.1s paging ask=12 changed=True
+   230.3s search ask=12 marker=SOAK-6-2 found=True
+   233.0s resize cycle ask=12
+   247.3s ask 13 sent load=1.83 cargo_rustc_procs=0
+   267.3s ask 14 sent load=1.91 cargo_rustc_procs=0
+   287.3s ask 15 sent load=1.89 cargo_rustc_procs=1
+   289.1s paging ask=15 changed=True
+   307.3s ask 16 sent load=2.00 cargo_rustc_procs=1
+   308.8s search ask=16 marker=SOAK-8-2 found=True
+   327.3s ask 17 sent load=2.50 cargo_rustc_procs=0
+   347.3s ask 18 sent load=2.50 cargo_rustc_procs=0
+   349.1s paging ask=18 changed=True
+   351.1s resize cycle ask=18
+   367.3s ask 19 sent load=2.48 cargo_rustc_procs=0
+   387.3s ask 20 sent load=2.46 cargo_rustc_procs=0
+   388.8s search ask=20 marker=SOAK-10-2 found=True
+   407.3s ask 21 sent load=2.25 cargo_rustc_procs=0
+   409.1s paging ask=21 changed=True
+   427.3s ask 22 sent load=2.36 cargo_rustc_procs=0
+   447.3s ask 23 sent load=2.44 cargo_rustc_procs=0
+   467.3s ask 24 sent load=2.19 cargo_rustc_procs=0
+   469.1s paging ask=24 changed=True
+   470.3s search ask=24 marker=SOAK-12-2 found=True
+   473.0s resize cycle ask=24
+   487.3s ask 25 sent load=3.40 cargo_rustc_procs=0
+   507.3s ask 26 sent load=2.79 cargo_rustc_procs=2
+   525.5s WARNING: could not confirm input focus
+   528.5s PROBE TIMEOUT tui-idle: 'Z' never drawn
+   528.5s STALL tui-idle 3000 ms
+   528.5s FATAL: the TUI session is gone before ask 27
+   538.5s summary written

@@ -1,0 +1,10 @@
+{
+  "integration": "50f98d5eee32f1ca1011845906d881a807b91038",
+  "documentation": "30cbeb187dbbfa288a8b3a5c5a2b8c848248ddcb",
+  "recordings": "8a18af804c296965abe0e218604e8e1684f5e889",
+  "limits": [
+    "Linux not executed on this host",
+    "isolated Homebrew sandbox failure",
+    "GitHub rendered review pending"
+  ]
+}

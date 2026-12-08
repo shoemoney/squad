@@ -1,0 +1,42 @@
+ Squad setup · Choose models
+
+ Free-tier key: paid models need credits and start unticked.
+>(x) ernie      FREE ok (20 ms) baidu/ernie-5.5-flash-preview:free smartest free one
+ (x) super      FREE ok (24 ms) nvidia/nemotron-3.5-super-vl:free reads images and video
+ (x) ultra      FREE ok (23 ms) nvidia/nemotron-3-ultra-550b-a55b:free big popular open model
+ (x) lightning  FREE ok (23 ms) nvidia/nemotron-3.5-lightning:free open model, fast
+ (x) gemma      FREE ok (23 ms) google/gemma-4-31b-it:free Google open chat model
+ (x) particle   FREE ok (25 ms) particle-ai/particle-1:free quick, lightly tested
+ (x) flint      FREE ok (22 ms) recursive/flint-v1.0:free built for coding
+ ( ) claude     PAID needs credits ~anthropic/claude-opus-latest
+ ( ) fable      PAID needs credits ~anthropic/claude-fable-latest
+ ( ) openai     PAID needs credits ~openai/gpt-sol-latest
+ ( ) gemini     PAID needs credits google/gemini-4-neon
+ ( ) grok       PAID needs credits ~x-ai/grok-latest
+ ( ) muse       PAID needs credits meta/muse-wonder
+ ( ) perplexity PAID needs credits perplexity/sonar-pro-search
+
+Using free models. Have fun, but they are limited and not reliable.
+
+ ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
+ r Retry scan · Esc Back · q Quit · ? Help
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

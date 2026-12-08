@@ -38,7 +38,7 @@ pub struct BlowItUpState {
 impl BlowItUpState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0 && unique(&self.artifact_event_ids),
+            (1..=i64::MAX as u64).contains(&self.state_version) && unique(&self.artifact_event_ids),
             "invalid blow_it_up state",
         )?;
         ensure(
@@ -249,6 +249,19 @@ pub struct SkippedMember {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BlowItUpReport {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub provenance: Vec<VectorProvenance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub participant_judge: Option<MemberNick>,
+    /// No judge could rule; findings remain surviving without claiming a verdict.
+    #[serde(default)]
+    pub unruled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attack_answers: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenge_answers: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub participants: Option<u32>,
     pub findings: Vec<RankedFinding>,
     pub killed: Vec<KilledVector>,
     pub additions: Vec<PooledVector>,
@@ -304,6 +317,7 @@ pub enum VectorStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RebuttalStatus {
+    UnruledKept,
     Survived,
     Weakened,
 }
@@ -329,10 +343,16 @@ impl Likelihood {
 }
 impl BlowItUpSetup {
     pub fn calls(&self) -> u32 {
-        self.participants.len() as u32 * 2 + 1
+        u32::try_from(self.participants.len())
+            .unwrap_or(u32::MAX)
+            .saturating_mul(2)
+            .saturating_add(1)
     }
     pub fn attempts(&self) -> u32 {
-        self.participants.len() as u32 * 4 + 3
+        u32::try_from(self.participants.len())
+            .unwrap_or(u32::MAX)
+            .saturating_mul(4)
+            .saturating_add(3)
     }
     pub fn validate(&self) -> ValidationResult {
         ensure(

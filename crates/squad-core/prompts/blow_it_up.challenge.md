@@ -13,3 +13,6 @@ identities, lenses, authorship or finder counts.
 
 Authorized input: {{mode_data_json}}
 Required schema: {{mode_schema_json}}
+
+Filled format example (replace sample IDs and quotations with the authorized input; cover every required item):
+{"verdicts":[{"vectorId":"v1","verdict":"holds","reason":"The target explicitly omits authentication.","duplicateOf":null,"defeatingQuote":null}],"additions":[]}

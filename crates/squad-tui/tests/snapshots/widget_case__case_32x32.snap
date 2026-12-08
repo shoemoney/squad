@@ -3,13 +3,13 @@ source: crates/squad-tui/tests/widget_case.rs
 expression: text
 ---
 ▾ Accepted verdict · @judge ·
-judge/actual
+Judge: ultra
 Follow-up to accepted verdict
 Question: Which proposal is
 safer?
 claude: Use a reversible
 migration.
-@judge · judge/actual · complete
+@judge · ultra · complete
 Prefer the reversible migration.
 Verify the rollback before
 proceeding.

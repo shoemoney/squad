@@ -1,0 +1,29 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-tui)
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-cli)
+error[E0277]: the trait bound `u64: FromSql` is not satisfied
+   --> crates/squad-cli/tests/../../squad-core/tests/support/m6_room.rs:80:53
+    |
+ 80 |             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    |                                                     ^^^ the trait `FromSql` is not implemented for `u64`
+    |
+    = help: the following other types implement trait `FromSql`:
+              f32
+              f64
+              i16
+              i32
+              i64
+              i8
+              isize
+              u16
+            and 2 others
+note: required by a bound in `Row::<'_>::get`
+   --> /home/shoemoney/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rusqlite-0.41.1/src/row.rs:285:32
+    |
+285 |     pub fn get<I: RowIndex, T: FromSql>(&self, idx: I) -> Result<T> {
+    |                                ^^^^^^^ required by this bound in `Row::<'_>::get`
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `squad-cli` (test "m6_performance") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `squad-cli` (test "streaming_memory_audit") due to 1 previous error
+error: command `/home/shoemoney/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin/cargo '--color=auto' test --no-run '--message-format=json-render-diagnostics' --workspace` exited with code 101

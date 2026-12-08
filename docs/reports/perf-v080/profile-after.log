@@ -1,0 +1,33 @@
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=4000 mean_us=30.574 p95_us=32.586 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=4000 mean_us=31.357 p95_us=33.277 allocs_frame=4.3 reallocs_frame=7.5 bytes_frame=1361.6 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=4000 mean_us=31.800 p95_us=34.948 allocs_frame=4.6 reallocs_frame=7.2 bytes_frame=1295.0 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=4000 mean_us=56.827 p95_us=83.871 allocs_frame=37.0 reallocs_frame=13.7 bytes_frame=58261.1 parses=4000
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=4000 mean_us=22.746 p95_us=34.294 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=4000 mean_us=104.564 p95_us=111.415 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=4000 mean_us=63.154 p95_us=67.084 allocs_frame=4.6 reallocs_frame=9.5 bytes_frame=1960.1 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=4000 mean_us=62.514 p95_us=67.118 allocs_frame=4.9 reallocs_frame=9.2 bytes_frame=1820.9 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=4000 mean_us=73.826 p95_us=100.212 allocs_frame=37.0 reallocs_frame=15.7 bytes_frame=58780.2 parses=4000
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=4000 mean_us=38.123 p95_us=41.040 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+Events disabled
+[ perf record: Woken up 72 times to write data ]
+[ perf record: Captured and wrote 13.117 MB /tmp/squad-render-profile.tMjV6N/perf.data (823 samples) ]

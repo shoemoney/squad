@@ -1,0 +1,63 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 253  of event 'cpu/cycles/P'
+# Event count (approx.): 1636541677
+#
+# Overhead  Command          Shared Object      Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+# ........  ...............  .................  ............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    12.31%  before-composed  before-composed    [.] <unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+    10.06%  before-composed  before-composed    [.] <unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+     6.04%  before-composed  libc.so.6          [.] cfree
+     3.95%  before-composed  before-composed    [.] squad_tui::markdown::wrap_lines_policy
+     3.93%  before-composed  before-composed    [.] <&ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget>::render
+     3.21%  before-composed  libc.so.6          [.] malloc
+     2.37%  before-composed  before-composed    [.] <unicode_segmentation::word::UWordBounds as core::iter::traits::iterator::Iterator>::next
+     2.33%  before-composed  before-composed    [.] <core::str::iter::Chars as core::iter::traits::double_ended::DoubleEndedIterator>::rfold::<(usize, unicode_width::width_info::WidthInfo), unicode_width::lookup::str_width<core::str::iter::Chars>::{closure#0}>
+     2.06%  before-composed  before-composed    [.] ratatui_core::text::line::render_spans
+     1.91%  before-composed  before-composed    [.] squad_tui::markdown::sanitize
+     1.90%  before-composed  before-composed    [.] <unicode_segmentation::grapheme::GraphemeCursor>::grapheme_category
+     1.88%  before-composed  before-composed    [.] <ratatui_core::buffer::diff::BufferDiff as core::iter::traits::iterator::Iterator>::next
+     1.62%  before-composed  before-composed    [.] <ratatui_core::text::span::Span as unicode_width::UnicodeWidthStr>::width
+     1.45%  before-composed  before-composed    [.] __rustc::__rdl_realloc
+     1.42%  before-composed  libc.so.6          [.] 0x00000000000b20c1
+     1.40%  before-composed  before-composed    [.] <str as ratatui_core::buffer::cell_width::CellWidth>::cell_width
+     1.36%  before-composed  before-composed    [.] <core::str::iter::Chars as core::iter::traits::double_ended::DoubleEndedIterator>::rfold::<(usize, unicode_width::width_info::WidthInfo), unicode_width::lookup::str_width<core::str::iter::Chars>::{closure#0}>
+     1.28%  before-composed  before-composed    [.] core::ptr::drop_glue::<squad_tui::markdown::MarkdownBlock>
+     1.26%  before-composed  before-composed    [.] unicode_segmentation::tables::word::word_category
+     1.08%  before-composed  before-composed    [.] <alloc::vec::Vec<ratatui_core::text::span::Span> as core::clone::Clone>::clone
+     1.08%  before-composed  before-composed    [.] <ratatui_core::layout::rect::Rect>::intersection
+     1.07%  before-composed  libc.so.6          [.] 0x00000000000b22e4
+     0.90%  before-composed  before-composed    [.] <alloc::vec::Vec<ratatui_core::buffer::cell::Cell>>::extend_with
+     0.86%  before-composed  libc.so.6          [.] 0x00000000000b0f96
+     0.83%  before-composed  before-composed    [.] <core::iter::adapters::map::Map<core::iter::adapters::enumerate::Enumerate<core::slice::iter::Iter<squad_protocol::config::Nick>>, squad_tui::ui::participant_models::{closure#0}> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::traits::iterator::Iterator::for_each::call<squad_tui::widgets::participants::ParticipantView, <alloc::vec::Vec<squad_tui::widgets::participants::ParticipantView>>::extend_trusted<core::iter::adapters::map::Map<core::iter::adapters::enumerate::Enumerate<core::slice::iter::Iter<squad_protocol::config::Nick>>, squad_tui::ui::participant_models::{closure#0}>>::{closure#0}>::{closure#0}>
+     0.82%  before-composed  before-composed    [.] <ratatui_widgets::reflow::LineTruncator<core::iter::adapters::skip::Skip<core::iter::adapters::map::Map<core::slice::iter::Iter<ratatui_core::text::line::Line>, <ratatui_widgets::paragraph::Paragraph>::render_paragraph::{closure#0}>>, core::iter::adapters::flatten::FlatMap<core::slice::iter::Iter<ratatui_core::text::span::Span>, core::iter::adapters::map::Map<core::iter::adapters::filter::Filter<unicode_segmentation::grapheme::Graphemes, <ratatui_core::text::span::Span>::styled_graphemes<ratatui_core::style::Style>::{closure#0}>, <ratatui_core::text::span::Span>::styled_graphemes<ratatui_core::style::Style>::{closure#1}>, <ratatui_core::text::line::Line>::styled_graphemes<ratatui_core::style::Style>::{closure#0}>> as ratatui_widgets::reflow::LineComposer>::next_line
+     0.82%  before-composed  libc.so.6          [.] 0x00000000000b2eb4
+     0.74%  before-composed  before-composed    [.] <core::iter::adapters::flatten::FlatMap<alloc::vec::into_iter::IntoIter<ratatui_core::layout::rect::Rect>, alloc::vec::Vec<ratatui_core::layout::rect::Rect>, squad_tui::ui::subtract_graphics::{closure#0}> as core::iter::traits::iterator::Iterator>::next
+     0.66%  before-composed  before-composed    [.] <&ratatui_widgets::clear::Clear as ratatui_core::widgets::widget::Widget>::render
+     0.66%  before-composed  libc.so.6          [.] realloc
+     0.66%  before-composed  libc.so.6          [.] 0x00000000000b212d
+     0.65%  before-composed  before-composed    [.] unicode_width::lookup::gen::lookup_width
+     0.65%  before-composed  libc.so.6          [.] 0x00000000000b210d
+     0.65%  before-composed  before-composed    [.] <ratatui_core::buffer::buffer::Buffer>::index_of
+     0.65%  before-composed  before-composed    [.] <alloc::string::String as core::clone::Clone>::clone
+     0.64%  before-composed  libc.so.6          [.] 0x00000000000b24a9
+     0.64%  before-composed  before-composed    [.] <alloc::raw_vec::RawVec<ratatui_core::text::span::Span>>::grow_one
+     0.64%  before-composed  libc.so.6          [.] 0x00000000000b281d
+     0.63%  before-composed  libc.so.6          [.] 0x00000000000b3749
+     0.63%  before-composed  before-composed    [.] core::fmt::write
+     0.63%  before-composed  libc.so.6          [.] 0x00000000000b214b
+     0.58%  before-composed  libc.so.6          [.] 0x00000000000b22c5
+     0.57%  before-composed  libc.so.6          [.] 0x00000000000b1c80
+     0.54%  before-composed  libc.so.6          [.] 0x00000000000b21b1
+     0.52%  before-composed  libc.so.6          [.] 0x00000000000b0f38
+     0.52%  before-composed  libc.so.6          [.] 0x00000000000b3d88
+     0.50%  before-composed  libc.so.6          [.] 0x00000000000b221b
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │  Complete with 3 open items
+idle W0 L0           │  • For how long?
+n/a tok · n/a        │  • When?
+member1 · 1          │  • Who initiates retries?
+idle W0 L0           │  READBACK
+n/a tok · n/a        │  Result: no_readings_chosen
+member2 · 2          │  Final spec
+idle W0 L0           │  The service retains records. The operator deletes backups. The client retries requests.
+n/a tok · n/a        │  Convergence
+member3 · 3          │  Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+idle W0 L0           │  1 │ 1 │ 6 │ 3 │ 0 │ 3 │ 0
+n/a tok · n/a        │  1. For how long?
+member4 · 4          │  │ The service retains records.
+idle W0 L0           │  Records expire or persist
+n/a tok · n/a        │  • a. Retain for thirty days — @member1
+member5 · 5          │  • b. Retain forever — @member5
+idle W0 L0           │  Chosen meaning: OPEN
+n/a tok · n/a        │  2. When?
+                     │  │ The operator deletes backups.
+                     │  Backup lifetime differs
+                     │  • a. Delete daily — @member1
+                     │  • b. Delete on request — @member5
+                     │  Chosen meaning: OPEN
+                     │  3. Who initiates retries?
+                     │  │ The client retries requests.
+                     │  Duplicate side effects may be automatic or manually initiated
+                     │  • a. Retry automatically — @member1
+                     │  • b. Retry only on request — @member5
+                     │  Chosen meaning: OPEN
+                     │  /save · /export readback · F7 details
+
+readback · Complete with open items · Final reading: 3 open items
+/save · /export readback · F7 details · Esc dismiss
+F7 expands scores and reports · complete a Debate, Probe, Survey or Decide first
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

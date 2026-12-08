@@ -1,0 +1,24 @@
+╭─[1]─Status──────────────╮╭─[0]─Unstaged changes──────────────────────────────╮
+│repo-lazygit-80x24 → main││diff --git a/notes.txt b/notes.txt                 ▐
+╰─────────────────────────╯│new file mode 100644                               ▐
+╭─[2]─Files - Worktrees -─╮│index 0000000..c533ba1                             ▐
+│▼ /                      ││--- /dev/null                                      ▐
+│  ?? notes.txt           ││+++ b/notes.txt                                    ▐
+│  ▼ src                  ││@@ -0,0 +1 @@                                      ▐
+│    M  lib.rs            ││+todo: write tests                                 ▐
+│╭─Error──────────────────────────────────────────────────────────────────────╮▐
+││fatal: 'origin' does not appear to be a git repository                      │▐
+││fatal: Could not read from remote repository.                               │▐
+││                                                                            │▐
+││Please make sure you have the correct access rights                         │▐
+╰│and the repository exists.                                                  │▐
+╭╰────────────────────────────────────────────────────────────────────────────╯▐
+│  * main                 ││                                                   │
+╰──────────────────1 of 2─╯│                                                   │
+╭─[4]─Commits - Reflog────╮│                                                   │
+│75626d06 AD ○ docs: add u││                                                   │
+╰──────────────────1 of 3─╯╰───────────────────────────────────────────────────╯
+╭─[5]─Stash───────────────╮╭─Command log───────────────────────────────────────╮
+│                         ││and the repository exists.                         │
+╰──────────────────0 of 0─╯╰───────────────────────────────────────────────────╯
+Confirm: <enter> | Close/Cancel: <esc> | …            Donate Ask Question 0.66.3

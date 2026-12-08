@@ -1,0 +1,12 @@
+{
+  "count_as_complete": false,
+  "interrupted_suite": true,
+  "interrupted_tests": [
+    "squad-core::bass_ackwards_prd_workflows$invalid_member_output_repairs_once_then_fails_quorum_without_file",
+    "squad-core::bass_ackwards_prd_workflows$every_stage_checkpoint_and_report_before_write_survive_reopen",
+    "squad-tui::now_what_workflows$standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup",
+    "squad-cli::mcp$conformance_stdio_every_direct_tool_schema_validity_and_refusals"
+  ],
+  "reason": "Stopped the owned batch to diagnose a genuine failed champion-revision step in the 8192-token guided chain.",
+  "real_failures": []
+}

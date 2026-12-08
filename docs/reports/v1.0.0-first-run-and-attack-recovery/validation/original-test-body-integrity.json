@@ -1,0 +1,68 @@
+{
+  "productionSource": "5a142ea132",
+  "tests": [
+    {
+      "test": "wizard_rejected_key_retries_and_quit_leaves_no_config",
+      "file": "crates/squad-cli/tests/pty.rs",
+      "baseline": "c293a7ff8",
+      "bodyUnchanged": true,
+      "sha256": "568e2194eae2619159753565d00541417f8e37ae300b4d5b684012d512513a4f"
+    },
+    {
+      "test": "wizard_paid_scan_needs_consent_and_explicit_free_fallback",
+      "file": "crates/squad-cli/tests/pty.rs",
+      "baseline": "c293a7ff8",
+      "bodyUnchanged": true,
+      "sha256": "61afbe2bda2c0ed8857e9f2548c8ca3d21afad81bc4cd970d6c1448bfae3061d"
+    },
+    {
+      "test": "help_setup_key_and_picker_restore_exact_input_and_selection",
+      "file": "crates/squad-cli/tests/pty.rs",
+      "baseline": "c293a7ff8",
+      "bodyUnchanged": true,
+      "sha256": "532c92284f34d8f4490d730ebb54a12612dd5dc5c4a41b84beb77aeefb02d52d"
+    },
+    {
+      "test": "wizard_all_failed_picker_has_retry_back_and_quit",
+      "file": "crates/squad-cli/tests/pty.rs",
+      "baseline": "c293a7ff8",
+      "bodyUnchanged": true,
+      "sha256": "6cf6b539612b5298ac7cb5a94cf7dc9362fcdc64faec765afec67759de26587c"
+    },
+    {
+      "test": "every_patch_member_rate_limited_returns_to_failure_menu",
+      "file": "crates/squad-tui/tests/now_what_workflows.rs",
+      "baseline": "5a142ea132",
+      "bodyUnchanged": true,
+      "sha256": "49040a3cbc346cbd398808a269c353397cec3735b6675e62220c32a629574866"
+    },
+    {
+      "test": "full_and_short_plan_chains_write_prd_from_saved_context_after_resume",
+      "file": "crates/squad-tui/tests/now_what_workflows.rs",
+      "baseline": "5a142ea132",
+      "bodyUnchanged": true,
+      "sha256": "a79e9354927772c77d71cc25175ff10ef26893d5174da651ed1de692520400f1"
+    },
+    {
+      "test": "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+      "file": "crates/squad-tui/tests/now_what_workflows.rs",
+      "baseline": "5a142ea132",
+      "bodyUnchanged": true,
+      "sha256": "0858987201a7125072312603c06c736c301c99776e9b37a0d29afd7cf155c538"
+    },
+    {
+      "test": "rate_limited_champion_fails_over_and_guided_chain_saves_prd",
+      "file": "crates/squad-tui/tests/now_what_workflows.rs",
+      "baseline": "5a142ea132",
+      "bodyUnchanged": true,
+      "sha256": "0bcb1c247b9b137941a94109d04ee0835a25363f3e5c31a1f66c24423918bdca"
+    },
+    {
+      "test": "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+      "file": "crates/squad-tui/tests/now_what_workflows.rs",
+      "baseline": "5a142ea132",
+      "bodyUnchanged": true,
+      "sha256": "27be1b157a5059b5001a7429e4a424c996b06afdf4ad363dacd5f012331e259f"
+    }
+  ]
+}

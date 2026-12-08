@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b81-5206-710b-bcc8-9936ee14b885
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │FORECAST
+idle W0 L0           │  Complete
+n/a tok · n/a        │  The contest has finished.
+member1 · 1          │  Save the result: /save
+idle W0 L0           │  Will we ship by June 30?
+n/a tok · n/a        │  Resolution: 2027-12-31 — Public production release
+member2 · 2          │  Source: Official release notes
+idle W0 L0           │  Void rule: Void if project ceases
+n/a tok · n/a        │  Pooled probability: 55.0%
+member3 · 3          │  Spread of the room: 55.0%–55.0%; individual range: 55%–55%.
+idle W0 L0           │  The pool is not extremised. This spread is not a confidence interval.
+n/a tok · n/a        │  Member │ First │ Final │ Revision
+member4 · 4          │  member0 │ 20% │ 55% │ revised
+idle W0 L0           │  member1 │ 30% │ 55% │ revised
+n/a tok · n/a        │  member2 │ 40% │ 55% │ revised
+member5 · 5          │  member3 │ 50% │ 55% │ revised
+idle W0 L0           │  member4 │ 60% │ 55% │ revised
+n/a tok · n/a        │  member5 │ 70% │ 55% │ revised
+perplexity · sonar-p │  Cruxes
+idle W0 L0           │  • Readiness (higher: F2; lower: F5)
+n/a tok · n/a        │  Update if you see
+                     │  • Public beta — up, by 2027-06-30
+                     │  Shared assumptions
+                     │  Models share training data and blind spots.
+                     │  • The project continues
+                     │  Weak evidence
+                     │  • No verified reference class
+                     │  /save · /export forecast
+
+
+
+
+
+
+
+forecast · Complete · Pooled probability: 55.0%
+/save · /export forecast · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

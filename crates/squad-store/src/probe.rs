@@ -19,7 +19,7 @@ pub fn setup(db: &Connection, id: ContestId) -> Result<ProbeSetup> {
     decode(raw)
 }
 pub fn save(db: &Connection, state: &ProbeState, expected: u64, seq: Cursor) -> Result<()> {
-    if db.execute("UPDATE contests SET state_json=?,state_version=?,active=?,updated_seq=? WHERE contest_id=? AND kind='probe' AND state_version=? AND epoch=(SELECT epoch FROM room_meta)",params![encode(state)?,state.state_version as i64,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),expected as i64])?!=1 {return Err(invalid("Probe state changed"));}
+    if db.execute("UPDATE contests SET state_json=?,state_version=?,active=?,updated_seq=? WHERE contest_id=? AND kind='probe' AND state_version=? AND epoch=(SELECT epoch FROM room_meta)",params![encode(state)?,crate::error::sqlite_integer(state.state_version)?,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),crate::error::sqlite_integer(expected)?])?!=1 {return Err(invalid("Probe state changed"));}
     if state.state.is_terminal() {
         release(db, state.contest_id)?;
         crate::history::release(db, state.contest_id)?;
@@ -182,10 +182,7 @@ pub fn release(db: &Connection, id: ContestId) -> Result<()> {
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for (day, amount) in rows {
-        db.execute(
-            "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-            params![amount, day],
-        )?;
+        crate::accounting::release_daily(db, &day, amount)?;
     }
     db.execute(
         "DELETE FROM reservations WHERE contest_id=? AND attempt IS NULL AND unresolved=0",

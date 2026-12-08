@@ -2,15 +2,35 @@
 use squad_protocol::*;
 use std::fmt::Write;
 pub fn report_text(report: &CensusReport) -> String {
-    report_text_with_details(report, true)
+    report_text_for(report, true, false)
 }
 pub fn report_text_with_details(report: &CensusReport, details: bool) -> String {
+    report_text_for(report, details, true)
+}
+fn report_text_for(report: &CensusReport, details: bool, controls: bool) -> String {
     let mut out = format!(
         "CENSUS · pass {} · plan version {}\n\n{}\n",
         report.pass,
         report.plan_version,
         report.headline()
     );
+    if !controls {
+        let confirmed = report
+            .gaps
+            .iter()
+            .filter(|gap| gap.disposition == CensusDisposition::Confirmed)
+            .count();
+        let unresolved = report
+            .gaps
+            .iter()
+            .filter(|gap| gap.disposition == CensusDisposition::Unresolved)
+            .count();
+        let _ = writeln!(
+            out,
+            "Count qualifications: {confirmed} confirmed ledger gaps; {unresolved} unresolved ledger gaps; {} separate rating-stage discoveries. Unresolved gaps are not confirmed omissions.",
+            report.additions.len()
+        );
+    }
     if report.estimate_low.is_some() {
         let _ = writeln!(out, "{CENSUS_RANGE_NOTE}");
     }
@@ -72,27 +92,34 @@ pub fn report_text_with_details(report: &CensusReport, details: bool) -> String 
         );
     }
     for missing in &report.missing {
-        let _ = writeln!(out, "Missing: @{} · {}", missing.member, missing.step);
+        let phase = match missing.step.as_str() {
+            "census.hunt" => "gap search",
+            "census.rate" => "gap review",
+            other => other,
+        };
+        let _ = writeln!(out, "Missing: @{} · {phase}", missing.member);
     }
-    let _ = writeln!(
-        out,
-        "\nChao1 provenance: f1={}, f2={}, branch={}, unrounded U={}; found={}, estimateLow={}, estimateHigh={}; input gaps: {}",
-        report.f1,
-        report.f2,
-        report.formula_branch,
-        report.unseen,
-        report.found(),
-        report.estimate_low.map_or("null".into(), |v| v.to_string()),
-        report
-            .estimate_high
-            .map_or("null".into(), |v| v.to_string()),
-        report
-            .input_gap_ids
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join(", ")
-    );
+    if details {
+        let _ = writeln!(
+            out,
+            "\nChao1 provenance: f1={}, f2={}, branch={}, unrounded U={}; found={}, estimate lower bound={}, estimate upper bound={}; input gaps: {}",
+            report.f1,
+            report.f2,
+            report.formula_branch,
+            report.unseen,
+            report.found(),
+            report.estimate_low.map_or("null".into(), |v| v.to_string()),
+            report
+                .estimate_high
+                .map_or("null".into(), |v| v.to_string()),
+            report
+                .input_gap_ids
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
     out.push_str("\nDiscovery curve\n");
     for point in &report.discovery {
         let _ = writeln!(
@@ -105,7 +132,11 @@ pub fn report_text_with_details(report: &CensusReport, details: bool) -> String 
             point.singletons
         );
     }
-    out.push_str("\nSend singletons to $grill.\n");
+    out.push_str(if controls {
+        "\nSend singletons to $grill.\n"
+    } else {
+        "\nReview singleton findings separately.\n"
+    });
     out
 }
 pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
@@ -115,8 +146,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             super::paragraph(
                 out,
                 &format!(
-                    "Census {} · {} members · {} passes · {} normal calls · {} reserved attempts",
-                    s.contest_id,
+                    "Census · {} members · {} passes · {} normal calls · {} reserved attempts",
                     s.participants.len(),
                     s.passes,
                     s.normal_calls(),
@@ -127,38 +157,37 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
         EnvelopePayload::CensusPlan(p) => {
             super::block(out, &format!("Plan version {}", p.version), p.text.as_str())
         }
-        EnvelopePayload::CensusState(s) => super::paragraph(
-            out,
-            &format!(
-                "Pass {} · plan {} · {}{}",
-                s.pass,
-                s.plan_version,
-                squad_protocol::human::label(&s.status),
-                s.terminal_reason
-                    .as_ref()
-                    .map(|r| format!(" · {r}"))
-                    .unwrap_or_default()
-            ),
-        ),
+        EnvelopePayload::CensusState(s) => {
+            super::paragraph(
+                out,
+                &format!(
+                    "Pass {} · plan {} · {}{}",
+                    s.pass,
+                    s.plan_version,
+                    squad_protocol::human::label(&s.status),
+                    s.terminal_reason
+                        .as_ref()
+                        .map(|r| format!(" · {}", squad_protocol::human::label(r)))
+                        .unwrap_or_default()
+                ),
+            );
+            if let Some(reason) = &s.terminal_reason {
+                super::terminal_reason_archive(out, reason);
+            }
+        }
         EnvelopePayload::CensusHunt(h) => {
             super::heading(
                 out,
                 &format!("Hunt · @{} · pass {} · {}", h.member, h.pass, h.lens),
             );
             for gap in &h.output.gaps {
-                super::paragraph(
-                    out,
-                    &format!("{}: {} — {}", gap.local_id, gap.omission, gap.consequence),
-                );
+                super::paragraph(out, &format!("{} — {}", gap.omission, gap.consequence));
             }
         }
         EnvelopePayload::CensusLedger(l) => {
             super::heading(out, &format!("Anonymous ledger · pass {}", l.pass));
             for g in &l.output.ledger {
-                super::paragraph(
-                    out,
-                    &format!("{}: {} — {}", g.id, g.omission, g.consequence),
-                );
+                super::paragraph(out, &format!("{} — {}", g.omission, g.consequence));
             }
         }
         EnvelopePayload::CensusRating(r) => {
@@ -167,8 +196,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 super::paragraph(
                     out,
                     &format!(
-                        "{}: {} — {}",
-                        g.gap_id,
+                        "Gap review: {} — {}",
                         squad_protocol::human::label(&g.rating),
                         g.reason
                     ),

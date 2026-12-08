@@ -4,7 +4,7 @@ expression: output
 ---
 # Squad transcript
 
-## Debate 01900000-0000-7000-8000-000000000100
+## Debate
 
 ## Topic
 
@@ -14,11 +14,15 @@ Judge: judge/model
 
 ## Original solution · alpha
 
+````markdown
 Use an index
+````
 
 ## Original solution · beta
 
+````markdown
 Scan everything
+````
 
 ```text
   ___  ____  _____ _   _ ___ _   _  ____
@@ -36,9 +40,11 @@ Scan everything
 |_| \_\\___/ \___/|_| \_|____/  |_|
 ```
 
-## alpha · debate 01900000-0000-7000-8000-000000000100 · round 1
+## alpha · round 1
 
+````markdown
 Index the pages.
+````
 
 ```text
  _____ ___ _   _    _    _       ____   ___  _   _ _   _ ____
@@ -48,17 +54,21 @@ Index the pages.
 |_|   |___|_| \_/_/   \_\_____| |_| \_\\___/ \___/|_| \_|____/
 ```
 
-## Debate 01900000-0000-7000-8000-000000000100 · round 1 score
+## Debate · round 1 score
 
-alpha: 9/10 — Clear
+alpha: 9/10
 
-beta: 7/10 — Slow
+> Clear
+
+beta: 7/10
+
+> Slow
 
 Tally · alpha: 1
 
 Tally · beta: 0
 
-## Debate 01900000-0000-7000-8000-000000000100 · round 3 score
+## Debate · round 3 score
 
 Unscored
 
@@ -66,9 +76,15 @@ Tally · alpha: 1
 
 Tally · beta: 0
 
-## beta · debate 01900000-0000-7000-8000-000000000100 · round 3
+## beta · round 3
 
-Forfeit (timeout): Timed out
+Forfeit (timeout): The provider timed out before completing the reply.
+1. Recommended: inspect retained evidence and account settings before starting more work.
+2. Edit the request or model settings without submitting new work.
+3. Exit; keep saved work.
+Reference: 01900000-0000-7000-8000-000000000036
+Cost unknown: unknown counts calls without a final cost. Already started provider calls may remain billable. Check the accompanying usage total or OpenRouter usage at https://openrouter.ai/activity before retrying; a retry starts a new potentially billable call.
+details: PROVIDER_TIMEOUT
 
 ```text
 __     _______ ____  ____ ___ ____ _____
@@ -78,7 +94,7 @@ __     _______ ____  ____ ___ ____ _____
    \_/  |_____|_| \_\____/___\____| |_|
 ```
 
-## Verdict · debate 01900000-0000-7000-8000-000000000100 · judge public/model
+## Verdict · judge public/model
 
 Winner: alpha
 
@@ -94,11 +110,11 @@ Weighted total · alpha: 8.5
 
 Weighted total · beta: 8
 
-roundTally · alpha: 1
+Round score total (points, not rounds won) · alpha: 1
 
-roundTally · beta: 2
+Round score total (points, not rounds won) · beta: 2
 
-## tallyOverrideReason
+## Why the judge overrode the round score
 
 Stronger overall design.
 
@@ -106,4 +122,4 @@ Stronger overall design.
 
 Borrow the index.
 
-## Debate 01900000-0000-7000-8000-000000000100 · completed
+## Debate · completed

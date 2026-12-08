@@ -109,3 +109,19 @@ fn discovery_and_tip_rotation_follow_activation() {
         ENABLED
     );
 }
+
+#[test]
+fn settled_reason_is_readable() {
+    let state = TraceState {
+        contest_id: ContestId::new(),
+        state_version: 1,
+        state: TraceStatus::Failed,
+        step_id: None,
+        round: 1,
+        artifact_event_ids: vec![],
+        terminal_reason: Some("judge_failed".parse().unwrap()),
+    };
+    let text = lines(&state).join("\n");
+    assert!(text.contains("The judge could not finish this step."));
+    assert!(!text.contains("judge_failed"));
+}

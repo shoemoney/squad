@@ -1,0 +1,24 @@
+┏ Not ready for contests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Models are not ready for this contest                                        ┃
+┃ What can I do here?                                                          ┃
+┃ Choose how to continue this contest. Opening help does not send it. Close    ┃
+┃ help to use the options; Ctrl+C exits.                                       ┃
+┃ @bad: The ballot response was unusable.                                      ┃
+┃ > Enter / s: Swap them for ready models                                      ┃
+┃   r: Run anyway                                                              ┃
+┃   c: Cancel                                                                  ┃
+┃ Some chosen models did not pass the contest checks. s swaps them for ready   ┃
+┃ models and is the initial default; r runs anyway; c, q or Esc cancels.       ┃
+┃ Arrows change the choice and Enter chooses it. Running anyway can stall or   ┃
+┃ end early. Normal budget checks still apply. Ctrl+C exits.                   ┃
+┃ Local keys                                                                   ┃
+┃ Up: Previous choice                                                          ┃
+┃ Down: Next choice                                                            ┃
+┃ Enter: Choose the highlighted option                                         ┃
+┃ Esc: Cancel this contest request                                             ┃
+┃ F1: Help                                                                     ┃
+┃ Topics: Models are not ready for this contest · / search · Tab index         ┃
+┃ 1-18 of 27 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

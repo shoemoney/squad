@@ -24,15 +24,13 @@ pub async fn execute(
                 .map_err(Into::into);
         }
     };
-    let validated = serde_json::from_str::<Value>(squad_protocol::validation::strip_code_fence(
-        &output.content,
-    ))
-    .map_err(|_| "Return one complete JSON object".to_owned())
-    .and_then(|v| {
-        squad_protocol::forge::validate_output(&grant.work.kind, data, &v)
-            .map(|()| v)
-            .map_err(|e| e.message)
-    });
+    let validated = complete_json(&output)
+        .map_err(|_| "Return one complete JSON object".to_owned())
+        .and_then(|v| {
+            squad_protocol::forge::validate_output(&grant.work.kind, data, &v)
+                .map(|()| v)
+                .map_err(|e| e.message)
+        });
     match validated {
         Ok(body) => {
             let actor = match &grant.work.target {
@@ -97,7 +95,10 @@ pub async fn execute(
                         repair,
                         error: ErrorPayload {
                             code: ErrorCode::JUDGE_INVALID_MODE_OUTPUT,
-                            text: "Invalid forge response".parse().expect("literal"),
+                            text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                                format: squad_protocol::OutputFormat::Forge,
+                                cut_off: false,
+                            }),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),
@@ -107,6 +108,7 @@ pub async fn execute(
                             retry_action: None,
                             contest_id: grant.work.contest_id,
                             provider_status: None,
+                            recovery: None,
                             provider_message: None,
                         },
                     })

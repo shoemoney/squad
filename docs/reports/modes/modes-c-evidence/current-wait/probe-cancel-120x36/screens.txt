@@ -1,0 +1,2090 @@
+
+===== 0001-start.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0002-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.0s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Loading model catalog                                                                                                ┃
+┃                                                                                                                      ┃
+┃   [ ] member0             · waiting for an answer                                                                    ┃
+┃   [ ] member1             · waiting for an answer                                                                    ┃
+┃   [ ] member2             · waiting for an answer                                                                    ┃
+┃   [ ] perplexity          · waiting for an answer                                                                    ┃
+┃   [ ] judge               · waiting for an answer                                                                    ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0003-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.2s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (17 ms)                                                                         ┃
+┃   [ ] member1        PAID ✓ answered (17 ms)                                                                         ┃
+┃   [ ] member2        PAID ✓ answered (17 ms)                                                                         ┃
+┃   [ ] perplexity     PAID ✓ answered (17 ms)                                                                         ┃
+┃   [ ] judge          PAID ✓ answered (13 ms)                                                                         ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0004-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0005-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0006-break-category.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│   1. [p] Build a plan                                                                                                │
+│ > 2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Test, attack or improve what already exists                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0007-break-menu.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│ > 1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Attack a plan and rank its holes                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0008-modes.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│ > 1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Attack a plan and rank its holes                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0009-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│ > 2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Attack, rewrite, then attack again                                                                               │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0010-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│ > 3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Cross-examine one model's plan                                                                                   │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0011-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│ > 4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Narrow a failure with tests you run                                                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0012-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│ > 5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Check claims against source text                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0013-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│ > 6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Investigate evidence and hypotheses                                                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0014-mode-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ probe · priced when you start                                                                                        │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0015-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ probe · priced when you start                                                                                        │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0016-input-help.txt =====
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Probe mode                                                                                       ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Enter material for Probe mode.                                                                   ┃
+          ┃ Enter the question or goal, paste a plan, or file:<path>.                                        ┃
+          ┃ Ctrl+J: insert a newline, or paste multiple lines.                                               ┃
+          ┃ Choose the participants after entering the material. The next preview checks the format and      ┃
+          ┃ cost.                                                                                            ┃
+          ┃ Enter: review participants next. Esc: return to mode selection with your material kept. Close    ┃
+          ┃ help first to edit; opening help never submits.                                                  ┃
+          ┃ If the format is refused, keep the draft and correct the named missing section.                  ┃
+          ┃ Investigate hypotheses against evidence. Choose it to compare explanations from supplied         ┃
+          ┃ evidence; choose Debug when you can run tests. Review the hypotheses and evidence report.        ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Continue to participants                                                                  ┃
+          ┃ Ctrl+J: Insert a newline                                                                         ┃
+          ┃ Esc: Return to mode selection                                                                    ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Command-prompt examples below include the mode command. In this guided step, enter only the      ┃
+          ┃ material described above.                                                                        ┃
+          ┃ @all $probe Requests stall; logs can be inspected locally: Start (use your configured roster)    ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export probe: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Describe the unexplained observation and any safety limits. The squad proposes explanations and  ┃
+          ┃ checks, predicts outcomes and writes an investigation report; no physical test is run for you.   ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.854–$0.961 per run (cost study).                     ┃
+          ┃ Topics: Probe mode · / search · Tab index                                                        ┃
+          ┃ 1-30 of 43 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+===== 0017-close-help.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ probe · priced when you start                                                                                        │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0018-material.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ probe · priced when you start                                                                                        │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> A machine rattles after startup. Investigate without opening the case.
+
+
+===== 0019-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in probe? · priced when you start                                                                     │
+│ > Enter: everyone (all) · or type model numbers below                                                                │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity                                                  │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0020-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in probe? · priced when you start                                                                     │
+│ > Enter: everyone (all) · or type model numbers below                                                                │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity                                                  │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0021-start-work.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.54 · remaining $199.45
+member0 · 0           me · complete
+ready                   A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+ready                 Probe ────────────────────────────────────────────────────────────────────────────────────────────
+member2 · 2           Brief: A machine rattles after startup. Investigate without opening the case.
+ready                 Explainers: perplexity, member0 · Checkers: member2, member1
+perplexity · 3        proposing
+ready                 Inspect manually. No explanation is declared true; checks have not been executed.
+                      Report in progress
+                      Step 1 · fan out · 4 assignments
+                      Blind: checkers do not see explanations
+                      member0 · queued
+                      member1 · queued
+                      member2 · queued
+                      perplexity · queued
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0022-running.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.54 · remaining $199.45 · 4 unknown
+member0 · 0           me · complete
+thinking                A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+thinking              Probe ────────────────────────────────────────────────────────────────────────────────────────────
+member2 · 2           Brief: A machine rattles after startup. Investigate without opening the case.
+thinking              Explainers: perplexity, member0 · Checkers: member2, member1
+perplexity · 3        proposing
+thinking              Inspect manually. No explanation is declared true; checks have not been executed.
+                      Report in progress
+                      Step 1 · fan out · 4 assignments
+                      Blind: checkers do not see explanations
+                      member0 · queued
+                      member1 · queued
+                      member2 · queued
+                      perplexity · queued
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0023-wait-default.txt =====
+
+ Request cannot start as configured
+
+ The command is not supported here. Open /help commands, choose a listed command and edit the draft.
+
+ Enter a message or command.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Ways forward
+ > 1. [1] Edit the draft and retry
+   2. [E] Cancel; keep the draft
+
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+
+
+===== 0024-cancel-work.txt =====
+
+ Request cannot start as configured
+
+ The command is not supported here. Open /help commands, choose a listed command and edit the draft.
+
+ Enter a message or command.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ > 1. Edit the draft and retry
+   Esc. Cancel; keep the draft
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+
+
+===== 0025-dismiss-wait-error.txt =====
+probe · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Stopped
+Now what?
+No partial probe result is available for ‘A machine rattles after startup. Investigate without opening the case.’. Try …
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · quote at start
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0026-result.txt =====
+probe · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Stopped
+Now what?
+No partial probe result is available for ‘A machine rattles after startup. Investigate without opening the case.’. Try …
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · quote at start
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0027-result-menu.txt =====
+probe · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Stopped
+Now what?
+No partial probe result is available for ‘A machine rattles after startup. Investigate without opening the case.’. Try …
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · quote at start
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0028-result-help.txt =====
+probe · Stopped
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ exits.                                                                                           ┃
+          ┃ No partial probe result is available for ‘A machine rattles after startup. Investigate without   ┃
+          ┃ opening the case.’. Try /export probe to inspect this contest.                                   ┃
+          ┃ probe · Stopped                                                                                  ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ No result produced · retry, change models or leave                                               ┃
+          ┃ Stopped                                                                                          ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ No partial probe result is available for ‘A machine rattles after startup. Investigate without   ┃
+          ┃ opening the case.’. Try …                                                                        ┃
+          ┃ > Enter / r: Retry with Member0, Member1, Member2, Perplexity · quote at start                   ┃
+          ┃   m: Change models                                                                               ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ The contest has ended. Review its result and choose an offered follow-up, save recovery when     ┃
+          ┃ offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it.     ┃
+          ┃ Unavailable options explain why and how to repair them. Esc goes back.                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If a choice is refused, keep the material and follow its repair text before retrying. Esc closes ┃
+          ┃ help and returns to this step with your selection and material kept.                             ┃
+          ┃ Possible result options (only offered choices work in your menu):                                ┃
+          ┃ Read the result                                                                                  ┃
+          ┃ Topics: Choose the next step · / search · Tab index                                              ┃
+          ┃ 1-30 of 53 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0029-help-search.txt =====
+probe · Stopped
+          ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ exits.                                                                                           ┃
+          ┃ No partial probe result is available for ‘A machine rattles after startup. Investigate without   ┃
+          ┃ opening the case.’. Try /export probe to inspect this contest.                                   ┃
+          ┃ probe · Stopped                                                                                  ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ No result produced · retry, change models or leave                                               ┃
+          ┃ Stopped                                                                                          ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ No partial probe result is available for ‘A machine rattles after startup. Investigate without   ┃
+          ┃ opening the case.’. Try …                                                                        ┃
+          ┃ > Enter / r: Retry with Member0, Member1, Member2, Perplexity · quote at start                   ┃
+          ┃   m: Change models                                                                               ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ The contest has ended. Review its result and choose an offered follow-up, save recovery when     ┃
+          ┃ offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it.     ┃
+          ┃ Unavailable options explain why and how to repair them. Esc goes back.                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ What can I do here? · Tab reader · 1/73 · / filter:                                              ┃
+          ┃ > What can I do here?                                                                            ┃
+          ┃   Guided menus and expert mode                                                                   ┃
+          ┃   Choose a task                                                                                  ┃
+          ┃   Choose how to build                                                                            ┃
+          ┃   Choose how to review                                                                           ┃
+          ┃ 1-25 of 53 · PgDn more                                                                           ┃
+          ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0030-help-mode-query.txt =====
+probe · Stopped
+          ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ exits.                                                                                           ┃
+          ┃ No partial probe result is available for ‘A machine rattles after startup. Investigate without   ┃
+          ┃ opening the case.’. Try /export probe to inspect this contest.                                   ┃
+          ┃ probe · Stopped                                                                                  ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ No result produced · retry, change models or leave                                               ┃
+          ┃ Stopped                                                                                          ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ No partial probe result is available for ‘A machine rattles after startup. Investigate without   ┃
+          ┃ opening the case.’. Try …                                                                        ┃
+          ┃ > Enter / r: Retry with Member0, Member1, Member2, Perplexity · quote at start                   ┃
+          ┃   m: Change models                                                                               ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ The contest has ended. Review its result and choose an offered follow-up, save recovery when     ┃
+          ┃ offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it.     ┃
+          ┃ Unavailable options explain why and how to repair them. Esc goes back.                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ What can I do here? · Tab reader · 1/6 · / filter: probe                                         ┃
+          ┃ > Probe mode                                                                                     ┃
+          ┃   Probe matrix and decision tree                                                                 ┃
+          ┃   Model reachability                                                                             ┃
+          ┃   Commands                                                                                       ┃
+          ┃   Scores and details                                                                             ┃
+          ┃ 1-25 of 53 · PgDn more                                                                           ┃
+          ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0031-mode-help.txt =====
+probe · Stopped
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Probe mode                                                                                       ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Latest result: Probe mode · Stopped                                                              ┃
+          ┃ Work was stopped; available partial evidence remains in the room.                                ┃
+          ┃ Why this run ended: Stopped                                                                      ┃
+          ┃ Review retained evidence before starting again. Use /save when a result is available, or /export ┃
+          ┃ room to keep the transcript. Ctrl+C exits.                                                       ┃
+          ┃ /export probe · F7 details                                                                       ┃
+          ┃ /help probe: mode reference                                                                      ┃
+          ┃ See also: /help participants · budget and pending reserves                                       ┃
+          ┃ Investigate hypotheses against evidence. Choose it to compare explanations from supplied         ┃
+          ┃ evidence; choose Debug when you can run tests. Review the hypotheses and evidence report.        ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $probe Requests stall; logs can be inspected locally: Start (use your configured roster)    ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export probe: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Describe the unexplained observation and any safety limits. The squad proposes explanations and  ┃
+          ┃ checks, predicts outcomes and writes an investigation report; no physical test is run for you.   ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.854–$0.961 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ Topics: Probe mode · / search · Tab index                                                        ┃
+          ┃ 1-30 of 41 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0032-mode-help-page.txt =====
+probe · Stopped
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Investigate hypotheses against evidence. Choose it to compare explanations from supplied         ┃
+          ┃ evidence; choose Debug when you can run tests. Review the hypotheses and evidence report.        ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $probe Requests stall; logs can be inspected locally: Start (use your configured roster)    ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export probe: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Describe the unexplained observation and any safety limits. The squad proposes explanations and  ┃
+          ┃ checks, predicts outcomes and writes an investigation report; no physical test is run for you.   ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.854–$0.961 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ Topics: Probe mode · / search · Tab index                                                        ┃
+          ┃ 11-40 of 41 · PgDn more                                                                          ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0033-mode-help-page.txt =====
+probe · Stopped
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ evidence; choose Debug when you can run tests. Review the hypotheses and evidence report.        ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $probe Requests stall; logs can be inspected locally: Start (use your configured roster)    ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export probe: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Describe the unexplained observation and any safety limits. The squad proposes explanations and  ┃
+          ┃ checks, predicts outcomes and writes an investigation report; no physical test is run for you.   ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.854–$0.961 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Probe mode · / search · Tab index                                                        ┃
+          ┃ 12-41 of 41 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0034-mode-help-page.txt =====
+probe · Stopped
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ evidence; choose Debug when you can run tests. Review the hypotheses and evidence report.        ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $probe Requests stall; logs can be inspected locally: Start (use your configured roster)    ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export probe: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Describe the unexplained observation and any safety limits. The squad proposes explanations and  ┃
+          ┃ checks, predicts outcomes and writes an investigation report; no physical test is run for you.   ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.854–$0.961 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Probe mode · / search · Tab index                                                        ┃
+          ┃ 12-41 of 41 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0035-mode-help-page.txt =====
+probe · Stopped
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ evidence; choose Debug when you can run tests. Review the hypotheses and evidence report.        ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $probe Requests stall; logs can be inspected locally: Start (use your configured roster)    ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export probe: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Describe the unexplained observation and any safety limits. The squad proposes explanations and  ┃
+          ┃ checks, predicts outcomes and writes an investigation report; no physical test is run for you.   ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.854–$0.961 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Probe mode · / search · Tab index                                                        ┃
+          ┃ 12-41 of 41 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0036-close-result-help.txt =====
+probe · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Stopped
+Now what?
+No partial probe result is available for ‘A machine rattles after startup. Investigate without opening the case.’. Try …
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · quote at start
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0037-command-from-room.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0038-clear-command-draft.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0039-command.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+ready                   Stopped
+member2 · 2             Stopped
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+perplexity · 3          /export probe · F7 details
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  /save  [path]
+probe · Stopped · No final result produced
+/export probe · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> /save
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0040-command-submit.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+ready                   Stopped
+member2 · 2             Stopped
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+perplexity · 3          /export probe · F7 details
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+probe · Stopped · No final result produced
+/export probe · F7 details · Esc dismiss
+No partial probe result is available for ‘A machine rattles after startup. Investigate without… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0041-saved.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+ready                   Stopped
+member2 · 2             Stopped
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+perplexity · 3          /export probe · F7 details
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+probe · Stopped · No final result produced
+/export probe · F7 details · Esc dismiss
+No partial probe result is available for ‘A machine rattles after startup. Investigate without… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0042-clear-command-draft.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+ready                   Stopped
+member2 · 2             Stopped
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+perplexity · 3          /export probe · F7 details
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+probe · Stopped · No final result produced
+/export probe · F7 details · Esc dismiss
+No partial probe result is available for ‘A machine rattles after startup. Investigate without… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0043-command.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+ready                   Stopped
+member2 · 2             Stopped
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+perplexity · 3          /export probe · F7 details
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+probe · Stopped · No final result produced
+/export probe · F7 details · Esc dismiss
+No partial probe result is available for ‘A machine rattles after startup. Investigate without… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> /export probe
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0044-command-submit.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+                     ┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                     ┃ Save Markdown export                                                                            ┃
+                     ┃                                                                                                 ┃
+                     ┃ Enter a destination path below. Existing files are preserved.                                   ┃
+                     ┃ Enter Save · Esc Cancel                                                                         ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+probe · Stopped · No final result produced
+/export probe · F7 details · Esc dismiss
+No partial probe result is available for ‘A machine rattles after startup. Investigate without… · F7 details · Esc close
+> squad-export.md
+
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0045-export-save.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+ready                   Stopped
+member2 · 2             Stopped
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+perplexity · 3          /export probe · F7 details
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+probe · Stopped · No final result produced
+/export probe · F7 details · Esc dismiss
+Exported to squad-export.md · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0046-exported.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+ready                   Stopped
+member2 · 2             Stopped
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+perplexity · 3          /export probe · F7 details
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+probe · Stopped · No final result produced
+/export probe · F7 details · Esc dismiss
+Exported to squad-export.md · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0047-dismiss.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+ready                   Stopped
+member2 · 2             Stopped
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+perplexity · 3          /export probe · F7 details
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+probe · Stopped · No final result produced
+/export probe · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0048-quit-idle.txt =====
+ SQUAD / A machine rattles after startup. Investigate
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   A machine rattles after startup. Investigate without opening the case.
+member1 · 1
+ready                   Stopped
+member2 · 2             Stopped
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+perplexity · 3          /export probe · F7 details
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+probe · Stopped · No final result produced
+/export probe · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0049-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 15:53:12 2026)
+
+===== 0050-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 15:53:12 2026)
+
+===== 0051-resumed.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0052-resumed.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.0s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member1        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member2        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] perplexity     PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] judge          PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0053-resumed.txt =====
+probe · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Stopped
+Now what?
+No partial probe result is available for ‘A machine rattles after startup. Investigate without opening the case.’. Try …
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · quote at start
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0054-resumed.txt =====
+probe · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Stopped
+Now what?
+No partial probe result is available for ‘A machine rattles after startup. Investigate without opening the case.’. Try …
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · quote at start
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0055-resume-session.txt =====
+probe · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Stopped
+Now what?
+No partial probe result is available for ‘A machine rattles after startup. Investigate without opening the case.’. Try …
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · quote at start
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept

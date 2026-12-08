@@ -1,0 +1,36 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / New room
+[38;2;255;255;255m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[38;2;255;255;255m $200.00 · pending $0.00 · remaining $200.00
+[1m[38;2;224;130;90mmember0 · 0         [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [1mTOURNAMENT
+[0;3m[38;2;255;255;255m[48;2;0;0;0mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  Cancelled
+[1m[38;2;167;139;250mmember1 · 1         [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  The contest was cancelled before it finished.
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+[1m[38;2;25;195;154mmember2 · 2         [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  /export tournament · F7 details
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m
+[1m[38;2;172;214;76mperplexity · 3      [0m[38;2;255;255;255m[48;2;0;0;0m
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[1m[38;2;255;210;63mtournament · Cancelled · No champion selected[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;255;210;63m/export tournament · F7 details · Esc dismiss[38;2;255;255;255m
+[1m[38;2;255;210;63m─ Input · history 1/1 · Down newer · Esc restore draft · To @member0 @member1 @member2 @perplexity [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────
+[38;2;255;255;255m> @all $tournament Keep a bounded queue and daily backups
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

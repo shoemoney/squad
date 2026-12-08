@@ -1,0 +1,137 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.63s
+     Running tests/save_artifacts.rs (/data/cache/targets/v080-rc1/debug/deps/save_artifacts-c174545aec87b5a5)
+
+running 21 tests
+test partial_forecast ... ok
+test partial_survey ... ok
+test golden_rank ... ok
+test partial_rank ... ok
+test golden_readback ... ok
+test golden_probe ... ok
+test golden_debate ... ok
+test golden_trace ... ok
+test golden_blow_it_up ... ok
+test golden_forecast ... ok
+test golden_survey ... ok
+test golden_debug ... ok
+test golden_crosscheck ... ok
+test golden_decide ... ok
+test golden_forge ... ok
+test golden_tournament ... ok
+test golden_tune ... ok
+test golden_census ... ok
+test golden_grill ... ok
+test golden_bass_ackwards_prd ... ok
+test golden_negotiate ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.19s
+
+     Running tests/bass_ackwards_prd_export.rs (/data/cache/targets/v080-rc1/debug/deps/bass_ackwards_prd_export-d890f333870cf0b3)
+
+running 9 tests
+test full_evidence_keeps_the_exact_source_ledger_without_exporting_arbitrary_settings ... ok
+test house_style_includes_check_findings_and_positions_not_keys ... ok
+test fixtures::schemas_are_available_for_all_nine_work_kinds ... ok
+test fixtures::empty_quote_is_an_accepted_comment_for_app_drop_without_repair ... ok
+test fixtures::freeze_cannot_reword_or_omit_a_proposal ... ok
+test fixtures::tree_rejects_unknown_parent_cycle_depth_five_and_unmapped_node ... ok
+test fixtures::tree_node_cap_and_uninvented_keys_are_enforced ... ok
+test fixtures::document_requires_sources_dod_and_forward_acyclic_dependencies ... ok
+test fixtures::sparse_edit_schema_uses_provider_supported_disjoint_unions ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/save_result.rs (/data/cache/targets/v080-rc1/debug/deps/save_result-7174a750cbe715a6)
+
+running 12 tests
+test a_finished_run_has_no_partial_label_and_no_uuid_before_the_appendix ... ok
+test nancy_saves_the_revision_then_deduplicated_risks_without_internal_locators ... ok
+test partial_prd_keeps_its_machine_source_record_in_the_collapsed_appendix ... ok
+test quoted_tournament_answer_with_trailing_newline_has_no_stray_quote ... ok
+test accepted_champion_text_is_not_reclassified_at_export ... ok
+test topic_title_shortens_uuids ... ok
+test partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top ... ok
+test saved_debate_has_no_empty_verdict_heading ... ok
+test resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable ... ok
+test saved_title_opens_the_document_and_appendix_names_the_evidence_command ... ok
+test tournament_summary_includes_the_champions_final_answer_or_non_answer_label ... ok
+test every_saved_contest_kind_opens_with_a_markdown_title ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/now_what.rs (/data/cache/targets/v080-rc1/debug/deps/now_what-43756adc13b1a2e1)
+
+running 37 tests
+test menu_keys_preselection_and_escape_exit ... ok
+test followups_have_only_the_saved_material_and_original_question ... ok
+test reusable_input_step_has_visible_continue_and_back_controls ... ok
+test leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact ... ok
+test icons_and_expert_choices_preserve_unavailable_style_and_reason ... ok
+test typing_a_command_cancels_deferred_return_and_its_waiting_notice ... ok
+test tenth_and_later_menu_rows_use_aligned_letter_keys_only ... ok
+test free_rooms_label_followups_free_and_patch_requires_findings ... ok
+test failed_cost_quote_keeps_the_cause_and_model_repair_choices ... ok
+test expert_paid_confirmation_names_the_approval_and_keeps_its_price ... ok
+test selected_details_do_not_move_action_rows_and_icons_are_single_code_points ... ok
+test failed_contest_with_saved_material_does_not_offer_save_recovery ... ok
+test startup_shows_catalog_price_before_enter_and_keeps_normal_admission ... ok
+test a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen ... ok
+test expert_offer_waits_until_the_result_menu_is_dismissed ... ok
+test failed_champion_reply_has_failure_wording_and_retries_the_same_action ... ok
+test nancy_is_live_in_both_result_menu_and_break_door ... ok
+test failed_reply_and_revision_preselect_and_name_retry_in_both_forms ... ok
+test cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out ... ok
+test shared_guidance_setting_controls_result_menus_and_leave_destination ... ok
+test background_save_keeps_the_start_menu_open_after_leaving_the_result ... ok
+test one_to_one_actions_use_only_their_recipient_for_context_and_price ... ok
+test restored_result_keeps_startup_choices_from_covering_its_keys ... ok
+test oversized_plan_keeps_choices_and_recovery_changes_input_before_retry ... ok
+test forging_a_new_plan_retires_findings_about_the_old_plan ... ok
+test failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle ... ok
+test saving_menus_keep_options_visible_but_wait_until_followups_are_ready ... ok
+test read_result_is_local_scrollable_and_returns_without_losing_choices ... ok
+test scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work ... ok
+test help_coverage_commands_and_palette_leave_the_menu_without_losing_result ... ok
+test a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore ... ok
+test deterministic_failures_select_repair_and_disable_unchanged_retry ... ok
+test nancy_patch_targets_revised_plan_and_remains_listed_without_findings ... ok
+test suggested_path_follows_findings_then_patch_nancy_and_build_spec ... ok
+test menu_snapshots_all_themes_sizes_and_end_states ... ok
+test every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes ... ok
+test visible_result_menu_hints_execute_in_every_terminal_state_and_mode ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.16s
+
+     Running tests/plan_chains.rs (/data/cache/targets/v080-rc1/debug/deps/plan_chains-5577a2194ff7d218)
+
+running 13 tests
+test admitted_script_intent_keeps_lineage_when_later_ordinary_input_is_queued ... ok
+test manifest_restores_chain_pending_action_and_distinct_new_plans ... ok
+test nine_choices_and_group_labels_fit_and_scroll_without_losing_exit ... ok
+test failed_save_resumes_the_same_job_without_losing_path_or_request_identity ... ok
+test patch_preserves_ledger_and_recommends_patch_while_findings_remain ... ok
+test resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_identity ... ok
+test unadmitted_intent_returns_to_choices_without_automatically_repeating_paid_work ... ok
+test saved_prd_with_open_findings_recommends_patch_and_groups_revision_under_keep_going ... ok
+test scripted_prd_freshness_uses_its_first_state_not_later_workflow_progress ... ok
+test changed_file_and_manifest_write_failure_never_queue_a_followup ... FAILED
+test corrupt_chain_menu_preserves_file_and_restores_followups ... ok
+test resume_settled_patch_reopens_same_menu_default_and_reminds_user ... ok
+test write_prd_is_present_for_every_mode_and_terminal_state ... ok
+
+failures:
+
+---- changed_file_and_manifest_write_failure_never_queue_a_followup stdout ----
+
+thread 'changed_file_and_manifest_write_failure_never_queue_a_followup' (2361442) panicked at crates/squad-tui/tests/plan_chains.rs:75:30:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    changed_file_and_manifest_write_failure_never_queue_a_followup
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.72s
+
+error: test failed, to rerun pass `-p squad-tui --test plan_chains`

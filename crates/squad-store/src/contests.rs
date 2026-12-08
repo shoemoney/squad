@@ -22,7 +22,7 @@ pub fn save_debate(
             |r| r.get(0),
         )
         .optional()?;
-    if old != expected.map(|n| n as i64) {
+    if old != expected.map(crate::error::sqlite_integer).transpose()? {
         return Err(crate::StoreError::Domain(
             ErrorCode::INVALID_STATE_TRANSITION,
             "Contest state version changed",
@@ -51,7 +51,7 @@ pub fn save_debate(
             ));
         }
     }
-    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?1,'debate',(SELECT epoch FROM room_meta),?2,?3,?4,?5) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![state.debate_id.to_string(),state.state_version as i64,encode(state)?,active,seq.get()])?;
+    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?1,'debate',(SELECT epoch FROM room_meta),?2,?3,?4,?5) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![state.debate_id.to_string(),crate::error::sqlite_integer(state.state_version)?,encode(state)?,active,seq.get()])?;
     Ok(())
 }
 pub fn debate(db: &Connection, id: DebateId) -> Result<DebateState> {

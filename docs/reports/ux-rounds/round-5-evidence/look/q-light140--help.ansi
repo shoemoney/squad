@@ -1,0 +1,42 @@
+[38;2;89;89;89m SQUAD   /   01a22b82-0780-71a1-9a8b-9856e2277bce
+[39m$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[39m $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+[1m[38;2;157;70;28mmember0 · 0         [0m│Room composer                                                                                     │
+[38;2;89;89;89midle W0 L0[39m          │/help: Open contextual help                                                                       │
+[38;2;89;89;89mn/a tok · n/a       [39m│Address members with @nick or @all, then write your message. Tab offers recipients, modes and     │
+[1m[38;2;105;77;175mmember1 · 1         [0m│commands.                                                                                         │
+[38;2;89;89;89midle W0 L0[39m          │Tip: Esc dismisses the outcome bar after overlays and active stop actions.                        │
+[38;2;89;89;89mn/a tok · n/a       [39m│Local keys                                                                                        │
+[1m[38;2;0;117;91mmember10 · 10       [0m│Ctrl+U: Clear to line start                                                                       │
+[38;2;89;89;89midle W0 L0[39m          │F6: Focus                                                                                         │
+[38;2;89;89;89mn/a tok · n/a       [39m│Tab: Complete                                                                                     │
+[1m[38;2;39;96;183mmember11 · 11       [0m│Enter: Open / submit                                                                              │
+[38;2;89;89;89midle W0 L0[39m          │F1: Help                                                                                          │
+[38;2;89;89;89mn/a tok · n/a       [39m│Ctrl+J newline · Enter send                                                                       │
+[1m[38;2;97;99;104mmember2 · 2         [0m│Ctrl+J: newline                                                                                   │
+[38;2;89;89;89midle W0 L0[39m          │Alt+Enter: newline                                                                                │
+[38;2;89;89;89mn/a tok · n/a       [39m│Up / Down: Recall previous / next submitted input on the first / last line                        │
+[1m[38;2;161;53;103mmember3 · 3         [0m│Esc: Put your draft back after recalling history                                                  │
+[38;2;89;89;89midle W0 L0[39m          │Ctrl+A: Select all input                                                                          │
+[38;2;89;89;89mn/a tok · n/a       [39m│Shift+Left: Extend selection left                                                                 │
+[1m[38;2;84;110;0mmember4 · 4         [0m│Shift+Right: Extend selection right                                                               │
+[38;2;89;89;89midle W0 L0[39m          │Shift+Up: Extend selection up                                                                     │
+[38;2;89;89;89mn/a tok · n/a       [39m│Shift+Down: Extend selection down                                                                 │
+[1m[38;2;0;111;131mmember5 · 5         [0m│Shift+Home: Select to line start                                                                  │
+[38;2;89;89;89midle W0 L0[39m          │Shift+End: Select to line end                                                                     │
+[38;2;89;89;89mn/a tok · n/a       [39m│Shift+Tab: Previous suggestion                                                                    │
+[1m[38;2;127;93;0mmember6 · 6         [0m│Mouse wheel: Scroll transcript or roster under pointer                                            │
+[38;2;89;89;89midle W0 L0[39m          │Ctrl+R: Insert last recipients and focus composer                                                 │
+[38;2;89;89;89mn/a tok · n/a       [39m│Left: Move cursor left                                                                            │
+[1m[38;2;139;63;147mmember7 · 7         [0m│Right: Move cursor right                                                                          │
+[38;2;89;89;89midle W0 L0[39m          │Home: Go to line start                                                                            │
+[38;2;89;89;89mn/a tok · n/a       [39m│Backspace: Delete previous character; edit the filter inside help                                 │
+                    │Delete: Delete next character                                                                     │
+                    │Alt+Up: Recall previous submitted input                                                           │
+[38;2;138;86;0m+2 more · scroll[39m    │Alt+Down: Recall next submitted input                                                             │
+Next: Write @all and│Shift+Enter: Previous search match; newline in the composer (Kitty)                               │
+                    │Ctrl+W: Delete previous word                                                                      │
+                    │Ctrl+K: Delete to end of line                                                                     │
+[38;2;138;86;0mEsc close           [39m│Topics: Room composer · / search · Tab index                                                      │[38;2;138;86;0m
+[1m─ Input · To squad ·[0m│1-36 of 44 · PgDn more                                                                            │[38;2;118;118;118m────────────────────
+[39m> [38;2;89;89;89m@all your question[39m└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

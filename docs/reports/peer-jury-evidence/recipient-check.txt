@@ -1,0 +1,3 @@
+round 1: 3 actual voters; all self exclusions, scores and ballot counts verified; median; tie-break: more last-place votes
+round 2: 3 actual voters; all self exclusions, scores and ballot counts verified; median; tie-break: more last-place votes
+round 3: 4 actual voters; all self exclusions, scores and ballot counts verified; median; tie-break: judge

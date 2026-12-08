@@ -1,3 +1,5 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -45,7 +47,7 @@ impl Fixture {
         config.budget.daily_max_usd = 200.;
         config.budget.debate_confirm_usd = 100.;
         let fake = FakeOpenRouter::start().await;
-        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
@@ -92,7 +94,8 @@ impl Respond for Answers {
                 .get("$ref")
                 .is_some_and(|v| v.as_str().unwrap_or("").ends_with("DebuggingHypothesis"))
         {
-            return ResponseTemplate::new(503);
+            return ResponseTemplate::new(503)
+                .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         let output = if data.get("tables").is_some() {
             if brief.contains("FAIL_JUDGE") || brief.contains("REPAIR_MERGE") && !repair {
@@ -170,7 +173,7 @@ impl Direct {
             .map(|a| a.model.clone())
             .chain(std::iter::once(f.config.judge.model.clone()))
             .collect::<Vec<_>>();
-        store.call(move|db|{for model in models{db.execute("INSERT INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\"]','2026-11-26T00:00:00Z')",[model])?;}Ok(())}).unwrap();
+        store.call(move|db|{for model in models{db.execute("INSERT INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\",\"response_format\",\"structured_outputs\"]','2026-11-26T00:00:00Z')",[model])?;}Ok(())}).unwrap();
         let bindings = f
             .config
             .agents
@@ -213,6 +216,40 @@ impl Direct {
         let request =
             Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true).unwrap();
         let result = router.process(request, None).unwrap().result;
+        let result = if text.contains("$debug") {
+            let RequestResult::PendingConfirmation {
+                preflight: PendingPreflight::Contest(plan),
+                ..
+            } = result
+            else {
+                panic!("expected the paid Debug ceiling to require review: {result:?}");
+            };
+            assert_eq!(plan.kind, ContestKind::Debugging);
+            assert!(plan.estimate.reserved_usd > constants::DEFAULT_DEBATE_CONFIRM_USD);
+            assert_eq!(
+                self.store
+                    .call(|db| Ok(db.query_row(
+                        "SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL",
+                        [],
+                        |row| row.get::<_, i64>(0),
+                    )?))
+                    .unwrap(),
+                0
+            );
+            router
+                .process(
+                    Request::ContestConfirm {
+                        request_id: EventId::new(),
+                        contest_id: plan.contest_id,
+                        plan_id: plan.plan_id,
+                    },
+                    None,
+                )
+                .unwrap()
+                .result
+        } else {
+            result
+        };
         assert!(
             matches!(result, RequestResult::Accepted { .. }),
             "{result:?}"
@@ -592,12 +629,15 @@ async fn public_one_shot_reaches_human_then_isolates_and_exports() {
         )
         .unwrap()
     };
-    tokio::time::timeout(std::time::Duration::from_secs(30), async {
-        while state(&f).state != DebuggingStatus::AwaitingHuman {
-            assert!(!state(&f).state.is_terminal(), "{:?}", state(&f));
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
-    })
+    let progress_db = rusqlite::Connection::open(f.config.data_dir.join("squad.db")).unwrap();
+    committed_progress::wait(
+        &progress_db,
+        std::time::Duration::from_secs(30),
+        "Debug human selection committed progress",
+        || state(&f).state == DebuggingStatus::AwaitingHuman,
+        || assert!(!state(&f).state.is_terminal(), "{:?}", state(&f)),
+        std::time::Duration::from_millis(20),
+    )
     .await
     .expect("public Debug did not reach human selection");
     let db = rusqlite::Connection::open(f.config.data_dir.join("squad.db")).unwrap();
@@ -621,11 +661,14 @@ async fn public_one_shot_reaches_human_then_isolates_and_exports() {
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    tokio::time::timeout(std::time::Duration::from_secs(30), async {
-        while !state(&f).state.is_terminal() {
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
-    })
+    committed_progress::wait(
+        &progress_db,
+        std::time::Duration::from_secs(30),
+        "Debug completion committed progress",
+        || state(&f).state.is_terminal(),
+        || {},
+        std::time::Duration::from_millis(20),
+    )
     .await
     .expect("public Debug did not complete after human result");
     assert_eq!(

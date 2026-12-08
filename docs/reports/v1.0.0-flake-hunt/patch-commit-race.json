@@ -1,0 +1,8 @@
+{
+  "test": "squad-tui::plan_chains$patch_result_waits_for_complete_failover_commit",
+  "old_code": "failed: pending_reply consumed after first of three envelopes",
+  "fixed_code": "passed; all 14 plan_chains tests passed",
+  "old_log": "patch-commit-race-repro.log",
+  "fixed_log": "patch-commit-race-fix.log",
+  "product_bug": true
+}

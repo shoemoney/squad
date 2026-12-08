@@ -53,7 +53,7 @@ fn complete_and_missing_ballots_hand_calculated() {
         ballot("b", ["a", "c"], None),
         ballot("c", ["a", "b"], None),
     ];
-    let t = tally(&drafts(), &b, &ties());
+    let t = tally(&drafts(), &b, &ties()).unwrap();
     assert_eq!(
         t.scores
             .iter()
@@ -63,7 +63,7 @@ fn complete_and_missing_ballots_hand_calculated() {
     );
     assert_eq!(t.max_words, 3);
     assert_eq!(t.fusers, vec![n("a"), n("b")]);
-    let t = tally(&drafts(), &b[..2], &ties());
+    let t = tally(&drafts(), &b[..2], &ties()).unwrap();
     assert_eq!(t.scores[0].score, 1.);
     assert_eq!(t.scores[1].score, 1.);
 }
@@ -74,10 +74,10 @@ fn ties_use_flaw_voters_then_persisted_private_seed() {
         ballot("b", ["c", "a"], None),
         ballot("c", ["a", "b"], None),
     ];
-    let t = tally(&drafts(), &b, &ties());
+    let t = tally(&drafts(), &b, &ties()).unwrap();
     assert_eq!(t.best_original, n("c"));
     b[1].1.notes[0].fatal_flaw = Some("Vague".into());
-    let t = tally(&drafts(), &b, &ties());
+    let t = tally(&drafts(), &b, &ties()).unwrap();
     assert_eq!(t.best_original, n("b"));
 }
 #[test]
@@ -110,7 +110,7 @@ fn first_places_break_equal_means() {
     ];
     let mut ts = ties();
     ts.insert(n("d"), "w".into());
-    let t = tally(&ds, &b, &ts);
+    let t = tally(&ds, &b, &ts).unwrap();
     assert!(
         t.scores.iter().position(|s| s.author == n("a"))
             < t.scores.iter().position(|s| s.author == n("b"))

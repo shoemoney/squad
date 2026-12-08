@@ -85,10 +85,20 @@ impl CensusSetup {
         )
     }
     pub fn normal_calls(&self) -> u32 {
-        u32::from(self.passes) * (2 * self.participants.len() as u32 + 2)
+        u32::from(self.passes).saturating_mul(
+            u32::try_from(self.participants.len())
+                .unwrap_or(u32::MAX)
+                .saturating_mul(2)
+                .saturating_add(2),
+        )
     }
     pub fn reserved_calls(&self) -> u32 {
-        u32::from(self.passes) * (4 * self.participants.len() as u32 + 6)
+        u32::from(self.passes).saturating_mul(
+            u32::try_from(self.participants.len())
+                .unwrap_or(u32::MAX)
+                .saturating_mul(4)
+                .saturating_add(6),
+        )
     }
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -109,7 +119,7 @@ pub struct CensusState {
 impl CensusState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0
+            (1..=i64::MAX as u64).contains(&self.state_version)
                 && (1..=5).contains(&self.pass)
                 && self.plan_version > 0
                 && unique(&self.artifact_event_ids)
@@ -287,7 +297,9 @@ impl CensusRatingOutput {
         )?;
         ensure(
             self.ratings.iter().all(|r| match (&r.rating, &r.citation) {
-                (CensusVote::Covered, Some(c)) => plan.contains(c.quote.as_str()),
+                (CensusVote::Covered, Some(c)) => {
+                    crate::evidence::citation_span(c.quote.as_str(), plan).is_some()
+                }
                 (CensusVote::Covered, None) => false,
                 (_, None) => true,
                 _ => false,
@@ -398,8 +410,16 @@ impl CensusReport {
             .iter()
             .filter(|g| g.disposition == CensusDisposition::Confirmed && !g.finders.is_empty())
             .collect::<Vec<_>>();
-        let f1 = inputs.iter().filter(|g| g.finders.len() == 1).count() as u32;
-        let f2 = inputs.iter().filter(|g| g.finders.len() == 2).count() as u32;
+        let f1 = u32::try_from(inputs.iter().filter(|g| g.finders.len() == 1).count()).map_err(
+            |_| validation::ValidationError {
+                message: "Census singleton count exceeds u32".into(),
+            },
+        )?;
+        let f2 = u32::try_from(inputs.iter().filter(|g| g.finders.len() == 2).count()).map_err(
+            |_| validation::ValidationError {
+                message: "Census doubleton count exceeds u32".into(),
+            },
+        )?;
         let (value, branch) = census_chao1(f1, f2);
         ensure(
             self.f1 == f1
@@ -408,10 +428,10 @@ impl CensusReport {
                 && self.formula_branch.as_str() == branch
                 && self.input_gap_ids
                     == inputs.iter().map(|g| g.gap.id.clone()).collect::<Vec<_>>()
-                && self
-                    .gaps
-                    .iter()
-                    .all(|g| unique(&g.finders) && g.finder_count == g.finders.len() as u32),
+                && self.gaps.iter().all(|g| {
+                    unique(&g.finders)
+                        && Some(g.finder_count) == u32::try_from(g.finders.len()).ok()
+                }),
             "invalid authoritative census tally",
         )?;
         let expected = census_range(f1, f2, self.found());
@@ -423,21 +443,61 @@ impl CensusReport {
     }
     /// Confirmed gaps found this pass: confirmed ledger gaps plus rating-stage additions.
     pub fn found(&self) -> u32 {
-        self.gaps
-            .iter()
-            .filter(|g| g.disposition == CensusDisposition::Confirmed)
-            .count() as u32
-            + self.additions.len() as u32
+        u32::try_from(
+            self.gaps
+                .iter()
+                .filter(|g| g.disposition == CensusDisposition::Confirmed)
+                .count(),
+        )
+        .unwrap_or(u32::MAX)
+        .saturating_add(u32::try_from(self.additions.len()).unwrap_or(u32::MAX))
     }
     /// `Found {n}; estimated {lo} to {hi} still unfound.`, or `Nothing found yet.`
     pub fn headline(&self) -> String {
-        match (self.estimate_low, self.estimate_high) {
+        let mut headline = match (self.estimate_low, self.estimate_high) {
             (Some(lo), Some(hi)) if self.found() > 0 => format!(
                 "Found {}; estimated {lo:.1} to {hi:.1} still unfound.",
                 self.found()
             ),
             _ => CENSUS_NOTHING_FOUND.into(),
+        };
+        let confirmed = self
+            .gaps
+            .iter()
+            .filter(|gap| gap.disposition == CensusDisposition::Confirmed)
+            .count();
+        let unresolved = self
+            .gaps
+            .iter()
+            .filter(|gap| gap.disposition == CensusDisposition::Unresolved)
+            .count();
+        if unresolved > 0 || !self.missing.is_empty() || !self.additions.is_empty() {
+            headline.push_str(&format!(" Confirmed gaps: {confirmed}; rating additions: {}; unresolved gaps: {unresolved}.", self.additions.len()));
+            let mut members = std::collections::BTreeMap::<String, Vec<String>>::new();
+            for missing in &self.missing {
+                let phase = match missing.step.as_str() {
+                    "census.hunt" => "gap search".to_owned(),
+                    "census.rate" => "gap review".to_owned(),
+                    other => crate::human::humanize(other),
+                };
+                let phases = members.entry(missing.member.to_string()).or_default();
+                if !phases.contains(&phase) {
+                    phases.push(phase);
+                }
+            }
+            let mut groups = std::collections::BTreeMap::<Vec<String>, Vec<String>>::new();
+            for (member, phases) in members {
+                groups.entry(phases).or_default().push(format!("@{member}"));
+            }
+            for (phases, members) in groups {
+                headline.push_str(&format!(
+                    " {} did not contribute: {}.",
+                    members.join(", "),
+                    phases.join(", ")
+                ));
+            }
         }
+        headline
     }
     /// Quiet only when the upper bound is below 2, the pass found no new confirmed
     /// gap, every required participant finished, and no rating evidence is unresolved.

@@ -1,0 +1,1115 @@
+{
+  "scope": [
+    "README.md",
+    "CHANGELOG.md",
+    "docs/live-run-costs.md",
+    "docs/install.md",
+    "docs/onboarding-checklist.md",
+    "docs/getting-started.md",
+    "docs/pricing-and-limits.md",
+    "docs/troubleshooting.md",
+    "docs/mcp.md",
+    "docs/mcp-clients.md",
+    "docs/mcp-fixture-examples.md",
+    "docs/costs.md",
+    "docs/terminal-support.md",
+    "docs/accessibility-and-scripting.md",
+    "docs/modes/debug.md",
+    "docs/modes/tune.md",
+    "docs/modes/decide.md",
+    "docs/modes/bass_ackwards_prd.md",
+    "docs/modes/rank.md",
+    "docs/modes/blow_it_up.md",
+    "docs/modes/negotiate.md",
+    "docs/modes/readback.md",
+    "docs/modes/README.md",
+    "docs/modes/forecast.md",
+    "docs/modes/forge.md",
+    "docs/modes/trace.md",
+    "docs/modes/negative_nancy.md",
+    "docs/release/notes-v1.0.0.md",
+    "docs/release/notes-v0.9.0-beta.1.md",
+    "docs/install-proof/README.md"
+  ],
+  "local": [
+    {
+      "file": "README.md",
+      "target": "docs/live-run-costs.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/hero.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/hero/window-sources/champion-panel-0.png",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/hero.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/index.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install-proof/README.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/modes/README.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/start-menu.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/start-menu.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/chain.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/chain/window-sources/prd-panel-1.png",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/chain.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/modes/README.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/result-reader.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/result-reader.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/getting-started.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/pricing-and-limits.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/pricing-and-limits.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/member-failover.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-0.png",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-1.png",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/member-failover.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/troubleshooting.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/mcp.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/mcp-clients.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/mcp-fixture-examples.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/setup.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/setup.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/getting-started.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install-proof/refresh-branch-offline.txt",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/troubleshooting.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/terminal-support.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/accessibility-and-scripting.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install-proof/refresh-offline-journeys.json",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/reports/v0.9.0-beta.1/report.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/release/notes-v0.9.0-beta.1.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/release/notes-v1.0.0.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "CHANGELOG.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/review-kit/v2/README.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/reports/v0.9.0-beta.1/report.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/reports/m6-ops-security.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/live-run-costs.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install-proof/README.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "LICENSE",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "NOTICE",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/banner.svg",
+      "exists": true
+    },
+    {
+      "file": "CHANGELOG.md",
+      "target": "docs/modes/",
+      "exists": true
+    },
+    {
+      "file": "CHANGELOG.md",
+      "target": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "file": "CHANGELOG.md",
+      "target": "docs/live-smoke-2026-11-27-v0.2.0.md",
+      "exists": true
+    },
+    {
+      "file": "CHANGELOG.md",
+      "target": "docs/performance.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install.md",
+      "target": "../README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install.md",
+      "target": "getting-started.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install.md",
+      "target": "install-proof/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install.md",
+      "target": "homebrew.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install.md",
+      "target": "getting-started.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install.md",
+      "target": "getting-started.md",
+      "exists": true
+    },
+    {
+      "file": "docs/onboarding-checklist.md",
+      "target": "terminal-support.md",
+      "exists": true
+    },
+    {
+      "file": "docs/onboarding-checklist.md",
+      "target": "reports/onramp-evidence/index.md",
+      "exists": true
+    },
+    {
+      "file": "docs/onboarding-checklist.md",
+      "target": "install.md",
+      "exists": true
+    },
+    {
+      "file": "docs/onboarding-checklist.md",
+      "target": "offline-fixture.md",
+      "exists": true
+    },
+    {
+      "file": "docs/onboarding-checklist.md",
+      "target": "terminal-support.md",
+      "exists": true
+    },
+    {
+      "file": "docs/getting-started.md",
+      "target": "../README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/getting-started.md",
+      "target": "install.md",
+      "exists": true
+    },
+    {
+      "file": "docs/getting-started.md",
+      "target": "pricing-and-limits.md",
+      "exists": true
+    },
+    {
+      "file": "docs/getting-started.md",
+      "target": "media/v0.9.0/setup.gif",
+      "exists": true
+    },
+    {
+      "file": "docs/getting-started.md",
+      "target": "accessibility-and-scripting.md",
+      "exists": true
+    },
+    {
+      "file": "docs/getting-started.md",
+      "target": "troubleshooting.md",
+      "exists": true
+    },
+    {
+      "file": "docs/getting-started.md",
+      "target": "modes/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/getting-started.md",
+      "target": "mcp-clients.md",
+      "exists": true
+    },
+    {
+      "file": "docs/pricing-and-limits.md",
+      "target": "../README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/pricing-and-limits.md",
+      "target": "costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/pricing-and-limits.md",
+      "target": "costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/troubleshooting.md",
+      "target": "../README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/troubleshooting.md",
+      "target": "install.md",
+      "exists": true
+    },
+    {
+      "file": "docs/troubleshooting.md",
+      "target": "pricing-and-limits.md",
+      "exists": true
+    },
+    {
+      "file": "docs/troubleshooting.md",
+      "target": "install.md",
+      "exists": true
+    },
+    {
+      "file": "docs/troubleshooting.md",
+      "target": "install-proof/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/troubleshooting.md",
+      "target": "terminal-support.md",
+      "exists": true
+    },
+    {
+      "file": "docs/troubleshooting.md",
+      "target": "accessibility-and-scripting.md",
+      "exists": true
+    },
+    {
+      "file": "docs/mcp.md",
+      "target": "mcp-clients.md",
+      "exists": true
+    },
+    {
+      "file": "docs/mcp.md",
+      "target": "reports/mcp-conformance/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/mcp.md",
+      "target": "mcp-fixture-examples.md",
+      "exists": true
+    },
+    {
+      "file": "docs/mcp.md",
+      "target": "../crates/squad-cli/src/env-help.md",
+      "exists": true
+    },
+    {
+      "file": "docs/mcp.md",
+      "target": "plans/v0.8.0-mcp-research.md",
+      "exists": true
+    },
+    {
+      "file": "docs/mcp.md",
+      "target": "costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/mcp-clients.md",
+      "target": "../scripts/mcp-conformance/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/mcp-clients.md",
+      "target": "reports/mcp-conformance/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/mcp-clients.md",
+      "target": "mcp-fixture-examples.md",
+      "exists": true
+    },
+    {
+      "file": "docs/mcp-fixture-examples.md",
+      "target": "../scripts/mcp-conformance/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/costs.md",
+      "target": "live-smoke-2026-11-26-v0.2.0.md",
+      "exists": true
+    },
+    {
+      "file": "docs/costs.md",
+      "target": "live-smoke-2026-11-27-v0.2.0.md",
+      "exists": true
+    },
+    {
+      "file": "docs/costs.md",
+      "target": "reports/v0.2.0-debug-reconciliation/",
+      "exists": true
+    },
+    {
+      "file": "docs/terminal-support.md",
+      "target": "accessibility-and-scripting.md",
+      "exists": true
+    },
+    {
+      "file": "docs/terminal-support.md",
+      "target": "reports/ux-rounds/round-3.md",
+      "exists": true
+    },
+    {
+      "file": "docs/accessibility-and-scripting.md",
+      "target": "reports/v0.9.0-plain-and-a11y/examples.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/debug.md",
+      "target": "../live-smoke-2026-11-27-debug.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/debug.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/tune.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/tune.md",
+      "target": "../pricing-and-limits.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/tune.md",
+      "target": "../troubleshooting.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/decide.md",
+      "target": "../live-smoke-2026-11-26-v0.2.0.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/decide.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/bass_ackwards_prd.md",
+      "target": "../live-smoke-2026-11-26-v0.2.0.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/bass_ackwards_prd.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/rank.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/blow_it_up.md",
+      "target": "../live-smoke-2026-11-26-v0.2.0.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/blow_it_up.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/negotiate.md",
+      "target": "../live-smoke-2026-11-26-v0.2.0.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/negotiate.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/readback.md",
+      "target": "../live-smoke-2026-11-26-v0.2.0.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/readback.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "../../README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "forge.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "forecast.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "decide.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "negotiate.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "blow_it_up.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "negative_nancy.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "readback.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "debug.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "trace.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "rank.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "tune.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/README.md",
+      "target": "bass_ackwards_prd.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/forecast.md",
+      "target": "../live-smoke-2026-11-26-v0.2.0.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/forecast.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/forge.md",
+      "target": "../live-smoke-2026-11-26-v0.2.0.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/forge.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/modes/trace.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/release/notes-v1.0.0.md",
+      "target": "../install.md",
+      "exists": true
+    },
+    {
+      "file": "docs/release/notes-v1.0.0.md",
+      "target": "../install-proof/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/release/notes-v1.0.0.md",
+      "target": "../../CHANGELOG.md",
+      "exists": true
+    },
+    {
+      "file": "docs/release/notes-v0.9.0-beta.1.md",
+      "target": "../install.md",
+      "exists": true
+    },
+    {
+      "file": "docs/release/notes-v0.9.0-beta.1.md",
+      "target": "../install-proof/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/release/notes-v0.9.0-beta.1.md",
+      "target": "../../CHANGELOG.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "macos-installer.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "macos-archive.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "source.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "macos-homebrew.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../reports/v0.9.0-catalog-install/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../Cargo.toml",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../rust-toolchain.toml",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../dist-workspace.toml",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../install.sh",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../crates/squad-protocol/src/parser/teaching.rs",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../crates/squad-protocol/src/constants.rs",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../crates/squad-protocol/src/config.rs",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../crates/squad-core/src/router/tournament_jury.rs",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../crates/squad-core/src/router/failover.rs",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../crates/squad-protocol/src/followup.rs",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../crates/squad-core/src/room.rs",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../crates/squad-store/src/schema.rs",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../../crates/squad-cli/src/args.rs",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../reports/recordings-evidence/round-7/index.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "diagram-1.mmd",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "diagram-1.png",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "branch-offline.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "build.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "all-modes.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "offline-journeys.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "keys.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "links.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../media/v0.9.0/index.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../live-run-costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-build.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-offline-journeys.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-keys.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-branch-offline.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-source.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-macos-installer.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-macos-archive.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-macos-homebrew.txt",
+      "exists": true
+    }
+  ],
+  "images": [
+    {
+      "file": "README.md",
+      "target": "https://img.shields.io/badge/status-prerelease-orange",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "https://img.shields.io/badge/version-0.9.0--beta.1-blue",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "https://img.shields.io/badge/language-Rust-orange",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/hero.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/hero/window-sources/champion-panel-0.png",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/start-menu.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/chain.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/chain/window-sources/prd-panel-1.png",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/result-reader.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/member-failover.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-0.png",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-1.png",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/setup.gif",
+      "alt_present": true
+    },
+    {
+      "file": "docs/getting-started.md",
+      "target": "media/v0.9.0/setup.gif",
+      "alt_present": true
+    }
+  ],
+  "external": [
+    {
+      "url": "https://api.github.com/repos/shoemoney/squad/releases/latest",
+      "status": 200,
+      "final_url": "https://api.github.com/repos/shoemoney/squad/releases/latest"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/mcp",
+      "status": 200,
+      "final_url": "https://code.claude.com/docs/en/mcp"
+    },
+    {
+      "url": "https://cursor.com/docs/context/mcp",
+      "status": 200,
+      "final_url": "https://docs.grok.com/build/agents-window/mcp"
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/tools-connectors-mcp",
+      "status": 200,
+      "final_url": "https://developers.openai.com/api/docs/guides/tools-connectors-mcp"
+    },
+    {
+      "url": "https://developers.openai.com/codex/mcp",
+      "status": 200,
+      "final_url": "https://learn.chatgpt.com/docs/extend/mcp?surface=cli"
+    },
+    {
+      "url": "https://developers.openai.com/plugins/build/auth",
+      "status": 200,
+      "final_url": "https://developers.openai.com/plugins/build/auth"
+    },
+    {
+      "url": "https://developers.openai.com/plugins/deploy/connect-chatgpt",
+      "status": 200,
+      "final_url": "https://developers.openai.com/plugins/deploy/connect-chatgpt"
+    },
+    {
+      "url": "https://github.com/modelcontextprotocol/inspector/blob/main/clients/cli/README.md",
+      "status": 200,
+      "final_url": "https://github.com/modelcontextprotocol/inspector/blob/main/clients/cli/README.md"
+    },
+    {
+      "url": "https://github.com/shoemoney/Squad/issues",
+      "status": 200,
+      "final_url": "https://github.com/shoemoney/Squad/issues"
+    },
+    {
+      "url": "https://github.com/shoemoney/squad/issues",
+      "status": 200,
+      "final_url": "https://github.com/shoemoney/squad/issues"
+    },
+    {
+      "url": "https://github.com/shoemoney/squad/releases",
+      "status": 200,
+      "final_url": "https://github.com/shoemoney/squad/releases"
+    },
+    {
+      "url": "https://img.shields.io/badge/language-Rust-orange",
+      "status": 200,
+      "final_url": "https://img.shields.io/badge/language-Rust-orange"
+    },
+    {
+      "url": "https://img.shields.io/badge/license-Apache--2.0-blue",
+      "status": 200,
+      "final_url": "https://img.shields.io/badge/license-Apache--2.0-blue"
+    },
+    {
+      "url": "https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple",
+      "status": 200,
+      "final_url": "https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple"
+    },
+    {
+      "url": "https://img.shields.io/badge/status-prerelease-orange",
+      "status": 200,
+      "final_url": "https://img.shields.io/badge/status-prerelease-orange"
+    },
+    {
+      "url": "https://img.shields.io/badge/version-0.9.0--beta.1-blue",
+      "status": 200,
+      "final_url": "https://img.shields.io/badge/version-0.9.0--beta.1-blue"
+    },
+    {
+      "url": "https://keepachangelog.com/en/1.1.0/",
+      "status": 200,
+      "final_url": "https://keepachangelog.com/en/1.1.0/"
+    },
+    {
+      "url": "https://openrouter.ai/keys",
+      "status": 200,
+      "final_url": "https://openrouter.ai/sign-in?redirect_url=https%3A%2F%2Fopenrouter.ai%2Fworkspace-redirect%2Fkeys"
+    },
+    {
+      "url": "https://openrouter.ai/perplexity/sonar-pro-search",
+      "status": 200,
+      "final_url": "https://openrouter.ai/perplexity/sonar-pro-search"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/shoemoney/homebrew-tap/main/Formula/squad.rb",
+      "status": 200,
+      "final_url": "https://raw.githubusercontent.com/shoemoney/homebrew-tap/main/Formula/squad.rb"
+    },
+    {
+      "url": "https://semver.org/spec/v2.0.0.html",
+      "status": 200,
+      "final_url": "https://semver.org/spec/v2.0.0.html"
+    }
+  ]
+}

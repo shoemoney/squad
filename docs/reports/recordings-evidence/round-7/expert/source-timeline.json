@@ -1,0 +1,51 @@
+{
+  "source_width": 1320,
+  "source_height": 900,
+  "raw_frame_count": 306,
+  "fps": 10,
+  "anchors": {
+    "guided": {
+      "raw_frame": 0,
+      "tape_line": 32,
+      "match_error": 0.283008658008658,
+      "key_moment": true
+    },
+    "expert": {
+      "raw_frame": 42,
+      "tape_line": 37,
+      "match_error": 0.18434343434343434,
+      "key_moment": true
+    },
+    "wait-start": {
+      "raw_frame": 124,
+      "tape_line": 40,
+      "match_error": 0.6539502164502164,
+      "key_moment": false
+    },
+    "wait-end": {
+      "raw_frame": 132,
+      "tape_line": 47,
+      "match_error": 0.3051948051948052,
+      "key_moment": false
+    },
+    "attack-result": {
+      "raw_frame": 134,
+      "tape_line": 49,
+      "match_error": 0.30447330447330445,
+      "key_moment": true
+    },
+    "guided-restored": {
+      "raw_frame": 221,
+      "tape_line": 56,
+      "match_error": 0.2694805194805195,
+      "key_moment": false
+    },
+    "guided-menu": {
+      "raw_frame": 225,
+      "tape_line": 58,
+      "match_error": 0.2653318903318903,
+      "key_moment": true
+    }
+  },
+  "source_capture_sha256": "eb4a1cacaab836d114ab6cfdbbed851a5f0559ea52d18b2f4979f0c362edc3a2"
+}

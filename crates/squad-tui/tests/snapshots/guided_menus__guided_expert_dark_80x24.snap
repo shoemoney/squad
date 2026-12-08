@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/guided_menus.rs
+expression: "frame(&mut a, w, h)"
+---
+ SQUAD / New room
+Free · Session limit $0.00 · paid requests disabled · request limits apply
+Members · alpha · beta · gamma · delta · epsilon · zeta
+>[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode · [p] recommended
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+MENU · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

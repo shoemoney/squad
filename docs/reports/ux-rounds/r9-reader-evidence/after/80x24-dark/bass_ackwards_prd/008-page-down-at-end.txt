@@ -1,0 +1,24 @@
+write-a-launch-plan-1.md
+  Open questions
+  Checks have findings; see Appendix → Checks.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0005
+  • Date: 2026-12-03
+  • Session: not recorded
+  Appendix: evidence and provenance
+  Section: Evidence and provenance
+    • Contest ID: 01a23967-cc29-7636-abca-a963221cedfd
+    • Complete transcript and evidence: in the original room, run /export
+      bass_ackwards_prd 01a23967-cc29-7636-abca-a963221cedfd.
+    Appendix from the PRD
+    Checks
+    • Every line maps to DoD: true
+    • Every DoD item served: false
+    • No missing dependency: true
+    • No dependency cycle: true
+    • Uncovered DoD: D3
+    Provenance
+    • Foundation: perplexity — From member tree
+    • Alerts: perplexity — From member tree
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

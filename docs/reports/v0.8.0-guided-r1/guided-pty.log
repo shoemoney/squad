@@ -1,0 +1,13 @@
+   Compiling squad-tui v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-guided-r1-6a7223795859df18/crates/squad-tui)
+   Compiling squad-cli v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-guided-r1-6a7223795859df18/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.41s
+     Running tests/pty.rs (/data/cache/targets/guided-r1/debug/deps/pty-e33dee8ac4f59283)
+
+running 4 tests
+test guided_pty::guided_pty_back_escape_expert_and_saved_offer ... ok
+test guided_pty::guided_pty_each_door_starts_a_real_offline_contest ... ok
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... ok
+test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 7.55s
+

@@ -71,10 +71,7 @@ pub fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (reservation, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute(
                 "DELETE FROM reservations WHERE reservation_id=?",
                 [reservation],
@@ -83,6 +80,101 @@ pub fn save(
     }
     Ok(())
 }
+/// Explicit Stop makes already accepted current hunt evidence readable even if
+/// an unknown peer prevents the normal hunt barrier. This is projection only:
+/// it never advances a pass, builds private maps, retries work or publishes raw
+/// rejected output. The original completed artifact remains the authority.
+pub(crate) fn publish_accepted_hunts_on_stop(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    state: &CensusState,
+) -> Result<()> {
+    if state.status != CensusStatus::Hunting {
+        return Ok(());
+    }
+    let Some(step) = state.step_id else {
+        return Ok(());
+    };
+    let setup = squad_store::census::setup(tx, state.contest_id)?;
+    for work_id in &state.unfinished_work_ids {
+        let live: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM work WHERE work_id=? AND epoch=(SELECT epoch FROM room_meta) AND status='completed' AND (CASE WHEN json_valid(scheduling_meta) THEN json_type(scheduling_meta,'$.replacedBy') IS NULL ELSE 0 END))",
+            [work_id.to_string()], |row| row.get(0),
+        )?;
+        if !live {
+            continue;
+        }
+        let work = squad_store::work::template(tx, *work_id)?
+            .ok_or_else(invalid)?
+            .0;
+        if work.kind != WorkKind::CensusHunt
+            || work.contest_id != Some(state.contest_id)
+            || work.step_id != Some(step)
+        {
+            continue;
+        }
+        let Target::Member(member) = &work.target else {
+            return Err(invalid());
+        };
+        if !setup.participants.contains(member) {
+            return Err(invalid());
+        }
+        let published: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE kind='census.hunt' AND epoch=(SELECT epoch FROM room_meta) AND json_extract(payload,'$.workId')=?)",
+            [work_id.to_string()], |row| row.get(0),
+        )?;
+        if published {
+            continue;
+        }
+        let seq: i64 = tx.query_row(
+            "SELECT completed_event_seq FROM work WHERE work_id=?",
+            [work_id.to_string()],
+            |row| row.get(0),
+        )?;
+        let event = squad_store::events::at(tx, seq)?;
+        let EnvelopePayload::ContestArtifact(artifact) = event.content else {
+            return Err(invalid());
+        };
+        if artifact.work_id != Some(*work_id)
+            || artifact.contest_id != state.contest_id
+            || artifact.step_id != step
+            || artifact.artifact_kind.as_str() != "census.hunt"
+            || event.base.sender != Actor::Member(member.clone())
+        {
+            return Err(invalid());
+        }
+        squad_store::census::validate_output(tx, &work, &artifact.data)?;
+        let output: CensusHuntOutput = validation::decode(&artifact.data).map_err(|_| invalid())?;
+        let values = squad_store::census::input(tx, *work_id)?;
+        let data: serde_json::Value =
+            serde_json::from_str(values.get("mode_data_json").ok_or_else(invalid)?)?;
+        if data["planVersion"].as_u64() != Some(u64::from(state.plan_version)) {
+            return Err(invalid());
+        }
+        let lens = Text::new(data["lens"].as_str().ok_or_else(invalid)?).map_err(|_| invalid())?;
+        let seq = group.push(
+            tx,
+            envelope(
+                id,
+                Actor::Member(member.clone()),
+                vec![Recipient::Me],
+                EnvelopePayload::CensusHunt(CensusHunt {
+                    contest_id: state.contest_id,
+                    pass: state.pass,
+                    plan_version: state.plan_version,
+                    work_id: *work_id,
+                    member: member.clone(),
+                    lens,
+                    output,
+                }),
+            ),
+        )?;
+        squad_store::contests::associate(tx, state.contest_id, ContestKind::Census, seq)?;
+    }
+    Ok(())
+}
+
 pub fn source(db: &Connection, source: &parser::PlanSource) -> Result<(String, Vec<EventId>)> {
     let event = match source {
         parser::PlanSource::Pasted { text } => return Ok((text.clone(), vec![])),
@@ -128,6 +220,7 @@ pub fn steps(
     let rating = project(limited(member, words.0));
     let step =
         |kind, target: &str, template, schema: serde_json::Value, data, visible, attempts| Step {
+            repair_extra: Some(2048),
             kind,
             target: target.into(),
             alternatives: vec![],
@@ -366,12 +459,14 @@ pub fn prepare(
         estimate: DebateEstimate {
             estimated_usd: normal,
             reserved_usd: reserved,
-            remaining_usd: max.saturating_sub(daily.spent_micros + daily.reserved_micros) as f64
+            remaining_usd: max
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
+                .max(0) as f64
                 / 1e6,
             model_calls: setup.normal_calls(),
         },
         participants: setup.participants.clone(),
-        confirmation_required: normal > threshold,
+        confirmation_required: priced.requires_confirmation(threshold),
         warning: None,
         settings: settings(
             &priced,
@@ -395,16 +490,19 @@ pub fn prepare(
         EnvelopePayload::ContestPreflight(plan.clone()),
     )?;
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),serde_json::json!({"input":input,"preconfirmed":preconfirmed,"max":max,"threshold":threshold}).to_string(),contest.to_string()])?;
-    if max <= daily.spent_micros + daily.reserved_micros
-        || reserved * 1e6 > max.saturating_sub(daily.spent_micros + daily.reserved_micros) as f64
+    let reserved_micros =
+        squad_store::accounting::reservation_micros(reserved).map_err(|_| invalid())?;
+    if reserved_micros > 0
+        && reserved_micros
+            > max.saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         state.status = CensusStatus::Failed;
         state.terminal_reason = Some(Text::new("daily_max_reached").expect("reason"));
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         let mut error = super::daily_cap_error(
             tx,
             &chrono::Local::now().format("%Y-%m-%d").to_string(),
-            (reserved * 1e6).ceil() as i64,
+            reserved_micros,
             max,
         );
         error.contest_id = Some(contest);
@@ -457,7 +555,7 @@ pub fn resolve(
     }
     let expired = group.accepted_at >= plan.expires_at;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     if cancel || expired {
         state.status = CensusStatus::Stopped;
         state.terminal_reason =
@@ -529,13 +627,13 @@ pub fn continue_plan(
     }
     let mut plan = squad_store::census::plan(tx, contest)?;
     if let Some(text) = replacement {
-        plan.version += 1;
+        plan.version = plan.version.checked_add(1).ok_or_else(invalid)?;
         plan.text = text;
         plan.source_event_ids = vec![];
     }
     if let Some(event) = plan_event_id {
         let (text, refs) = source(tx, &parser::PlanSource::Quoted { event_id: event })?;
-        plan.version += 1;
+        plan.version = plan.version.checked_add(1).ok_or_else(invalid)?;
         plan.text = Text::new(text).map_err(|_| invalid())?;
         plan.source_event_ids = refs;
     }
@@ -554,7 +652,7 @@ pub fn continue_plan(
     state.status = CensusStatus::WaitingForParticipants;
     state.step_id = None;
     state.unfinished_work_ids.clear();
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     tx.execute(
         "UPDATE census_runs SET current_plan_json=? WHERE contest_id=?",
         params![serde_json::to_string(&plan)?, contest.to_string()],
@@ -618,7 +716,7 @@ pub fn continue_plan(
         )?;
         let pending: serde_json::Value = serde_json::from_str(&pending)?;
         preflight.confirmation_required =
-            preflight.estimate.estimated_usd > pending["threshold"].as_f64().unwrap_or(0.0);
+            priced.requires_confirmation(pending["threshold"].as_f64().unwrap_or(0.0));
         let rows = {
             let mut q=tx.prepare("SELECT reservation_id,day,amount_micros FROM reservations WHERE contest_id=? AND work_id IS NULL AND unresolved=0")?;
             q.query_map([contest.to_string()], |r| {
@@ -631,10 +729,7 @@ pub fn continue_plan(
             .collect::<rusqlite::Result<Vec<_>>>()?
         };
         for (reservation, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute(
                 "DELETE FROM reservations WHERE reservation_id=?",
                 [reservation],
@@ -702,7 +797,7 @@ pub(crate) fn drive_move(
         }
         let version = state.state_version;
         state.status = CensusStatus::Hunting;
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         save(tx, group, id, &state, Some(version))?;
         return Ok(group.accepted(id));
     }
@@ -710,7 +805,7 @@ pub(crate) fn drive_move(
         let version = state.state_version;
         state.status = CensusStatus::Complete;
         state.terminal_reason = Some(Text::new("Pass limit reached").expect("reason"));
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         save(tx, group, id, &state, Some(version))?;
         return Ok(group.accepted(id));
     }
@@ -770,7 +865,7 @@ pub(crate) fn drive_move(
     }
     let version = state.state_version;
     if state.status == CensusStatus::Failed {
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         save(tx, group, id, &state, Some(version))?;
         return Ok(group.accepted(id));
     }
@@ -812,9 +907,7 @@ pub(crate) fn drive_move(
                     };
                     let output: CensusHuntOutput = serde_json::from_value(artifact.data.clone())?;
                     let lens = script::lens(
-                        maps["assignments"][member.as_str()]
-                            .as_u64()
-                            .ok_or_else(invalid)? as usize,
+                        super::bounds::saved_usize(&maps["assignments"], member.as_str(), None)?,
                         state.pass,
                     );
                     let hunt = CensusHunt {
@@ -1047,7 +1140,7 @@ pub(crate) fn drive_move(
     state.artifact_event_ids.extend(artifact_ids);
     state.unfinished_work_ids.clear();
     state.step_id = None;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state, Some(version))?;
     Ok(group.accepted(id))
 }
@@ -1199,7 +1292,13 @@ fn allocate(
         }
         script::redact_prose(&mut data, setup);
         let name = kind.census_composition().ok_or_else(invalid)?;
-        let mut binding = setup.models[&target.to_string()].clone();
+        let mut binding = (*setup.models.get(&target.to_string()).ok_or_else(|| {
+            squad_store::StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Saved run references missing model, prompt, or score data; start a new run",
+            )
+        })?)
+        .clone();
         if judge {
             binding.effort = constants::NEW_MODE_JUDGE_REASONING_EFFORT;
         }
@@ -1217,7 +1316,7 @@ fn allocate(
             round: None,
             replay: None,
             case_id: case,
-            prompt_ref: Some(setup.prompt_refs[name].clone()),
+            prompt_ref: Some((*setup.prompt_refs.get(name).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?).clone()),
             max_output_tokens: Some(if judge {
                 constants::NEW_MODE_JUDGE_VISIBLE_TOKENS
             } else {
@@ -1369,7 +1468,7 @@ fn allocate(
     let mut next = state.clone();
     next.step_id = Some(step_id);
     next.unfinished_work_ids = work.iter().map(|w| w.work_id).collect();
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, group, id, &next, Some(state.state_version))
 }
 
@@ -1419,7 +1518,7 @@ impl Router {
                 }
                 if matches!(signal, CensusTransition::Stop | CensusTransition::Fail) {
                     let version = state.state_version;
-                    state.state_version += 1;
+                    state.state_version = state.state_version.saturating_add(1);
                     state.status = if signal == CensusTransition::Stop {
                         CensusStatus::Stopped
                     } else {
@@ -1445,4 +1544,24 @@ impl Router {
                 Ok(result)
             })
     }
+}
+
+/// Replace the current call pointer as well as the generic assignment. Census's
+/// barrier consumes this journal, so retaining the failed ID would end the pass.
+pub(crate) fn replace_work(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    contest: ContestId,
+    old: WorkId,
+    new: WorkId,
+) -> Result<()> {
+    let mut state = squad_store::census::state(tx, contest)?;
+    if let Some(slot) = state.unfinished_work_ids.iter_mut().find(|w| **w == old) {
+        *slot = new;
+        let version = state.state_version;
+        state.state_version = state.state_version.saturating_add(1);
+        save(tx, group, id, &state, Some(version))?;
+    }
+    Ok(())
 }

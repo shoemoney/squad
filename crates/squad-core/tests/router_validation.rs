@@ -63,6 +63,7 @@ fn forged(text: &str, parsed_text: &str, count: usize, meta: &parser::Submission
     let id = EventId::new();
     Request::UserMessage {
         input: UserMessageInput {
+            tournament_entry_tokens: None,
             message_id: MessageId::from_event(id),
             text: Text::new(text).unwrap(),
             quote: (!meta.quote.is_empty()).then(|| meta.quote.clone()),
@@ -90,14 +91,14 @@ fn row_count(store: &Store, sql: &'static str) -> i64 {
 fn contest_shape_errors_map_to_their_canonical_codes_and_strings() {
     let cases: [(&str, ErrorCode, &str); 6] = [
         (
-            "@member0 @member1 $tournament Design a useful CLI",
+            "@member0 $tournament Design a useful CLI",
             ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
-            "$tournament needs at least three entrants.",
+            "Tournament needs at least 2 entrants; 1 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
         ),
         (
-            "@member0 @member0 @member1 $tournament Design a useful CLI",
+            "@member0 @member0 $tournament Design a useful CLI",
             ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
-            "$tournament needs at least three entrants.",
+            "Tournament needs at least 2 entrants; 1 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
         ),
         (
             "@member0 @member1 $census Plan text",
@@ -112,7 +113,7 @@ fn contest_shape_errors_map_to_their_canonical_codes_and_strings() {
         (
             "@member0 @member0 @member1 @member2 $probe Requests stall.",
             ErrorCode::PROBE_PARTICIPANTS_REQUIRED,
-            "$probe needs at least four members; an odd selection leaves the last member out.",
+            "$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out.",
         ),
         (
             "@member0 $grill",
@@ -168,7 +169,7 @@ fn unknown_and_unshareable_source_references_are_rejected_without_side_effects()
             RequestResult::Rejected { error, .. } => error.code,
             other => panic!("unknown quote was admitted: {other:?}"),
         },
-        Err(StoreError::Domain(code, _)) => code,
+        Err(StoreError::Domain(code, _) | StoreError::DomainOwned(code, _)) => code,
         Err(other) => panic!("{other:?}"),
     };
     assert_eq!(code, ErrorCode::INVALID_REFERENCE);
@@ -217,7 +218,7 @@ fn unknown_and_unshareable_source_references_are_rejected_without_side_effects()
             RequestResult::Rejected { error, .. } => error.code,
             other => panic!("unshareable quote was admitted: {other:?}"),
         },
-        Err(StoreError::Domain(code, _)) => code,
+        Err(StoreError::Domain(code, _) | StoreError::DomainOwned(code, _)) => code,
         Err(other) => panic!("{other:?}"),
     };
     assert_eq!(code, ErrorCode::INVALID_REFERENCE);

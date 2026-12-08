@@ -1,0 +1,702 @@
+[
+  {
+    "case": "palette-prd-1",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-palette-prd-1.txt",
+      "80x24-dark-palette-prd-1.png",
+      "80x24-dark-palette-prd-1.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      }
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-confirmation-1",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-palette-prd-confirmation-1.txt",
+      "80x24-dark-palette-prd-confirmation-1.png",
+      "80x24-dark-palette-prd-confirmation-1.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-2",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-palette-prd-2.txt",
+      "80x24-dark-palette-prd-2.png",
+      "80x24-dark-palette-prd-2.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      }
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-confirmation-2",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-palette-prd-confirmation-2.txt",
+      "80x24-dark-palette-prd-confirmation-2.png",
+      "80x24-dark-palette-prd-confirmation-2.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-1",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-palette-prd-1.txt",
+      "80x24-light-palette-prd-1.png",
+      "80x24-light-palette-prd-1.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      }
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-confirmation-1",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-palette-prd-confirmation-1.txt",
+      "80x24-light-palette-prd-confirmation-1.png",
+      "80x24-light-palette-prd-confirmation-1.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-2",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-palette-prd-2.txt",
+      "80x24-light-palette-prd-2.png",
+      "80x24-light-palette-prd-2.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      }
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-confirmation-2",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-palette-prd-confirmation-2.txt",
+      "80x24-light-palette-prd-confirmation-2.png",
+      "80x24-light-palette-prd-confirmation-2.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-1",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-palette-prd-1.txt",
+      "80x24-mono-palette-prd-1.png",
+      "80x24-mono-palette-prd-1.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      }
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-confirmation-1",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-palette-prd-confirmation-1.txt",
+      "80x24-mono-palette-prd-confirmation-1.png",
+      "80x24-mono-palette-prd-confirmation-1.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-2",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-palette-prd-2.txt",
+      "80x24-mono-palette-prd-2.png",
+      "80x24-mono-palette-prd-2.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      }
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "palette-prd-confirmation-2",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-palette-prd-confirmation-2.txt",
+      "80x24-mono-palette-prd-confirmation-2.png",
+      "80x24-mono-palette-prd-confirmation-2.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Design an offline marketplace"
+      },
+      "Enter",
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter",
+      "C-p",
+      {
+        "paste": "Write or revise the PRD in a result menu"
+      },
+      "Enter"
+    ],
+    "commit": "b218d392c3a75f454148e371c0e700da3d63be13",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-palette-smoke-b2ydc63o/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41147/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41147/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41147/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-palette-smoke-b2ydc63o/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-palette-smoke-b2ydc63o/case-3/home",
+      "fixture": "free"
+    }
+  }
+]

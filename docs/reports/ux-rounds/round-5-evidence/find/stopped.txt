@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b85-d773-763f-bec2-d4d449af8fbc
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0          │FORECAST
+idle W0 L0           │  Cancelled
+n/a tok · n/a        │  The contest was cancelled before it finished.
+member1 · 1          │  Run it again: edit and resubmit the contest command.
+idle W0 L0           │  /export forecast
+n/a tok · n/a
+member2 · 2
+idle W0 L0
+n/a tok · n/a
+member3 · 3
+idle W0 L0
+n/a tok · n/a
+member4 · 4
+idle W0 L0
+n/a tok · n/a
+member5 · 5
+idle W0 L0
+n/a tok · n/a
+perplexity · sonar-p
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

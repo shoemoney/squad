@@ -1,0 +1,267 @@
+[
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "forge.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "ballotMaps": {
+          "nano": {
+            "D1": "super",
+            "D2": "ultra"
+          },
+          "super": {
+            "D1": "nano",
+            "D2": "ultra"
+          },
+          "ultra": {
+            "D1": "nano",
+            "D2": "super"
+          }
+        },
+        "body": "PocketNotes launches today. Your notes stay on the device, and search works offline. Try the free beta now.",
+        "handledFlaws": [],
+        "notes": [
+          {
+            "fatalFlaw": "Very generic phrasing; no distinct value proposition beyond basics, making it less compelling.",
+            "label": "D3",
+            "steal": "Concise three\u2011sentence structure announcing launch, emphasizing notes stay on device, offline search, and free beta invitation."
+          },
+          {
+            "fatalFlaw": "Invents \u2018no cloud, no tracking\u2019 claim not required, exceeding constraints and risking misinformation.",
+            "label": "D1",
+            "steal": "Clear launch announcement with local storage, offline search, free beta, and added privacy claim, plus strong invitation to try."
+          },
+          {
+            "fatalFlaw": null,
+            "label": "D3",
+            "steal": "Concise, direct phrasing hitting every constraint in 18 words."
+          },
+          {
+            "fatalFlaw": "Invents 'core features' not in brief; unnecessary fluff.",
+            "label": "D2",
+            "steal": "Adds reassurance with 'securely' and 'works anywhere'."
+          },
+          {
+            "fatalFlaw": "Adds 'securely,' a security claim not supplied in the brief.",
+            "label": "D2",
+            "steal": "Three-sentence structure covering device storage, offline search, free beta, and a direct try-it call within 65 words."
+          },
+          {
+            "fatalFlaw": "Invents 'no tracking,' 'fast local capture,' and 'instant retrieval'\u2014claims outside the brief.",
+            "label": "D1",
+            "steal": "Opens with the device/offline/free triad in plain terms and closes with a memorable, personal invitation to try."
+          }
+        ],
+        "provenance": [],
+        "reason": "original_won",
+        "skipped": [],
+        "sources": {
+          "D1": "ultra",
+          "D2": "nano",
+          "D3": "super"
+        },
+        "tally": {
+          "bestOriginal": "super",
+          "fusers": [
+            "super",
+            "nano"
+          ],
+          "maxWords": 41,
+          "scores": [
+            {
+              "author": "super",
+              "firstPlaces": 2,
+              "flawVoters": 1,
+              "score": 1.0,
+              "tieKey": "5ab17bd7-61ed-4522-a7c9-c5783077b9c6"
+            },
+            {
+              "author": "nano",
+              "firstPlaces": 1,
+              "flawVoters": 2,
+              "score": 0.5,
+              "tieKey": "3ff36c2b-13bf-4f3a-bc0b-fb0b3ca9f4c9"
+            },
+            {
+              "author": "ultra",
+              "firstPlaces": 0,
+              "flawVoters": 2,
+              "score": 0.0,
+              "tieKey": "229bcdc3-0835-453f-b417-761f9fa06568"
+            }
+          ]
+        },
+        "verdict": {
+          "ranking": [
+            "C2",
+            "C3",
+            "C1"
+          ],
+          "reasons": [
+            {
+              "label": "C2",
+              "reason": "Three sentences, under 65 words, states notes stay on the device, offline search, free beta, and invites readers to try it without adding features."
+            },
+            {
+              "label": "C3",
+              "reason": "Identical to C2 and meets all constraints exactly; ranked after C2 only because the candidates are otherwise tied."
+            },
+            {
+              "label": "C1",
+              "reason": "Also three sentences and compliant, but uses 'your device' instead of the brief's 'the device'; no invented features."
+            }
+          ],
+          "seamIssues": [
+            {
+              "issue": "Uses 'your device' rather than the exact brief phrase 'the device'.",
+              "label": "C1"
+            },
+            {
+              "issue": "Duplicate of C3; no substantive difference.",
+              "label": "C2"
+            },
+            {
+              "issue": "Duplicate of C2; no substantive difference.",
+              "label": "C3"
+            }
+          ]
+        },
+        "winner": "super"
+      },
+      "contestId": "01a23bcd-9fe9-75d4-8825-723a3328a4e7",
+      "data": {
+        "ballotMaps": {
+          "nano": {
+            "D1": "super",
+            "D2": "ultra"
+          },
+          "super": {
+            "D1": "nano",
+            "D2": "ultra"
+          },
+          "ultra": {
+            "D1": "nano",
+            "D2": "super"
+          }
+        },
+        "body": "PocketNotes launches today. Your notes stay on the device, and search works offline. Try the free beta now.",
+        "handledFlaws": [],
+        "notes": [
+          {
+            "fatalFlaw": "Very generic phrasing; no distinct value proposition beyond basics, making it less compelling.",
+            "label": "D3",
+            "steal": "Concise three\u2011sentence structure announcing launch, emphasizing notes stay on device, offline search, and free beta invitation."
+          },
+          {
+            "fatalFlaw": "Invents \u2018no cloud, no tracking\u2019 claim not required, exceeding constraints and risking misinformation.",
+            "label": "D1",
+            "steal": "Clear launch announcement with local storage, offline search, free beta, and added privacy claim, plus strong invitation to try."
+          },
+          {
+            "fatalFlaw": null,
+            "label": "D3",
+            "steal": "Concise, direct phrasing hitting every constraint in 18 words."
+          },
+          {
+            "fatalFlaw": "Invents 'core features' not in brief; unnecessary fluff.",
+            "label": "D2",
+            "steal": "Adds reassurance with 'securely' and 'works anywhere'."
+          },
+          {
+            "fatalFlaw": "Adds 'securely,' a security claim not supplied in the brief.",
+            "label": "D2",
+            "steal": "Three-sentence structure covering device storage, offline search, free beta, and a direct try-it call within 65 words."
+          },
+          {
+            "fatalFlaw": "Invents 'no tracking,' 'fast local capture,' and 'instant retrieval'\u2014claims outside the brief.",
+            "label": "D1",
+            "steal": "Opens with the device/offline/free triad in plain terms and closes with a memorable, personal invitation to try."
+          }
+        ],
+        "provenance": [],
+        "reason": "original_won",
+        "skipped": [],
+        "sources": {
+          "D1": "ultra",
+          "D2": "nano",
+          "D3": "super"
+        },
+        "tally": {
+          "bestOriginal": "super",
+          "fusers": [
+            "super",
+            "nano"
+          ],
+          "maxWords": 41,
+          "scores": [
+            {
+              "author": "super",
+              "firstPlaces": 2,
+              "flawVoters": 1,
+              "score": 1.0,
+              "tieKey": "5ab17bd7-61ed-4522-a7c9-c5783077b9c6"
+            },
+            {
+              "author": "nano",
+              "firstPlaces": 1,
+              "flawVoters": 2,
+              "score": 0.5,
+              "tieKey": "3ff36c2b-13bf-4f3a-bc0b-fb0b3ca9f4c9"
+            },
+            {
+              "author": "ultra",
+              "firstPlaces": 0,
+              "flawVoters": 2,
+              "score": 0.0,
+              "tieKey": "229bcdc3-0835-453f-b417-761f9fa06568"
+            }
+          ]
+        },
+        "verdict": {
+          "ranking": [
+            "C2",
+            "C3",
+            "C1"
+          ],
+          "reasons": [
+            {
+              "label": "C2",
+              "reason": "Three sentences, under 65 words, states notes stay on the device, offline search, free beta, and invites readers to try it without adding features."
+            },
+            {
+              "label": "C3",
+              "reason": "Identical to C2 and meets all constraints exactly; ranked after C2 only because the candidates are otherwise tied."
+            },
+            {
+              "label": "C1",
+              "reason": "Also three sentences and compliant, but uses 'your device' instead of the brief's 'the device'; no invented features."
+            }
+          ],
+          "seamIssues": [
+            {
+              "issue": "Uses 'your device' rather than the exact brief phrase 'the device'.",
+              "label": "C1"
+            },
+            {
+              "issue": "Duplicate of C3; no substantive difference.",
+              "label": "C2"
+            },
+            {
+              "issue": "Duplicate of C2; no substantive difference.",
+              "label": "C3"
+            }
+          ]
+        },
+        "winner": "super"
+      },
+      "kind": "forge",
+      "round": 0,
+      "sourceRefs": [],
+      "stepId": "01a23bce-c77c-7493-9876-5631d0f3ea88"
+    }
+  }
+]

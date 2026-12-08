@@ -8,11 +8,16 @@ use crate::constants::*;
 #[derive(Clone, Debug, PartialEq)]
 pub struct SquadConfig {
     pub room: String,
+    pub env_file: Option<PathBuf>,
     pub openrouter_api_key: OpenRouterApiKey,
     pub openrouter_base_url: String,
     pub alias_cache_ttl_seconds: u64,
+    pub ping: PingConfig,
     pub user: UserConfig,
     pub agents: Vec<AgentConfig>,
+    /// New roster name for the former `peers` member in a saved Tournament.
+    /// This only restores that Tournament's frozen executor identity.
+    pub resume_tournament_peer_as: Option<Nick>,
     pub judge: JudgeConfig,
     pub defaults: RoomDefaults,
     pub budget: BudgetConfig,
@@ -23,14 +28,80 @@ pub struct SquadConfig {
     pub banners: BannerMode,
     pub fx: EffectsMode,
     pub tips: bool,
+    /// Process override; persisted menu preferences live in the data directory.
+    pub guided_menus: Option<bool>,
     pub fx_explicit: bool,
     pub fx_debug: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PingConfig {
+    pub enabled: bool,
+    pub force: bool,
+    pub cache_ttl_seconds: u64,
+    pub timeout_seconds: u64,
 }
 
 /// Not serializable. Only the provider integration should request the secret.
 #[derive(Clone, PartialEq, Eq)]
 pub struct OpenRouterApiKey(String);
+/// Remove supported credential formats from an assembled output body.
+pub fn redact_credentials(text: &str) -> String {
+    static SECRETS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?im)^(?:[ \t]*export[ \t]+)?[A-Z0-9_]*(?:API_KEY|ACCESS_TOKEN|PASSWORD|SECRET|PRIVATE_KEY)[A-Z0-9_]*[ \t]*=.*$|\bsk-(?:or-v1-|proj-)?[0-9a-z_-]{16,}|\bBearer[ \t]+[0-9a-z._~+/-]{12,}|\b(?:gh[pousr]_|github_pat_|xox[baprs]-|AIza)[0-9a-z_-]{12,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")
+            .expect("constant credential expression")
+    });
+    static PRIVATE_KEY: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|\z)")
+            .expect("constant private key expression")
+    });
+    SECRETS
+        .replace_all(&PRIVATE_KEY.replace_all(text, "[REDACTED]"), "[REDACTED]")
+        .into_owned()
+}
+
+pub fn redact_checkpoint_credentials(text: &str) -> String {
+    static INCOMPLETE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?i)\b(?:sk-[0-9a-z_-]*|gh[pousr]_[0-9a-z_-]*|github_pat_[0-9a-z_-]*|xox[baprs]-[0-9a-z_-]*|AIza[0-9a-z_-]*|(?:AKIA|ASIA)[A-Z0-9]*|Bearer[ 	]+[0-9a-z._~+/-]*)$")
+                .expect("constant checkpoint credential expression")
+    });
+    INCOMPLETE
+        .replace(&redact_credentials(text), "[REDACTED]")
+        .into_owned()
+}
+
 impl OpenRouterApiKey {
+    pub fn has_standard_prefix(&self) -> bool {
+        self.0.starts_with("sk-or-")
+    }
+    pub fn redact(&self, text: &str) -> String {
+        if self.0.is_empty() {
+            redact_credentials(text)
+        } else {
+            redact_credentials(&text.replace(&self.0, "[REDACTED]"))
+        }
+    }
+
+    /// Redact a saved prefix before it can be persisted outside the event store.
+    pub fn redact_checkpoint(&self, text: &str) -> String {
+        let mut text = if self.0.is_empty() {
+            text.to_owned()
+        } else {
+            text.replace(&self.0, "[REDACTED]")
+        };
+        let partial = self
+            .0
+            .char_indices()
+            .rev()
+            .map(|(i, _)| i)
+            .find(|&i| i >= 3 && text.ends_with(&self.0[..i]));
+        if let Some(bytes) = partial {
+            let start = text.len() - bytes;
+            text.replace_range(start.., "[REDACTED]");
+        }
+        redact_checkpoint_credentials(&text)
+    }
+
     /// Construct a sensitive OpenRouter authorization header.
     ///
     /// Invalid header bytes return a value-free error rather than exposing the key.
@@ -60,10 +131,17 @@ pub struct Nick(String);
 impl<'de> serde::Deserialize<'de> for Nick {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let value = <String as serde::Deserialize>::deserialize(d)?;
-        Self::new(&value).map_err(serde::de::Error::custom)
+        Self::from_saved(&value).map_err(serde::de::Error::custom)
     }
 }
 impl Nick {
+    /// Decode historical member identities. New names use `Nick::new`.
+    pub fn from_saved(value: &str) -> Result<Self, NickError> {
+        if value == "peers" {
+            return Ok(Self(value.to_owned()));
+        }
+        Self::new(value)
+    }
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -86,7 +164,9 @@ impl fmt::Display for NickError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Invalid => write!(f, "Invalid member nick: use {NICK_PATTERN}."),
-            Self::Reserved => f.write_str("Reserved member nick."),
+            Self::Reserved => f.write_str(
+                "This nickname is a Squad command selector. Choose another name, such as reviewer.",
+            ),
         }
     }
 }
@@ -138,6 +218,7 @@ pub struct RoomDefaults {
 #[derive(Clone, Debug, PartialEq)]
 pub struct BudgetConfig {
     pub daily_max_usd: f64,
+    pub ordinary_confirm_micros: u64,
     pub debate_confirm_usd: f64,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -184,7 +265,9 @@ pub enum EffectsMode {
 }
 
 /// Local startup errors retain the exact diagnostic contract without storing values.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
 pub enum ConfigError {
     EnvironmentFileNotFound(PathBuf),
     EnvironmentFileUnreadable(PathBuf),
@@ -193,6 +276,7 @@ pub enum ConfigError {
         line: usize,
     },
     MissingApiKey,
+    InvalidApiKey,
     NonUtf8Environment(String),
     MissingHome,
     Rounds,
@@ -217,6 +301,7 @@ pub enum ConfigError {
     },
     EmptyUserName,
     DailyMax,
+    OrdinaryConfirm,
     DebateConfirm,
     WordLimit(String),
     ReasoningEffort(String),
@@ -239,6 +324,16 @@ pub enum ConfigError {
     PrdHumanReview,
 
     AliasCacheTtl,
+    Ping,
+}
+impl ConfigError {
+    /// Values here are the caller's configuration names/values, never key bytes,
+    /// environment-file contents, provider bodies or validator output.
+    pub fn public_cause(&self) -> crate::PublicCause {
+        crate::PublicCause::Configuration {
+            error: self.clone(),
+        }
+    }
 }
 impl std::error::Error for ConfigError {}
 impl fmt::Display for ConfigError {
@@ -262,13 +357,14 @@ impl fmt::Display for ConfigError {
             Self::MissingApiKey => f.write_str(
                 "OPENROUTER_API_KEY is required. Add it to .env or the process environment.",
             ),
+            Self::InvalidApiKey => f.write_str("OPENROUTER_API_KEY is a placeholder or contains whitespace/control characters; replace it with your key."),
             Self::Rounds => f.write_str("SQUAD_ROUNDS must be an integer from 1 to 20."),
             Self::MemberCount => f.write_str("Configure 1 to 12 members with SQUAD_MODEL_<NICK>."),
             Self::InvalidNick { variable } => {
                 write!(f, "Invalid member nick in {variable}: use {NICK_PATTERN}.")
             }
             Self::ReservedNick { variable, nick } => {
-                write!(f, "Reserved member nick in {variable}: {nick}.")
+                write!(f, "Reserved member nick in {variable}: @{nick} is a Squad command selector. Choose another name, such as reviewer.")
             }
             Self::DuplicateNick(n) => write!(f, "Duplicate member nick: {n}."),
             Self::EmptyModel(v) => write!(f, "{v} must contain an OpenRouter model slug."),
@@ -279,10 +375,14 @@ impl fmt::Display for ConfigError {
                 write!(f, "{variable} refers to an unconfigured member: {nick}.")
             }
             Self::EmptyUserName => f.write_str("SQUAD_USER_NAME must be nonempty."),
-            Self::DailyMax => f.write_str("SQUAD_DAILY_MAX_USD must be a positive finite number."),
+            Self::DailyMax => f.write_str("SQUAD_DAILY_MAX_USD must be a nonnegative finite number."),
+            Self::OrdinaryConfirm => {
+                f.write_str("SQUAD_CONFIRM_USD must be a nonnegative finite number.")
+            }
             Self::DebateConfirm => {
                 f.write_str("SQUAD_DEBATE_CONFIRM_USD must be a nonnegative finite number.")
             }
+            Self::Ping => f.write_str("SQUAD_PING must be on, off, or force; SQUAD_PING_CACHE_TTL_SECONDS must be nonnegative and SQUAD_PING_TIMEOUT_SECONDS must be 1 to 60."),
             Self::AliasCacheTtl => {
                 f.write_str("SQUAD_ALIAS_CACHE_TTL_SECONDS must be a nonnegative integer.")
             }
@@ -387,13 +487,14 @@ impl LoadOptions {
     }
 }
 
-const DEFAULT_MODELS: [(&str, &str); 6] = [
-    ("CLAUDE", "~anthropic/claude-opus-latest"),
-    ("FABLE", "~anthropic/claude-fable-latest"),
-    ("OPENAI", "~openai/gpt-sol-latest"),
+pub const DEFAULT_MODELS: [(&str, &str); 7] = [
+    ("CLAUDE", "anthropic/claude-opus-5.5"),
+    ("FABLE", "anthropic/claude-fable-5.2"),
+    ("OPENAI", "openai/gpt-6.2-sol"),
     ("GEMINI", "google/gemini-4-neon"),
-    ("GROK", "~x-ai/grok-latest"),
+    ("GROK", "x-ai/grok-4.7"),
     ("MUSE", "meta/muse-wonder"),
+    ("PERPLEXITY", "perplexity/sonar-pro-search"),
 ];
 
 impl SquadConfig {
@@ -415,6 +516,7 @@ impl SquadConfig {
         let effective = EffectiveEnvironment::load(options, env);
         effective
             .validate(options)
+            // validate returns Err only after checking that its error list is nonempty.
             .map_err(|errors| errors.into_iter().next().expect("validation error"))
     }
 }
@@ -467,6 +569,7 @@ impl EffectiveEnvironment {
             }
             sources.insert(
                 key.clone(),
+                // entries is populated only in the Some(selected file) branch above.
                 VariableSource::File(selected.clone().expect("file entries")),
             );
             values.insert(key, value);
@@ -500,6 +603,15 @@ impl EffectiveEnvironment {
             .get(name)
             .cloned()
             .unwrap_or(VariableSource::Default)
+    }
+    /// Catalog-only switch, resolved from the selected config file and process override.
+    pub fn catalog_enabled(&self) -> bool {
+        !self.values.get("SQUAD_CATALOG").is_some_and(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "off" | "0" | "false"
+            )
+        })
     }
     pub fn credential_present(&self) -> bool {
         self.values
@@ -539,9 +651,15 @@ impl EffectiveEnvironment {
                 .cloned()
                 .unwrap_or_else(|| default.to_owned())
         };
-        let api_key = get("OPENROUTER_API_KEY", "");
+        let api_key = get("OPENROUTER_API_KEY", "")
+            .trim_matches([' ', '\t', '\r'])
+            .to_owned();
         if api_key.trim().is_empty() {
             errors.push(ConfigError::MissingApiKey);
+        } else if api_key == "your-key-here"
+            || api_key.chars().any(|c| c.is_whitespace() || c.is_control())
+        {
+            errors.push(ConfigError::InvalidApiKey);
         }
         if !(MIN_MEMBERS..=MAX_MEMBERS).contains(&self.model_variables.len()) {
             errors.push(ConfigError::MemberCount);
@@ -598,7 +716,15 @@ impl EffectiveEnvironment {
                 agent.persona = value.clone();
             }
         }
-        let fallback_value = get("SQUAD_JUDGE_FALLBACKS", "claude,openai");
+        // A judge can also occupy a member seat. By default every configured
+        // member is an eligible substitute; selection excludes both debaters
+        // by resolved model identity. Never introduce an unconfigured paid seat.
+        let default_fallbacks = agents
+            .iter()
+            .map(|a| a.nick.as_str())
+            .collect::<Vec<_>>()
+            .join(",");
+        let fallback_value = get("SQUAD_JUDGE_FALLBACKS", &default_fallbacks);
         let explicit_fallbacks = values.contains_key("SQUAD_JUDGE_FALLBACKS");
         let mut fallbacks = Vec::new();
         let mut seen_fallbacks = BTreeSet::new();
@@ -733,10 +859,16 @@ impl EffectiveEnvironment {
         let daily_max_usd = take!(
             money(
                 &get("SQUAD_DAILY_MAX_USD", &DEFAULT_DAILY_MAX_USD.to_string()),
-                false
+                true
             )
             .ok_or(ConfigError::DailyMax),
             DEFAULT_DAILY_MAX_USD
+        );
+        let ordinary_default_usd = DEFAULT_ORDINARY_CONFIRMATION_MICROS / 1_000_000;
+        let ordinary_confirm_micros = take!(
+            threshold_micros(&get("SQUAD_CONFIRM_USD", &ordinary_default_usd.to_string()))
+                .ok_or(ConfigError::OrdinaryConfirm),
+            DEFAULT_ORDINARY_CONFIRMATION_MICROS
         );
         let debate_confirm_usd = take!(
             money(
@@ -771,20 +903,50 @@ impl EffectiveEnvironment {
         // squad_core::room::check_data_dir checks creation and writability before room locking.
         let config = SquadConfig {
             room: ROOM.to_owned(),
+            env_file: options.selected_env_file().ok().flatten(),
             openrouter_api_key: OpenRouterApiKey(api_key),
-            openrouter_base_url: get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/"),
+            openrouter_base_url: format!(
+                "{}/",
+                get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/").trim_end_matches('/')
+            ),
             alias_cache_ttl_seconds: take!(
                 get("SQUAD_ALIAS_CACHE_TTL_SECONDS", "86400")
                     .parse::<u64>()
                     .map_err(|_| ConfigError::AliasCacheTtl),
                 86400
             ),
+            ping: PingConfig {
+                enabled: match get("SQUAD_PING", "on").as_str() {
+                    "on" | "force" => true,
+                    "off" => false,
+                    _ => {
+                        errors.push(ConfigError::Ping);
+                        true
+                    }
+                },
+                force: get("SQUAD_PING", "on") == "force",
+                cache_ttl_seconds: take!(
+                    get("SQUAD_PING_CACHE_TTL_SECONDS", "900")
+                        .parse::<u64>()
+                        .map_err(|_| ConfigError::Ping),
+                    900
+                ),
+                timeout_seconds: take!(
+                    get("SQUAD_PING_TIMEOUT_SECONDS", "15")
+                        .parse::<u64>()
+                        .ok()
+                        .filter(|v| (1..=60).contains(v))
+                        .ok_or(ConfigError::Ping),
+                    15
+                ),
+            },
             user: UserConfig { name },
             agents,
+            resume_tournament_peer_as: None,
             judge: JudgeConfig {
                 model: take!(
                     model(
-                        &get("SQUAD_JUDGE_MODEL", DEFAULT_MODELS[1].1),
+                        &get("SQUAD_JUDGE_MODEL", crate::roster::DEFAULT_FREE_JUDGE),
                         "SQUAD_JUDGE_MODEL"
                     ),
                     String::new()
@@ -826,6 +988,7 @@ impl EffectiveEnvironment {
             },
             budget: BudgetConfig {
                 daily_max_usd,
+                ordinary_confirm_micros,
                 debate_confirm_usd,
             },
             prompts: PromptConfig {
@@ -863,6 +1026,7 @@ impl EffectiveEnvironment {
                     BannerMode::On
                 }
             },
+            guided_menus: None,
             tips: match get("SQUAD_TIPS", "on").as_str() {
                 "on" => true,
                 "off" => false,
@@ -930,7 +1094,7 @@ fn select_file(options: &LoadOptions) -> Result<Option<PathBuf>, ConfigError> {
 fn valid_nick(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= NICK_MAX_BYTES
-        && value.as_bytes()[0].is_ascii_lowercase()
+        && value.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
         && value
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
@@ -969,9 +1133,31 @@ fn money(value: &str, zero_allowed: bool) -> Option<f64> {
         return None;
     }
     value.parse::<f64>().ok().filter(|n| {
-        !n.is_sign_negative() && n.is_finite() && (*n > 0.0 || (zero_allowed && *n == 0.0))
+        !n.is_sign_negative()
+            && n.is_finite()
+            && *n < i64::MAX as f64 / 1_000_000.0
+            && (*n > 0.0 || (zero_allowed && *n == 0.0))
     })
 }
+fn threshold_micros(value: &str) -> Option<u64> {
+    money(value, true)?;
+    // Truncate the decimal text before arithmetic so binary floating-point
+    // rounding cannot move an exact microdollar across the threshold.
+    let (whole, fraction) = value.split_once('.').unwrap_or((value, ""));
+    let fraction = fraction
+        .bytes()
+        .take(6)
+        .chain(std::iter::repeat(b'0'))
+        .take(6)
+        .fold(0u64, |amount, digit| amount * 10 + u64::from(digit - b'0'));
+    let micros = whole
+        .parse::<u64>()
+        .ok()?
+        .checked_mul(1_000_000)?
+        .checked_add(fraction)?;
+    (micros <= i64::MAX as u64).then_some(micros)
+}
+
 fn effort(value: &str, variable: &str) -> Result<ReasoningEffort, ConfigError> {
     match value {
         "low" => Ok(ReasoningEffort::Low),
@@ -1002,14 +1188,15 @@ fn parse_literal_env(content: &str, path: &Path) -> Result<Vec<(String, String)>
         let (key, raw_value) = line.split_once('=').ok_or_else(invalid)?;
         let key = key.trim();
         if key.is_empty()
-            || !(key.as_bytes()[0].is_ascii_alphabetic() || key.starts_with('_'))
+            || !(key.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+                || key.starts_with('_'))
             || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
         {
             return Err(invalid());
         }
         let raw_value = raw_value.trim_start();
         let value = if raw_value.starts_with(['\"', '\'']) {
-            let quote = raw_value.chars().next().unwrap();
+            let quote = raw_value.chars().next().ok_or_else(invalid)?;
             let pending = &raw_value[1..];
             let end = pending.find(quote).ok_or_else(invalid)?;
             let tail = pending[end + 1..].trim_start();
@@ -1127,6 +1314,22 @@ mod review_regressions {
     }
 
     #[test]
+    fn tournament_selectors_are_reserved_for_new_members() {
+        for name in ["judge", "peers"] {
+            let error = Nick::new(name).unwrap_err();
+            assert!(error.to_string().contains("such as reviewer"));
+            assert!(
+                nick(name, "member")
+                    .unwrap_err()
+                    .to_string()
+                    .contains("command selector")
+            );
+        }
+        let old: Nick = serde_json::from_str(r#""peers""#).unwrap();
+        assert_eq!(old.as_str(), "peers");
+    }
+
+    #[test]
     fn shared_nick_errors_are_independent_of_configuration() {
         assert_eq!("alice".parse::<Nick>().unwrap().as_str(), "alice");
         assert_eq!(Nick::new("me"), Err(NickError::Reserved));
@@ -1162,5 +1365,57 @@ mod review_regressions {
             effective.validate(&options).unwrap().budget.daily_max_usd,
             0.01
         );
+    }
+}
+
+#[cfg(test)]
+mod hostile_literal_tests {
+    use super::*;
+    proptest::proptest! {
+        #[test]
+        fn hostile_config_never_unwinds(raw in ".{0,4096}") {
+            if let Err(error) = parse_literal_env(&raw, Path::new("fixture-config")) {
+                proptest::prop_assert!(!error.to_string().is_empty());
+            }
+        }
+    }
+    #[test]
+    fn enormous_money_and_wrong_types_are_rejected() {
+        for raw in [
+            "NaN",
+            "inf",
+            "-1",
+            "1e9999",
+            "[]",
+            "{}",
+            "999999999999999999999999999999999999999999999999999999999999",
+        ] {
+            assert!(money(raw, false).is_none(), "{raw}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod property_config {
+    use super::*;
+    use proptest::prelude::*;
+    proptest! {
+        #![proptest_config(squad_test_support::property::config())]
+        #[test]
+        fn property_config_scalars(raw in ".{0,512}", number in 1u8..=20) {
+            if let Some(value) = money(&raw, true) { prop_assert!(value.is_finite() && value >= 0.0); }
+            if let Some(value) = bounded(&raw, 1, 20) { prop_assert!((1..=20).contains(&value)); }
+            prop_assert_eq!(bounded(&number.to_string(), 1, 20), Some(number));
+            if let Ok(value) = Nick::new(&raw) { prop_assert_eq!(Nick::new(value.as_str()).unwrap(), value); }
+            let _ = effort(&raw, "FIXTURE");
+            let _ = model(&raw, "FIXTURE");
+            let _ = configured_path(&raw, "FIXTURE", Path::new("/unused"));
+        }
+        #[test]
+        fn property_literal_environment_round_trip(value in "[a-zA-Z0-9 /_:-]{0,96}") {
+            let raw = format!("export SQUAD_USER_NAME=\"{value}\"\n");
+            let parsed = parse_literal_env(&raw, Path::new("synthetic-fixture")).unwrap();
+            prop_assert_eq!(parsed, vec![("SQUAD_USER_NAME".into(), value)]);
+        }
     }
 }

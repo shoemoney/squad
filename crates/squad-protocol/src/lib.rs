@@ -1,15 +1,30 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::todo,
+        clippy::unimplemented
+    )
+)]
 //! Squad wire types: envelopes, work, errors, config and the command parser.
 
+pub mod billing;
 pub mod config;
 pub use config::{Nick, ReasoningEffort, SquadConfig};
 /// Compatibility path; shared values live in [`constants`].
 pub use constants as limits;
 
 pub mod errors;
+pub mod free_quota;
 pub mod human;
+pub mod human_money;
 pub mod identities;
 pub mod parser;
+pub mod public_cause;
+pub mod public_failure;
 pub use errors::ErrorCode;
+pub use public_cause::*;
 pub mod contest;
 pub mod crosscheck;
 pub use crosscheck::*;
@@ -64,7 +79,9 @@ pub mod negotiate;
 pub use negotiate::{NegotiateCaseMaterial, NegotiateState, NegotiateStatus, NegotiateTransition};
 
 pub mod blow_it_up;
+pub mod negative_nancy;
 pub use blow_it_up::{BlowItUpCaseMaterial, BlowItUpState, BlowItUpStatus, BlowItUpTransition};
+pub use negative_nancy::{NegativeNancyState, NegativeNancyStatus, NegativeNancyTransition};
 
 pub mod readback;
 pub use readback::{ReadbackCaseMaterial, ReadbackState, ReadbackStatus, ReadbackTransition};
@@ -86,3 +103,10 @@ pub use bass_ackwards_prd::{
     BassAckwardsPrdCaseMaterial, BassAckwardsPrdState, BassAckwardsPrdStatus,
     BassAckwardsPrdTransition,
 };
+
+pub mod roster;
+
+pub mod followup;
+pub use followup::*;
+
+pub mod evidence;

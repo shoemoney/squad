@@ -1,0 +1,16 @@
+{
+  "source": "c5ec4b02ed5f73d72bae8fe4b596c871d6c35d01",
+  "incoming": "242939d7a",
+  "merge": "75132d8",
+  "core_passed": 85,
+  "surfaces_passed": 75,
+  "failed": 0,
+  "ignored": 0,
+  "workspace_all_target_clippy_exit": 0,
+  "full_gate": "pending next batch",
+  "no_provider_calls": true,
+  "logs": {
+    "v1-live-modes-focused-fixed.log": "0f58410ef5d6790360dfa6a73c03209f80f460831cc8256b172c02fc79fd995a",
+    "v1-live-modes-surfaces.log": "761b2d2eb6cef71d5bda33fe7de74f28976fd1af4f037f0e213b9ff5e8ac345c"
+  }
+}

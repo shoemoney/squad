@@ -1,0 +1,44 @@
+{
+  "source_head": "3d03da70591897a19c939325f9103cf7d3725302",
+  "integration": "185f999906736066b93f03e3f3150814e449c85c",
+  "before_source": "344b6aa0629c326095e37da53628aacc30d6ec97",
+  "binary_sha256": "eabf48fa4f106013362f7939d99e802783f65e79c2756c57bf9adefe6127b4ab",
+  "capture_backend": "scripts/review-kit/v2/mac_capture.py, native Terminal.app",
+  "sizes": [
+    "80x24",
+    "120x36"
+  ],
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "provider": "offline modes-a fixture, isolated environment, loopback endpoints only",
+  "integration_before_final_gate": "32708bc09c08b7e795672f448b638e2a476ed84e",
+  "final_gate_head": "deb52a10e89f7da0f085b5d1e40a6ce6ef6f9d1b",
+  "build_profile": "dev",
+  "features": [
+    "review-state"
+  ],
+  "terminal_profile": {
+    "font": "Menlo 12",
+    "dark": "Inherited dark Terminal profile",
+    "light_configured_rgb16": {
+      "background": [
+        58853,
+        59881,
+        61680
+      ],
+      "normal_text": [
+        4112,
+        5140,
+        7196
+      ],
+      "bold_text": [
+        4112,
+        5140,
+        7196
+      ]
+    },
+    "native_metadata_phase": "Window attachment, before the explicit Light profile override"
+  }
+}

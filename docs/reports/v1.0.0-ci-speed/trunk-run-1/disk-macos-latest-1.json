@@ -1,0 +1,42 @@
+{
+  "disk-before.json": {
+    "phase": "before",
+    "timestamp": "2026-12-04T05:03:18.291025+00:00",
+    "minimum_free_gib": 60,
+    "workspace": {
+      "path": "/Users/squad-ci/runner/_work/squad/squad",
+      "probe_path": "/Users/squad-ci/runner/_work/squad/squad",
+      "free_bytes": 193141342208,
+      "total_bytes": 994631127040
+    },
+    "target": {
+      "path": "/Users/squad-ci/target/squad",
+      "probe_path": "/Users/squad-ci/target",
+      "free_bytes": 193141342208,
+      "total_bytes": 994631127040
+    },
+    "target_allocated_kib": 0,
+    "errors": [],
+    "valid": true
+  },
+  "disk-after.json": {
+    "phase": "after",
+    "timestamp": "2026-12-04T05:23:40.138981+00:00",
+    "minimum_free_gib": 60,
+    "workspace": {
+      "path": "/Users/squad-ci/runner/_work/squad/squad",
+      "probe_path": "/Users/squad-ci/runner/_work/squad/squad",
+      "free_bytes": 158778806272,
+      "total_bytes": 994631127040
+    },
+    "target": {
+      "path": "/Users/squad-ci/target/squad",
+      "probe_path": "/Users/squad-ci/target/squad",
+      "free_bytes": 158778806272,
+      "total_bytes": 994631127040
+    },
+    "target_allocated_kib": 34059768,
+    "errors": [],
+    "valid": true
+  }
+}

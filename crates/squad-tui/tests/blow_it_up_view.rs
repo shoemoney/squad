@@ -17,14 +17,11 @@ fn banner_dividers_and_terminal_state_replay_are_stable() {
     view.apply(event, &EnvelopePayload::BlowItUpState(state.clone()));
     view.apply(event, &EnvelopePayload::BlowItUpState(state));
     let lines = render(&view).join("\n");
-    for expected in [
-        "BLOW IT UP",
-        "ATTACKS",
-        "CHALLENGE",
-        "WHAT SURVIVED",
-        "stopped",
-    ] {
+    for expected in ["BLOW IT UP", "stopped"] {
         assert!(lines.contains(expected));
+    }
+    for absent in ["ATTACKS", "CHALLENGE", "WHAT SURVIVED"] {
+        assert!(!lines.contains(absent));
     }
     assert!(!view.killed_expanded);
     view.toggle_killed();
@@ -33,7 +30,8 @@ fn banner_dividers_and_terminal_state_replay_are_stable() {
 #[test]
 fn severity_palette_is_distinct() {
     use squad_protocol::blow_it_up::Severity::*;
-    let colors = [Critical, High, Medium, Low].map(severity_color);
+    let palette = squad_tui::fx::Palette::new(squad_tui::fx::ColorTier::TrueColor);
+    let colors = [Critical, High, Medium, Low].map(|s| severity_color_with_palette(s, &palette));
     for i in 0..4 {
         for j in 0..i {
             assert_ne!(colors[i], colors[j]);
@@ -136,7 +134,7 @@ async fn enabled_mode_preserves_tournament_champion_with_a_fresh_terminal_snapsh
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    tokio::time::timeout(Duration::from_secs(15), async {
+    squad_test_support::timeout(Duration::from_secs(15), "blow_it_up_view.rs::enabled_mode_preserves_tournament_champion_with_a_fresh_terminal_snapshot", async {
         loop {
             let events = legacy_room_support::page_all(&room, 256).await;
             if events
@@ -240,7 +238,8 @@ fn report_replay_preserves_severity_and_collapses_killed_evidence() {
     view.toggle_killed();
     let expanded = render(&view).join("\n");
     assert!(expanded.contains("Defeating quote: All writes require authentication."));
-    assert!(expanded.contains("false_positive 2/3"));
+    assert!(expanded.contains("False positive: 2 of 3 accepted votes"));
+    assert!(!expanded.contains("false_positive"));
     assert!(expanded.contains("Judge note: Check authorization separately."));
     view.toggle_killed();
     assert_eq!(render(&view).join("\n"), collapsed);
@@ -291,4 +290,31 @@ fn report_replay_preserves_severity_and_collapses_killed_evidence() {
             .iter()
             .any(|l| l.to_string().contains("Defeating quote:"))
     );
+    if let Ok(dir) = std::env::var("POLISH_G_CAPTURE") {
+        use ratatui::{Terminal, backend::TestBackend};
+        let mut app = squad_tui::app::App::new(
+            squad_tui::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+        );
+        app.session = session;
+        app.composed.verdict_expanded = true;
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+            .unwrap();
+        let b = terminal.backend().buffer();
+        for row in b.content.chunks(80) {
+            let text = row.iter().map(|c| c.symbol()).collect::<String>();
+            assert!(
+                !text.trim_start().starts_with("###") && !text.contains("**"),
+                "{text}"
+            );
+        }
+        std::fs::create_dir_all(&dir).unwrap();
+        let cells = b.content.iter().map(|c|serde_json::json!({"text":c.symbol(),"fg":format!("{:?}",c.fg),"bg":format!("{:?}",c.bg)})).collect::<Vec<_>>();
+        std::fs::write(
+            format!("{dir}/expanded-attack-80.json"),
+            serde_json::to_vec(&cells).unwrap(),
+        )
+        .unwrap();
+    }
 }

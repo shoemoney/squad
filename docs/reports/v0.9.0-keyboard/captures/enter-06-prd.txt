@@ -1,0 +1,24 @@
+PRD saved: design-a-bounded-off-1-prd.md                                        
+1 finding remains · 2 fixed. Review before using the plan.                      
+Saved to design-a-bounded-off-1-prd.md                                          
+Now what?                                                                       
+Tournament → Blow it up → Patch → Negative Nancy → [PRD]                        
+                                                                                
+Keep going                                                                      
+  1. [b] 💣 Blow it up · quote at start                                         
+  2. [n] !  Negative Nancy · quote at start                                     
+  3. [w] ▤  Revise the PRD · quote at start                                     
+  4. [p] ✎  Patch the holes · priced when you start                             
+  5. [g] ♨  Grill the plan · priced when you start                              
+  6. [f] ⚒  Forge it · quote at start                                           
+  7. [r] ↻  Rematch · priced when you start                                     
+  8. [a] ?  Ask the champion · priced when you start                            
+> 9. [v] ▤  Read the PRD · free                                                 
+                                                                                
+Finish                                                                          
+     [q] →  Back to the room · free                                             
+                                                                                
+                                                                                
+    Open the saved report                                                       
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad        
+Ctrl+P commands · F1 / ? help · $ / @: normal prompt; result kept               

@@ -1,0 +1,12 @@
+{
+  "source": "05747cf5",
+  "code": "8b9886e7",
+  "merge": "0d1f0da4",
+  "focused_passed": 3,
+  "failed": 0,
+  "exit": 0,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "runner_threads": 8,
+  "timeout_multiplier": null,
+  "scope": "Both CLI amount diagnostics and catalog timestamp boundary regression; no new actionable issue in source inspection."
+}

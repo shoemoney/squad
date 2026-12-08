@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b81-1909-76f5-9218-a1d139a12552
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │
+idle W0 L0           │The light cannot diagnose the connector
+28 tok · $0.000      │
+member1 · 1          │
+idle W0 L0           │## Check item
+28 tok · $0.000      │
+member2 · 2          │Cannot predict
+idle W0 L0           │
+28 tok · $0.000      │The light cannot diagnose the connector
+member3 · 3          │
+idle W0 L0           │## Check item
+28 tok · $0.000      │
+member4 · 4          │Cannot predict
+idle W0 L0           │
+28 tok · $0.000      │The light cannot diagnose the connector
+member5 · 5          │
+idle W0 L0           │## Check item
+28 tok · $0.000      │
+perplexity · sonar-p │Cannot predict
+idle W0 L0           │
+n/a tok · n/a        │The light cannot diagnose the connector
+                     │
+                     │## Decision tree
+                     │
+                     │Start at root
+                     │
+                     │## Node root
+                     │
+                     │Remaining possibilities: item, item, item
+                     │
+                     │Reopen diagnostic brief; predictions cannot distinguish explanations
+                     │
+                     │Reassess the diagnostic brief.
+                     │/save · /export probe · F7 details
+
+probe · Complete · Diagnostic report: 3 prediction rows
+/save · /export probe · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,9 @@
+{
+  "source": "c82c3b4a31bf89d9d6c0c5619bd89b78a7f6a38a",
+  "exit_code": 101,
+  "harness_summaries": 397,
+  "raw_passed": 3036,
+  "raw_failed": 1,
+  "raw_ignored": 16,
+  "failure": "palette snapshot count: 174 expected, 175 actual after adding quit-confirm topic; full diff inspected"
+}

@@ -13,13 +13,13 @@ pub static Composer: HelpTopic = HelpTopic {
     ],
     commands: &[("/help", "Open contextual help")],
     tips: &["Esc dismisses the outcome bar after overlays and active stop actions."],
-    see_also: &[HelpContext::Composer],
+    see_also: &[HelpContext::Composer, HelpContext::Palette],
 };
 #[allow(non_upper_case_globals)]
 pub static Transcript: HelpTopic = HelpTopic {
     id: "transcript",
     title: "Transcript",
-    summary: "Focus a reply to select, copy, retry, regenerate or stop its work. Page through history and use End to return live.",
+    summary: "F6 moves focus to the transcript. Up/Down selects a message. With no current message, Up starts at the latest and Down at the first. Select, copy, retry, regenerate or stop the focused reply. End returns live.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Focus),
         super::super::bindings::hint(super::super::bindings::Action::Select),
@@ -68,7 +68,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Review the frozen plan and estimated cost before approving. Press y to confirm or n to cancel.",
+    summary: "Enter runs only when the worst-case ceiling is within your confirmation limit and the session's remaining funds. Otherwise Enter goes back to edit the request and only Y approves the selected plan. Enter never changes the price class you picked. Press y to approve or n (or q) to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the session limit.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -79,23 +79,59 @@ pub static Confirm: HelpTopic = HelpTopic {
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
+pub static QuitConfirm: HelpTopic = HelpTopic {
+    id: "quit-confirm",
+    title: "Discard unsaved draft?",
+    summary: "Keep editing is selected. Enter, Esc or n closes this choice and retains your text. In the room, only y discards the unsaved draft and quits Squad. During setup, the labelled q option discards setup; y has no effect. F1 or ? opens help without choosing either action; close help to return to the same choice. Saved results remain on disk.",
+    keys: &[
+        (
+            super::super::bindings::hint(super::super::bindings::Action::Enter).0,
+            "Keep editing (default)",
+        ),
+        (
+            super::super::bindings::hint(super::super::bindings::Action::Escape).0,
+            "Keep editing",
+        ),
+        (
+            super::super::bindings::hint(super::super::bindings::Action::Cancel).0,
+            "Keep editing",
+        ),
+        (
+            super::super::bindings::hint(super::super::bindings::Action::Confirm).0,
+            "Room draft: discard and quit (setup uses q)",
+        ),
+        (
+            super::super::bindings::hint(super::super::bindings::Action::Help).0,
+            "Help and return",
+        ),
+    ],
+    commands: &[],
+    tips: &["Opening help never approves discarding a draft."],
+    see_also: &[HelpContext::Composer],
+};
+#[allow(non_upper_case_globals)]
 pub static ExportPath: HelpTopic = HelpTopic {
     id: "exportpath",
     title: "Export destination",
-    summary: "Choose the Markdown destination for the requested export. Enter writes the report; Esc cancels.",
+    summary: "Choose a new filename with Tab if the path exists; for a path that is not writable, edit it to a writable directory. Enter writes; Esc cancels.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Enter),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &[
+        "Target problem: no such contest or wrong mode? Esc to the composer, run the intended mode or correct its target, then retry. Targets are checked before the destination opens.",
+        "Bare /export debate targets the latest debate in this room; an explicit ID after the mode still works. No such contest means no destination editor.",
+        "Destination problem: path exists or not writable? Keep this editor open and change the path; Tab offers an unused filename after a collision. Existing files are never overwritten.",
+        "/export room exports the room transcript and evidence; /save saves a result artifact.",
+    ],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
 pub static Pick: HelpTopic = HelpTopic {
     id: "pick",
     title: "Participant selection",
-    summary: "Choose from the eligible members by typing the @names. Other room messages remain available while selection waits.",
+    summary: "Enter uses the suggested eligible participants shown on screen. To choose others, type the required @names and press Enter. Other room messages remain available while selection waits.",
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Help,
     )],
@@ -111,7 +147,17 @@ pub static HumanStep: HelpTopic = HelpTopic {
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Help,
     )],
-    commands: &[("/help", "Open contextual help")],
+    commands: &[
+        (
+            "/answer <your observation or decision>",
+            "Respond to the pending step using its example above",
+        ),
+        (
+            "/continue",
+            "Advance the pending step; read its consequence above",
+        ),
+        ("/help", "Open contextual help"),
+    ],
     tips: &[],
     see_also: &[HelpContext::Composer],
 };
@@ -136,4 +182,187 @@ pub static Settings: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[],
     see_also: &[HelpContext::Composer],
+};
+
+#[allow(non_upper_case_globals)]
+pub static Sessions: HelpTopic = HelpTopic {
+    id: "sessions",
+    title: "Sessions",
+    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. If work is running, Enter cancels it first and keeps this room. Press Enter again to switch. Press r to rename a session or m to repair a reserved member nickname. Enter saves; Esc cancels. Press d or Delete to delete: Keep is selected first. Conversation deletion removes the internal log and keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Session spending is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q close without switching.",
+    keys: super::super::bindings::RECOVERY_KEYS,
+    commands: &[("/sessions", "List and switch sessions")],
+    tips: &[],
+    see_also: &[HelpContext::Composer],
+};
+
+#[allow(non_upper_case_globals)]
+pub static GuidedMenus: HelpTopic = HelpTopic {
+    id: "guided-menus",
+    title: "Guided menus and expert mode",
+    summary: "Choose Build a plan, Break something or Just chat. Arrows and Enter select; numbers and displayed letters choose directly. Enter the requested material, then choose everyone or type member names. Normal cost approval still applies. Esc goes back at each step, and opens plain chat at the first screen. After every contest, Now what? saves the result and offers follow-ups in fresh context. Its leave option returns to the start menu (guided) or prompt (expert). Ctrl+G controls both menu forms.",
+    keys: &[
+        ("Enter", "Choose / next / start"),
+        ("Esc", "Back / plain chat"),
+        ("Ctrl+G", "Toggle expert mode"),
+        ("F1", "Open help"),
+        ("?", "Help outside text fields"),
+        ("Tab", "Expand compact action menu"),
+        ("q", "Quit root / back from submenu"),
+        ("Ctrl+C", "Cancel work; otherwise quit"),
+    ],
+    commands: &[
+        ("$", "Every mode, grouped by purpose"),
+        ("normal prompt", "Type @ for recipients"),
+        ("--expert / --guided", "Override the saved menu preference"),
+    ],
+    tips: &[
+        "Now what? groups Keep going and Finish. Its displayed w choice writes or revises the PRD, with the original question, current plan and fixed, surviving or accepted findings in fresh context. The private session chain manifest survives quit and resume; new startup plans create separate chains.",
+        "$, @ and / switch to the normal prompt. Ctrl+P opens commands; F1 and ? open help and return to the same menu. Ctrl+G persists the preference. After three completed contests, the expert offer appears once; every answer dismisses it permanently.",
+    ],
+    see_also: &[HelpContext::Composer, HelpContext::Palette],
+};
+
+#[allow(non_upper_case_globals)]
+pub static AdmissionWaiting: HelpTopic = HelpTopic {
+    id: "admission-wait",
+    title: "Waiting for acknowledgement",
+    summary: "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Approval and editing keys are paused so the request cannot be sent twice. Ctrl+C cancels the pending request and keeps this room open for its result and recovery choices.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        (
+            super::super::bindings::hint(super::super::bindings::Action::Quit).0,
+            "Cancel pending request; keep the room open",
+        ),
+    ],
+    commands: &[],
+    tips: &[
+        "Ctrl+C asks the room to cancel and keeps it open. If it still does not respond, close the terminal, then reopen with squad -r. Inspect its history before sending again; do not assume an unacknowledged request was unbilled.",
+    ],
+    see_also: &[HelpContext::Confirm, HelpContext::Sessions],
+};
+
+#[allow(non_upper_case_globals)]
+pub static ResultReader: HelpTopic = HelpTopic {
+    id: "read-result",
+    title: "Read the result",
+    summary: "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PageUp/PageDown move one page; Home or g goes to the start, End or G to the end. The footer shows position and the end of the document. Technical run details are hidden initially; use the details toggle to read identifiers, provenance and export commands. Toggle back to restore your result position. Esc from details returns to the result; Esc or v from the result returns to the same options. q leaves the result for the start menu or room. Ctrl+C exits Squad.",
+    keys: &[
+        crate::help::bindings::hint(crate::help::bindings::Action::ResultDetails),
+        ("Up", "Read earlier lines"),
+        ("Down", "Read later lines"),
+        ("PgUp", "Read the previous page"),
+        ("PgDn", "Read the next page"),
+        ("Home", "Start of document (also g)"),
+        ("g", "Start of document"),
+        ("End", "End of document (also G)"),
+        ("G", "End of document"),
+        ("Esc", "Back to result options"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit Squad"),
+    ],
+    commands: &[],
+    tips: &[
+        "The saved file and exports retain the complete result and technical details. The details toggle only changes this reader and never starts provider work.",
+        "If no readable result is retained, return with Esc and inspect its failure or save/export options. Reading and opening help never starts another contest.",
+    ],
+    see_also: &[HelpContext::ResultMenu, HelpContext::Reports],
+};
+
+#[allow(non_upper_case_globals)]
+pub static ThemePicker: HelpTopic = HelpTopic {
+    id: "theme-picker",
+    title: "Choose a theme",
+    summary: "Choose how the room looks. Up/Down previews the highlighted theme. Enter keeps it; Esc restores the previous theme. Close help to return to the same preview and selection. Ctrl+C exits Squad.",
+    keys: &[
+        ("Up", "Preview the previous theme"),
+        ("Down", "Preview the next theme"),
+        ("Enter", "Keep the previewed theme"),
+        ("Esc", "Restore the previous theme"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit Squad"),
+    ],
+    commands: &[("/theme", "Open theme selection")],
+    tips: &[
+        "If a custom theme cannot load, choose a built-in theme or Esc to restore the previous one. Repair the custom theme file before trying it again.",
+    ],
+    see_also: &[HelpContext::Commands],
+};
+
+#[allow(non_upper_case_globals)]
+pub static StatusDetails: HelpTopic = HelpTopic {
+    id: "status-details",
+    title: "Status details",
+    summary: "Read the current session, saved material and call status. Up/Down and PgUp/PgDn scroll the details. Esc closes the details and returns to the room; help closes back to the same status and scroll position. No work starts here.",
+    keys: &[
+        ("Up", "Scroll up"),
+        ("Down", "Scroll down"),
+        ("PgUp", "Previous page"),
+        ("PgDn", "Next page"),
+        ("Esc", "Close details"),
+        ("F1", "Help"),
+    ],
+    commands: &[],
+    tips: &[
+        "If work failed, read its cause and use the offered recovery choices after closing this view. For a missing result, return to the room and select its saved result. Opening these details never retries a call.",
+    ],
+    see_also: &[HelpContext::ResultReader, HelpContext::Error],
+};
+
+#[allow(non_upper_case_globals)]
+pub static PatchRunning: HelpTopic = HelpTopic {
+    id: "patch_running",
+    title: "Patch in progress",
+    summary: "A member is revising the saved plan against the finding ledger, recording which findings are fixed or accepted. A reply usually takes seconds to a few minutes; the room shows elapsed time and provider retries. Wait for the patched plan and its next-step menu.",
+    keys: &[
+        ("Enter", "Keep waiting"),
+        ("Esc", "Stop active work"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Cancel active work"),
+    ],
+    commands: &[("/stop", "Stop the patch")],
+    tips: &[
+        "You can read earlier replies while the patch runs. Completed evidence remains saved if you stop.",
+    ],
+    see_also: &[HelpContext::Composer, HelpContext::BlowItUp],
+};
+
+#[allow(non_upper_case_globals)]
+pub static FreeQuota: HelpTopic = HelpTopic {
+    id: "free-quota",
+    title: "Account free quota exhausted",
+    summary: "The account free quota is exhausted until the displayed reset. Your saved session and any paid quote are kept while you read help. Close help before choosing an action.",
+    keys: &[
+        (
+            "Enter",
+            "When idle: exit until reset, or stay on a held job",
+        ),
+        (
+            "p",
+            "Review paid switching for an eligible held contest; requests a quote without approval",
+        ),
+        (
+            "c",
+            "Approve only the exact displayed paid quote, when available",
+        ),
+        (
+            "Esc",
+            "Close help, stay on a temporary pause, or go back from a held job",
+        ),
+        (
+            "q",
+            "Quit when idle; cancel active work first and keep the room open",
+        ),
+        (
+            "Ctrl+C",
+            "Quit when idle; cancel active work first and keep the room open",
+        ),
+        ("F1", "Open or close quota help"),
+    ],
+    commands: &[],
+    tips: &[
+        "On a temporary pause, Enter cancels active work first and keeps the room open. Enter on a held job stays on that job. Unsaved text uses the normal discard confirmation.",
+        "Reviewing a quote does not spend money. Paid approval is checked against that exact quote and the spending cap.",
+        "Esc never quits, changes the saved session, or approves paid switching.",
+    ],
+    see_also: &[HelpContext::Confirm],
 };

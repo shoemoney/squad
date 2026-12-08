@@ -1,0 +1,55 @@
+run=1 date=2026-12-02T07:42:56Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 1:42  up 13 days, 13:42, 1 user, load averages: 6.23 5.21 5.11
+command=bash scripts/perf-active-stream-pair.sh /tmp/squad-event-loop-baseline /tmp/squad-event-loop-after-active /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter /tmp/squad-perf-python/bin/python 
+{"phase": "streaming", "size": "80x24", "build": "before", "visible_stream_required": true, "p50_ms": 4.876938066445291, "p99_ms": 6.090834038332105, "max_ms": 7.93412490747869}
+{"phase": "streaming", "size": "140x42", "build": "before", "visible_stream_required": true, "p50_ms": 5.321979057043791, "p99_ms": 10.190417058765888, "max_ms": 12.847332982346416}
+{"phase": "resize-streaming", "ms": [13.271624920889735, 7.882916834205389]}
+{"phase": "streaming", "size": "80x24", "build": "after", "visible_stream_required": true, "p50_ms": 4.445062484592199, "p99_ms": 5.982249975204468, "max_ms": 6.144416984170675}
+{"phase": "streaming", "size": "140x42", "build": "after", "visible_stream_required": true, "p50_ms": 3.877791459672153, "p99_ms": 9.143375093117356, "max_ms": 13.384500052779913}
+{"phase": "resize-streaming", "ms": [25.690707843750715, 6.194374989718199]}
+exit_code=0
+run=2 date=2026-12-02T07:44:28Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 1:44  up 13 days, 13:44, 1 user, load averages: 3.63 4.61 4.89
+command=bash scripts/perf-active-stream-pair.sh /tmp/squad-event-loop-baseline /tmp/squad-event-loop-after-active /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter /tmp/squad-perf-python/bin/python 
+{"phase": "streaming", "size": "80x24", "build": "before", "visible_stream_required": true, "p50_ms": 5.114854429848492, "p99_ms": 5.716625135391951, "max_ms": 5.737541941925883}
+{"phase": "streaming", "size": "140x42", "build": "before", "visible_stream_required": true, "p50_ms": 5.2284374833106995, "p99_ms": 12.322082882747054, "max_ms": 16.26704097725451}
+{"phase": "resize-streaming", "ms": [22.22391706891358, 6.7801249679178]}
+{"phase": "streaming", "size": "80x24", "build": "after", "visible_stream_required": true, "p50_ms": 5.589708453044295, "p99_ms": 6.161541910842061, "max_ms": 6.352750118821859}
+{"phase": "streaming", "size": "140x42", "build": "after", "visible_stream_required": true, "p50_ms": 3.6652914714068174, "p99_ms": 9.499666979536414, "max_ms": 10.24633296765387}
+{"phase": "resize-streaming", "ms": [23.486916907131672, 7.181541994214058]}
+exit_code=0
+run=3 date=2026-12-02T07:45:56Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 1:45  up 13 days, 13:45, 1 user, load averages: 3.60 4.36 4.76
+command=bash scripts/perf-active-stream-pair.sh /tmp/squad-event-loop-baseline /tmp/squad-event-loop-after-active /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter /tmp/squad-perf-python/bin/python 
+{"phase": "streaming", "size": "80x24", "build": "before", "visible_stream_required": true, "p50_ms": 5.660854396410286, "p99_ms": 6.240832852199674, "max_ms": 6.456542061641812}
+{"phase": "streaming", "size": "140x42", "build": "before", "visible_stream_required": true, "p50_ms": 5.210353992879391, "p99_ms": 9.002292063087225, "max_ms": 12.846166966482997}
+{"phase": "resize-streaming", "ms": [30.823166016489267, 3.0923751182854176]}
+{"phase": "streaming", "size": "80x24", "build": "after", "visible_stream_required": true, "p50_ms": 3.420166438445449, "p99_ms": 7.630208972841501, "max_ms": 8.781959069892764}
+{"phase": "streaming", "size": "140x42", "build": "after", "visible_stream_required": true, "p50_ms": 5.290666478686035, "p99_ms": 10.489249834790826, "max_ms": 11.849124915897846}
+{"phase": "resize-streaming", "ms": [16.8656250461936, 9.003791026771069]}
+exit_code=0
+run=4 date=2026-12-02T07:47:24Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 1:47  up 13 days, 13:47, 1 user, load averages: 5.12 4.37 4.71
+command=bash scripts/perf-active-stream-pair.sh /tmp/squad-event-loop-baseline /tmp/squad-event-loop-after-active /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter /tmp/squad-perf-python/bin/python 
+{"phase": "streaming", "size": "80x24", "build": "before", "visible_stream_required": true, "p50_ms": 2.213833504356444, "p99_ms": 6.155041977763176, "max_ms": 7.2689170483499765}
+{"phase": "streaming", "size": "140x42", "build": "before", "visible_stream_required": true, "p50_ms": 3.5886665573343635, "p99_ms": 7.9996660351753235, "max_ms": 9.828666923567653}
+{"phase": "resize-streaming", "ms": [19.68762488104403, 6.932457908987999]}
+{"phase": "streaming", "size": "80x24", "build": "after", "visible_stream_required": true, "p50_ms": 4.720124416053295, "p99_ms": 12.648124946281314, "max_ms": 13.02862516604364}
+{"phase": "streaming", "size": "140x42", "build": "after", "visible_stream_required": true, "p50_ms": 4.023062996566296, "p99_ms": 9.506084024906158, "max_ms": 12.40095915272832}
+{"phase": "resize-streaming", "ms": [24.51991685666144, 6.991874892264605]}
+exit_code=0
+run=5 date=2026-12-02T07:48:51Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 1:48  up 13 days, 13:48, 1 user, load averages: 3.35 4.00 4.53
+command=bash scripts/perf-active-stream-pair.sh /tmp/squad-event-loop-baseline /tmp/squad-event-loop-after-active /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter /tmp/squad-perf-python/bin/python 
+{"phase": "streaming", "size": "80x24", "build": "before", "visible_stream_required": true, "p50_ms": 4.690792062319815, "p99_ms": 6.053874967619777, "max_ms": 6.4872081857174635}
+{"phase": "streaming", "size": "140x42", "build": "before", "visible_stream_required": true, "p50_ms": 5.25039597414434, "p99_ms": 8.770209038630128, "max_ms": 11.945582926273346}
+{"phase": "resize-streaming", "ms": [25.978249963372946, 7.378374924883246]}
+{"phase": "streaming", "size": "80x24", "build": "after", "visible_stream_required": true, "p50_ms": 2.2105210227891803, "p99_ms": 2.3024161346256733, "max_ms": 2.6350419502705336}
+{"phase": "streaming", "size": "140x42", "build": "after", "visible_stream_required": true, "p50_ms": 3.647833364084363, "p99_ms": 3.7369579076766968, "max_ms": 7.938625058159232}
+{"phase": "resize-streaming", "ms": [6.167916813865304, 2.7692499570548534]}
+exit_code=0

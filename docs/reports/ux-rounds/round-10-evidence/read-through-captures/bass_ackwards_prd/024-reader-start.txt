@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md
+  Status page
+  A PRD for “Status page” with 2 milestones and 3 definition-of-done
+  items. Checks have findings; review the checks below.
+  Overview
+  A hosted public page with alerts.
+  Requirements
+  • Public page is reachable
+  • Outage alerts reach operators
+  • History persists after restart
+  Definition of done
+  • Done item 1 — Public page is reachable (verified by: HTTP request;
+    support: 4 members)
+  • Done item 2 — Outage alerts reach operators (verified by: Simulated
+    outage; support: 4 members)
+  • Done item 3 — History persists after restart (verified by: Restart test;
+    support: 4 members)
+  Dependency order
+  Critical path: Task 1 → Task 2
+  Can run in parallel: level 1: Task 1 · level 2: Task 2
+  Milestones
+  Milestone 1 — Foundation
+  Goal: Serve status
+43% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

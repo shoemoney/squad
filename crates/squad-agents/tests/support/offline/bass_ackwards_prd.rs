@@ -19,7 +19,19 @@ impl Respond for Answers {
         let body: Value = serde_json::from_slice(&r.body).unwrap();
         let text = body["messages"][1]["content"].as_str().unwrap();
         let d = extract_data(text);
-        let schema = &body["response_format"]["json_schema"]["schema"]["properties"];
+        let inline_schema = text
+            .split_once("Schema: ")
+            .and_then(|(_, tail)| {
+                serde_json::Deserializer::from_str(tail)
+                    .into_iter::<Value>()
+                    .next()?
+                    .ok()
+            })
+            .unwrap_or(Value::Null);
+        let schema = body["response_format"]["json_schema"]
+            .get("schema")
+            .unwrap_or(&inline_schema);
+        let schema = &schema["properties"];
         let mut output = if schema.get("items").is_some() {
             json!({"items":[{"localId":"a","test":"Public page is reachable","verifiedBy":"HTTP request"},{"localId":"b","test":"Outage alerts reach operators","verifiedBy":"Simulated outage"},{"localId":"c","test":"History persists after restart","verifiedBy":"Restart test"}]})
         } else if schema.get("groups").is_some() {
@@ -32,6 +44,14 @@ impl Respond for Answers {
                     .filter(|i| i["ref"].as_str().unwrap().ends_with(&format!(":{local}")))
                     .collect::<Vec<_>>();
                 groups.push(json!({"text":items[0]["test"],"sourceRefs":items.iter().map(|i|i["ref"].clone()).collect::<Vec<_>>()}));
+            }
+            if scenario_no_consensus(&d) {
+                groups = d["items"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|item| json!({"text":item["test"],"sourceRefs":[item["ref"]]}))
+                    .collect();
             }
             json!({"groups":groups})
         } else if schema.get("nodes").is_some() {
@@ -48,6 +68,11 @@ impl Respond for Answers {
             json!({"decisions":d["sourceIds"].as_array().unwrap().iter().map(|id|json!({"ref":id,"verdict":"reject","reason":"Already covered","appliedTo":[],"removes":[]})).collect::<Vec<_>>(),"edits":[]})
         };
         let scenario = d["endResult"].as_str().unwrap_or("");
+        if scenario.contains("PRD_CONTROL_FIXTURE") && schema.get("milestones").is_some() {
+            output["overview"] = json!(
+                "A hosted public page with alerts. Saved\x1b]52;c;fixture\x07\x1b[31m red\x1b done."
+            );
+        }
         if scenario.contains("ACCEPT_PATCH") && schema.get("decisions").is_some() {
             let refs = d["sourceIds"].as_array().unwrap();
             if d.get("comments").is_some() {
@@ -85,6 +110,13 @@ impl Respond for Answers {
             && schema.get("decisions").is_some()
             && d.get("comments").is_some();
         let mut content = output.to_string();
+        if scenario_no_consensus(&d)
+            && body["model"] == "fixture/judge"
+            && d.get("additions").is_some()
+            && schema.get("decisions").is_some()
+        {
+            content = "Not a usable finalization".into();
+        }
         if truncated {
             // Complete edits followed by a missing closing array/object: apply none.
             content.truncate(content.len() - 2);
@@ -105,4 +137,11 @@ impl Default for Answers {
     fn default() -> Self {
         Self
     }
+}
+
+fn scenario_no_consensus(d: &Value) -> bool {
+    d["endResult"]
+        .as_str()
+        .unwrap_or("")
+        .contains("NO_CONSENSUS")
 }

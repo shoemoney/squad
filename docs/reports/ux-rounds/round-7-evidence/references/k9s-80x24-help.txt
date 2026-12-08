@@ -1,0 +1,24 @@
+Context: n/a [RW]                                  <e… ____  __ ________
+Cluster: n/a                                          |    |/  /   __   \______
+User:    n/a                                          |       /\____    /  ___/
+K9s Rev: v0.51.0                                      |    \   \  /    /\___  \
+K8s Rev: n/a                                          |____|\__ \/____//____  /
+CPU:     n/a                                                   \/           \/
+MEM:     n/a
+┌──────────────────────────────────── Help ────────────────────────────────────┐
+│ RESOURCE                       GENERAL                              NAVIGATI │
+│ <c>       Copy                 <ctrl-a>      Aliases                <j>      │
+│ <ctrl-d>  Delete               <q>           Back                   <shift-g │
+│ <?>       Help                 <esc>         Back/Clear             <g>      │
+│ <ctrl-r>  Refresh              <ctrl-u>      Command Clear          <[>      │
+│ <r>       Rename               <:cmd>        Command mode           <]>      │
+│ <shift-n> Sort Name            <tab>         Field Next             <->      │
+│ <shift-o> Sort Selected Column <backtab>     Field Previous         <h>      │
+│ <shift-s> Sort Status          </term>       Filter mode            <ctrl-f> │
+│ <ctrl-z>  Toggle Faults        <?>           Help                   <ctrl-b> │
+│ <ctrl-w>  Toggle Wide          <space>       Mark                   <l>      │
+│ <enter>   View                 <ctrl-\>      Mark Clear             <k>      │
+│                                <ctrl-space>  Mark Range                      │
+└──────────────────────────────────────────────────────────────────────────────┘
+  <contexts>   <help>
+

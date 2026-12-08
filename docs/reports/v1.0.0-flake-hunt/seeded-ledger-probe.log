@@ -1,0 +1,16 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID bc52677f-d11c-4e6b-a83b-b45577d82fb5 with nextest profile: ci
+    Starting 10 tests across 1 binary (406 binaries skipped)
+        PASS [   5.452s] ( 1/10) squad-core::e2e_room alias_failure_degrades_one_member_and_persists_billed_probes_and_catalog_cache
+        PASS [   7.286s] ( 2/10) squad-core::e2e_room daily_max_refuses_new_calls_and_new_contest_reservations
+        PASS [  14.761s] ( 3/10) squad-core::e2e_room explicit_judge_rejection_restores_prior_terminal_state_and_reservations
+        PASS [  16.715s] ( 4/10) squad-core::e2e_room explicit_judging_of_unjudged_debate_opens_fresh_case_without_replaying_turns
+        PASS [  18.308s] ( 5/10) squad-core::e2e_room room_full_debate
+        PASS [  18.468s] ( 6/10) squad-core::e2e_room restart_pending_debate_reuses_committed_sources_without_duplicate_calls
+        PASS [  18.619s] ( 7/10) squad-core::e2e_room admitted_debate_restarts_before_dispatch_and_finishes_without_duplicate_calls
+        PASS [  19.675s] ( 8/10) squad-core::e2e_room one_shot_debate_wakes_every_dependent_call_and_leaves_unrelated_work_dormant
+        PASS [  20.497s] ( 9/10) squad-core::e2e_room question_first_pick_reuses_answers_and_drives_the_selected_debate
+        PASS [  21.602s] (10/10) squad-core::e2e_room room_six_private_workers_and_clear_restart
+────────────
+     Summary [  21.651s] 10 tests run: 10 passed, 0 skipped

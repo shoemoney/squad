@@ -1,0 +1,42 @@
+n/a tok · n/a
+$0.0e ▱ · 2    $20 .0  · pending $16.32 · remaining $183.67
+think W0 L0
+idle W0 L0 /a
+member3 · 3
+think W0 L0
+idle W0 L0 /a
+member4 · 4
+think W0 L0
+idle W0 L0 /a
+member5 · 5
+think W0 L0
+idle W0 L0 /a
+perplexity · sonar-p
+think W0 L0
+idle W0 L0 /a
+
+
+idle W0 L0
+
+
+
+
+
+
+
+
+
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls
+without a final cost. Open F8 for budget details before another run.
+
+
+     u    T   q          e  0       ─  ─     ─   ─  ─       ─    ─       ─    ─        ─       ─  ─ ─    ─        ─       ─      ─     ─────
+       y u     s          F  h
+INthread 'tokio-rt-worker' (2187762) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/bass_ackwards_prd.rs:48:
+
+       e       o     w    )  o
+                                              note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  thread 'tokio-rt-worker' (2187762) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/bass_ackwards_prd.rs:48:
+58:
+   called `Option::unwrap()` on a `None` value
+

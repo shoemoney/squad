@@ -1,0 +1,40 @@
+[
+  {
+    "source": "first-run",
+    "sha": "2380d62ae",
+    "exit": 0,
+    "seconds": 63.66,
+    "command": [
+      "cargo",
+      "test",
+      "-j",
+      "8",
+      "-p",
+      "squad-cli",
+      "--test",
+      "pty",
+      "canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
+      "--",
+      "--exact"
+    ]
+  },
+  {
+    "source": "release",
+    "sha": "2475c5981",
+    "exit": 0,
+    "seconds": 48.0,
+    "command": [
+      "cargo",
+      "test",
+      "-j",
+      "8",
+      "-p",
+      "squad-cli",
+      "--test",
+      "pty",
+      "canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
+      "--",
+      "--exact"
+    ]
+  }
+]

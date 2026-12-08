@@ -1,0 +1,24 @@
+ SQUAD / ```Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+   retain a daily backup.
+
+   Complete
+   reported
+   WHAT SURVIVED
+   Usable answers: 4/4 attackers (quorum 2); 4/4 rebuttals. Missing replies
+   did not vote.
+   high / likely · Unauthenticated arbitrary requests · score 9
+   Any outsider submits requests.
+   Blast radius: All stored data
+   Mitigation: Authenticate and authorize each request.
+   Rebuttal: survived. Residual: Credentials may still be abused.
+   Blind finders: 4
+   Killed appendix · 0 vectors (collapsed)
+  /save  [path]
+blow_it_up · Complete · Surviving findings: 1
+Your terminal did not report its background colour, so the dark theme is in use…
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /save
+/save · /export blow_it_up · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

@@ -1,0 +1,24 @@
+SQUAD   /   01a22b82-2055-7234-92f2-64b5dcd4e64a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      ╭ Diagnostics ────────────────────────────────────────────────╮
+idle W0 L0       │ Debug · Esc Close · draws 18 · feed 229                     │
+member1 · 1      │ draws = frames · feed = events · max_feed_batch = peak      │
+idle W0 L0       │ events per tick                                             │
+member10 · 10    │ draws 18                                                    │
+idle W0 L0       │ feed_items 229                                              │
+member11 · 11    │ max_feed_batch 13                                           │
+idle W0 L0       │                                                             │
+member2 · 2      │                                                             │
+idle W0 L0       │                                                             │
+member3 · 3      │                                                             │
+idle W0 L0       │                                                             │
+member4 · 4      │                                                             │
+idle W0 L0       │                                                             │
+member5 · 5      │                                                             │
+idle W0 L0       │                                                             │
+member6 · 6      │                                                             │
+idle W0 L0       │                                                             │
++3 more · scroll ╰─────────────────────────────────────────────────────────────╯
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

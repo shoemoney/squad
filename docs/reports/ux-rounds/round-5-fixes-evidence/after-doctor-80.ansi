@@ -1,0 +1,24 @@
+t unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_PERPLEXITY: effective unset; source built-in default; def
+ault unset; accepted low, medium, high
+Credential presence: present
+Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --onli
+ne tests whether it is accepted.
+Data directory: writable - /tmp/r5-doctor-pisx04gy/data
+Data directory mode: 0700
+Terminal capabilities: available; colour: 256 colours; size: 80x24
+Daily accounting: 2026-11-30; actual $0.00; reserved $0.00; effective max $200.0
+0; unknown-cost calls: 0 (no ledger yet)
+Model identity: no recorded attempts.
+Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+CENSUS_PASSES: effective 2; source built-in default; SQUAD_CENSUS_PASSES seed 2;
+ default 2; range 1..=5; persisted room value takes precedence.
+Cached model resolution:
+No startup snapshot. Open the room to resolve models.
+
+OpenRouter reachability: PASS
+OpenRouter key validity: PASS
+Overall: PASS
+Checks passed: run `squad`.
+EXIT 0
+

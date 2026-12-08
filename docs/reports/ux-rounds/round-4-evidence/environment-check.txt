@@ -1,0 +1,3 @@
+Host dev3; DISPLAY unset, no direct X11 comparison available.
+Rootless unshare -Urn rejected uid_map; passwordless sudo allowed unshare -n for no-config-only run.
+Network namespace has no external network; env -i, isolated HOME/data, --env-file /dev/null.

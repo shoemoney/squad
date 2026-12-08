@@ -1,0 +1,62 @@
+{
+  "clip": "first-run",
+  "source_commit": "d1448e32c6416611784ca9e831b50467d32f8d6a",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 1135664,
+    "width": 1320,
+    "height": 544,
+    "frame_count": 114,
+    "duration": 13.4,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 8.507462686567164,
+    "payoff_derivative": {
+      "moment": "first-answer",
+      "tape_derived_seconds": 5.8,
+      "decoded_gif_frame": 53,
+      "path": "gif-first-answer-420.png"
+    }
+  },
+  "mp4": {
+    "bytes": 426312,
+    "width": 1320,
+    "height": 544,
+    "duration": 13.4,
+    "frame_count": 134,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "key-screen",
+        "tape_line": 27,
+        "matched_frame": 0,
+        "mean_rgb_error": 0.23223304473304474,
+        "start_frame": 0,
+        "seconds": 0.0
+      },
+      {
+        "name": "first-answer",
+        "tape_line": 64,
+        "matched_frame": 58,
+        "mean_rgb_error": 0.21239177489177488,
+        "start_frame": 58,
+        "seconds": 5.8
+      }
+    ]
+  },
+  "source_capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "2260d5f8ccdcc7c9d9479d121451211f13a86d25bcb731dc32ba48ba68e31573",
+    "mp4": "6d253bafa1ca81aa2ab883efbd607aec9b942ae14624fd919e20e04aabf24b33"
+  }
+}

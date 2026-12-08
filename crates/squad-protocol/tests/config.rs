@@ -67,12 +67,13 @@ fn defaults() {
             .map(|a| (a.nick.as_str(), a.model.as_str()))
             .collect::<Vec<_>>(),
         vec![
-            ("claude", "~anthropic/claude-opus-latest"),
-            ("fable", "~anthropic/claude-fable-latest"),
-            ("openai", "~openai/gpt-sol-latest"),
+            ("claude", "anthropic/claude-opus-5.5"),
+            ("fable", "anthropic/claude-fable-5.2"),
+            ("openai", "openai/gpt-6.2-sol"),
             ("gemini", "google/gemini-4-neon"),
-            ("grok", "~x-ai/grok-latest"),
-            ("muse", "meta/muse-wonder")
+            ("grok", "x-ai/grok-4.7"),
+            ("muse", "meta/muse-wonder"),
+            ("perplexity", "perplexity/sonar-pro-search")
         ]
     );
     assert!(
@@ -80,14 +81,22 @@ fn defaults() {
             .iter()
             .all(|a| a.persona.is_empty() && a.reasoning_effort.is_none())
     );
-    assert_eq!(c.judge.model, "~anthropic/claude-fable-latest");
+    assert_eq!(c.judge.model, "baidu/ernie-5.5-flash-preview:free");
     assert_eq!(
         c.judge
             .conflict_fallbacks
             .iter()
             .map(Nick::as_str)
             .collect::<Vec<_>>(),
-        ["claude", "openai"]
+        [
+            "claude",
+            "fable",
+            "openai",
+            "gemini",
+            "grok",
+            "muse",
+            "perplexity"
+        ]
     );
     assert_eq!(c.judge.reasoning_effort, ReasoningEffort::High);
     assert_eq!(c.defaults.reasoning_effort, ReasoningEffort::Medium);
@@ -166,11 +175,11 @@ fn exact_validation_diagnostics() {
     }
     for suffix in ["ME", "ALL", "JUDGE", "SYSTEM", "SQUAD"] {
         let variable = format!("SQUAD_MODEL_{suffix}");
+        let nick = suffix.to_lowercase();
         error(
             &[(&variable, "p/v")],
             &format!(
-                "Reserved member nick in {variable}: {}.",
-                suffix.to_lowercase()
+                "Reserved member nick in {variable}: @{nick} is a Squad command selector. Choose another name, such as reviewer."
             ),
         );
     }
@@ -194,10 +203,10 @@ fn exact_validation_diagnostics() {
         &[("SQUAD_USER_NAME", "")],
         "SQUAD_USER_NAME must be nonempty.",
     );
-    for value in ["", "-1", "0", "NaN", "inf", "-inf", "1e999", "20USD", " 2"] {
+    for value in ["", "-1", "NaN", "inf", "-inf", "1e999", "20USD", " 2"] {
         error(
             &[("SQUAD_DAILY_MAX_USD", value)],
-            "SQUAD_DAILY_MAX_USD must be a positive finite number.",
+            "SQUAD_DAILY_MAX_USD must be a nonnegative finite number.",
         );
     }
     for value in ["", "-1", "NaN", "inf", "-inf", "1e999", "2USD"] {
@@ -241,7 +250,7 @@ fn exact_validation_diagnostics() {
     );
     error(
         &[("SQUAD_REASONING_EFFORT_ME", "low")],
-        "Reserved member nick in SQUAD_REASONING_EFFORT_ME: me.",
+        "Reserved member nick in SQUAD_REASONING_EFFORT_ME: @me is a Squad command selector. Choose another name, such as reviewer.",
     );
     error(
         &[("SQUAD_JUDGE_FALLBACKS", "bad-nick")],
@@ -330,8 +339,15 @@ fn roster_sizes_and_duplicate_models() {
     let c = f.load(&[("SQUAD_MODEL_CUSTOM", "custom/version")]).unwrap();
     assert_eq!(c.agents.len(), 1);
     assert_eq!(c.agents[0].nick.as_str(), "custom");
-    assert!(c.judge.conflict_fallbacks.is_empty());
-    assert_eq!(c.judge.model, "~anthropic/claude-fable-latest");
+    assert_eq!(
+        c.judge
+            .conflict_fallbacks
+            .iter()
+            .map(Nick::as_str)
+            .collect::<Vec<_>>(),
+        ["custom"]
+    );
+    assert_eq!(c.judge.model, "baidu/ernie-5.5-flash-preview:free");
     let longest = "a".repeat(32);
     assert!(Nick::new(&longest).is_ok());
 }
@@ -683,7 +699,7 @@ OPENROUTER_API_KEY=
 # Debate length: rounds per $debate (1 to 20). Change per room at runtime with $ROUNDS=5 or /set ROUNDS 5.
 SQUAD_ROUNDS=10
 
-# Daily spending cap in US dollars. Squad stops sending new requests when today's spend reaches it.
+# Daily paid spending cap in US dollars. Zero-price calls remain available at zero.
 SQUAD_DAILY_MAX_USD=150
 
 # Grill length: rounds per $grill (1 to 10). Change per room at runtime with $GRILL_ROUNDS=2 or /set GRILL_ROUNDS 2.
@@ -691,17 +707,24 @@ SQUAD_GRILL_ROUNDS=2
 
 # The room. One line per member: SQUAD_MODEL_<NICK>=<OpenRouter model slug>.
 # The nick is the lowercase of <NICK> and is what you type after @.
-# Slugs starting with ~ are OpenRouter "latest" aliases and follow new releases automatically.
+# Defaults use concrete IDs. Explicit ~ aliases remain available for model discovery.
 # Add a line to add a member (up to 12), delete a line to remove one.
-SQUAD_MODEL_CLAUDE=~anthropic/claude-opus-latest
-SQUAD_MODEL_FABLE=~anthropic/claude-fable-latest
-SQUAD_MODEL_OPENAI=~openai/gpt-sol-latest
+SQUAD_MODEL_CLAUDE=anthropic/claude-opus-5.5
+SQUAD_MODEL_FABLE=anthropic/claude-fable-5.2
+SQUAD_MODEL_OPENAI=openai/gpt-6.2-sol
 SQUAD_MODEL_GEMINI=google/gemini-4-neon
-SQUAD_MODEL_GROK=~x-ai/grok-latest
+SQUAD_MODEL_GROK=x-ai/grok-4.7
 SQUAD_MODEL_MUSE=meta/muse-wonder
+SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search
 
-# The judge is summoned, never a room member. Uses Fable by default.
-SQUAD_JUDGE_MODEL=~anthropic/claude-fable-latest
+# The judge is summoned, never a room member. Uses the recommended free Ernie binding.
+SQUAD_JUDGE_MODEL=baidu/ernie-5.5-flash-preview:free
+
+# Startup reachability: on, off (skip), or force (ignore cached passes).
+SQUAD_PING=on
+# Successful checks are reused across sessions for 15 minutes. Failures are not cached.
+SQUAD_PING_CACHE_TTL_SECONDS=900
+SQUAD_PING_TIMEOUT_SECONDS=15
 "#
     );
 }
@@ -812,13 +835,26 @@ fn shared_nick_serde_preserves_validation() {
 }
 
 #[test]
-fn invalid_authorization_header_errors_are_redacted() {
+fn invalid_credentials_are_rejected_and_redacted_before_header_creation() {
     let f = Fixture::new();
-    let key = "fixture-invalid-credential\n";
+    // Keys that could not form a valid Authorization header (whitespace, control
+    // characters) are now refused at load, so the header error is unreachable from
+    // configuration. The refusal must still never echo the key.
+    for key in [
+        "fixture-invalid-credential\n",
+        "fixture-invalid-credential\u{7f}",
+        "fixture-invalid- credential",
+    ] {
+        let error = f.load(&[("OPENROUTER_API_KEY", key)]).unwrap_err();
+        assert_eq!(error, ConfigError::InvalidApiKey);
+        assert!(!format!("{error:?} {error}").contains("fixture-invalid"));
+    }
+    // A key that loads still builds a sensitive header and is redacted everywhere it prints.
+    let key = "fixture-valid-credential";
     let c = f.load(&[("OPENROUTER_API_KEY", key)]).unwrap();
-    let error = c.openrouter_api_key.authorization_header().unwrap_err();
-    assert!(!format!("{error:?} {error} {c:?}").contains(key));
-    assert!(!format!("{error:?} {error}").contains("fixture-invalid-credential"));
+    let header = c.openrouter_api_key.authorization_header().unwrap();
+    assert!(header.is_sensitive());
+    assert!(!format!("{header:?} {c:?}").contains(key));
 }
 
 #[test]
@@ -906,5 +942,92 @@ fn prd_human_review_defaults_off_and_accepts_only_zero_or_one() {
                 .to_string(),
             "SQUAD_PRD_HUMAN_REVIEW must be 0 or 1."
         );
+    }
+}
+
+#[test]
+fn credential_surrounding_whitespace_is_trimmed() {
+    let f = Fixture::new();
+    for value in ["fixture-credential\r", " fixture-credential  "] {
+        assert!(f.load(&[("OPENROUTER_API_KEY", value)]).is_ok());
+    }
+}
+
+#[test]
+fn credential_files_accept_crlf_and_trailing_spaces() {
+    let f = Fixture::new();
+    for contents in [
+        "OPENROUTER_API_KEY=fixture-credential\r\n",
+        "OPENROUTER_API_KEY=fixture-credential   \n",
+    ] {
+        let path = f.write("credential-fixture", contents);
+        let mut options = f.options.clone();
+        options.env_file = Some(path);
+        assert!(SquadConfig::load_with_env(&options, &BTreeMap::new()).is_ok());
+    }
+}
+
+#[test]
+fn hand_written_roster_supplies_its_own_judge_substitutes_by_default() {
+    let f = Fixture::new();
+    let cfg = f
+        .load(&[
+            ("SQUAD_MODEL_A", "provider/a"),
+            ("SQUAD_MODEL_B", "provider/b"),
+            ("SQUAD_MODEL_C", "provider/c"),
+            ("SQUAD_JUDGE_MODEL", "provider/a"),
+        ])
+        .unwrap();
+    assert_eq!(
+        cfg.judge
+            .conflict_fallbacks
+            .iter()
+            .map(Nick::as_str)
+            .collect::<Vec<_>>(),
+        ["a", "b", "c"]
+    );
+    assert!(
+        cfg.judge
+            .conflict_fallbacks
+            .iter()
+            .all(|n| cfg.agents.iter().any(|a| &a.nick == n))
+    );
+}
+
+#[test]
+fn ordinary_confirmation_loads_and_truncates_decimal_micros() {
+    let fixture = Fixture::new();
+    assert_eq!(
+        fixture.load(&[]).unwrap().budget.ordinary_confirm_micros,
+        2_000_000
+    );
+    for (raw, micros) in [
+        ("0", 0),
+        ("0.50", 500_000),
+        ("0.5000009", 500_000),
+        ("0.000249", 249),
+    ] {
+        let budget = fixture
+            .load(&[
+                ("SQUAD_CONFIRM_USD", raw),
+                ("SQUAD_DEBATE_CONFIRM_USD", "17"),
+            ])
+            .unwrap()
+            .budget;
+        assert_eq!(budget.ordinary_confirm_micros, micros);
+        assert_eq!(budget.debate_confirm_usd, 17.0);
+    }
+    for raw in [
+        "",
+        "-0.01",
+        "NaN",
+        "inf",
+        "malformed",
+        "9999999999999999999999999",
+    ] {
+        assert!(matches!(
+            fixture.load(&[("SQUAD_CONFIRM_USD", raw)]),
+            Err(ConfigError::OrdinaryConfirm)
+        ));
     }
 }

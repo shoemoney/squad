@@ -1,0 +1,13 @@
+{
+  "binary": "/private/tmp/squad-perf-palette-bin/squad",
+  "sha256": "c0e4f81fde172e870e9552843be41f2224a1114b63fe7830a94e3320f1de5f64",
+  "bytes": 94343408,
+  "source": "f4c2dcaa8cba8d93dbbd3a1d7bac10b1e2d96e25",
+  "machine": "reek.shoemoney.ai",
+  "load": [
+    4.23193359375,
+    4.1962890625,
+    5.158203125
+  ],
+  "dirty": true
+}

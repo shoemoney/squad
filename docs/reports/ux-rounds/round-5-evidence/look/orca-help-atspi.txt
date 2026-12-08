@@ -1,0 +1,86 @@
+desktop frame main
+ application xdg-desktop-portal-gtk
+ application org.gnome.Terminal
+  frame squad-look-orca
+   filler 
+    menu bar 
+     menu File
+      menu item New Tab
+      menu item New Window
+      separator 
+      menu item Close Tab
+      menu item Close Window
+     menu Edit
+      menu item Copy
+      menu item Copy as HTML
+      menu item Paste
+      separator 
+      menu item Select All
+      separator 
+      menu item Preferences
+     menu View
+      check menu item Show Menubar
+      check menu item Full Screen
+      separator 
+      menu item Zoom In
+      menu item Normal Size
+      menu item Zoom Out
+     menu Search
+      menu item Find…
+      menu item Find Next
+      menu item Find Previous
+      menu item Clear Highlight
+     menu Terminal
+      check menu item Read-Only
+      separator 
+      menu item Reset
+      menu item Reset and Clear
+      separator 
+      menu item 1. 80×24
+      menu item 2. 80×43
+      menu item 3. 132×24
+      menu item 4. 132×43
+     menu Help
+      menu item Contents
+      menu item About
+    page tab list 
+     page tab 
+      panel 
+       filler 
+        terminal Terminal
+TEXT:
+ SQUAD   /   01a22b7f-14cf-7766-9527-b7f9b46de9cd                                                   
+┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+│Room composer                                                                                     │
+│/help: Open contextual help                                                                       │
+│Address members with @nick or @all, then write your message. Tab offers recipients, modes and     │
+│commands.                                                                                         │
+│Tip: Esc dismisses the outcome bar after overlays and active stop actions.                        │
+│Local keys                                                                                        │
+│Ctrl+U: Clear to line start                                                                       │
+│F6: Focus                                                                                         │
+│Tab: Complete                                                                                     │
+│Enter: Open / submit                                                                              │
+│F1: Help                                                                                          │
+│Ctrl+J newline · Enter send                                                                       │
+│Ctrl+J: newline                                                                                   │
+│Alt+Enter: newline                                                                                │
+│Up / Down: Recall previous / next submitted input on the first / last line                        │
+│Esc: Put your draft back after recalling history                                                  │
+│Ctrl+A: Select all input                                                                          │
+│Shift+Left: Extend selection left                                                                 │
+│Shift+Right: Extend selection right                                                               │
+│Shift+Up: Extend selection up                                                                     │
+│Shift+Down: Extend selection down                                                                 │
+│Shift+Home: Select to line start                                                                  │
+│Shift+End: Select to line end                                                                     │
+│Shift+Tab: Previous suggestion                                                                    │
+│Topics: Room composer · / search · Tab index                                                      │
+│1-24 of 44 · PgDn more                                                                            │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands                          
+
+        filler 
+         scroll bar 
+ application gnome-terminal
+ application orca

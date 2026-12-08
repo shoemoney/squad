@@ -1,0 +1,26 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.08s
+     Running tests/debugging_view.rs (/data/cache/targets/v080-rc1/debug/deps/debugging_view-174c4a6c012f707e)
+
+running 3 tests
+test discovery_uses_the_enabled_switch ... ok
+test committed_state_is_idempotent_and_pending_shape_is_visible ... ok
+test composed_differential_greys_only_eliminated_rows ... FAILED
+
+failures:
+
+---- composed_differential_greys_only_eliminated_rows stdout ----
+
+thread 'composed_differential_greys_only_eliminated_rows' (3936174) panicked at crates/squad-tui/tests/debugging_view.rs:144:17:
+assertion `left == right` failed: debug.elimination/ELIMINATED_CAUSE
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    composed_differential_greys_only_eliminated_rows
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p squad-tui --test debugging_view`

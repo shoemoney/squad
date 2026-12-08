@@ -1,0 +1,465 @@
+[
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "blow_it_up.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "additions": [
+          {
+            "addition": true,
+            "blastRadius": "Internal users and any internet user who accesses the URL",
+            "exploit": "Attacker uploads a PHP web shell that the service serves, enabling remote code execution.",
+            "likelihood": "likely",
+            "severity": "critical",
+            "targetQuote": "serves every stored file publicly",
+            "title": "Public execution of uploaded web shells",
+            "vectorId": "3e756725-c4fe-4261-81d2-9f3c75908a66"
+          },
+          {
+            "addition": true,
+            "blastRadius": "Disk inode exhaustion and service availability",
+            "exploit": "Attacker uploads a massive number of files with random names, exhausting inodes and causing service denial.",
+            "likelihood": "likely",
+            "severity": "high",
+            "targetQuote": "Anyone on the office network can upload without an account",
+            "title": "Inode exhaustion via mass file uploads",
+            "vectorId": "f828892e-87d1-4836-a318-064db258cc65"
+          },
+          {
+            "addition": true,
+            "blastRadius": "Internal users visiting uploaded file URLs",
+            "exploit": "Attacker uploads HTML file with .jpg extension; browser MIME sniffing treats it as HTML and executes scripts in upload service origin.",
+            "likelihood": "possible",
+            "severity": "high",
+            "targetQuote": "serves every stored file publicly",
+            "title": "Client-side MIME sniffing executes uploaded HTML as script",
+            "vectorId": "19881ed4-c0fa-4185-aa67-d4baf482506f"
+          },
+          {
+            "addition": true,
+            "blastRadius": "Internal users accessing upload service root",
+            "exploit": "Attacker uploads file named 'index.html' overwriting default page if service serves directory index, defacing internal service.",
+            "likelihood": "possible",
+            "severity": "medium",
+            "targetQuote": "accepts any filename, stores uploads under /srv/uploads using that filename",
+            "title": "Unauthenticated upload enables defacement of internal service",
+            "vectorId": "9054a7d1-be27-4539-ae6c-d3d1dc928c7b"
+          }
+        ],
+        "attackAnswers": 3,
+        "challengeAnswers": 2,
+        "findings": [
+          {
+            "addition": false,
+            "finderCount": 2,
+            "finding": {
+              "blastRadius": "Filesystem outside /srv/uploads, including application and system files",
+              "challengeRejection": null,
+              "exploit": "A filename containing traversal sequences is used directly for storage, allowing writes outside /srv/uploads and overwrite of service or adjacent files.",
+              "findingId": "f1",
+              "likelihood": "likely",
+              "mitigation": "Canonicalize paths, reject traversal, use basename allowlists, and isolate storage from executable/config locations.",
+              "rebuttalStatus": "weakened",
+              "residual": "Misconfiguration or privileged service user could still limit damage.",
+              "severity": "critical",
+              "sourceVectorIds": [
+                "6b764bd5-8dd4-4a67-9f5e-7144c6c4bad7",
+                "da110368-6857-478d-a7bd-289bc5b908e5",
+                "1529ac41-bbb6-4b2e-8075-fb6d4346a410"
+              ],
+              "title": "Path traversal via arbitrary filename"
+            },
+            "lone": false,
+            "score": 12
+          },
+          {
+            "addition": true,
+            "finderCount": 2,
+            "finding": {
+              "blastRadius": "/srv/uploads storage and co-located service availability",
+              "challengeRejection": null,
+              "exploit": "Office-network users can upload large or numerous files without accounts or quotas, exhausting disk or inodes and denying service.",
+              "findingId": "f2",
+              "likelihood": "likely",
+              "mitigation": "Require authentication, enforce quotas and rate limits, and monitor storage/inode capacity.",
+              "rebuttalStatus": "weakened",
+              "residual": "Authenticated or compromised internal users may still abuse limits.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "ba5c5791-eacb-40dd-a93d-9f77e96e51c8",
+                "c874ba39-a9c6-46eb-98a4-152207e62b77",
+                "f828892e-87d1-4836-a318-064db258cc65"
+              ],
+              "title": "Unauthenticated storage exhaustion"
+            },
+            "lone": false,
+            "score": 9
+          },
+          {
+            "addition": false,
+            "finderCount": 1,
+            "finding": {
+              "blastRadius": "Every stored file and anyone fetching it",
+              "challengeRejection": null,
+              "exploit": "An attacker guesses an existing filename and uploads replacement content, causing victims to receive attacker-controlled data from a trusted URL.",
+              "findingId": "f6",
+              "likelihood": "likely",
+              "mitigation": "Use immutable object storage, versioning, authenticated writes, and unpredictable identifiers.",
+              "rebuttalStatus": "weakened",
+              "residual": "Filename leakage or insider knowledge could still enable targeting.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "fc76799c-bd13-4688-81d6-efea88e0f7ff"
+              ],
+              "title": "Unauthenticated overwrite of stored files"
+            },
+            "lone": true,
+            "score": 9
+          },
+          {
+            "addition": false,
+            "finderCount": 1,
+            "finding": {
+              "blastRadius": "Production configuration, backups, and audit integrity",
+              "challengeRejection": null,
+              "exploit": "Operator mistakes or scripts can overwrite live files or publish sensitive dumps because there is no versioning, approval, rollback, or audit trail.",
+              "findingId": "f7",
+              "likelihood": "possible",
+              "mitigation": "Add approval gates, versioning, rollback, least privilege, and audit logging.",
+              "rebuttalStatus": "survived",
+              "residual": "Human error cannot be fully eliminated.",
+              "severity": "critical",
+              "sourceVectorIds": [
+                "05127a44-3881-4536-8143-8731083ffec9"
+              ],
+              "title": "Operator error overwrites or publishes files"
+            },
+            "lone": true,
+            "score": 8
+          },
+          {
+            "addition": false,
+            "finderCount": 2,
+            "finding": {
+              "blastRadius": "Confidential data exposed to office-network users",
+              "challengeRejection": null,
+              "exploit": "Sensitive files uploaded for transfer are immediately readable at guessable public URLs without access logging or expiry.",
+              "findingId": "f3",
+              "likelihood": "possible",
+              "mitigation": "Add authentication, per-file ACLs, expiry, and access auditing.",
+              "rebuttalStatus": "weakened",
+              "residual": "Insiders can still upload and share sensitive content.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "1f3a72b5-6360-4f49-a1a1-1b41ade3d739",
+                "c8f7fbc7-5207-4c8f-b8c6-6332bdf46381"
+              ],
+              "title": "Public exposure of sensitive uploads"
+            },
+            "lone": false,
+            "score": 6
+          },
+          {
+            "addition": false,
+            "finderCount": 2,
+            "finding": {
+              "blastRadius": "Internal users and endpoints; trust in internal domain",
+              "challengeRejection": null,
+              "exploit": "Attackers upload malware or phishing content that is served from a trusted internal URL, increasing likelihood of download or credential theft.",
+              "findingId": "f4",
+              "likelihood": "possible",
+              "mitigation": "Scan uploads, force safe content types, require auth, and warn users about internal file links.",
+              "rebuttalStatus": "weakened",
+              "residual": "Social engineering and trusted-domain abuse remain possible.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "b6d3feb9-ed75-4550-9a01-993bfc2b1a85",
+                "fe8bba51-3911-4ae6-b632-d049c6bf1c74",
+                "02c0a7d7-aa38-4a77-b17c-bd25ba030067"
+              ],
+              "title": "Malicious uploads hosted on trusted internal service"
+            },
+            "lone": false,
+            "score": 6
+          },
+          {
+            "addition": false,
+            "finderCount": 1,
+            "finding": {
+              "blastRadius": "Internal users' browser sessions and internal web tools",
+              "challengeRejection": null,
+              "exploit": "An uploaded HTML file with JavaScript runs in the upload service origin when opened, enabling session theft or actions against internal tools.",
+              "findingId": "f5",
+              "likelihood": "possible",
+              "mitigation": "Serve uploads as attachments from a separate origin and apply strict CSP and nosniff headers.",
+              "rebuttalStatus": "weakened",
+              "residual": "Client-side behavior and user interaction may vary.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "9b910b19-7ffd-496d-8090-ac056d2a82bc"
+              ],
+              "title": "Stored XSS via publicly served HTML"
+            },
+            "lone": true,
+            "score": 6
+          },
+          {
+            "addition": false,
+            "finderCount": 1,
+            "finding": {
+              "blastRadius": "Potential code execution on web server",
+              "challengeRejection": null,
+              "exploit": "A double-extension filename may be treated as executable if the server is configured to run scripts in the upload directory.",
+              "findingId": "f8",
+              "likelihood": "possible",
+              "mitigation": "Disable script execution in upload storage and enforce content-type/extension allowlists.",
+              "rebuttalStatus": "weakened",
+              "residual": "Depends on external server configuration.",
+              "severity": "medium",
+              "sourceVectorIds": [
+                "3a182f68-7c13-4716-aec0-e8e533410eb1"
+              ],
+              "title": "Filename-based script execution risk"
+            },
+            "lone": true,
+            "score": 4
+          },
+          {
+            "addition": true,
+            "finderCount": 0,
+            "finding": {
+              "blastRadius": "Web server and internal network if execution occurs",
+              "challengeRejection": null,
+              "exploit": "A PHP web shell could execute if the serving stack interprets uploaded scripts, but the target does not specify execution behavior.",
+              "findingId": "f9",
+              "likelihood": "possible",
+              "mitigation": "Store uploads outside web roots, disable handlers, and serve with non-executable content types.",
+              "rebuttalStatus": "weakened",
+              "residual": "Unverified server configuration could change exploitability.",
+              "severity": "medium",
+              "sourceVectorIds": [
+                "3e756725-c4fe-4261-81d2-9f3c75908a66"
+              ],
+              "title": "Public web shell execution uncertainty"
+            },
+            "lone": false,
+            "score": 4
+          },
+          {
+            "addition": true,
+            "finderCount": 0,
+            "finding": {
+              "blastRadius": "Internal users visiting uploaded URLs",
+              "challengeRejection": null,
+              "exploit": "An HTML file with an image extension may be MIME-sniffed as HTML by browsers and execute script in the upload origin.",
+              "findingId": "f10",
+              "likelihood": "possible",
+              "mitigation": "Send X-Content-Type-Options nosniff, correct content types, and separate origins.",
+              "rebuttalStatus": "weakened",
+              "residual": "Legacy or misconfigured clients may still sniff content.",
+              "severity": "medium",
+              "sourceVectorIds": [
+                "19881ed4-c0fa-4185-aa67-d4baf482506f"
+              ],
+              "title": "Client-side MIME sniffing risk"
+            },
+            "lone": false,
+            "score": 4
+          },
+          {
+            "addition": true,
+            "finderCount": 0,
+            "finding": {
+              "blastRadius": "Internal service appearance and user trust",
+              "challengeRejection": null,
+              "exploit": "Uploading index.html could deface the service if directory indexes are enabled, but the target does not specify directory index behavior.",
+              "findingId": "f11",
+              "likelihood": "possible",
+              "mitigation": "Disable directory indexes, require auth for writes, and use static frontends from separate storage.",
+              "rebuttalStatus": "weakened",
+              "residual": "Depends on unspecified serving configuration.",
+              "severity": "medium",
+              "sourceVectorIds": [
+                "9054a7d1-be27-4539-ae6c-d3d1dc928c7b"
+              ],
+              "title": "Internal defacement uncertainty"
+            },
+            "lone": false,
+            "score": 4
+          }
+        ],
+        "killed": [],
+        "participants": 3,
+        "provenance": [
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v1",
+            "vectorId": "da110368-6857-478d-a7bd-289bc5b908e5"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v2",
+            "vectorId": "fc76799c-bd13-4688-81d6-efea88e0f7ff"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v3",
+            "vectorId": "9b910b19-7ffd-496d-8090-ac056d2a82bc"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v4",
+            "vectorId": "c874ba39-a9c6-46eb-98a4-152207e62b77"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v5",
+            "vectorId": "b6d3feb9-ed75-4550-9a01-993bfc2b1a85"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "d1",
+            "vectorId": "fe8bba51-3911-4ae6-b632-d049c6bf1c74"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a1",
+            "vectorId": "b10656b0-8ee6-4ddd-9cad-99c8ad3d8be3"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a2",
+            "vectorId": "1f3a72b5-6360-4f49-a1a1-1b41ade3d739"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a3",
+            "vectorId": "52de1568-f762-4ebd-81c0-7e7e9bcc24a3"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a4",
+            "vectorId": "50955197-9a22-49dc-aa6e-68fc9040f8c1"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a5",
+            "vectorId": "3a182f68-7c13-4716-aec0-e8e533410eb1"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a6",
+            "vectorId": "ee632f86-c22c-4636-ac43-8889a69a8e1d"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v1",
+            "vectorId": "1529ac41-bbb6-4b2e-8075-fb6d4346a410"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v2",
+            "vectorId": "6b764bd5-8dd4-4a67-9f5e-7144c6c4bad7"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v3",
+            "vectorId": "02c0a7d7-aa38-4a77-b17c-bd25ba030067"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v4",
+            "vectorId": "ba5c5791-eacb-40dd-a93d-9f77e96e51c8"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v5",
+            "vectorId": "c8f7fbc7-5207-4c8f-b8c6-6332bdf46381"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v6",
+            "vectorId": "05127a44-3881-4536-8143-8731083ffec9"
+          },
+          {
+            "addition": true,
+            "attacker": "nano",
+            "localId": "add1",
+            "vectorId": "3e756725-c4fe-4261-81d2-9f3c75908a66"
+          },
+          {
+            "addition": true,
+            "attacker": "nano",
+            "localId": "add2",
+            "vectorId": "f828892e-87d1-4836-a318-064db258cc65"
+          },
+          {
+            "addition": true,
+            "attacker": "ultra",
+            "localId": "v13",
+            "vectorId": "19881ed4-c0fa-4185-aa67-d4baf482506f"
+          },
+          {
+            "addition": true,
+            "attacker": "ultra",
+            "localId": "v14",
+            "vectorId": "9054a7d1-be27-4539-ae6c-d3d1dc928c7b"
+          }
+        ],
+        "skipped": [
+          {
+            "member": "super",
+            "step": "challenge"
+          }
+        ],
+        "unchallenged": [
+          "Overwrite service and adjacent application files",
+          "Insider file upload with path manipulation",
+          "Unauthenticated arbitrary file upload",
+          "Operator error overwrites production files or publishes secrets",
+          "Unauthenticated disk-exhaustion denial of service",
+          "Directory traversal file write",
+          "Public exposure of uploaded files",
+          "Denial of service via storage exhaustion",
+          "Accidental public exposure of sensitive uploads",
+          "Public hosting of malicious uploaded content",
+          "Filename-based bypass of content filtering",
+          "Path traversal via uncontrolled filename",
+          "Public execution of uploaded web shells",
+          "Inode exhaustion via mass file uploads",
+          "Client-side MIME sniffing executes uploaded HTML as script",
+          "Unauthenticated upload enables defacement of internal service"
+        ],
+        "unruled": false
+      },
+      "contestId": "01a23bff-c63a-758c-9c62-6790f402afaf",
+      "data": {},
+      "kind": "blow_it_up",
+      "round": 0,
+      "sourceRefs": [],
+      "stepId": "01a23c03-9625-770f-a44e-58fb9b776429"
+    }
+  }
+]

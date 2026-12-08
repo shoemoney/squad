@@ -18,7 +18,7 @@ pub fn load_state(tx: &Connection, contest: ContestId) -> Result<ForecastState> 
         [contest.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    squad_store::error::decode_state(&raw, ForecastState::validate)
 }
 fn push(
     tx: &Transaction<'_>,
@@ -56,7 +56,7 @@ fn save(
             EnvelopePayload::ForecastState(s.clone()),
         ),
     )?;
-    tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'forecast',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![s.contest_id.to_string(),s.state_version as i64,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get()])?;
+    tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'forecast',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![s.contest_id.to_string(),i64::try_from(s.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get()])?;
     squad_store::contests::associate(tx, s.contest_id, ContestKind::Forecast, seq)?;
     if s.state.is_terminal() {
         tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE contest_id=? AND status IN ('queued','running')",[s.contest_id.to_string()])?;
@@ -73,10 +73,7 @@ fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (reservation, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute(
                 "DELETE FROM reservations WHERE reservation_id=?",
                 [reservation],
@@ -112,6 +109,7 @@ pub fn steps(setup: &ForecastSetup, pack: &PromptPack) -> Result<Vec<bounds::Ste
         };
         for target in targets {
             out.push(Step {
+                repair_extra: Some(2048),
                 kind: kind.clone(),
                 target,
                 alternatives: vec![],
@@ -256,13 +254,13 @@ pub fn prepare(
             reserved_usd: priced.reserved_usd(),
             remaining_usd: a
                 .daily_max
-                .saturating_sub(daily.spent_micros + daily.reserved_micros)
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: 2 * participants.len() as u32 + 2,
         },
         participants: participants.clone(),
-        confirmation_required: priced.estimated_usd > a.confirmation_threshold,
+        confirmation_required: priced.requires_confirmation(a.confirmation_threshold),
         warning: None,
         settings,
     };
@@ -276,11 +274,11 @@ pub fn prepare(
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),serde_json::json!({"input":input,"preconfirmed":a.preconfirmed,"max":a.daily_max}).to_string(),contest.to_string()])?;
     if priced.reserved_micros
         > a.daily_max
-            .saturating_sub(daily.spent_micros + daily.reserved_micros)
+            .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         let mut failed = s;
         failed.state = ForecastStatus::Failed;
-        failed.state_version += 1;
+        failed.state_version = failed.state_version.saturating_add(1);
         failed.terminal_reason = Some(Text::new("daily_max_reached").expect("reason"));
         save(tx, g, id, &failed, Some(1))?;
         let mut error = super::daily_cap_error(tx, &day, priced.reserved_micros, a.daily_max);
@@ -335,14 +333,14 @@ pub fn resolve(
     }
     let expired = group.accepted_at >= plan.expires_at;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     if cancel || expired {
         state.state = ForecastStatus::Stopped;
         state.terminal_reason =
             Some(Text::new(if expired { "expired" } else { "cancelled" }).expect("reason"));
     } else {
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-        let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
+        let amount = squad_store::accounting::reported_micros(plan.estimate.reserved_usd)
             .map_err(|_| invalid())?;
         squad_store::accounting::reserve(
             tx,
@@ -360,6 +358,13 @@ pub fn resolve(
                 format!("plan:{plan_id}")
             ],
         )?;
+        if plan.confirmation_required && pending["preconfirmed"] != true {
+            tx.execute(
+                "UPDATE contests SET plan_json=json_set(plan_json,'$.settings.remainingBudgetCapMicros',?)
+                 WHERE contest_id=? AND plan_id=?",
+                params![amount, contest.to_string(), plan_id.to_string()],
+            )?;
+        }
         state.state = ForecastStatus::WaitingForParticipants;
     }
     push(
@@ -425,7 +430,7 @@ fn results(tx: &Connection, setup: &ForecastSetup) -> Result<Vec<ForecastMemberR
                 script::uncited_move(e.probability_pct, pct, aggregate.l, &r.cited_labels)
             });
             Ok(ForecastMemberResult {
-                label: labels[&n].clone(),
+                label: labels.get(&n).ok_or_else(invalid)?.clone(),
                 member: n,
                 first: e,
                 not_revised: revision.is_none(),
@@ -446,7 +451,7 @@ fn terminal(
 ) -> Result<RequestResult> {
     let version = state.state_version;
     state.state = status;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     state.terminal_reason = Some(Text::new(reason).map_err(|_| invalid())?);
     save(tx, g, id, &state, Some(version))?;
     Ok(g.accepted(id))
@@ -510,7 +515,7 @@ pub fn drive_move(
         }
         let v = state.state_version;
         state.state = ForecastStatus::Framing;
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         save(tx, g, id, &state, Some(v))?;
         return Ok(g.accepted(id));
     }
@@ -542,15 +547,26 @@ pub fn drive_move(
         let v = state.state_version;
         state.state = ForecastStatus::Explaining;
         state.step_id = None;
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         save(tx, g, id, &state, Some(v))?;
         return Ok(g.accepted(id));
     }
     if state.state == ForecastStatus::Reporting {
         let accepted = firsts(tx, &setup)?;
+        let as_of: String =
+            squad_store::forecast::get(tx, state.contest_id, "asOf")?.unwrap_or_default();
+        let mut constraint_warnings: Vec<String> =
+            squad_store::forecast::get(tx, state.contest_id, "constraintWarnings")?
+                .unwrap_or_default();
+        if as_of.is_empty() {
+            constraint_warnings.push("This historical run did not retain an as-of date; its forecast horizon needs review.".into());
+        }
         let report = ForecastReport {
             contest_id: state.contest_id,
+            as_of,
             frame: frame(tx, state.contest_id)?,
+            supplied_constraints: format!("{}\n\n{}", setup.question, setup.background),
+            constraint_warnings,
             first_aggregate: record(tx, state.contest_id, "firstAggregate")?,
             final_aggregate: record(tx, state.contest_id, "finalAggregate")?,
             members: results(tx, &setup)?,
@@ -638,7 +654,7 @@ pub fn drive_move(
     let v = state.state_version;
     match prior {
         ForecastStatus::Framing => {
-            let f: ForecastFrame = serde_json::from_value(
+            let mut f: ForecastFrame = serde_json::from_value(
                 accepted
                     .first()
                     .ok_or_else(invalid)?
@@ -646,6 +662,15 @@ pub fn drive_move(
                     .body
                     .clone()
                     .ok_or_else(invalid)?,
+            )?;
+            let source = format!("{}\n\n{}", setup.question, setup.background);
+            let warnings = crate::constraints::freeze_forecast(&source, &mut f);
+            squad_store::forecast::put(
+                tx,
+                state.contest_id,
+                "constraintWarnings",
+                &warnings,
+                Some(seq),
             )?;
             squad_store::forecast::put(tx, state.contest_id, "frame", &f, Some(seq))?;
             tx.execute(
@@ -790,7 +815,7 @@ pub fn drive_move(
     ) {
         state.step_id = None
     }
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, g, id, &state, Some(v))?;
     Ok(g.accepted(id))
 }
@@ -836,6 +861,18 @@ fn allocate(
     let frozen_raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='forecast.prompts'",[s.contest_id.to_string()],|r|r.get(0))?;
     let frozen: serde_json::Value = serde_json::from_str(&frozen_raw)?;
     let pack = PromptPack::embedded().map_err(|_| invalid())?;
+    let retained_as_of: Option<String> = squad_store::forecast::get(tx, s.contest_id, "asOf")?;
+    let as_of = if let Some(date) = retained_as_of {
+        date
+    } else if kind == WorkKind::ForecastFrame {
+        let source = format!("{}\n\n{}", setup.question, setup.background);
+        let date = crate::constraints::supplied_as_of(&source)
+            .unwrap_or_else(|| g.accepted_at.format("%Y-%m-%d").to_string());
+        squad_store::forecast::put(tx, s.contest_id, "asOf", &date, None)?;
+        date
+    } else {
+        String::new()
+    };
     let mut assignments = vec![];
     let mut pending = vec![];
     for target in targets {
@@ -846,10 +883,10 @@ fn allocate(
         };
         let mut data = match kind {
             WorkKind::ForecastFrame => {
-                serde_json::json!({"question":setup.question,"background":setup.background,"asOf":g.accepted_at.format("%Y-%m-%d").to_string()})
+                serde_json::json!({"question":setup.question,"background":setup.background,"asOf":as_of})
             }
             WorkKind::ForecastEstimate => {
-                serde_json::json!({"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup)})
+                serde_json::json!({"suppliedConditions":setup.question,"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup)})
             }
             WorkKind::ForecastRevise => {
                 let Target::Member(n) = &target else {
@@ -857,36 +894,37 @@ fn allocate(
                 };
                 let bundle: ForecastBundle = record(tx, s.contest_id, &format!("bundle:{n}"))?;
                 let own: ForecastEstimate = record(tx, s.contest_id, &format!("first:{n}"))?;
-                serde_json::json!({"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup),"ownFirstForecast":own,"others":bundle.entries,"labels":bundle.entries.iter().map(|e|&e.label).collect::<Vec<_>>()})
+                serde_json::json!({"suppliedConditions":setup.question,"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup),"ownFirstForecast":own,"others":bundle.entries,"labels":bundle.entries.iter().map(|e|&e.label).collect::<Vec<_>>()})
             }
             WorkKind::ForecastCruxes => {
                 let members = results(tx, setup)?;
                 let labelled=members.iter().map(|m|serde_json::json!({"label":m.label,"first":m.first,"revision":m.revision,"finalProbabilityPct":m.final_probability_pct,"notRevised":m.not_revised})).collect::<Vec<_>>();
-                serde_json::json!({"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup),"forecasts":labelled,"labels":members.iter().map(|m|&m.label).collect::<Vec<_>>(),"firstAggregate":record::<ForecastAggregate>(tx,s.contest_id,"firstAggregate")?,"finalAggregate":record::<ForecastAggregate>(tx,s.contest_id,"finalAggregate")?})
+                serde_json::json!({"suppliedConditions":setup.question,"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup),"forecasts":labelled,"labels":members.iter().map(|m|&m.label).collect::<Vec<_>>(),"firstAggregate":record::<ForecastAggregate>(tx,s.contest_id,"firstAggregate")?,"finalAggregate":record::<ForecastAggregate>(tx,s.contest_id,"finalAggregate")?})
             }
             _ => return Err(invalid()),
         };
+        data["asOf"] = serde_json::json!(as_of);
         // Scrub all strings while preserving ids, enums and numbers in authorized data.
-        fn redact(v: &mut serde_json::Value, setup: &ForecastSetup) {
+        fn redact(v: &mut serde_json::Value, redactor: &script::Blind) {
             match v {
-                serde_json::Value::String(s) => *s = script::blind(s, setup),
+                serde_json::Value::String(s) => *s = redactor.apply(s),
                 serde_json::Value::Array(a) => {
                     for x in a {
-                        redact(x, setup)
+                        redact(x, redactor)
                     }
                 }
                 serde_json::Value::Object(o) => {
                     for (key, x) in o {
                         if !["label", "labels", "citedLabels", "direction"].contains(&key.as_str())
                         {
-                            redact(x, setup)
+                            redact(x, redactor)
                         }
                     }
                 }
                 _ => {}
             }
         }
-        redact(&mut data, setup);
+        redact(&mut data, &script::Blind::new(setup));
         data["wordLimit"] = serde_json::json!(match kind {
             WorkKind::ForecastFrame => 300,
             WorkKind::ForecastRevise => 200,
@@ -912,7 +950,7 @@ fn allocate(
             round: None,
             replay: None,
             case_id: judge.then_some(case),
-            prompt_ref: Some(setup.prompt_refs[name].clone()),
+            prompt_ref: Some((*setup.prompt_refs.get(name).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?).clone()),
             max_output_tokens: kind.new_mode_visible_tokens(),
             contest_id: Some(s.contest_id),
             step_id: Some(step_id),
@@ -1044,7 +1082,7 @@ fn allocate(
     }
     let mut next = s.clone();
     next.step_id = Some(step_id);
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
 pub fn accepted_work(tx: &Connection, w: &Work, a: &ContestArtifact, seq: Cursor) -> Result<()> {

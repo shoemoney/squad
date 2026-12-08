@@ -1,0 +1,10 @@
+{
+  "count_as_complete": false,
+  "reason": "Operator interruption after the new cap fixture exposed an omitted known seed in its generic ledger checker",
+  "interrupted_tests": [
+    "squad-cli::attack_chain$singleton_tune",
+    "squad-core::negotiate_workflows$quorum_and_judge_failures_keep_evidence",
+    "squad-core::tournament_workflows$tournament_restart_during_answering_keeps_completed_slots",
+    "squad-protocol::forecast$labels_schema_and_judge_probability_are_enforced"
+  ]
+}

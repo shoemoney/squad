@@ -1,0 +1,6 @@
+$ /bin/bash /repo/.release-sandboxes/squad-release-dzot2nry/source-mcp-data/scripts/e2e/run-mcp-data.sh
+data-e2e-prerequisites                                            FAIL AssertionError: helper sources changed: run scripts/e2e/prepare-mcp-data.py (mcp_data.py:72)
+Feature ID                                                        Status            stdio             http
+data-e2e-prerequisites                                            FAIL              -                 -
+JSON: /proof/mcp-data-raw.json
+Feature counts: {"FAIL": 1, "GAP": 0, "NEEDS_DEV_BUILD": 0, "NOT_APPLICABLE": 0, "PASS": 0, "XFAIL": 0}

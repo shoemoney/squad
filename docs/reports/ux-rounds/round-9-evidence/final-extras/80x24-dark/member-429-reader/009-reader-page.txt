@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Deploy a public status page with a bounded request queue, outage alerts and
+  persistent history. Verify recovery with a simulated outage before launch.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Planned elimination rounds: 4; replays do not add an elimination round.
+  • Cost: $0.0003
+  • Date: 2026-12-03
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23937-3f22-7142-bb3f-70c3291a1aae
+  • Complete transcript and evidence: in the original room, run /export
+  tournament 01a23937-3f22-7142-bb3f-70c3291a1aae.
+  Accepted ranking · round 1 · replay 0
+  1. member2 · 8/10 · Strong proposal; add measurable validation.
+  2. perplexity · 8/10 · Strong proposal; add measurable validation.
+  3. member1 · 8/10 · Strong proposal; add measurable validation.
+  4. member3 · 8/10 · Strong proposal; add measurable validation.
+  5. member0 · forfeit · No critique (forfeit) · ELIMINATED
+  Accepted ranking · round 2 · replay 0
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

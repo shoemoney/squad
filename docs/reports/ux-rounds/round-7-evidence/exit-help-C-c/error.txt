@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/docs/reports/ux-rounds/round-7-evidence/journeys.py", line 12, in run
+    c.launch(); c.wait(lambda t:'What are you here to do?' in t,30); fn(c)
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/docs/reports/ux-rounds/round-7-evidence/extra_review.py", line 69, in <lambda>
+    for key in ['q','Escape','C-c']: run('exit-'+kind+'-'+key,lambda c,k=kind,key=key:quitcheck(c,k,key))
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/docs/reports/ux-rounds/round-7-evidence/extra_review.py", line 53, in quitcheck
+    fd=os.open(tty,os.O_RDONLY|os.O_NOCTTY)
+FileNotFoundError: [Errno 2] No such file or directory: '/dev/ttys001'

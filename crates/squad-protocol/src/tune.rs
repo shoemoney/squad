@@ -53,7 +53,7 @@ pub struct TuneState {
 impl TuneState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0 && unique(&self.artifact_event_ids),
+            (1..=i64::MAX as u64).contains(&self.state_version) && unique(&self.artifact_event_ids),
             "invalid tune state",
         )?;
         ensure(
@@ -79,6 +79,23 @@ pub struct TuneSetup {
     pub length_budget: usize,
     pub rotation: Vec<MemberNick>,
     pub seed: String,
+}
+impl TuneSetup {
+    pub fn validate(&self) -> ValidationResult {
+        ensure(
+            !self.prompt.trim().is_empty()
+                && !self.task.trim().is_empty()
+                && !self.seed.trim().is_empty()
+                && (3..=12).contains(&self.participants.len())
+                && unique(&self.participants)
+                && (1..=6).contains(&self.generations)
+                && (1..=1800).contains(&self.length_budget)
+                && self.rotation.len() == self.participants.len()
+                && unique(&self.rotation)
+                && self.rotation.iter().all(|n| self.participants.contains(n)),
+            "saved Tune setup has invalid limits, participants or rotation",
+        )
+    }
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -304,7 +321,7 @@ impl TuneCaseMaterial {
         }
     }
     pub fn validate_output(&self, body: &serde_json::Value) -> ValidationResult {
-        validate_artifact(work_name(&self.kind()), body)?;
+        validate_artifact(try_work_name(&self.kind())?, body)?;
         match self {
             Self::Mutate {
                 prompt,
@@ -431,7 +448,7 @@ pub fn collapsed(text: &str) -> String {
 }
 pub fn length_budget(prompt: &str) -> usize {
     let w = words(prompt);
-    1800.min((3 * w).div_ceil(2).max(w + 150))
+    1800.min(w.saturating_mul(3).div_ceil(2).max(w.saturating_add(150)))
 }
 fn bound(text: &str, max: usize) -> ValidationResult {
     ensure(
@@ -581,9 +598,22 @@ pub fn output_schema(kind: &WorkKind) -> Option<serde_json::Value> {
     })
 }
 
+/// Total name helper for display and legacy callers. Runtime admission uses
+/// try_work_name so a corrupted work kind produces a protocol validation error.
 pub fn work_name(kind: &WorkKind) -> &'static str {
+    try_work_name(kind).unwrap_or("tune.invalid")
+}
+pub fn try_work_name(kind: &WorkKind) -> Result<&'static str, validation::ValidationError> {
     match kind {
-        WorkKind::TuneExecute => "tune.execute",
-        _ => kind.new_mode_composition().expect("tune composition"),
+        WorkKind::TuneExecute => Ok("tune.execute"),
+        WorkKind::TuneCases | WorkKind::TuneFreeze | WorkKind::TuneScore | WorkKind::TuneMutate => {
+            kind.new_mode_composition()
+                .ok_or_else(|| validation::ValidationError {
+                    message: "Unknown Tune work composition".into(),
+                })
+        }
+        _ => Err(validation::ValidationError {
+            message: "Invalid saved Tune work kind".into(),
+        }),
     }
 }

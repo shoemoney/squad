@@ -1,0 +1,29 @@
+{
+  "cargo": {
+    "passed": 2782,
+    "failed": 0,
+    "ignored": 15
+  },
+  "nextest": {
+    "passed": 2780,
+    "failed": 0,
+    "skipped": 15,
+    "seconds": 1582.936
+  },
+  "captures": {
+    "reached": 114,
+    "seconds": 109.6,
+    "images_reviewed": 12
+  },
+  "stage_exits": {
+    "setup": 0,
+    "full-gate": 0,
+    "setup-doctor": 0,
+    "captures": 0,
+    "docs-checks": 0,
+    "tap": 0,
+    "nextest": 0,
+    "shellcheck": 0
+  },
+  "cleanup": "16298 files, 144.8 GiB"
+}

@@ -1,0 +1,151 @@
+$ docker run -d --name squad-proof-fedora-archive --cpus=1 --memory=768m fedora:latest sleep infinity
+c719c44ee098b82f9d51c6d67b38ea8f438588724430a97fb97fb550f8911d56
+[exit 0]
+$ docker exec squad-proof-fedora-archive sh -c command -v curl; command -v xz; command -v rustc
+/usr/sbin/curl
+/usr/sbin/xz
+[exit 1]
+$ docker exec squad-proof-fedora-archive sh -c dnf install -y curl xz tar python3 shadow-utils util-linux && useradd -m tester
+Updating and loading repositories:
+ Fedora 45 openh264 (From Cisco) - x86_ 100% |   4.6 KiB/s |   5.3 KiB |  00m01s
+ Fedora 45 - x86_64 - Updates           100% |   4.7 MiB/s |   6.5 MiB |  00m01s
+ Fedora 45 - x86_64                     100% |  14.5 MiB/s |  36.6 MiB |  00m03s
+Repositories loaded.
+Package "curl-8.21.0-8.fc45.x86_64" is already installed.
+Package "xz-1:5.8.3-2.fc45.x86_64" is already installed.
+Package "tar-2:1.35-10.fc45.x86_64" is already installed.
+Package "shadow-utils-2:4.20.0-2.fc45.x86_64" is already installed.
+
+Total size of inbound packages is 14 MiB. Need to download 14 MiB.
+After this operation, 54 MiB extra will be used (install 54 MiB, remove 0 B).
+Package                     Arch   Version         Repository      Size
+Installing:
+ python3                    x86_64 0:3.15.2-1.fc45 updates     28.7 KiB
+ util-linux                 x86_64 0:2.42.4-1.fc45 fedora       3.7 MiB
+Installing dependencies:
+ expat                      x86_64 0:2.9.0-1.fc45  updates    349.6 KiB
+ libfdisk                   x86_64 0:2.42.4-1.fc45 fedora     392.3 KiB
+ liblastlog2                x86_64 0:2.42.4-1.fc45 fedora      37.6 KiB
+ mpdecimal                  x86_64 0:4.0.1-4.fc45  fedora     221.2 KiB
+ python-pip-wheel           noarch 0:26.1.2-5.fc45 fedora       1.2 MiB
+ python3-libs               x86_64 0:3.15.2-1.fc45 updates     48.3 MiB
+Installing weak dependencies:
+ python-unversioned-command noarch 0:3.15.2-1.fc45 updates     23.0   B
+
+Transaction Summary:
+ Installing:         9 packages
+
+[1/9] python3-0:3.15.2-1.fc45.x86_64    100% | 185.7 KiB/s |  27.9 KiB |  00m00s
+[2/9] mpdecimal-0:4.0.1-4.fc45.x86_64   100% | 643.9 KiB/s |  98.5 KiB |  00m00s
+[3/9] util-linux-0:2.42.4-1.fc45.x86_64 100% |   6.1 MiB/s |   1.3 MiB |  00m00s
+[4/9] libfdisk-0:2.42.4-1.fc45.x86_64   100% |   3.6 MiB/s | 169.6 KiB |  00m00s
+[5/9] liblastlog2-0:2.42.4-1.fc45.x86_6 100% | 564.5 KiB/s |  24.8 KiB |  00m00s
+[6/9] expat-0:2.9.0-1.fc45.x86_64       100% | 600.0 KiB/s | 136.2 KiB |  00m00s
+[7/9] python-unversioned-command-0:3.15 100% | 142.6 KiB/s |  10.0 KiB |  00m00s
+[8/9] python3-libs-0:3.15.2-1.fc45.x86_ 100% |  13.4 MiB/s |  11.2 MiB |  00m01s
+[9/9] python-pip-wheel-0:26.1.2-5.fc45. 100% | 807.7 KiB/s |   1.2 MiB |  00m01s
+--------------------------------------------------------------------------------
+[9/9] Total                             100% |   7.5 MiB/s |  14.1 MiB |  00m02s
+Running transaction
+[ 1/11] Verify package files            100% | 300.0   B/s |   9.0   B |  00m00s
+[ 2/11] Prepare transaction             100% | 391.0   B/s |   9.0   B |  00m00s
+[ 3/11] Installing expat-0:2.9.0-1.fc45 100% |  21.5 MiB/s | 351.7 KiB |  00m00s
+[ 4/11] Installing liblastlog2-0:2.42.4 100% |   3.0 MiB/s |  39.7 KiB |  00m00s
+[ 5/11] Installing libfdisk-0:2.42.4-1. 100% |  96.0 MiB/s | 393.2 KiB |  00m00s
+[ 6/11] Installing python-pip-wheel-0:2 100% | 311.6 MiB/s |   1.2 MiB |  00m00s
+[ 7/11] Installing mpdecimal-0:4.0.1-4. 100% |  21.7 MiB/s | 222.7 KiB |  00m00s
+[ 8/11] Installing python3-libs-0:3.15. 100% | 241.0 MiB/s |  48.7 MiB |  00m00s
+[ 9/11] Installing python3-0:3.15.2-1.f 100% |   2.3 MiB/s |  30.4 KiB |  00m00s
+[10/11] Installing python-unversioned-c 100% |  25.9 KiB/s | 424.0   B |  00m00s
+[11/11] Installing util-linux-0:2.42.4- 100% |  12.6 MiB/s |   3.8 MiB |  00m00s
+Complete!
+[exit 0]
+$ docker cp /home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-catalog-and--40e26a86c602a82b/docs/reports/v0.9.0-catalog-install/first-run-probe.py squad-proof-fedora-archive:/tmp/probe.py
+[exit 0]
+$ docker exec -u tester squad-proof-fedora-archive bash -c set -eux; cd /home/tester; test "$(id -u)" -ne 0; ! command -v rustc; export PATH="$HOME/.local/bin:$PATH"; curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz; curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256; sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256; tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz; if install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad ~/.local/bin/squad; then echo 'Original README install succeeded'; else echo 'Original README needs mkdir -p ~/.local/bin'; fi; mkdir -p ~/.local/bin; install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad ~/.local/bin/squad
++ cd /home/tester
+++ id -u
++ test 1000 -ne 0
++ command -v rustc
++ export PATH=/home/tester/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++ PATH=/home/tester/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++ curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
+  0      0   0      0   0      0      0      0                              0100 17.24M 100 17.24M   0      0 30.44M      0                              0100 17.24M 100 17.24M   0      0 30.44M      0                              0100 17.24M 100 17.24M   0      0 30.43M      0                              0
++ curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
+  0      0   0      0   0      0      0      0                              0100    109 100    109   0      0    337      0                              0100    109 100    109   0      0    337      0                              0100    109 100    109   0      0    336      0                              0
++ sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
+squad-cli-x86_64-unknown-linux-gnu.tar.xz: OK
++ tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz
++ install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad /home/tester/.local/bin/squad
+install: cannot create regular file '/home/tester/.local/bin/squad': No such file or directory
++ echo 'Original README needs mkdir -p ~/.local/bin'
++ mkdir -p /home/tester/.local/bin
+Original README needs mkdir -p ~/.local/bin
++ install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad /home/tester/.local/bin/squad
+[exit 0]
+$ docker network disconnect bridge squad-proof-fedora-archive
+[exit 0]
+$ docker exec -u tester squad-proof-fedora-archive bash -c set -eux; cd /home/tester; test "$(id -u)" -ne 0; ! command -v rustc; export PATH="$HOME/.local/bin:$PATH"; squad --version; squad --help; python3 /tmp/probe.py
++ cd /home/tester
+++ id -u
++ test 1000 -ne 0
++ command -v rustc
++ export PATH=/home/tester/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++ PATH=/home/tester/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++ squad --version
+squad 0.8.0
++ squad --help
+Start a new session and run the TUI
+
+Usage: squad [OPTIONS] [COMMAND]
+
+Commands:
+  theme     List themes or create a custom TOML theme
+  setup     Set up an OpenRouter key and choose a roster interactively
+  mcp       Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+  send      Open the room headless and submit one message through RoomHandle
+  export    Export saved conversation or contest results without starting model calls
+  catalog   List free tool-capable models; public OpenRouter/repo GETs send no user data
+  models    Print the resolved roster in roster order
+  sessions  List your sessions, newest first, with the id to resume each one
+  doctor    Run independent checks and print one labeled result per check
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+      --theme <THEME>          Colour theme (squad theme list shows available names)
+      --expert                 Use compact decision menus (preference persists when toggled in the room)
+      --guided                 Show guided decision menus
+      --no-ping                Skip startup reachability requests
+      --ping                   Check every model even if it passed recently
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+      --mcp-http <ADDR>        Serve MCP over authenticated Streamable HTTP (shortcut for mcp --http ADDR)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad                     Start a new interactive session
+  squad -r                  Resume the newest session
+  squad -r <session-id>     Resume a selected session
+  squad sessions            List sessions and their ids
+  squad send '@all hello'   Send to the newest session
+  squad doctor              Check setup without opening a room
+
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 130 interrupted
++ python3 /tmp/probe.py
+[?1049h[?2004h[?25l[?1000h[?1002h[?1003h[?1015h[?1006h[1;1H[1m[38;5;221;49m┏ Squad setup · 1 of 3 · Your OpenRouter key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[2;1H┃[2;3H[22m[39;49mSquad[2;9Hneeds[2;15Hone[2;19HOpenRouter[2;30Hkey[2;34Hfor[2;38Hfree[2;43Hand[2;47Hpaid[2;52Hmodels.[2;120H[1m[38;5;221;49m┃[3;1H┃[3;3H[22m[38;5;103;49mCreating a key is free.[3;120H[1m[38;5;221;49m┃[4;1H┃[4;120H┃[5;1H┃[5;3H[22m[38;5;103;49mGet one here: [4m[38;5;81;49mhttps://openrouter.ai/keys[5;120H[24m[1m[38;5;221;49m┃[6;1H┃[6;120H┃[7;1H┃[7;3H[22m[2m[39;49m╭[1m[38;5;221;49m Key: paste it here [22m[2m[39;49m──────────────────────────────────────╮[7;120H[22m[1m[38;5;221;49m┃[8;1H┃[8;3H[22m[2m[39;49m│[8;5H[22m[1m[38;5;221;49m▏[8;62H[22m[2m[39;49m│[8;120H[22m[1m[38;5;221;49m┃[9;1H┃[9;3H[22m[2m[39;49m╰──────────────────────────────────────────────────────────╯[9;120H[22m[1m[38;5;221;49m┃[10;1H┃[10;120H┃[11;1H┃[11;3H[22m[38;5;103;49mSaved only after you choose models, where only you can read it:                                                     [11;120H[1m[38;5;221;49m┃[12;1H┃[12;3H[22m[38;5;103;49m~/.config/squad/.env                                                                                                [12;120H[1m[38;5;221;49m┃[13;1H┃[13;3H[22m[38;5;103;49m                                                                                                                    [13;120H[1m[38;5;221;49m┃[14;1H┃[14;3H[22m[38;5;103;49m                                                                                                                    [14;120H[1m[38;5;221;49m┃[15;1H┃[15;3H[22m[38;5;103;49m                                                                                                                    [15;120H[1m[38;5;221;49m┃[16;1H┃[16;3H[22m[38;5;103;49m                                                                                                                    [16;120H[1m[38;5;221;49m┃[17;1H┃[17;3H[22m[38;5;103;49m                                                                                                                    [17;120H[1m[38;5;221;49m┃[18;1H┃[18;3H[22m[38;5;103;49m                                                                                                                    [18;120H[1m[38;5;221;49m┃[19;1H┃[19;3H[22m[38;5;103;49m                                                                                                                    [19;120H[1m[38;5;221;49m┃[20;1H┃[20;3H[22m[38;5;103;49m                                                                                                                    [20;120H[1m[38;5;221;49m┃[21;1H┃[21;3H[22m[38;5;103;49m                                                                                                                    [21;120H[1m[38;5;221;49m┃[22;1H┃[22;3H[22m[38;5;103;49m                                                                                                                    [22;120H[1m[38;5;221;49m┃[23;1H┃[23;3H[22m[38;5;103;49m                                                                                                                    [23;120H[1m[38;5;221;49m┃[24;1H┃[24;3H[22m[38;5;103;49m                                                                                                                    [24;120H[1m[38;5;221;49m┃[25;1H┃[25;3H[22m[38;5;103;49m                                                                                                                    [25;120H[1m[38;5;221;49m┃[26;1H┃[26;3H[22m[38;5;103;49m                                                                                                                    [26;120H[1m[38;5;221;49m┃[27;1H┃[27;3H[22m[38;5;103;49m                                                                                                                    [27;120H[1m[38;5;221;49m┃[28;1H┃[28;3H[22m[38;5;103;49m                                                                                                                    [28;120H[1m[38;5;221;49m┃[29;1H┃[29;3H[22m[38;5;103;49m                                                                                                                    [29;120H[1m[38;5;221;49m┃[30;1H┃[30;120H┃[31;1H┃[31;3Ho[31;5H[22m[39;49mOpen[31;10Hkey[31;14Hpage[38;5;103;49m · [1m[38;5;221;49mEnter[31;27H[22m[39;49mCheck[31;33Hkey[38;5;103;49m · [1m[38;5;221;49mEsc[31;43H[22m[39;49mQuit[38;5;103;49m · [1m[38;5;221;49m?[31;52H[22m[39;49mHelp[31;120H[1m[38;5;221;49m┃[32;1H┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[39m[49m[59m[0m[?25l]11;?
+PASS: first-run key screen observed; no key entered; network disconnected.
+[exit 0]
+$ docker rm -f squad-proof-fedora-archive
+squad-proof-fedora-archive
+[exit 0]

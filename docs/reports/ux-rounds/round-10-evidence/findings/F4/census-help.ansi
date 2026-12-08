@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / New room
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mCensus mode[0m[38;2;255;255;255m[48;2;0;0;0m                                                                  [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mWhat can I do here?[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Now running: Census mode · Waiting for plan                                  [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Read the findings. /continue keeps this plan; /continue "replacement plan"   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m revises it. /stop cancels.                                                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m A reply usually takes seconds to a few minutes; elapsed time and provider    [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m retry deadlines appear in the room. Enter waits; F6 reads earlier replies;   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m /stop stops work.                                                            [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m F7 details                                                                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m /help census: mode reference                                                 [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m See also: /help participants · budget and pending reserves                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Collect independent findings and refine a plan. Choose it to refine a plan   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m across passes; choose Survey for a single comparison. At the plan pause,     [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m supply a revision or use /continue.                                          [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mLocal keys[0m[38;2;255;255;255m[48;2;0;0;0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m F1: Help                                                                     [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Esc: Back one step; press twice to stop a contest                            [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m PgUp: Page up                                                                [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157mTopics: Census mode · / search · Tab index                                  [38;2;255;255;255m [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157m1-18 of 44 · PgDn more                                                      [38;2;255;255;255m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Enter insert example · Backspace back · PgUp/PgDn · Tab index · / search [38;2;255;210;63m━━━━┛
+[0m[38;2;145;149;157m[48;2;0;0;0mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

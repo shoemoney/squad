@@ -1,0 +1,2 @@
+1_rust (macos-latest).txt 2026-12-03T06:51:50.4213290Z      Summary [2660.294s] 3609 tests run: 3609 passed (2 slow), 14 skipped
+2_rust (ubuntu-latest).txt 2026-12-03T07:36:26.8786255Z      Summary [4732.530s] 3611 tests run: 3611 passed (9 slow), 16 skipped

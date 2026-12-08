@@ -78,3 +78,22 @@ fn role_draw_has_unique_disjoint_players() {
         assert!(roles.iter().all(|n| ns.contains(n)));
     }
 }
+
+#[test]
+fn released_call_counts_saturate_at_integer_boundaries() {
+    let ended = [
+        table(NegotiateOutcome::Abandoned, 0),
+        table(NegotiateOutcome::Abandoned, 0),
+    ];
+    assert_eq!(unused_turns(&ended, 0), 0);
+    assert_eq!(released_calls(&ended, 0, false), (0, 2));
+    assert_eq!(released_calls(&ended, 1, false), (2, 4));
+    assert_eq!(
+        released_calls(&ended, u32::MAX, false),
+        (u32::MAX, u32::MAX)
+    );
+    assert_eq!(
+        unused_turns(&[table(NegotiateOutcome::Deal, u32::MAX)], 0),
+        0
+    );
+}

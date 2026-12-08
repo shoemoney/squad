@@ -11,7 +11,7 @@ fn fx(level: Level, no_color: bool) -> Chrome {
         no_color,
         ansi16: false,
         gold: Color::Yellow,
-        rainbow: &[Color::Red, Color::Green, Color::Blue],
+        rainbow: vec![Color::Red, Color::Green, Color::Blue],
         seed: 42,
     }
 }
@@ -144,7 +144,7 @@ fn indexed_logo_sweep_stays_in_the_terminal_palette() {
     let palette = Palette::new(ColorTier::Indexed256);
     let chrome = Chrome {
         gold: palette.chrome(),
-        rainbow: palette.signatures(),
+        rainbow: palette.signatures().to_vec(),
         ..fx(Level::Full, false)
     };
     let mut buffer = stage();

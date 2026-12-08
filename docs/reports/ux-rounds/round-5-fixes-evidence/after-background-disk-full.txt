@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bb0-3ffc-72b1-ac6e-49e11c8bbfdd
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.91 · remaining $198.08 · 1 unknown
+member0 · 0      │me · complete
+error W0 L0      │  background write interruption
+member1 · 1
+off W0 L0        │member0 · streaming
+member2 · 2      ▌  FIRST_TOKEN completion after release.
+off W0 L0
+member3 · 3
+off W0 L0
+member4 · 4
+off W0 L0
+member5 · 5
+off W0 L0
+perplexity · son
+off W0 L0
+
+Storage operation failed: disk is full. Free space on the data drive, then
+retry.
+Next: Your draft is kept. Repair storage, then press Enter again. If active work
+… F1 for details · Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

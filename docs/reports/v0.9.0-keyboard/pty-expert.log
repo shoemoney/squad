@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests/pty.rs (/data/cache/targets/ux-a/debug/deps/pty-208c4ead6811f7b5)
+
+running 1 test
+test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 8.37s
+

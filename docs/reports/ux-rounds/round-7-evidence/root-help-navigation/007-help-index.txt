@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Guided menus and expert mode                                                 ┃
+┃ $: Every mode, grouped by purpose                                            ┃
+┃ normal prompt: Type @ for recipients                                         ┃
+┃ --expert / --guided: Override the saved menu preference                      ┃
+┃ Choose Build a plan, Break something or Just chat. Arrows and Enter select;  ┃
+┃ numbers and displayed letters choose directly. Enter the requested material, ┃
+┃ then choose everyone or type member names. Normal cost approval still        ┃
+┃ applies. Esc goes back at each step, and opens plain chat at the first       ┃
+┃ screen. After every contest, Now what? saves the result and offers           ┃
+┃ follow-ups in fresh context. Its leave option returns to the start menu      ┃
+┃ (guided) or prompt (expert). Ctrl+G controls both menu forms.                ┃
+┃ Tip: Now what? groups Keep going and Finish. Its displayed w choice writes   ┃
+┃ or revises the PRD, with the original question, current plan and fixed,      ┃
+┃ All topics · 1/55 · / filter:                                                ┃
+┃ > Guided menus and expert mode                                               ┃
+┃   Command palette                                                            ┃
+┃   Startup checklist                                                          ┃
+┃   Model reachability                                                         ┃
+┃   OpenRouter key                                                             ┃
+┃ 1-13 of 25 · PgDn more                                                       ┃
+┗ / search · Up/Down select · Enter open topic · Tab reader · g globals ━━━━━━━┛
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -78,7 +78,7 @@ All 34 confirmed by the owner. Where a decision conflicts with text elsewhere in
 | D53 | The repo ships a `./setup.sh` that installs every dependency on macOS and Linux, so a fresh machine goes from clone to a running `squad` with one script. |
 | D54 | NO Redis. Squad is one self-contained binary and one process: in-process channels for live traffic and a local SQLite file for durable history. Each model still has its own private mailbox and private history. The bus sits behind a trait so a networked backend can be added after v1. v1 is one front end per room (no second TUI attaching). D24, D33 and D52 are VOID; D53's setup script installs no Redis. |
 | D55 | `ROUNDS` defaults to 10 (min 1, max 20). Supersedes the default of 3 and max of 10 in D15. |
-| D56 | All configuration is one `.env` file: the OpenRouter key, the rounds, and the model slugs, shipped as `.env.example` pre-populated with the six default members. There is no `squad.toml`. The roster is whatever `SQUAD_MODEL_<NICK>` lines exist. Supersedes the config-file wording in D32, D41, D42 and D46 (those settings become optional env vars). |
+| D56 | All configuration is one `.env` file: the OpenRouter key, the rounds, and the model slugs, shipped as `.env.example` pre-populated with the seven default members. There is no `squad.toml`. The roster is whatever `SQUAD_MODEL_<NICK>` lines exist. Supersedes the config-file wording in D32, D41, D42 and D46 (those settings become optional env vars). |
 | D57 | The judge scores every debate round. After each round's two turns are committed, the judge (the same case context for the whole debate, still with no room memory) scores both debaters 1 to 10 for that round with a one-line reason each. The user sees a live running scorecard. Debaters do NOT see round scores until the final verdict. The next round starts without waiting for the round score. The final verdict remains the judge's overall decision; if its winner differs from the round-tally leader it must say why. |
 | D58 | Between rounds the TUI shows an ASCII-art banner (FIGlet style, like `echo ROUND 1 \| toilet`): `ROUND n`, `FINAL ROUND`, `VERDICT`. Rendered in-process from a font embedded in the binary, never by shelling out. Falls back to a one-line divider when the terminal is too narrow. Included in markdown export as a code block. |
 | D59 | The TUI goes heavy on visual effects and flair: animated banners, reveals, gradients, a verdict sequence, per-model colour identity. Effects must never cost smoothness or readability, must degrade on limited terminals, and can be turned down or off (`SQUAD_FX`). |
@@ -143,3 +143,8 @@ The owner approved two more modes: `$tune`, his first pick from the second brain
 | ID | Decision |
 |---|---|
 | D102 | Rank replication is capped by the number of participants: `v = min(m, max(1, min(3, floor(60m/Q))))`. In the typed two-member design boundary, a pair receives at most two distinct judges. This preserves distinctness, balanced loads and the sixty-judgment cap. The public parser retains the binding grammar's three-member minimum; for all public runs the original formula is unchanged. |
+
+- **2026-12-01, owner: the user never has to guess what to do next.** "If a user must make a decision to continue
+  (which can include exiting the application) the user must always be given the options available in an easy to
+  use organized way which can include sub steps or selections. A user should never have to guess at what to do
+  next." Recorded as standing product rule 1 in `PRD.md`.

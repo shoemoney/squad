@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a04-cd00-77f1-a295-897664c6cf8b
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $11.47 · remaining $188.52 · 6 unknown
+member0 · 0      │me · complete
+live W0 L0       │  Why test software?
+member1 · 1
+live W0 L0       │member0 · streaming
+member2 · 2      ▌  SOURCE_fixture/member0
+live W0 L0
+member3 · 3      │member1 · streaming
+live W0 L0       ▌  SOURCE_fixture/member1
+member4 · 4
+live W0 L0       │member2 · streaming
+member5 · 5      ▌  SOURCE_fixture/member2
+live W0 L0
+                 │member3 · streaming
+                 ▌  SOURCE_fixture/member3
+
+                 │member4 · streaming
+                 ▌  SOURCE_fixture/member4
+
+                 │member5 · streaming
+                 ▌  SOURCE_fixture/member5
+
+Next: Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting
+settles later; Esc dismisses this notice.
+
+Esc stop
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

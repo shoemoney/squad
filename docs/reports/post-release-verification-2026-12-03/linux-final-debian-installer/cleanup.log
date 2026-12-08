@@ -1,0 +1,3 @@
+$ git -C /repo worktree remove --force /repo/.release-sandboxes/squad-release-dzot2nry/source-cli
+$ git -C /repo worktree remove --force /repo/.release-sandboxes/squad-release-dzot2nry/source-tui
+$ git -C /repo worktree remove --force /repo/.release-sandboxes/squad-release-dzot2nry/source-mcp-data

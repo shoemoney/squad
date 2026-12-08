@@ -1,0 +1,49 @@
+{
+  "source_commit": "cae1d0a170890a8094fe1dee97ac343abad58d89",
+  "gate_exit_code": 0,
+  "cargo_build_jobs": 8,
+  "test_execution": "default parallel",
+  "environment_unset": [
+    "NO_COLOR",
+    "COLORTERM",
+    "SQUAD_THEME",
+    "COLORFGBG"
+  ],
+  "fmt": "passed",
+  "clippy": "passed with -D warnings",
+  "reported_tests": {
+    "passed": 2736,
+    "failed": 0,
+    "ignored": 15,
+    "result_summaries": 380
+  },
+  "contrast_pairs": 2736,
+  "captured_cases": 76,
+  "visually_reviewed_pngs": 76,
+  "python_evidence_tests_passed": 4,
+  "cargo_clean": {
+    "exit_code": 0,
+    "removed_files": 18063,
+    "reported_gib": 196.1
+  },
+  "capture_cleanup": {
+    "private_tmux_gone": true,
+    "fixture_exit": -15,
+    "xterm_reaped": true
+  },
+  "archived_log_format": "Only trailing whitespace and final blank lines normalized; test messages and results unchanged.",
+  "log_sha256": {
+    "capture.log": {
+      "original": "1656a2368081bd9c8733de586722f02e7e073f715ed82b8aa7a75aa578eb722c",
+      "archived": "980d1d87ed8355dbea85bb8d6ad150118998aa4be05af2433e9ada5281b65654"
+    },
+    "full-gate.log": {
+      "original": "7ac0db50f099b4b5827fc0c2ef326a68f8494a44a60a9dfc0f0006b5043f5651",
+      "archived": "abf246a750b303581fc50db8ec75859aeea45064796d787b26c7473103769e01"
+    },
+    "targeted-recovery.log": {
+      "original": "289a7e565ebfb49158b916696c43f4a47746e08208cb0574f11037c5f05a9070",
+      "archived": "d0fb76865c1cd7ef505279a9a32e5f94a21e548a9a4b51e89712e58e93bd5d5f"
+    }
+  }
+}

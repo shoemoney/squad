@@ -1,0 +1,24 @@
+ SQUAD / test recovery
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.03 · remaining $199.96 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   test recovery
+
+ member0 · streaming
+▌  FIRST_TOKEN
+
+
+
+
+
+
+
+
+
+
+
+
+  member0: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

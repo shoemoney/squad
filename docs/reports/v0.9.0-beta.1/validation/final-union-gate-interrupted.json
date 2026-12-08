@@ -1,0 +1,7 @@
+{
+  "source": "47242d125d6c9e99e3bb1ba61f49a99a00633a27",
+  "exit": -2,
+  "status": "interrupted, superseded; not a passing gate",
+  "reason": "Static handoff review found reversed Crosscheck plan/goal guidance. Stopped before editing source, repaired with parser-linked rendered regression, then restart exact gate.",
+  "queued_extra_checks": "cancelled before execution, excluded from passing checks"
+}

@@ -1,0 +1,32 @@
+{
+  "source_width": 1312,
+  "source_height": 900,
+  "raw_frame_count": 214,
+  "fps": 10,
+  "anchors": {
+    "key-screen": {
+      "raw_frame": 0,
+      "tape_line": 25,
+      "match_error": 0.3416305916305916,
+      "key_moment": true
+    },
+    "masked": {
+      "raw_frame": 25,
+      "tape_line": 29,
+      "match_error": 0.3412698412698413,
+      "key_moment": true
+    },
+    "free-scan": {
+      "raw_frame": 87,
+      "tape_line": 34,
+      "match_error": 0.2564935064935065,
+      "key_moment": true
+    },
+    "picker": {
+      "raw_frame": 153,
+      "tape_line": 39,
+      "match_error": 0.562049062049062,
+      "key_moment": true
+    }
+  }
+}

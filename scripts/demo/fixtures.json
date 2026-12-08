@@ -1,0 +1,148 @@
+{
+  "done": {
+    "items": [
+      {
+        "localId": "a",
+        "test": "Public page is reachable",
+        "verifiedBy": "HTTP request"
+      },
+      {
+        "localId": "b",
+        "test": "Outage alerts reach operators",
+        "verifiedBy": "Simulated outage"
+      },
+      {
+        "localId": "c",
+        "test": "History persists after restart",
+        "verifiedBy": "Restart test"
+      }
+    ]
+  },
+  "tree": {
+    "nodes": [
+      {
+        "nodeId": "n1",
+        "parent": null,
+        "precondition": "Page available",
+        "deliverable": "Public page",
+        "ownerRole": "Developer",
+        "risk": "Host unavailable",
+        "serves": [
+          "D1"
+        ]
+      },
+      {
+        "nodeId": "n2",
+        "parent": "n1",
+        "precondition": "Host prepared",
+        "deliverable": "Container deployment",
+        "ownerRole": "Operator",
+        "risk": "Bad configuration",
+        "serves": [
+          "D1"
+        ]
+      },
+      {
+        "nodeId": "n3",
+        "parent": "n2",
+        "precondition": "Repository created",
+        "deliverable": "Source control",
+        "ownerRole": "Developer",
+        "risk": "Missing access",
+        "serves": [
+          "D2"
+        ]
+      }
+    ],
+    "reachesToday": true,
+    "gapNote": null,
+    "todayAssumptions": []
+  },
+  "document": {
+    "title": "Status page",
+    "overview": "A hosted public page with alerts.",
+    "milestones": [
+      {
+        "key": null,
+        "localId": "m1",
+        "title": "Foundation",
+        "goal": "Serve status",
+        "phases": [
+          {
+            "key": null,
+            "localId": "p1",
+            "title": "Build",
+            "lineItems": [
+              {
+                "key": null,
+                "localId": "l1",
+                "text": "Deploy the public status page",
+                "ownerRole": "Developer",
+                "precondition": "Host available",
+                "risk": "Host outage",
+                "serves": [
+                  "D1"
+                ],
+                "dependsOn": [],
+                "sources": [
+                  "T1:n1"
+                ]
+              }
+            ]
+          }
+        ],
+        "provenance": {
+          "sourceLabels": [
+            "T1"
+          ],
+          "note": "From member tree"
+        }
+      },
+      {
+        "key": null,
+        "localId": "m2",
+        "title": "Alerts",
+        "goal": "Notify operators",
+        "phases": [
+          {
+            "key": null,
+            "localId": "p2",
+            "title": "Notify",
+            "lineItems": [
+              {
+                "key": null,
+                "localId": "l2",
+                "text": "Deliver outage alerts",
+                "ownerRole": "Operator",
+                "precondition": "Page available",
+                "risk": "Delivery failure",
+                "serves": [
+                  "D2"
+                ],
+                "dependsOn": [
+                  "l1"
+                ],
+                "sources": [
+                  "T1:n2"
+                ]
+              }
+            ]
+          }
+        ],
+        "provenance": {
+          "sourceLabels": [
+            "T1"
+          ],
+          "note": "From member tree"
+        }
+      }
+    ],
+    "overviewProvenance": {
+      "sourceLabels": [
+        "T1"
+      ],
+      "note": "Shared plan"
+    },
+    "openQuestions": []
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "reason": "Two owned startup-help probe processes overlapped; all affected group9 attempts excluded and replaced serially.",
+  "sessions": [
+    2115,
+    42214
+  ],
+  "other_groups_affected": false,
+  "recorded_utc": "2026-12-03T07:27:38Z",
+  "archive": "/Users/shoemoney/squad-review10-retained/resumed/excluded-startup-overlap/1796282936756242000",
+  "both_processes_exited": true,
+  "replacement": "group9, fresh --ping run under native-capture.lock"
+}

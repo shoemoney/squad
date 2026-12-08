@@ -1,0 +1,42 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+[0mFree models: no charge
+[1m[38;2;224;130;90mernie · FREE        [0m │  or prove its release checks under load.","member":"particle","round":2},{"afterRevision":true,"evidence":"The
+[2mready               [0m │  supplied plan does not bound demand or prove its release checks under load.","member":"gemma_26b","round":2},{"
+[1m[38;2;167;139;250msuper · FREE        [0m │  afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","
+[2mready               [0m │  member":"gemma","round":2},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its
+[2m28 tok · $0.000     [0m │  release checks under load.","member":"ernie","round":2},{"afterRevision":true,"evidence":"The supplied plan does
+[1m[38;2;25;195;154multra · FREE        [0m │  not bound demand or prove its release checks under load.","member":"nano","round":2},{"afterRevision":true,"
+[2mready               [0m │  evidence":"The supplied plan does not bound demand or prove its release checks under load.","member":"lightning","
+[1m[38;2;91;155;255mlightning · FREE    [0m │  round":2},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks
+[2mready               [0m │  under load.","member":"super","round":2},{"afterRevision":true,"evidence":"The supplied plan does not bound demand
+[1m[38;2;230;233;239mgemma · FREE        [0m │  or prove its release checks under load.","member":"flint","round":2},{"afterRevision":true,"evidence":"The
+[2mready               [0m │  supplied plan does not bound demand or prove its release checks under load.","member":"particle","round":3},{"
+[1m[38;2;255;79;163mparticle · FREE     [0m │  afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","
+[2mready               [0m │  member":"gemma_26b","round":3},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove
+[1m[38;2;172;214;76mflint · FREE        [0m │  its release checks under load.","member":"ultra","round":3},{"afterRevision":true,"evidence":"The supplied plan
+[2mready               [0m │  does not bound demand or prove its release checks under load.","member":"lightning","round":3},{"afterRevision":
+[1m[38;2;0;191;222mnano · FREE         [0m │  true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","member":"ernie"
+[2mready               [0m │  ,"round":3},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks
+[1m[38;2;215;161;12mgemma_26b · FREE    [0m │  under load.","member":"gemma","round":3},{"afterRevision":true,"evidence":"The supplied plan does not bound demand
+[2mready               [0m │  or prove its release checks under load.","member":"flint","round":3},{"afterRevision":true,"evidence":"The
+                     │  supplied plan does not bound demand or prove its release checks under load.","member":"nano","round":3},{"
+                     │  afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","
+                     │  member":"super","round":3}],"reasonId":"R2","severity":"high","status":"new_after_revision","title":"Capacity can
+                     │  still fail under bursts"},"handling":"Raised after revision; not yet handled.","id":"F3","source":"01a23442-9354-
+                     │  73fd-8f90-b801c6a7bfa1","status":"surviving"}
+                     │  Preserve fixed changes and accepted-risk rationales. Retain unresolved risks as open requirements with
+                     │  verification steps.
+
+                     [38;2;167;139;250m│[1msuper · complete
+[0m                     [38;2;167;139;250m│[39m  PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.
+                     [38;2;167;139;250m│[39m  [F1] fixed: requests now require authorization.
+                     [38;2;167;139;250m│[39m  [F2] accepted: deploy behind a capacity gate with a named operator.
+                     [38;2;167;139;250m│[39m  [F3] accepted: monitor residual capacity during staged rollout.
+                     [38;2;167;139;250m [39m
+Expert mode on · Ctrl+G restores guidance
+
+
+[38;2;255;210;63mEsc close
+[39mChampion patched the plan
+[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk >[w]rite PRD [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

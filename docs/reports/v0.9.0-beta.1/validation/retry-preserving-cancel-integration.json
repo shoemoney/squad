@@ -1,0 +1,17 @@
+{
+  "baseline": "185f9999 (application source0ca28531)",
+  "new_regression_before_exit": 101,
+  "before_failure": "Original worker cancelled its legitimate internal retry after the durable attempt advanced.",
+  "fixed_focused_passed": 109,
+  "failed_final": 0,
+  "worker_integration_passed": 42,
+  "m6_and_nancy_passed": 28,
+  "mcp_passed": 39,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "runner_threads": 8,
+  "timeout_multiplier": null,
+  "change": "Keep exact attempt matching only before initial execution; active executor retains ownership across authorized internal retry attempts.",
+  "proof": "Both virtual-time internal-retry and paused-Thinking cancellation regressions pass; all three aggregate failures pass in completeM6/Nancy targets.",
+  "interrupted_gate": "Known-regression source0ca sweep interrupted-2 after1424 passes/3 failures/2 existing ignores, not a completed gate.",
+  "command_correction": "Initial remainder selected nonexistent targetone_reminder; corrected to negative_nancy_workflows; no assertions or deadlines changed."
+}

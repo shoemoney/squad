@@ -1,0 +1,28 @@
+---
+source: crates/squad-cli/src/wizard/setup_destination.rs
+expression: screen
+---
+Choose where to keep setup                                                      
+settings cannot save a private key and roster.                                  
+Settings directory is read-only.                                                
+Choose a destination before any further provider checks. No model scan starts   
+until this is resolved.                                                         
+Cost unknown: unknown counts calls without a final cost. Already started        
+provider calls may remain billable. Check the accompanying usage total or       
+OpenRouter usage at https://openrouter.ai/activity before retrying; a retry     
+starts a new potentially billable call.                                         
+                                                                                
+> 1. [s] Continue for this session only (recommended)                           
+  2. [p] Choose a writable settings file                                        
+  3. [q] Exit setup                                                             
+                                                                                
+    Keep the key in memory; save only nonsecret model IDs in this session.      
+    Supply the key again after exit.                                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+↑/↓ choose · Enter select · s session only · p file path · Esc/q exit · F1/?…

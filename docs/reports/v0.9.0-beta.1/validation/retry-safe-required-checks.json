@@ -1,0 +1,7 @@
+{
+  "help_coverage": "test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.24s",
+  "dead_end": "test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.13s",
+  "palette_safety": "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.09s",
+  "enter_only_chaos_chain_is_the_v090_release_bar": "test guided_pty::enter_only_chaos_chain_is_the_v090_release_bar ... ok",
+  "enter_only_paid_small_context_chaos_chain_saves_prd": "test guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd ... ok"
+}

@@ -49,18 +49,21 @@ fn fixture() -> TournamentView {
             ],
             ranking: vec![
                 Ranking {
+                    peer_score: None,
                     nick: "gemini".into(),
                     score: 91,
                     critique: "Clear rollback and verification.".into(),
                     eliminated: false,
                 },
                 Ranking {
+                    peer_score: None,
                     nick: "grok".into(),
                     score: 42,
                     critique: "Missing rollback evidence.".into(),
                     eliminated: true,
                 },
             ],
+            ..Default::default()
         },
     ];
     v.champion = Some("gemini".into());
@@ -162,4 +165,90 @@ fn state_adapter_and_unicode_are_bounded() {
     let (b, _) = screen(&v, 8, 24);
     assert!(!text(&b).contains('\u{1b}'));
     assert!(text(&b).contains("e\u{301}"));
+}
+
+#[test]
+fn champion_answer_trusts_the_stored_label_and_preserves_the_text() {
+    let mut view = fixture();
+    for answer in [
+        "Noted.",
+        "Did not answer: Noted.",
+        "Cut off by output limit: Noted.",
+    ] {
+        view.rounds[1].entries[1].text = answer.into();
+        assert_eq!(view.champion_answer(), Some(answer));
+    }
+}
+
+#[test]
+fn timeout_forfeit_keeps_the_plain_language_reason_in_the_card() {
+    use squad_protocol::*;
+    let mut view = fixture();
+    view.rounds[1].replay = None;
+    let text = "gemini ran out of time after 10 minutes of generation time.";
+    view.apply_payload(&EnvelopePayload::TournamentEntry(TournamentEntry {
+        generation: GenerationIdentity {
+            work_id: WorkId::new(),
+            message_id: MessageId::new(),
+            trigger_event_id: EventId::new(),
+            attempt: 1,
+        },
+        contest_id: ContestId::new(),
+        round: 2,
+        replay: 0,
+        entrant: "gemini".parse().unwrap(),
+        outcome: DebateTurnOutcome::Forfeit {
+            reason_code: ForfeitReason::Timeout,
+            text: Text::new(text).unwrap(),
+        },
+    }));
+    assert_eq!(view.rounds[1].entries[1].text, text);
+    assert_eq!(view.rounds[1].entries[1].status, "forfeit");
+    let (buffer, _) = screen(&view, 100, 40);
+    assert!(self::text(&buffer).contains("ran out of time"));
+}
+
+#[test]
+fn collapsed_round_keeps_forfeit_cause_and_next_step_visible() {
+    let mut view = fixture();
+    view.judge_model = "peers".into();
+    view.state = "ANSWERING".into();
+    view.current_round = 1;
+    view.champion = None;
+    view.placements.clear();
+    view.survivors = view.entrants.iter().map(|e| e.nick.clone()).collect();
+    view.rounds.truncate(1);
+    let round = &mut view.rounds[0];
+    round.expanded = false;
+    round.ranking.clear();
+    round.peer_progress = Some("Waiting for the other entries".into());
+    round.entries.push(Entry {
+        nick: "claude".into(),
+        status: "forfeit".into(),
+        text: "claude is out of this round: its provider was rate limiting it; its last 3 retries did not get through. The tournament continues with 2 other entries.".into(),
+    });
+    let expected = round.entries[0].text.clone();
+    let (buf, _) = screen(&view, 80, 42);
+    let shown = text(&buf).split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(shown.contains(&expected), "{shown}");
+    assert!(shown.contains("rate limiting"), "{shown}");
+    assert!(shown.contains("3 retries"), "{shown}");
+    assert!(shown.contains("tournament continues"), "{shown}");
+    assert!(!shown.contains("PROVIDER_ERROR"));
+    view.rounds[0].peer_progress = None;
+    for (status, expected) in [
+        (
+            "cut off",
+            "answer hit the length limit; saved part used for judging",
+        ),
+        (
+            "did not answer",
+            "no usable answer after a reminder; response kept for judging",
+        ),
+    ] {
+        view.rounds[0].entries[0].status = status.into();
+        let (buf, _) = screen(&view, 80, 42);
+        let shown = text(&buf).split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(shown.contains(expected), "{shown}");
+    }
 }

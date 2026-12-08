@@ -1,0 +1,12 @@
+{
+  "binary": "/Users/shoemoney/squad-targets/perf/release/squad",
+  "sha256": "84415942a811c126ddb75e8a867db274085c42087f04b9ca7702a90686668f2a",
+  "bytes": 94325152,
+  "source": "8e23dc4457918c9837efa74f2ff6877bb3c0b9dc",
+  "machine": "reek.shoemoney.ai",
+  "load": [
+    2.24072265625,
+    9.30224609375,
+    8.56005859375
+  ]
+}

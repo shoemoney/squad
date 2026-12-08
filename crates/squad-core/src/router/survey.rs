@@ -27,10 +27,17 @@ pub fn save(
             EnvelopePayload::SurveyState(state.clone()),
         ),
     )?;
-    if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND kind='survey' AND state_version=?",params![state.state_version as i64,serde_json::to_string(state)?,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),version as i64])?!=1 {return Err(invalid());}
+    if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND kind='survey' AND state_version=?",params![i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(state)?,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),version as i64])?!=1 {return Err(invalid());}
     squad_store::contests::associate(tx, state.contest_id, ContestKind::Survey, seq)?;
     if state.state.is_terminal() {
-        tx.execute_batch("UPDATE spend_daily SET reserved_micros=reserved_micros-COALESCE((SELECT SUM(amount_micros) FROM reservations WHERE reservations.day=spend_daily.day AND attempt IS NULL AND unresolved=0 AND contest_id IN (SELECT contest_id FROM contests WHERE active=0 AND kind='survey')),0); DELETE FROM reservations WHERE attempt IS NULL AND unresolved=0 AND contest_id IN (SELECT contest_id FROM contests WHERE active=0 AND kind='survey');")?;
+        let mut query =
+            tx.prepare("SELECT contest_id FROM contests WHERE active=0 AND kind='survey'")?;
+        let contests = query
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for contest in contests {
+            squad_store::accounting::release_contest(tx, contest.parse().map_err(|_| invalid())?)?;
+        }
         squad_store::history::release(tx, state.contest_id)?;
     }
     Ok(())
@@ -73,6 +80,7 @@ pub fn steps(
                 attempts|
      -> Result<Step> {
         Ok(Step {
+            repair_extra: Some(2048),
             kind,
             target: target.into(),
             alternatives: vec![],
@@ -89,6 +97,7 @@ pub fn steps(
     for nick in &setup.participants {
         if setup.collect {
             out.push(Step {
+                repair_extra: Some(2048),
                 kind: WorkKind::Reply,
                 target: nick.to_string(),
                 alternatives: vec![],
@@ -239,7 +248,10 @@ pub fn admit(
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     match squad_store::accounting::admit(tx, &day, reserved, max) {
         Ok(()) => {}
-        Err(StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)) => {
+        Err(
+            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+            | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
+        ) => {
             return Ok(RequestResult::Rejected {
                 request_id: id,
                 error: super::daily_cap_error(tx, &day, reserved, max),
@@ -257,14 +269,14 @@ pub fn admit(
             estimated_usd: priced.estimated_usd,
             reserved_usd: reserved as f64 / 1e6,
             remaining_usd: (max
-                - squad_store::accounting::daily(tx, &day)?.spent_micros
-                - squad_store::accounting::daily(tx, &day)?.reserved_micros)
+                .saturating_sub(squad_store::accounting::daily(tx, &day)?.spent_micros)
+                .saturating_sub(squad_store::accounting::daily(tx, &day)?.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: calls,
         },
         participants,
-        confirmation_required: priced.estimated_usd > threshold,
+        confirmation_required: priced.requires_confirmation(threshold),
         warning: None,
         settings: {
             let mut settings = priced.settings();
@@ -411,7 +423,7 @@ pub fn resolve(
         )?;
         squad_store::contests::associate(tx, contest, ContestKind::Survey, seq)?;
     }
-    group.push(
+    let seq = group.push(
         tx,
         envelope(
             id,
@@ -420,15 +432,21 @@ pub fn resolve(
             EnvelopePayload::ContestPreflightResult(ContestPreflightResult {
                 contest_id: contest,
                 plan_id: plan.plan_id,
-                confirmation: (status == PreflightStatus::Confirmed)
-                    .then_some(Confirmation::Explicit),
+                confirmation: (status == PreflightStatus::Confirmed).then_some(
+                    if plan.confirmation_required {
+                        Confirmation::Explicit
+                    } else {
+                        Confirmation::Automatic
+                    },
+                ),
                 status,
                 error: None,
             }),
         ),
     )?;
+    squad_store::contests::associate(tx, contest, ContestKind::Survey, seq)?;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state, version)?;
     Ok(group.accepted(id))
 }
@@ -540,7 +558,7 @@ pub fn barrier(
         return Err(invalid());
     }
     let mut q = tx.prepare(
-        "SELECT work_id,status FROM work WHERE contest_id=? AND step_id=? ORDER BY rowid",
+        "SELECT work_id,status FROM work WHERE contest_id=? AND step_id=? AND json_type(scheduling_meta,'$.replacedBy') IS NULL ORDER BY rowid",
     )?;
     let rows = q
         .query_map(
@@ -715,7 +733,7 @@ pub fn barrier(
         state.completeness = Some(completeness);
     }
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     state.step_id = None;
     save(tx, group, id, &state, version)
 }
@@ -747,6 +765,6 @@ pub fn transition(
         SurveyStatus::Extracting
     };
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state, version)
 }

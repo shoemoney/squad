@@ -1,0 +1,45 @@
+run=1 date=2026-11-29T20:34:52-06:00 host=dev3
+cargo_rustc_processes=36
+ 20:34:52 up 11 days,  5:42,  1 user,  load average: 27.48, 28.92, 27.67
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py target/release/squad target/release/examples/mock_openrouter /tmp/r4h-profile-vzr4zq19/data 
+real_500 key=PPage samples=100 p99_upper_bound_ms=19.484 max_ms=19.737
+real_500 key=NPage samples=100 p99_upper_bound_ms=19.521 max_ms=19.600
+real_500 key=End samples=100 p99_upper_bound_ms=19.617 max_ms=19.832
+real_500 key=search_e samples=100 p99_upper_bound_ms=26.260 max_ms=26.867
+exit_code=0
+run=2 date=2026-11-29T20:35:08-06:00 host=dev3
+cargo_rustc_processes=25
+ 20:35:08 up 11 days,  5:43,  1 user,  load average: 34.30, 30.39, 28.17
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py target/release/squad target/release/examples/mock_openrouter /tmp/r4h-profile-vzr4zq19/data 
+real_500 key=PPage samples=100 p99_upper_bound_ms=48.067 max_ms=154.762
+real_500 key=NPage samples=100 p99_upper_bound_ms=41.192 max_ms=47.455
+real_500 key=End samples=100 p99_upper_bound_ms=19.279 max_ms=19.280
+real_500 key=search_e samples=100 p99_upper_bound_ms=22.439 max_ms=26.588
+exit_code=0
+run=3 date=2026-11-29T20:35:25-06:00 host=dev3
+cargo_rustc_processes=33
+ 20:35:25 up 11 days,  5:43,  1 user,  load average: 37.02, 31.25, 28.51
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py target/release/squad target/release/examples/mock_openrouter /tmp/r4h-profile-vzr4zq19/data 
+real_500 key=PPage samples=100 p99_upper_bound_ms=21.798 max_ms=28.184
+real_500 key=NPage samples=100 p99_upper_bound_ms=20.042 max_ms=27.233
+real_500 key=End samples=100 p99_upper_bound_ms=19.107 max_ms=19.345
+real_500 key=search_e samples=100 p99_upper_bound_ms=49.454 max_ms=50.266
+exit_code=0
+run=4 date=2026-11-29T20:35:42-06:00 host=dev3
+cargo_rustc_processes=18
+ 20:35:42 up 11 days,  5:43,  1 user,  load average: 38.06, 31.79, 28.73
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py target/release/squad target/release/examples/mock_openrouter /tmp/r4h-profile-vzr4zq19/data 
+real_500 key=PPage samples=100 p99_upper_bound_ms=24.192 max_ms=25.814
+real_500 key=NPage samples=100 p99_upper_bound_ms=19.341 max_ms=19.517
+real_500 key=End samples=100 p99_upper_bound_ms=27.120 max_ms=32.712
+real_500 key=search_e samples=100 p99_upper_bound_ms=138.303 max_ms=783.711
+exit_code=0
+run=5 date=2026-11-29T20:35:59-06:00 host=dev3
+cargo_rustc_processes=20
+ 20:35:59 up 11 days,  5:44,  1 user,  load average: 37.18, 31.89, 28.81
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py target/release/squad target/release/examples/mock_openrouter /tmp/r4h-profile-vzr4zq19/data 
+real_500 key=PPage samples=100 p99_upper_bound_ms=29.980 max_ms=50.168
+real_500 key=NPage samples=100 p99_upper_bound_ms=27.007 max_ms=35.734
+real_500 key=End samples=100 p99_upper_bound_ms=22.618 max_ms=27.089
+real_500 key=search_e samples=100 p99_upper_bound_ms=33.712 max_ms=306.367
+exit_code=0

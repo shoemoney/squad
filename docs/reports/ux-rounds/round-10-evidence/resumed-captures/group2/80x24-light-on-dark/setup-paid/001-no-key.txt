@@ -1,0 +1,24 @@
+┏ Squad setup · 1 of 3 · Your OpenRouter key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Squad needs one OpenRouter key for free and paid models.                     ┃
+┃ Creating a key is free.                                                      ┃
+┃                                                                              ┃
+┃ Get one here: https://openrouter.ai/keys                                     ┃
+┃                                                                              ┃
+┃ ╭ Key: paste it here ──────────────────────────────────────╮                 ┃
+┃ │ ▏                                                        │                 ┃
+┃ ╰──────────────────────────────────────────────────────────╯                 ┃
+┃ > [Enter] Check this key                                                     ┃
+┃ Saved only after you choose models, where only you can read it:              ┃
+┃ ~/review.settings                                                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Alt+o Open key page · Enter Check key · Esc Quit setup options · F1 Help     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

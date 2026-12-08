@@ -1,0 +1,42 @@
+╭─[1]─Status──────────────────────────────────╮╭─[0]─Unstaged changes──────────────────────────────────────────────────────────────────────╮
+│repo-lazygit-140x42 → main                   ││diff --git a/notes.txt b/notes.txt                                                         ▐
+╰─────────────────────────────────────────────╯│new file mode 100644                                                                       ▐
+╭─[2]─Files - Worktrees - Submodules──────────╮│index 0000000..c533ba1                                                                     ▐
+│▼ /                                          ││--- /dev/null                                                                              ▐
+│  ?? notes.txt                               ││+++ b/notes.txt                                                                            ▐
+│  ▼ src                                      ││@@ -0,0 +1 @@                                                                              ▐
+│    M  lib.rs                                ││+todo: write tests                                                                         ▐
+│     M main.rs                               ││                                                                                           ▐
+│                                             ││                                                                                           ▐
+│                                             ││                                                                                           ▐
+│                                             ││                                                                                           ▐
+│                                             ││                                                                                           ▐
+│                                             ││                                                                                           ▐
+╰──────────────────────────────────────2 of 5─╯│                                                                                           ▐
+╭─[3]─Local branches - Remotes - Tags─────────╮│                                                                                           ▐
+│  * main                                     ││                                                                                           ▐
+│0s  feature/greeting    ╭─Discard changes────────────────────────────────────────────────────────────────────────╮                        ▐
+│                        │x Discard all changes                                                                   │                        ▐
+│                        │u Discard unstaged changes                                                              │                        ▐
+│                        │  Cancel                                                                                │                        ▐
+│                        ╰─────────────────────────────────────────────────────────────────────────────────1 of 3─╯                        ▐
+│                        ╭────────────────────────────────────────────────────────────────────────────────────────╮                        ▐
+│                        │Discard both staged and unstaged changes in 'notes.txt'.                                │                        ▐
+│                        ╰────────────────────────────────────────────────────────────────────────────────────────╯                        ▐
+│                                             ││                                                                                           │
+╰──────────────────────────────────────1 of 2─╯│                                                                                           │
+╭─[4]─Commits - Reflog────────────────────────╮│                                                                                           │
+│e238b1d2 AD ○ docs: add usage section        ││                                                                                           │
+│85ad0c0d AD ○ feat: add the add function     ││                                                                                           │
+│7667360d AD ○ feat: initial commit           │╰───────────────────────────────────────────────────────────────────────────────────────────╯
+│                                             │╭─Command log───────────────────────────────────────────────────────────────────────────────╮
+│                                             ││You can hide/focus this panel by pressing '@'                                              │
+│                                             ││                                                                                           │
+│                                             ││Random tip: To force push, press 'P' and then if the push is rejected you will be asked if │
+│                                             ││you want to force push                                                                     │
+│                                             ││                                                                                           │
+╰──────────────────────────────────────1 of 3─╯│                                                                                           │
+╭─[5]─Stash───────────────────────────────────╮│                                                                                           │
+│                                             ││                                                                                           │
+╰──────────────────────────────────────0 of 0─╯╰───────────────────────────────────────────────────────────────────────────────────────────╯
+Execute: <enter> | Close/Cancel: <esc>                                                                            Donate Ask Question 0.66.3

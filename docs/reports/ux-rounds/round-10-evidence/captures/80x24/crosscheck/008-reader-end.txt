@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md
+  • Reference 106 · "failure_states" case 1 · acceptance none
+  • Reference 106 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • Reference 107 · "failure_states" case 2 · acceptance none
+  • Reference 107 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  Missing inventories: —
+  Failed reviewers: —
+  Failed auditors: —
+  Cap omissions: 0
+  Clean audit: true
+  Bounded stop: false. COMPLETE means script execution finished. This is not
+  proof of completeness.
+  Run details
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0013
+  • Date: 2026-12-03
+  • Session: not recorded
+  • Contest ID: 01a23a66-7a25-757a-92bb-25e8259618e8
+  • Complete transcript and evidence: in the original room, run /export
+    crosscheck 01a23a66-7a25-757a-92bb-25e8259618e8.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

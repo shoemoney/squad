@@ -1,0 +1,24 @@
+design-a-bounded-que-1.md
+  Tournament: Design a bounded queue
+  member0 could not complete a reply; that reply did not contribute to the
+  result. perplexity won the tournament after 3 elimination rounds (3
+  accepted rankings, including replays). Champion's final answer: Deploy a
+  public status page with a bounded request queue, outage…
+  Full result
+  Champion: perplexity · trophies 1
+  Final placements
+  1. perplexity
+  2. member2
+  3. member1
+  4. member0
+  Champion's final answer
+  Deploy a public status page with a bounded request queue, outage alerts and
+  persistent history. Verify recovery with a simulated outage before launch.
+  Supporting evidence
+  Accepted ranking · round 1 · replay 0
+  1. member2 · 8/10 · Strong proposal; add measurable validation.
+  2. member1 · 8/10 · Strong proposal; add measurable validation.
+  3. perplexity · 8/10 · Strong proposal; add measurable validation.
+  4. member0 · ELIMINATED
+  Accepted ranking · round 2 · replay 0
+57% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

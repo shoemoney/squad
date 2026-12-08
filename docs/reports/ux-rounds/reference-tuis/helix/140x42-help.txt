@@ -1,0 +1,42 @@
+    1  //! A tiny inventory library.
+    2  use std::collections::HashMap;
+    3
+    4  #[derive(Debug, Clone)]
+    5  pub struct Item {
+    6      pub name: String,
+    7      pub qty: u32,
+    8  }
+    9
+   10  pub struct Inventory {
+   11      items: HashMap<String, Item>,                                           ┌Space──────────────────────────────────────────────────┐
+   12  }                                                                           │ f    Open file picker                                 │
+   13                                                                              │ F    Open file picker at current working directory    │
+   14  impl Inventory {                                                            │ e    Open file explorer in workspace root             │
+   15      pub fn new() -> Self {                                                  │ E    Open file explorer at current buffer's directory │
+   16          Self { items: HashMap::new() }                                      │ b    Open buffer picker                               │
+   17      }                                                                       │ j    Open jumplist picker                             │
+   18                                                                              │ s    Open symbol picker                               │
+   19      /// Add `qty` of `name`, creating the entry if needed.                  │ S    Open workspace symbol picker                     │
+   20      pub fn add(&mut self, name: &str, qty: u32) {                           │ d    Open diagnostic picker                           │
+   21          let entry = self.items.entry(name.to_string()).or_insert(Item {     │ D    Open workspace diagnostic picker                 │
+   22              name: name.to_string(),                                         │ g    Open changed file picker                         │
+   23              qty: 0,                                                         │ a    Perform code action                              │
+   24          });                                                                 │ '    Open last picker                                 │
+   25          entry.qty += qty;                                                   │ G    Debug (experimental)                             │
+   26      }                                                                       │ w    Window                                           │
+   27                                                                              │ y    Yank selections to clipboard                     │
+   28      pub fn remove(&mut self, name: &str, qty: u32) -> Result<(), String> {  │ Y    Yank main selection to clipboard                 │
+   29          match self.items.get_mut(name) {                                    │ p    Paste clipboard after selections                 │
+   30              Some(item) if item.qty >= qty => {                              │ P    Paste clipboard before selections                │
+   31                  item.qty -= qty;                                            │ R    Replace selections by clipboard content          │
+   32                  Ok(())                                                      │ /    Global search in workspace folder                │
+   33              }                                                               │ k    Show docs for item under cursor                  │
+   34              Some(_) => Err(format!("not enough {name}")),                   │ r    Rename symbol                                    │
+   35              None => Err(format!("unknown item {name}")),                    │ h    Select symbol references                         │
+   36          }                                                                   │ c    Comment/uncomment selections                     │
+   37      }                                                                       │ C    Block comment/uncomment selections               │
+   38  }                                                                           │ A-c  Line comment/uncomment selections                │
+   39                                                                              │ ?    Open command palette                             │
+   40  fn main() {                                                                 └───────────────────────────────────────────────────────┘
+ NOR   src/main.rs                                                                                                               1 sel  1:1
+                                                                                                                             <space>

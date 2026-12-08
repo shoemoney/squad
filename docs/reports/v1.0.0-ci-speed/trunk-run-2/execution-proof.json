@@ -1,0 +1,328 @@
+{
+  "run_id": 47280979179,
+  "head_sha": "c1d41a628747342522c37f8ba848c43489e10df2",
+  "jobs": [
+    {
+      "job": "rust (ubuntu-latest, 2/2)",
+      "partition": 2,
+      "os": "ubuntu-latest",
+      "disk": {
+        "disk-before.json": {
+          "phase": "before",
+          "timestamp": "2026-12-04T06:24:02.323309+00:00",
+          "minimum_free_gib": 60,
+          "workspace": {
+            "path": "/home/runner/work/squad/squad",
+            "probe_path": "/home/runner/work/squad/squad",
+            "free_bytes": 3486790893568,
+            "total_bytes": 3936819662848
+          },
+          "target": {
+            "path": "/home/runner/target/squad",
+            "probe_path": "/home/runner/target/squad",
+            "free_bytes": 3486790893568,
+            "total_bytes": 3936819662848
+          },
+          "target_allocated_kib": 63810456,
+          "errors": [],
+          "valid": true
+        },
+        "disk-after.json": {
+          "phase": "after",
+          "timestamp": "2026-12-04T06:32:57.029562+00:00",
+          "minimum_free_gib": 60,
+          "workspace": {
+            "path": "/home/runner/work/squad/squad",
+            "probe_path": "/home/runner/work/squad/squad",
+            "free_bytes": 3486785949696,
+            "total_bytes": 3936819662848
+          },
+          "target": {
+            "path": "/home/runner/target/squad",
+            "probe_path": "/home/runner/target/squad",
+            "free_bytes": 3486785949696,
+            "total_bytes": 3936819662848
+          },
+          "target_allocated_kib": 63810384,
+          "errors": [],
+          "valid": true
+        }
+      },
+      "expected_count": 2281,
+      "passed_count": 2281,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 477.441,
+          "run": 2281,
+          "passed": 2281,
+          "skipped": 2531
+        }
+      ],
+      "result_counts": {
+        "PASS": 2281
+      },
+      "telemetry": {
+        "fixture-storage.json": {
+          "commits": 100,
+          "disk_seconds": 0.14421197306364775,
+          "tmpfs_seconds": 0.001910228980705142,
+          "tmpfs_capacity_bytes": 4294967296,
+          "test_threads": "4"
+        },
+        "fixture-resources.json": {
+          "sample_interval_seconds": 0.5,
+          "samples": 956,
+          "tmpfs_peak_bytes": 120901632,
+          "cgroup_sampled_peak_bytes": 21473517568,
+          "cgroup_memory_limit": "21474836480",
+          "oom_kill_delta": 0
+        }
+      }
+    },
+    {
+      "job": "rust (ubuntu-latest, 1/2)",
+      "partition": 1,
+      "os": "ubuntu-latest",
+      "disk": {
+        "disk-before.json": {
+          "phase": "before",
+          "timestamp": "2026-12-04T06:23:59.540671+00:00",
+          "minimum_free_gib": 60,
+          "workspace": {
+            "path": "/home/runner/work/squad/squad",
+            "probe_path": "/home/runner/work/squad/squad",
+            "free_bytes": 1530547105792,
+            "total_bytes": 1966736678912
+          },
+          "target": {
+            "path": "/home/runner/target/squad",
+            "probe_path": "/home/runner/target/squad",
+            "free_bytes": 1530547105792,
+            "total_bytes": 1966736678912
+          },
+          "target_allocated_kib": 63052228,
+          "errors": [],
+          "valid": true
+        },
+        "disk-after.json": {
+          "phase": "after",
+          "timestamp": "2026-12-04T06:39:41.265149+00:00",
+          "minimum_free_gib": 60,
+          "workspace": {
+            "path": "/home/runner/work/squad/squad",
+            "probe_path": "/home/runner/work/squad/squad",
+            "free_bytes": 1529747255296,
+            "total_bytes": 1966736678912
+          },
+          "target": {
+            "path": "/home/runner/target/squad",
+            "probe_path": "/home/runner/target/squad",
+            "free_bytes": 1529747255296,
+            "total_bytes": 1966736678912
+          },
+          "target_allocated_kib": 63811316,
+          "errors": [],
+          "valid": true
+        }
+      },
+      "expected_count": 2514,
+      "passed_count": 2514,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 726.334,
+          "run": 2514,
+          "passed": 2514,
+          "skipped": 2298
+        }
+      ],
+      "result_counts": {
+        "PASS": 2514
+      },
+      "telemetry": {
+        "fixture-storage.json": {
+          "commits": 100,
+          "disk_seconds": 0.4046035490173381,
+          "tmpfs_seconds": 0.00083343600272201,
+          "tmpfs_capacity_bytes": 4294967296,
+          "test_threads": "3"
+        },
+        "fixture-resources.json": {
+          "sample_interval_seconds": 0.5,
+          "samples": 1452,
+          "tmpfs_peak_bytes": 314945536,
+          "cgroup_sampled_peak_bytes": 17179840512,
+          "cgroup_memory_limit": "17179869184",
+          "oom_kill_delta": 0
+        }
+      }
+    },
+    {
+      "job": "rust (macos-latest, 1/2)",
+      "partition": 1,
+      "os": "macos-latest",
+      "disk": {
+        "disk-before.json": {
+          "phase": "before",
+          "timestamp": "2026-12-04T06:23:53.026501+00:00",
+          "minimum_free_gib": 60,
+          "workspace": {
+            "path": "/Users/squad-ci/runner/_work/squad/squad",
+            "probe_path": "/Users/squad-ci/runner/_work/squad/squad",
+            "free_bytes": 158713552896,
+            "total_bytes": 994631127040
+          },
+          "target": {
+            "path": "/Users/squad-ci/target/squad",
+            "probe_path": "/Users/squad-ci/target/squad",
+            "free_bytes": 158713552896,
+            "total_bytes": 994631127040
+          },
+          "target_allocated_kib": 34057260,
+          "errors": [],
+          "valid": true
+        },
+        "disk-after.json": {
+          "phase": "after",
+          "timestamp": "2026-12-04T06:38:34.938460+00:00",
+          "minimum_free_gib": 60,
+          "workspace": {
+            "path": "/Users/squad-ci/runner/_work/squad/squad",
+            "probe_path": "/Users/squad-ci/runner/_work/squad/squad",
+            "free_bytes": 158539771904,
+            "total_bytes": 994631127040
+          },
+          "target": {
+            "path": "/Users/squad-ci/target/squad",
+            "probe_path": "/Users/squad-ci/target/squad",
+            "free_bytes": 158539771904,
+            "total_bytes": 994631127040
+          },
+          "target_allocated_kib": 34219844,
+          "errors": [],
+          "valid": true
+        }
+      },
+      "expected_count": 2512,
+      "passed_count": 2512,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 782.616,
+          "run": 2512,
+          "passed": 2512,
+          "skipped": 2295
+        }
+      ],
+      "result_counts": {
+        "PASS": 2512
+      }
+    },
+    {
+      "job": "rust (macos-latest, 2/2)",
+      "partition": 2,
+      "os": "macos-latest",
+      "disk": {
+        "disk-before.json": {
+          "phase": "before",
+          "timestamp": "2026-12-04T06:23:53.705166+00:00",
+          "minimum_free_gib": 60,
+          "workspace": {
+            "path": "/Users/shoemoney/actions-runner-squad/_work/squad/squad",
+            "probe_path": "/Users/shoemoney/actions-runner-squad/_work/squad/squad",
+            "free_bytes": 240632840192,
+            "total_bytes": 994631127040
+          },
+          "target": {
+            "path": "/Users/shoemoney/target/squad-ci",
+            "probe_path": "/Users/shoemoney/target/squad-ci",
+            "free_bytes": 240632840192,
+            "total_bytes": 994631127040
+          },
+          "target_allocated_kib": 33347624,
+          "errors": [],
+          "valid": true
+        },
+        "disk-after.json": {
+          "phase": "after",
+          "timestamp": "2026-12-04T06:36:48.627186+00:00",
+          "minimum_free_gib": 60,
+          "workspace": {
+            "path": "/Users/shoemoney/actions-runner-squad/_work/squad/squad",
+            "probe_path": "/Users/shoemoney/actions-runner-squad/_work/squad/squad",
+            "free_bytes": 232444977152,
+            "total_bytes": 994631127040
+          },
+          "target": {
+            "path": "/Users/shoemoney/target/squad-ci",
+            "probe_path": "/Users/shoemoney/target/squad-ci",
+            "free_bytes": 232444977152,
+            "total_bytes": 994631127040
+          },
+          "target_allocated_kib": 33516184,
+          "errors": [],
+          "valid": true
+        }
+      },
+      "expected_count": 2280,
+      "passed_count": 2280,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 688.134,
+          "run": 2280,
+          "passed": 2280,
+          "skipped": 2527
+        }
+      ],
+      "result_counts": {
+        "PASS": 2280
+      }
+    }
+  ],
+  "platforms": {
+    "ubuntu-latest": {
+      "expected_count": 4795,
+      "passed_count": 4795,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 4795,
+      "summary_passed_total": 4795
+    },
+    "macos-latest": {
+      "expected_count": 4792,
+      "passed_count": 4792,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 4792,
+      "summary_passed_total": 4792
+    }
+  },
+  "scope": "partition execution against unpartitioned inventory",
+  "expected_baseline_skips": [],
+  "errors": [
+    "Workflow is incomplete or unsuccessful",
+    "Workflow jobs did not complete successfully: setup (macos-latest)",
+    "gh command failed (1): gh: Not Found (HTTP 404)"
+  ],
+  "valid": false
+}

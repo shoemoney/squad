@@ -1,0 +1,1355 @@
+{
+  "setup": {
+    "contestId": "01a23db0-73a5-7603-8a83-81ccabec83f0",
+    "endResult": "Original question:\nDesign a local-first task tracker for one person. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Keep the first version small. Include concrete acceptance tests, failure recovery, and an implementation plan.\n\nCurrent best version:\n# Local-First Task Tracker \u2014 v1 (revision 4)\n\n## 1. Scope and invariants\n\nOne person, one device, offline. IndexedDB is the working copy; an exported JSON file is the durable copy. No accounts, server, runtime network calls or telemetry.\n\n1. No runtime network traffic except the app-shell fetch.\n2. Every mutation is one IndexedDB readwrite transaction with compare-and-swap on `rev`; a crash leaves prior state intact.\n3. Exports are consistent snapshots; restore validates fully before any write; the replace is one transaction.\n4. All timestamps are UTC epoch ms, rendered locally.\n5. Data is destroyed only by explicit action or the guarded purge.\n6. Integrity is not authenticity: the checksum detects corruption; only the keyed HMAC asserts authenticity, and only when the key is available (device key, or a passphrase-derived key).\n7. Anything the app can store it can export: storage limits and export limits derive from the same constants.\n\n**In v1:** add, edit, complete/uncomplete, delete with undo, Recently deleted view, search with status filter, export with confirmation, restore with snapshot and passphrase option, offline use, installable shell.\n**Out of v1:** sync, sharing, due dates, reminders, tags, projects, attachments, fuzzy search, merge-on-restore, accounts, analytics.\n\n## 2. Platform\n\nStatic PWA: Vite + TypeScript + Preact, hand-written service worker (shell assets only, versioned cache, `skipWaiting()` plus a reload prompt on `controllerchange`), IndexedDB, WebCrypto (SHA-256, HMAC-SHA-256, PBKDF2). Rejected: SQLite/WASM (~1 MB for a few thousand rows), Tauri/Electron (toolchain and signing cost; v2 candidate), server+sync (contradicts offline). Stated limitation: browser storage may be evicted; the export file is the real backup and the UI says so.\n\n## 3. Data model, canonical form, storage\n\n```ts\ntype Task = { id: string; title: string; notes: string;\n  status: \"open\"|\"done\"; createdAt: number; updatedAt: number;\n  completedAt: number|null; deletedAt: number|null;\n  deletedByDeviceId: string|null; rev: number };\n\ntype Meta = { schemaVersion: 1; deviceId: string; keyId: string;\n  backupKey: CryptoKey|null;        // HMAC-SHA256, non-extractable\n  lastExportAttemptAt: number|null;\n  lastExportConfirmedAt: number|null;\n  lastRestoreAt: number|null; installAt: number; writeSeq: number };\n```\n\nStores: `tasks` (indexes `by_status`, `by_updatedAt`), `meta`, `snapshots` (max 2: one `pinned`, one rolling), `migrationBackup`, `reviewList` (imported soft-deleted tasks, max 200).\n\nConstants shared by validation, export and benchmarks: `MAX_TASKS = 100_000`, `MAX_TITLE = 200`, `MAX_NOTES = 20_000`, `MAX_EXPORT_BYTES = 45 * 1024 * 1024`, `MAX_RESTORE_BYTES = 60 * 1024 * 1024`. Invariant: `MAX_RESTORE_BYTES > MAX_EXPORT_BYTES`, so no valid export can be rejected at restore step 1.\n\n**Canonical JSON (v1).** `canonicalTasks(tasks)` returns a string: the array sorted by `id` ascending in UTF-16 code-unit order (`<` on JS strings); each task object serialized with keys in the fixed order `completedAt, createdAt, deletedAt, deletedByDeviceId, id, notes, rev, status, title, updatedAt`; `JSON.stringify` escaping with no whitespace; numbers must be safe integers `>= 0` and serialize in plain decimal (no exponent, no `-0`); strings must contain no lone surrogates and be stored exactly as typed; `null` for nullable fields; no extra keys and no `undefined`. Canonical bytes = UTF-8 of that string. `checksum` = SHA-256 over those bytes. `signature` = HMAC-SHA-256 over the same bytes. Exports carry `canonical: \"v1\"`; an unknown value is rejected. A frozen golden vector (fixed dataset, fixed string, fixed hash) is a unit test, so any serializer change fails loudly.\n\n**Single write path.** `commit(stores, fn, expectations)` opens one readwrite transaction, re-reads each expected record, aborts with `ConflictError` if any stored `rev !== baseRev`, writes, then bumps `meta.writeSeq`. Edit, toggle, delete, undelete and purge all pass expectations. The post-commit hook (a) evicts every written id from the search cache, and (b) broadcasts `{type:\"changed\", ids, revs}`.\n\n**Keep mine (overwrite).** Requires a confirmation dialog listing the other version's differing fields, and sets `rev = currentRev + 1` from the freshly read record. No silent whole-record overwrite.\n\n**Search cache.** `Map<id,{rev,normText}>`. Invalidation is invalidation-on-write plus a read-time check: `commit()` deletes written ids; receivers of `changed` evict the same ids; restore, purge and upgrade call `clearSearchCache()`; a read whose cached `rev` differs from the stored `rev` recomputes. The index is built in idle slices of at most 8 ms, or synchronously on first query behind an indexing indicator; searchers arriving before readiness stream results when the index is ready. Search is a client-side AND-of-substrings filter over NFKD-normalized, diacritic-stripped, lowercased title+notes, debounced 100 ms; scope defaults to all.\n\n**Cross-tab.** After commit, receivers reload rows except ids with dirty edit buffers; those keep user text, show \"changed elsewhere\", and offer Keep mine / Reload. A delete in another tab moves the dirty draft to a recovery tray with Undo (while the window is open), Save as new task, or Discard. A `visibilitychange` reconciliation covers a missed broadcast.\n\n**Migrations.** Version ladder; chunked, cursor-tracked copying only for shape-changing steps (v0 to v1 needs none, since no v0 shipped). On `QuotaExceededError` the migration aborts, the partial copy is deleted in a follow-up transaction, and a blocking error offers Export now or Free space and retry. The shell declares `SHELL_SCHEMA`; a higher IDB version raises `VersionError`, and a post-open check `meta.schemaVersion > SHELL_SCHEMA` shows a blocking Update required screen that refuses all writes.\n\n**Persistence.** `navigator.storage.persisted()` is re-queried every launch, never remembered from first run. If storage is not persisted, a persistent eviction banner is shown. The export reminder runs on every launch, regardless of how `persist()` returned, counting from `lastExportConfirmedAt ?? lastExportAttemptAt ?? installAt`.\n\n## 4. Behavior\n\n**Add:** trimmed, 1\u2013200 chars; notes at most 20,000 chars; `status:\"open\"`, `rev:1`, `createdAt == updatedAt`.\n**Edit:** bumps `updatedAt`/`rev`, carries `baseRev`; `id`, `createdAt`, `status`, `completedAt` untouched; identical content writes nothing.\n**Complete/uncomplete:** sets or nulls `completedAt`, carries `baseRev`, bumps `rev`.\n**Delete:** soft delete stamps `deletedAt` and `deletedByDeviceId`, carries `baseRev`. Undo is durable: the task appears in Recently deleted for 30 days with an Undo action bound to the same CAS rules; the 10 s toast is only a shortcut. Undelete carries the `baseRev` recorded at delete time, so an edit in another tab inside the window raises a conflict prompt. Startup purge removes only records with `deletedAt` older than 30 days **and** `deletedByDeviceId === meta.deviceId`.\n\n**Export** (readonly transaction): refuses if the serialized payload would exceed `MAX_EXPORT_BYTES`, with a size meter at add/edit time. JSON contains `format`, `schemaVersion`, `canonical`, `exportedAt`, `deviceId`, `keyId`, `taskCount`, `tasks`, `checksum`, `signature` (or null). `lastExportAttemptAt` is set when the download is triggered; `lastExportConfirmedAt` only after the user confirms the save. An unconfirmed attempt re-prompts after 24 hours. Filename `tasks-backup-YYYYMMDD-HHMMSS.json`.\n\n**Restore** (replace-only):\n1. Reject files over `MAX_RESTORE_BYTES` before parsing.\n2. Parse; abort on failure.\n3. Structural validation: format, `schemaVersion <= 1`, array size at most `MAX_TASKS`, field types and enums, positive integer `rev`, non-duplicate ids.\n4. Cross-field validation: `taskCount === tasks.length`; `done` implies non-null `completedAt`; `open` implies null; `createdAt <= updatedAt`; `deletedAt` null or `>= createdAt`; timestamps within [2020-01-01, now+5 min]. Errors name field and record index.\n5. Recompute SHA-256 over re-canonicalized tasks; mismatch aborts.\n6. Verify `signature` with the device key; if `keyId` differs or the file is passphrase-signed, prompt for the passphrase (PBKDF2-SHA-256, per-file salt carried in the export) so a wiped `backupKey` is recoverable. If still unverifiable, a blocking default-Cancel dialog asks for explicit consent before any write.\n7. Pre-flight headroom via `navigator.storage.estimate()`: required up to 3x current task bytes plus the incoming set. If short, an explicit consent path skips the pre-restore copy and states that rollback is unavailable.\n8. Snapshot: the session's first pre-restore copy is auto-pinned; the cap is one pinned plus one rolling. If the pinned slot would be evicted, restore refuses until the user unpins. The dialog shows snapshot count, incoming `exportedAt`, bytes required vs available, and how many review-list entries would be dropped.\n9. One readwrite transaction: clear `tasks`, put records, put imported `deletedAt` records into `reviewList`, set `lastRestoreAt`, preserve `deviceId` and `backupKey`. Then `clearSearchCache()` and broadcast `{type:\"restored\"}`.\n\nThe review list holds at most the 200 most recent imported `deletedAt` records, is never auto-purged, and gives each entry Restore (with CAS) or Delete forever, both removing it from the list.\n\n## 5. Acceptance tests\n\nUnit: Vitest + `fake-indexeddb`. E2E: Playwright with `setOffline(true)`.\n\n- **A1** offline add survives reload, 1 record. **A2** whitespace-only and 201 chars rejected; trimming. **A3** edit bumps `rev`, identity fields unchanged. **A4/A5** complete sets `completedAt`; uncomplete nulls it. **A6** diacritic/case-insensitive search, scope filter.\n- **A7** delete then undo restores same fields; **A7b** a reload during the undo window still leaves an undo path via Recently deleted; **A7c** an edit in another tab inside the window raises a conflict prompt instead of being overwritten.\n- **A8** export filename, `taskCount`, recomputed checksum; **A8c** export refused at the size cap and a round-trip succeeds one byte under it; **A8d** a cancelled save does not reset the reminder clock.\n- **A9** export, clear IndexedDB, restore, records identical, `deviceId` unchanged; **A9b** a second tab drops stale rows and stale cache after the `restored` broadcast, with no reload.\n- **A10** truncated JSON rejected, data unchanged. **A11** one-character corruption rejected by checksum. **A12** `schemaVersion: 99` rejected. **A13** injected mid-restore failure leaves the pre-restore dataset exact and restorable from the pinned snapshot. **A14** offline hard reload works. **A15** `QuotaExceededError` keeps draft and existing tasks; **A15b** the warning names required vs available bytes. **A16** IndexedDB unavailable gives memory mode and a valid, verifiable export. **A17** no third-party requests. **A18** reordered and pretty-printed keys accepted.\n- **A19** stale-rev save rejected with a conflict prompt, `rev` +1; **A19b** Keep mine lists differing fields before overwriting. **A20** upgrade runs and injected failure leaves records in `migrationBackup`; **A20b** a quota-failed migration leaves records unchanged with no leftover backup. **A21** warm and cold search at 5k and 100k within per-size budgets. **A22** keyboard-only flow with ARIA live announcements. **A23** forged checksum with no signature hits the default-Cancel authenticity gate. **A24** `deletedAt: 1` rejected; imported soft-deleted records enter a capped, disclosed review list with both exit actions, never auto-purged. **A25** dirty draft survives a mutation in another tab; **A25b** it survives a delete there, with the tray actions. **A26** Reload keeps the other tab's title; **A26b** Keep mine shows the discarded values. **A27** four successive restores leave the session-pinned snapshot restorable and list what would be evicted. **A28** impossible records each rejected with index and invariant, data unchanged. **A29** edit, delete and restore leave no stale search matches without reload.\n\n## 6. Failure recovery\n\nCorrupt file aborts pre-write. Tampered or unverifiable file is gated by checksum, signature or explicit consent. Newer schema or newer shell is refused with a blocking screen. Interrupted restore is all-or-nothing. Bad restore noticed later is undone from the pinned snapshot. Quota is pre-flighted, with a consent path that admits rollback is unavailable. Quota on save aborts, keeps the draft and shows a banner naming bytes needed. IndexedDB absent gives memory mode with working export. Accidental delete has durable undo plus a guarded purge. Eviction is mitigated by persistence checks, a launch-time reminder and a documented drill. Two tabs use `baseRev` conflicts and broadcasts. Failed upgrade leaves `migrationBackup` plus a visible error. Clock skew is handled by UTC integers and id tie-breaks.\n\n## 7. Implementation plan\n\nAbout 9.5 developer-days, roughly 1,600\u20132,200 lines plus tests.\n\n- **M0 (0.5 d):** scaffold, static build, minimal precache service worker, `skipWaiting`/`controllerchange` prompt, `persist()` plus launch-time `persisted()` check. Exit A14, A17.\n- **M1 (1.5 d):** `schema.ts`, `db.ts` (`commit`, `baseRev` on edit/toggle/delete/undelete, purge guard, `deletedByDeviceId`), `search.ts` with write-time invalidation, broadcast wiring. Exit A2, A3, A5, A6, A18\u2013A20, A24 logic.\n- **M2 (1.5 d):** list, add, inline edit, complete, delete, Recently deleted, search and scope, conflict prompt, dirty-buffer tray, review list, ARIA. Exit A1\u2013A7c, A22, A25, A25b, A26.\n- **M3a (1.0 d):** canonical serializer, golden vectors, checksum. Exit A8 partial, A11, A18.\n- **M3b (1.0 d):** key generation, passphrase-derived key, keyId, export with size check, download, attempt/confirmed timestamps. Exit A8, A8c, A8d.\n- **M3c (1.5 d):** validator (structural, cross-field, limits), authenticity and passphrase dialogs. Exit A10, A12, A23, A28.\n- **M3d (1.5 d):** snapshots and pinning, pre-flight headroom, pre-restore summary, atomic swap, review list, cache clear and `restored` broadcast. Exit A9, A9b, A13, A15, A15b, A24, A27, A29.\n- **M4 (1.0 d):** warm and cold benchmarks at 5k and 100k, quota and private-mode paths, memory-mode store, README drill (export, clear site data, observe or satisfy the signature gate, restore), drill performed once. Exit A16, A21.\n\n**Risks:** eviction remains the top risk; losing `backupKey` is mitigated but not eliminated, so the passphrase option exists and the drill exercises it. Snapshot overage and quota-driven consent add friction, accepted as the cost of honest rollback. **If a day disappears:** cut A21's 100k cold benchmark, then the memory-mode banner; keep A8\u2013A13, A23, A27\u2013A29.\n\n**Done:** A1\u2013A29 pass; offline use works; export, wipe and restore round-trips including reordered keys; corrupt, unsigned, invariant-breaking and quota-short files behave as specified; the drill was performed by a human.\n\nFinding ledger (fixed, surviving and deliberately accepted):\n\nSaved evidence 1:\n{\"detail\":{\"blastRadius\":\"Any user who restores a backup from an untrusted or third-party source; the whole dataset is replaced atomically with the forged content, and the success message gives no warning.\",\"challengeRejection\":null,\"exploit\":\"The checksum is plain SHA-256 over the tasks array, stored in the same file and not keyed or signed. An attacker who supplies or edits a backup can change task data, re-canonicalize, recompute the hash, and pass step 4. The failure table's 'Tampered backup' row overstates what the check detects: it catches accidental corruption only. A11 tests only accidental corruption. The duplicate vector 84c48d6c adds the outside-attacker framing, which is the same defect.\",\"findingId\":\"f1\",\"likelihood\":\"possible\",\"mitigation\":\"Reword the spec so the checksum is described as corruption detection only. For authenticity, add a MAC or signature with a key held on-device, or state clearly that files from other sources are untrusted and show a warning before replace.\",\"raisedBy\":\"flash, haiku\",\"rebuttalStatus\":\"weakened\",\"residual\":\"The 'self-supplied files only' challenge is accepted in part: the impact is concentrated on files from outside the user's control, so likelihood depends on how backups are shared.\",\"severity\":\"high\",\"sourceVectorIds\":[\"985f059d-5dbc-48c3-8def-e3963df90c27\",\"84c48d6c-9604-4169-888b-456ce52da820\"],\"title\":\"Backup checksum is unkeyed and self-contained, so deliberate tampering passes restore\"},\"handling\":\"fixed: The checksum is redefined as corruption detection only, and exports now carry an HMAC-SHA256 `signature` over canonical tasks using a non-extractable device key in `meta`. Restore verifies it and, when missing or invalid, blocks behind a default-Cancel authenticity dialog before any write. A11 is now corruption-only; A23 covers a forged file with a recomputed checksum.\",\"id\":\"F1\",\"source\":\"01a23da8-81e2-729b-a98b-ef9105ff0854\",\"status\":\"fixed\"}\n\nSaved evidence 2:\n{\"detail\":{\"blastRadius\":\"Every record in a crafted backup, plus the user's existing data, which can be rotated out of the snapshot set.\",\"challengeRejection\":null,\"exploit\":\"The validator checks types and ranges but not whether timestamps are plausible. A file with deletedAt set to 1 (1970) and a recomputed checksum passes restore. The startup purge then removes those records on the next launch, skipping the 10-second undo and the 30-day retention. Repeated restores can rotate the three snapshots that hold the user's earlier data.\",\"findingId\":\"f2\",\"likelihood\":\"possible\",\"mitigation\":\"Reject deletedAt, createdAt, or updatedAt values that are implausibly old or in the future. Run the purge only on records whose deletedAt was set on this device, or add a minimum-age guard. Add a test that feeds such a file.\",\"raisedBy\":\"haiku\",\"rebuttalStatus\":\"weakened\",\"residual\":\"The challenge that the purge 'follows the stated rule' is accepted: the rule is applied as written, so the gap is in validation, not the purge logic.\",\"severity\":\"high\",\"sourceVectorIds\":[\"1d89f119-97fa-4285-9196-04ec9db526da\"],\"title\":\"Crafted backup with ancient deletedAt values triggers immediate startup purge\"},\"handling\":\"fixed: The validator rejects implausible timestamps (`deletedAt \u2265 createdAt`, nothing before 2020 or in the future), so `deletedAt: 1` never imports. Soft delete stamps `deletedByDeviceId`, and startup purge only removes records deleted by this device older than 30 days; imported deleted records enter a \\\"Previously deleted\\\" review list instead of being purged. A24 verifies both paths.\",\"id\":\"F2\",\"source\":\"01a23da8-81e2-729b-a98b-ef9105ff0854\",\"status\":\"fixed\"}\n\nSaved evidence 3:\n{\"detail\":{\"blastRadius\":\"Every open tab of the single user; unsaved typed text is lost with no undo.\",\"challengeRejection\":null,\"exploit\":\"After any commit, other tabs reload their in-memory list from IndexedDB. The spec does not say that an in-progress title or notes edit is preserved. A tab with focus in an unsaved draft can lose that text when an unrelated add, complete, delete, or restore elsewhere triggers the broadcast.\",\"findingId\":\"f3\",\"likelihood\":\"possible\",\"mitigation\":\"Keep focused edit buffers outside the list reload, or defer reloads of rows being edited. Add an acceptance test: type a draft in tab B, mutate in tab A, and assert the draft survives.\",\"raisedBy\":\"mini\",\"rebuttalStatus\":\"weakened\",\"residual\":\"The challenge that focused buffers need not be destroyed is accepted: the spec is silent, so the risk depends on implementation. The gap in the spec remains.\",\"severity\":\"high\",\"sourceVectorIds\":[\"d5b7db2e-8cf7-4208-9914-6a5cfbdd4129\"],\"title\":\"Cross-tab broadcast reload discards unsaved inline edits\"},\"handling\":\"fixed: Dirty title/notes buffers now live in UI state keyed by task id and are excluded from broadcast-driven row reloads; affected rows show \\\"changed elsewhere\\\" until committed or discarded. A25 asserts a typed draft survives a mutation in another tab.\",\"id\":\"F3\",\"source\":\"01a23da8-81e2-729b-a98b-ef9105ff0854\",\"status\":\"fixed\"}\n\nSaved evidence 4:\n{\"detail\":{\"blastRadius\":\"One user with two tabs or windows editing the same task; a field edit is silently discarded with no conflict prompt.\",\"challengeRejection\":null,\"exploit\":\"Read-modify-write inside one transaction prevents lost records but not lost fields. Two tabs load the same task at rev 1. Tab A commits a title change (rev 2). Tab B's stale form then writes its old title and commits rev 3. A19's assertions (serial commits, rev +2, no lost record) still pass while A's edit is gone. A stale complete/uncomplete save can also resurrect a status. The 'no lost update' wording is true only of transaction interleaving.\",\"findingId\":\"f4\",\"likelihood\":\"possible\",\"mitigation\":\"Add a base-rev check: a save carries the rev its form was based on, and the transaction aborts with a conflict prompt on mismatch. Rewrite A19 to assert that the stale edit is rejected or surfaced, not silently merged.\",\"raisedBy\":\"flash\",\"rebuttalStatus\":\"survived\",\"residual\":\"A conflict prompt adds UI and test work and still leaves the user to resolve the conflict by hand.\",\"severity\":\"medium\",\"sourceVectorIds\":[\"1306fca4-bd76-4265-9a4f-e36ecdef9150\",\"fdebde5a-f129-4cc2-bae2-2223979fbeca\"],\"title\":\"Serialized transactions still allow stale-form field overwrites and silently lose concurrent edits\"},\"handling\":\"fixed: Edit and toggle operations carry `baseRev`; the transaction re-reads and aborts with `ConflictError` when stored `rev` differs, and the UI offers Keep mine or Reload. A19 is rewritten to expect rejection of the stale save with no lost field and `rev` +1, and A26 tests the reload branch.\",\"id\":\"F4\",\"source\":\"01a23da8-81e2-729b-a98b-ef9105ff0854\",\"status\":\"fixed\"}\n\nSaved evidence 5:\n{\"detail\":{\"blastRadius\":\"The single user's recovery path after mistaken restores; the earlier good state can become unrecoverable.\",\"challengeRejection\":null,\"exploit\":\"Each restore first takes a pre-restore snapshot, keeping only the newest three. If the operator restores from several stale backups in a row, the snapshot of the current state can be evicted. The UI does not show snapshot count or which backup is loaded.\",\"findingId\":\"f5\",\"likelihood\":\"possible\",\"mitigation\":\"Show snapshot count and the source backup's exportedAt before restore. Keep the newest snapshot pinned, or make retention a documented tradeoff with a warning when a restore would evict a snapshot.\",\"raisedBy\":\"mini\",\"rebuttalStatus\":\"weakened\",\"residual\":\"The challenge that bounded retention is a deliberate, acknowledged tradeoff is accepted. The immediate pre-restore rollback still works, so the exposure is limited to chained restores.\",\"severity\":\"medium\",\"sourceVectorIds\":[\"9b2a0157-8aca-4f61-a543-5fa6909680e1\"],\"title\":\"Restore history is bounded to three snapshots, so repeated restores can evict the needed recovery state\"},\"handling\":\"fixed: The newest pre-restore snapshot is pinned and exempt from the three-slot eviction, and the restore dialog shows snapshot count, the incoming file's `exportedAt`, and a warning when an unpinned snapshot would be evicted. A27 exercises four successive restores and asserts the first snapshot remains restorable.\",\"id\":\"F5\",\"source\":\"01a23da8-81e2-729b-a98b-ef9105ff0854\",\"status\":\"fixed\"}\n\nSaved evidence 6:\n{\"detail\":{\"blastRadius\":\"Any restore from a malformed or hand-edited file; corrupted invariants propagate into ordering, counts, purge, and future exports.\",\"challengeRejection\":null,\"exploit\":\"Field-level validation accepts records that break the app's own invariants: status done with completedAt null, updatedAt before createdAt, or a future deletedAt. The file's taskCount is never compared with tasks.length, so the UI can report 42 restored while importing a different number. A recomputed checksum does not block these records.\",\"findingId\":\"f6\",\"likelihood\":\"possible\",\"mitigation\":\"Add cross-field checks (status/completedAt consistency, timestamp ordering, future-timestamp rejection) and require taskCount to equal tasks.length. Add tests with structurally valid but semantically impossible records.\",\"raisedBy\":\"flash\",\"rebuttalStatus\":\"survived\",\"residual\":\"Checks cannot catch records that are internally consistent but wrong, so intent-level tampering still depends on f1.\",\"severity\":\"medium\",\"sourceVectorIds\":[\"1f2d7f67-1ed4-4ef1-97cd-a8025dea935b\"],\"title\":\"Restore validator does not enforce cross-field invariants or taskCount agreement\"},\"handling\":\"fixed: Restore validation now requires `taskCount === tasks.length` plus cross-field invariants: `done` \u21d2 non-null `completedAt`, `open` \u21d2 null, `createdAt \u2264 updatedAt`, `deletedAt \u2265 createdAt`, and timestamps within the plausibility window, each failure naming field and record index. A28 feeds structurally valid but impossible records and asserts rejection with data unchanged.\",\"id\":\"F6\",\"source\":\"01a23da8-81e2-729b-a98b-ef9105ff0854\",\"status\":\"fixed\"}\n\nSaved evidence 7:\n{\"detail\":{\"blastRadius\":\"Search results after any restore until the app reloads; tasks may be hidden or wrongly shown.\",\"challengeRejection\":null,\"exploit\":\"The search cache is keyed by id and rev and is invalidated only when rev changes. A restored record can carry a rev equal to a cached rev with different title or notes, so search matches pre-restore text until reload.\",\"findingId\":\"f7\",\"likelihood\":\"possible\",\"mitigation\":\"Clear the entire search cache as part of the restore reload, and add a test that restores a record with the same id and rev but different text.\",\"raisedBy\":\"haiku\",\"rebuttalStatus\":\"survived\",\"residual\":\"Low residual once the cache is cleared; the risk is confined to the session until reload.\",\"severity\":\"medium\",\"sourceVectorIds\":[\"fb00127c-41a9-46f3-9256-636b62768a75\"],\"title\":\"Search cache is not cleared on restore, so restored records can match stale text\"},\"handling\":\"fixed: `clearSearchCache()` is invoked on restore, purge, and upgrade, not only on `rev` change, so restored records cannot match pre-restore text. A29 restores a same-`id` same-`rev` record with different text and asserts no stale matches without a reload.\",\"id\":\"F7\",\"source\":\"01a23da8-81e2-729b-a98b-ef9105ff0854\",\"status\":\"fixed\"}\n\nSaved evidence 8:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Step 9 writes file revs unchanged; a stale tab edit whose baseRev matches a restored rev passes CAS and overwrites the restored row.\",\"member\":\"haiku\",\"round\":2}],\"reasonId\":\"R39\",\"severity\":\"critical\",\"status\":\"new_after_revision\",\"title\":\"Restore keeps file revs; stale edits pass CAS\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F8\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 9:\n{\"detail\":{\"alreadyRaised\":2,\"memberCount\":3,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"backupKey lives in IndexedDB meta; after a site-data wipe a new key is generated, so old signatures fail and the restore shows the unsigned warning.\",\"member\":\"haiku\",\"round\":1},{\"afterRevision\":false,\"evidence\":\"Non-extractable backupKey cannot be serialized; export format omits it, and A9 clears IndexedDB, wiping the key needed to verify own exports.\",\"member\":\"mini\",\"round\":2},{\"afterRevision\":false,\"evidence\":\"M4 drill: export, clear site data, restore. Wiping IndexedDB destroys backupKey, so every post-wipe restore hits the unsigned dialog.\",\"member\":\"flash\",\"round\":3}],\"reasonId\":\"R3\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Wiped backupKey makes restored signatures unverifiable\"},\"handling\":\"Restore defines three key paths: the device key, a passphrase-derived key (PBKDF2-SHA-256, per-file salt in the export) that survives a site-data wipe, and otherwise the blocking default-Cancel dialog. Files carry keyId so provenance is visible. The M4 drill asserts the passphrase path and the warning.\",\"id\":\"F9\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 10:\n{\"detail\":{\"alreadyRaised\":1,\"memberCount\":2,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Broadcast carries only ids and clearSearchCache is per-tab; A29 tests one tab, so tab B keeps old normText for a same id and rev.\",\"member\":\"haiku\",\"round\":1},{\"afterRevision\":false,\"evidence\":\"Restore clears search cache only in executing tab; no cross-tab restore event, so other tabs can search pre-restore text.\",\"member\":\"mini\",\"round\":2}],\"reasonId\":\"R1\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Restore cache stale in other tabs after restore\"},\"handling\":\"Restore now broadcasts {type:\\\"restored\\\"} after the swap; receiving tabs call clearSearchCache(), reload all rows and drop dirty buffers into a recovery tray. A9b asserts a second tab finds only post-restore text with no reload. A visibilitychange reconciliation and a read-time rev check also drop entries whose stored rev changed.\",\"id\":\"F10\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 11:\n{\"detail\":{\"alreadyRaised\":1,\"memberCount\":2,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Export transaction writes lastExportAt, then triggers download. Cancel or failed save leaves the 7-day reminder reset with no file on disk.\",\"member\":\"flash\",\"round\":3},{\"afterRevision\":true,\"evidence\":\"Unconfirmed lastExportAttemptAt feeds the reminder clock, so a cancelled save moves the start point, contradicting A8d no-reset.\",\"member\":\"haiku\",\"round\":2}],\"reasonId\":\"R19\",\"severity\":\"high\",\"status\":\"survived\",\"title\":\"lastExportAt set before download completes\"},\"handling\":\"Two timestamps replace one: lastExportAttemptAt is set when the download is triggered, and lastExportConfirmedAt only after the user confirms the save. Reminders count from the confirmed value, falling back to the attempt, and an unconfirmed attempt re-prompts after 24 hours. A8d asserts a cancelled save does not reset the reminder clock.\",\"id\":\"F11\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 12:\n{\"detail\":{\"alreadyRaised\":1,\"memberCount\":2,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Pre-restore snapshot plus full replace roughly doubles data; the quota check is only an estimate warning, so a mid-flight quota abort is the likely outcome.\",\"member\":\"haiku\",\"round\":1},{\"afterRevision\":false,\"evidence\":\"Restore keeps pre-restore snapshot, then clears and writes in one transaction; old data is not freed before commit, so peak can exceed the 2x estimate.\",\"member\":\"mini\",\"round\":2}],\"reasonId\":\"R4\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Restore needs about 2x storage; quota is only estimated\"},\"handling\":\"Snapshot slots are cut to two (one session-pinned, one rolling), pre-flight headroom is stated as up to 3x current task bytes using navigator.storage.estimate(), and a short-headroom path requires explicit consent, skips the pre-restore copy and states rollback is unavailable. A15b asserts the warning names required vs available bytes.\",\"id\":\"F12\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 13:\n{\"detail\":{\"alreadyRaised\":1,\"memberCount\":2,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Delete stamps deletedAt but plan gives no rev/baseRev check; a stale edit can commit over deleted state.\",\"member\":\"mini\",\"round\":2},{\"afterRevision\":false,\"evidence\":\"Undo restores 'same fields' but \u00a73 gives baseRev only to edit/toggle. An edit in another tab inside the 10 s window is silently overwritten by undo.\",\"member\":\"flash\",\"round\":3}],\"reasonId\":\"R8\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Delete bypasses baseRev conflict guard\"},\"handling\":\"Delete and undelete now carry baseRev and re-read inside the transaction, with undelete using the rev recorded at delete time; a mismatch aborts with a conflict prompt offering Keep mine (delete anyway) or Reload. A7c asserts an edit in another tab inside the undo window produces a prompt, not a silent overwrite.\",\"id\":\"F13\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 14:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Broadcast carries ids after commit, but restore clears all tasks. Other tabs keep stale rows and search cache; F7 clears only the restoring tab.\",\"member\":\"haiku\",\"round\":2}],\"reasonId\":\"R10\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Restore broadcast omitted; other tabs keep old rows\"},\"handling\":\"A {type:\\\"restored\\\"} broadcast is emitted after the swap; receivers reload all rows, clear the cache, and move drafts whose ids no longer exist into a tray. A visibilitychange reconciliation covers a missed broadcast. A9b asserts stale rows and cache are gone in the other tab, not only the restoring one.\",\"id\":\"F14\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 15:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"A16 needs a valid export with IndexedDB down, but Export reads tasks and meta from IDB, and backupKey lives in meta.\",\"member\":\"haiku\",\"round\":3}],\"reasonId\":\"R13\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Memory-mode export has no data source\"},\"handling\":\"A Store interface with IdbStore and MemoryStore implementations is introduced; memory mode holds tasks and meta, including a session backupKey, in memory, so export reads from the store rather than IDB. A16 asserts a matching checksum and in-session signature verification, and that a fresh tab treats the same file as unverifiable.\",\"id\":\"F15\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 16:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Keep mine overwrites the whole record at current rev. A19 and A26 never exercise that branch, so loss of A's title is unchecked.\",\"member\":\"haiku\",\"round\":3}],\"reasonId\":\"R14\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Keep-mine overwrite drops committed title untested\"},\"handling\":\"Keep mine now opens a confirmation dialog listing the other version's differing fields before overwriting, and sets rev = currentRev + 1 from the freshly read record. A19b and A26b exercise that branch and assert the discarded values were displayed, so loss of the committed title is checked.\",\"id\":\"F16\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 17:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Notes have no length cap; export has no size check. A user whose notes exceed 50 MB produces a backup the app itself rejects at restore step 1.\",\"member\":\"flash\",\"round\":3}],\"reasonId\":\"R18\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Export size unbounded; restore rejects own files over 50 MB\"},\"handling\":\"Limits are made internally consistent: title <= 200 chars, notes <= 20,000 chars, MAX_EXPORT_BYTES 45 MB checked at add/edit and at export, and MAX_RESTORE_BYTES raised to 60 MB, with the invariant MAX_RESTORE_BYTES > MAX_EXPORT_BYTES, so the app can never reject a file it could itself produce. A8c asserts refusal at the cap and a round-trip one byte under it.\",\"id\":\"F17\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 18:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"The 7-day export reminder runs only if persist() is denied; a granted but evicted store with no export gets no prompt, despite the stated eviction risk.\",\"member\":\"haiku\",\"round\":1}],\"reasonId\":\"R2\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Eviction reminder never fires for granted storage\"},\"handling\":\"The reminder is re-anchored to lastExportConfirmedAt ?? lastExportAttemptAt ?? installAt, runs on every launch regardless of how persist() returned, and re-queries navigator.storage.persisted() each launch instead of trusting a first-run answer. A persistent eviction banner shows whenever persistence is absent.\",\"id\":\"F18\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 19:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Checksum and signature cover only canonical tasks; exportedAt, deviceId, keyId, taskCount, format and the passphrase salt are unauthenticated.\",\"member\":\"haiku\",\"round\":1}],\"reasonId\":\"R22\",\"severity\":\"high\",\"status\":\"new_after_revision\",\"title\":\"Export metadata sits outside checksum and signature\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F19\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 20:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"No success path deletes migrationBackup; repeated upgrades leave full copies until quota is exhausted.\",\"member\":\"mini\",\"round\":1}],\"reasonId\":\"R27\",\"severity\":\"high\",\"status\":\"new_after_revision\",\"title\":\"Successful upgrade leaves unbounded migration backup\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F20\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 21:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Add/edit rules omit lone-surrogate rejection, but canonical form forbids them, so such text can be stored yet fail export/checksum.\",\"member\":\"mini\",\"round\":1}],\"reasonId\":\"R28\",\"severity\":\"high\",\"status\":\"new_after_revision\",\"title\":\"Unvalidated lone surrogates break canonical export\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F21\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 22:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Restore compares pre-restore usage to quota but ignores snapshots, reviewList and indexes, so a valid estimate can still fail during the swap.\",\"member\":\"mini\",\"round\":1}],\"reasonId\":\"R30\",\"severity\":\"high\",\"status\":\"new_after_revision\",\"title\":\"Quota preflight ignores non-task storage overhead\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F22\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 23:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Restore rejects timestamps newer than now+5 min; a clock advance after export can invalidate a valid export.\",\"member\":\"mini\",\"round\":2}],\"reasonId\":\"R33\",\"severity\":\"high\",\"status\":\"new_after_revision\",\"title\":\"Clock jump after export rejects valid restore\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F23\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 24:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Review cap is 200, but restore imports into existing reviewList without clear/merge, so cap can break or current entries drop.\",\"member\":\"mini\",\"round\":2}],\"reasonId\":\"R34\",\"severity\":\"high\",\"status\":\"new_after_revision\",\"title\":\"Restore can violate or lose reviewList cap\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F24\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 25:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Search cache deletes written ids but no reindex rule exists for new/undeleted ids, so queries can miss them until full rebuild.\",\"member\":\"mini\",\"round\":2}],\"reasonId\":\"R35\",\"severity\":\"high\",\"status\":\"new_after_revision\",\"title\":\"Search index can miss newly added tasks\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F25\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 26:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Restore snapshot copy is described before the single data swap, but crash between steps can leave pinned snapshot missing with new data present.\",\"member\":\"mini\",\"round\":2}],\"reasonId\":\"R38\",\"severity\":\"high\",\"status\":\"new_after_revision\",\"title\":\"Restore snapshot can be lost before atomic swap\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F26\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 27:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Step 7 skip-copy path creates no auto-pinned snapshot, so A13 rollback and A27 pinned restore cannot hold on that path.\",\"member\":\"haiku\",\"round\":2}],\"reasonId\":\"R40\",\"severity\":\"high\",\"status\":\"new_after_revision\",\"title\":\"Consent path without copy leaves no pinned snapshot\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F27\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 28:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Restore step 9 puts deletedAt records into tasks and reviewList; purge drops deletedAt>30d rows with local deviceId; A24 says never auto-purged.\",\"member\":\"haiku\",\"round\":3}],\"reasonId\":\"R41\",\"severity\":\"high\",\"status\":\"new_after_revision\",\"title\":\"Startup purge can delete records the review list keeps\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F28\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 29:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Plan names canonical tasks but defines no key order, number/string encoding, or array ordering; serializer and verifier can disagree on one export.\",\"member\":\"mini\",\"round\":2}],\"reasonId\":\"R6\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Canonical JSON serialization is unspecified\"},\"handling\":\"Canonical form is fully specified: tasks sorted by id in UTF-16 code-unit order, keys in fixed alphabetical order, JSON.stringify escaping with no whitespace, safe integers >= 0 in plain decimal, no lone surrogates, no undefined or extra keys. canonical:\\\"v1\\\" is in the file, unknown values rejected, and a frozen golden vector fails on any change.\",\"id\":\"F29\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 30:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Search cache stores normText and is cleared only on restore/purge/upgrade; add/edit/delete have no cache update or rev-check step.\",\"member\":\"mini\",\"round\":2}],\"reasonId\":\"R7\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Search cache is not invalidated by edits\"},\"handling\":\"Invalidation is now invalidation-on-write plus read-time rev check: commit() deletes every written id from the cache in its post-commit hook and broadcasts those ids; receivers evict the same ids; restore, purge and upgrade call clearSearchCache(). A29 is extended to cover edit and delete without reload.\",\"id\":\"F30\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 31:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"\u00a73 pins the newest snapshot. A27 expects the first pre-restore snapshot to stay restorable after four restores, which the newest-pin rule would evict.\",\"member\":\"haiku\",\"round\":2}],\"reasonId\":\"R9\",\"severity\":\"high\",\"status\":\"fixed_by_revision\",\"title\":\"Pinned-snapshot rule contradicts A27 and F5\"},\"handling\":\"Pin semantics are explicit: a snapshot has a pinned flag, the session's first pre-restore copy is auto-pinned, the cap is one pinned plus one rolling, and restore refuses until the user unpins if the pinned slot would be evicted. A27 asserts the session-pinned snapshot survives four restores, matching A27 and F5.\",\"id\":\"F31\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 32:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Activate-on-next-launch can keep an old shell running after a newer shell upgraded IndexedDB. The old code then meets a schema it does not know.\",\"member\":\"haiku\",\"round\":2}],\"reasonId\":\"R11\",\"severity\":\"medium\",\"status\":\"fixed_by_revision\",\"title\":\"Old service-worker shell reads upgraded database\"},\"handling\":\"The shell declares SHELL_SCHEMA; opening a DB at a higher IDB version raises VersionError, and a post-open check meta.schemaVersion > SHELL_SCHEMA triggers a blocking Update required screen refusing all writes. skipWaiting() plus a controllerchange reload prompt also keeps old shells short-lived.\",\"id\":\"F32\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 33:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Migration copies data into migrationBackup first. On a near-full quota that copy can throw QuotaExceededError, and the plan gives no path past it.\",\"member\":\"haiku\",\"round\":2}],\"reasonId\":\"R12\",\"severity\":\"medium\",\"status\":\"fixed_by_revision\",\"title\":\"Pre-upgrade backup copy can block the upgrade\"},\"handling\":\"The bulk pre-upgrade copy is replaced by chunked, cursor-tracked copying only for shape-changing steps (v0 to v1 needs none). On QuotaExceededError the migration aborts, the partial copy is deleted in a follow-up transaction, and a blocking error offers Export now or Free space and retry. A20b asserts unchanged records and no leftover backup.\",\"id\":\"F33\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 34:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Tab B deletes a row while tab A holds a dirty buffer for that id. No rule or test covers this; A25 and A26 cover edits only.\",\"member\":\"haiku\",\"round\":3}],\"reasonId\":\"R15\",\"severity\":\"medium\",\"status\":\"fixed_by_revision\",\"title\":\"Delete ignores dirty buffer in other tab\"},\"handling\":\"Delete is treated as a mutation against a dirty draft: the id leaves the list but the draft is retained in a tray offering Undo while the window is open, Save as new task, or Discard. A25b asserts the draft survives a delete in another tab with those actions.\",\"id\":\"F34\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 35:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"A21 benchmarks 5,000 tasks, but restore accepts up to 100,000. The 16 ms budget at 20x that scale is unmeasured.\",\"member\":\"haiku\",\"round\":3}],\"reasonId\":\"R16\",\"severity\":\"medium\",\"status\":\"fixed_by_revision\",\"title\":\"Search budget tested only at 5,000 tasks\"},\"handling\":\"The benchmark and the restore validator share one constant, MAX_TASKS = 100,000. Budgets are stated per size and mode (5k warm < 16 ms, cold < 150 ms; 100k warm < 100 ms, cold < 450 ms) and a test asserts the validator cap equals the benchmarked cap; if 100k fails, MAX_TASKS drops to the largest passing size and is documented.\",\"id\":\"F35\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 36:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"M3 bundles canonical JSON, HMAC, validator, dialogs, snapshots, atomic swap, and seven acceptance tests into 1.5 developer-days.\",\"member\":\"haiku\",\"round\":3}],\"reasonId\":\"R17\",\"severity\":\"medium\",\"status\":\"fixed_by_revision\",\"title\":\"M3 1.5 d covers about 15 deliverables\"},\"handling\":\"M3 is split into M3a canonical serializer plus checksum, M3b key and export/download, M3c validator and authenticity dialog, and M3d snapshots, pin, atomic swap, pre-restore summary, cache clear and restore broadcast. The total estimate rises to about 9.5 developer-days with an ordered cut list, so no 1.5-day bucket hides fifteen deliverables.\",\"id\":\"F36\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 37:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Undo holds id+fields in component state; A7 reloads nothing. Closing the app during the window leaves the record soft-deleted with no undo path.\",\"member\":\"flash\",\"round\":3}],\"reasonId\":\"R20\",\"severity\":\"medium\",\"status\":\"fixed_by_revision\",\"title\":\"10 s undo state is UI-only and lost on reload\"},\"handling\":\"Undo is no longer UI-only: soft-deleted tasks appear in a Recently deleted view for up to 30 days with an Undo action bound to the same CAS rules, and the toast is only a shortcut. A7b asserts a reload during the window still leaves a durable undo path.\",\"id\":\"F37\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 38:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"A21 asserts 5,000 tasks <16 ms cached. First search on cold start builds Map over all records inside the 100 ms debounce window; no cold budget or test.\",\"member\":\"flash\",\"round\":3}],\"reasonId\":\"R21\",\"severity\":\"medium\",\"status\":\"fixed_by_revision\",\"title\":\"Search cache warm-up unbounded; A21 measures warm only\"},\"handling\":\"The index is built in <= 8 ms idle slices, or synchronously on the first query behind an indexing indicator, with cold budgets measured (5k cold < 150 ms, 100k cold < 450 ms) and no single query blocking the main thread over 50 ms. A21 measures warm and cold at both sizes; a query arriving before readiness streams results when ready.\",\"id\":\"F38\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\n\nSaved evidence 39:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"lastExportConfirmedAt is set on user confirmation of save, but browsers expose no save-complete signal, so the reminder clock cannot be verified.\",\"member\":\"haiku\",\"round\":1}],\"reasonId\":\"R23\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Export confirmation cannot be observed by the app\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F39\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 40:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"skipWaiting plus a reload on controllerchange; dirty edit buffers exist only in memory and no draft persistence is specified.\",\"member\":\"haiku\",\"round\":1}],\"reasonId\":\"R24\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Controllerchange reload discards in-memory drafts\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F40\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 41:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"PBKDF2 iteration count, salt length, key length and derived-key usage are not given, so passphrase-signed files cannot be verified reproducibly.\",\"member\":\"haiku\",\"round\":1}],\"reasonId\":\"R25\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Passphrase KDF parameters unspecified\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F41\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 42:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Delete stamps deletedAt but never states whether rev bumps; undelete must reuse the baseRev recorded at delete, which is unspecified.\",\"member\":\"haiku\",\"round\":1}],\"reasonId\":\"R26\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Undelete baseRev source undefined\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F42\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 43:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Passphrase KDF parameters other than salt are not carried, so a passphrase export cannot be reliably re-derived or restored after implementation changes.\",\"member\":\"mini\",\"round\":1}],\"reasonId\":\"R29\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Passphrase KDF parameters missing from export\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F43\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 44:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"After a successful replace, plan only broadcasts restored; it does not clear recovery trays or reconcile dirty buffers held by other tabs.\",\"member\":\"mini\",\"round\":1}],\"reasonId\":\"R31\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Restore leaves other tabs with stale dirty-buffer state\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F44\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 45:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Startup purge uses the local deviceId, so any imported or restored records with a different deviceId are retained indefinitely in the task store.\",\"member\":\"mini\",\"round\":1}],\"reasonId\":\"R32\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Purge skips records with a different deviceId\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F45\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 46:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Size meter runs at add/edit time, but export refusal uses serialized bytes including metadata/checksum/signature/overhead.\",\"member\":\"mini\",\"round\":2}],\"reasonId\":\"R36\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Size meter can undercount export payload\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F46\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 47:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Edit rules omit deletedAt/deletedByDeviceId, so editing a soft-deleted task may alter delete state or resurrect it.\",\"member\":\"mini\",\"round\":2}],\"reasonId\":\"R37\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Edit of soft-deleted task is undefined\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F47\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 48:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Scope 'defaults to all' and the filter lists status only; whether tombstones appear in default search is unstated, so deleted tasks may match.\",\"member\":\"haiku\",\"round\":3}],\"reasonId\":\"R42\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Search scope leaves soft-deleted rows unspecified\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F48\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 49:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":true,\"evidence\":\"Attempt is stamped on trigger and the anchor is confirmed ?? attempt ?? installAt; a save cancelled on day 25 moves the anchor, violating A8d.\",\"member\":\"haiku\",\"round\":3}],\"reasonId\":\"R43\",\"severity\":\"medium\",\"status\":\"new_after_revision\",\"title\":\"Cancelled first export resets reminder clock\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F49\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"surviving\"}\n\nSaved evidence 50:\n{\"detail\":{\"alreadyRaised\":0,\"memberCount\":1,\"occurrences\":[{\"afterRevision\":false,\"evidence\":\"Imported deletedAt records go to the review list and are never auto-purged, and the plan gives no cap or review-exit rule, so the list grows on each restore.\",\"member\":\"haiku\",\"round\":1}],\"reasonId\":\"R5\",\"severity\":\"low\",\"status\":\"fixed_by_revision\",\"title\":\"Imported deleted records accumulate without a purge rule\"},\"handling\":\"The review list is capped at the 200 most recent imported deletedAt records, the number dropped is disclosed before the swap, and every entry has an exit rule (Restore via CAS, or Delete forever) that removes it from the list. A24 asserts the cap, the disclosure and both exit actions.\",\"id\":\"F50\",\"source\":\"01a23db0-023c-7512-89c5-a5822abec5ea\",\"status\":\"fixed\"}\nPreserve fixed changes and accepted-risk rationales. Retain unresolved risks as open requirements with verification steps.\n",
+    "today": null,
+    "participants": [
+      "haiku",
+      "flash",
+      "mini"
+    ],
+    "humanReview": false,
+    "rotation": [
+      "haiku",
+      "flash",
+      "mini"
+    ],
+    "models": {
+      "flash": {
+        "model": "deepseek/deepseek-v4.1-flash",
+        "effort": "medium"
+      },
+      "haiku": {
+        "model": "anthropic/claude-haiku-5.5",
+        "effort": "medium"
+      },
+      "judge": {
+        "model": "anthropic/claude-haiku-5.5",
+        "effort": "medium"
+      },
+      "mini": {
+        "model": "upstage/solar-mini-4-5",
+        "effort": "medium"
+      }
+    },
+    "promptRefs": {
+      "bass_ackwards_prd.apply": {
+        "templateId": "bass_ackwards_prd.apply",
+        "packVersion": "1.0.0",
+        "templateHash": "507a43b9200b96b228f54867916b1b80f4d0abad4347c7a0d6990f39bb0ece88"
+      },
+      "bass_ackwards_prd.done": {
+        "templateId": "bass_ackwards_prd.done",
+        "packVersion": "1.0.0",
+        "templateHash": "2e9b631998518be8772465a65532751685ecbbb04bd24c08415e8f0ad1b68a68"
+      },
+      "bass_ackwards_prd.finalize": {
+        "templateId": "bass_ackwards_prd.finalize",
+        "packVersion": "1.0.0",
+        "templateHash": "cbf96800fc1a7c00b6bb9e5e92871d5454708cc8cd5d827d19e6ed9fe4da0955"
+      },
+      "bass_ackwards_prd.freeze": {
+        "templateId": "bass_ackwards_prd.freeze",
+        "packVersion": "1.0.0",
+        "templateHash": "22a5d1f7ba9a9c055a7fef757e336c110ca95f0b74e92af898bb4652c9a79beb"
+      },
+      "bass_ackwards_prd.merge": {
+        "templateId": "bass_ackwards_prd.merge",
+        "packVersion": "1.0.0",
+        "templateHash": "9f8720c6402fde831f3b246ac215fceaa961402fa7beca831ddd3b02b24e8857"
+      },
+      "bass_ackwards_prd.must_have": {
+        "templateId": "bass_ackwards_prd.must_have",
+        "packVersion": "1.0.0",
+        "templateHash": "8d0a6f6b2bdebf045acc1ee100f0a98373472ef1fcf0ff4d81e53b7fe3838ddf"
+      },
+      "bass_ackwards_prd.review": {
+        "templateId": "bass_ackwards_prd.review",
+        "packVersion": "1.0.0",
+        "templateHash": "a4bf54402f1fb7ab0174737080b0cca6ae84b38bb5d62fd4f1ee1e8ca06dbf5e"
+      },
+      "bass_ackwards_prd.revise": {
+        "templateId": "bass_ackwards_prd.revise",
+        "packVersion": "1.0.0",
+        "templateHash": "82b5cd4fbd23496a1d628b254a6cfff766b76e7c5cb4910db4b8baf542c390c1"
+      },
+      "bass_ackwards_prd.tree": {
+        "templateId": "bass_ackwards_prd.tree",
+        "packVersion": "1.0.0",
+        "templateHash": "e36307f0fbe9025ce610ffd2bb5c7e6c0dd14bebc32fa25ca9e5ee8cc8a7d48f"
+      }
+    },
+    "roomWords": 500,
+    "planWords": 1200,
+    "prdWords": 2400,
+    "dataDir": "/Users/shoemoney/squad-first-run-live-b43acba/round-3/CR/home/Library/Application Support/squad/sessions/01a23da4-2377-7375-961a-54cec3a7e23e",
+    "redactionTokens": [
+      "haiku",
+      "anthropic/claude-haiku-5.5",
+      "",
+      "flash",
+      "deepseek/deepseek-v4.1-flash",
+      "",
+      "mini",
+      "upstage/solar-mini-4-5",
+      "",
+      "anthropic/claude-haiku-5.5"
+    ]
+  },
+  "done": {
+    "items": [
+      {
+        "id": "D1",
+        "test": "After restore, a stale edit from another tab with a matching baseRev is rejected with a conflict prompt.",
+        "verifiedBy": "Playwright test: two tabs, restore, stale edit.",
+        "support": 2,
+        "sourceRefs": [
+          "A1:AT1",
+          "A2:T1"
+        ]
+      },
+      {
+        "id": "D2",
+        "test": "A successful upgrade leaves the migrationBackup store empty.",
+        "verifiedBy": "Unit test runs upgrade, then inspects migrationBackup store contents.",
+        "support": 2,
+        "sourceRefs": [
+          "A1:AT4",
+          "A2:T8"
+        ]
+      }
+    ],
+    "singleSource": [
+      {
+        "text": "A cancelled export attempt does not reset the reminder clock; the clock advances only on confirmed save.",
+        "sourceRefs": [
+          "A1:AT2"
+        ]
+      },
+      {
+        "text": "Tampering with exportedAt or keyId in an export file is detected or warned before restore.",
+        "sourceRefs": [
+          "A1:AT3"
+        ]
+      },
+      {
+        "text": "Adding a task with a lone surrogate is rejected before storage, preventing export failure.",
+        "sourceRefs": [
+          "A1:AT5"
+        ]
+      },
+      {
+        "text": "Restore preflight accounts for snapshot, reviewList, and index overhead, not just task bytes.",
+        "sourceRefs": [
+          "A1:AT6"
+        ]
+      },
+      {
+        "text": "Restoring a backup with more than 200 imported deleted records keeps only the 200 most recent.",
+        "sourceRefs": [
+          "A1:AT7"
+        ]
+      },
+      {
+        "text": "A newly added task is immediately searchable without reload.",
+        "sourceRefs": [
+          "A1:AT8"
+        ]
+      },
+      {
+        "text": "Changing exportedAt, deviceId, keyId, taskCount, format or passphrase salt in a signed export makes restore fail verification before any write.",
+        "sourceRefs": [
+          "A2:T2"
+        ]
+      },
+      {
+        "text": "Adding or editing a title or notes containing a lone surrogate is rejected, and export never fails canonicalization.",
+        "sourceRefs": [
+          "A2:T3"
+        ]
+      },
+      {
+        "text": "Records imported as soft-deleted stay in the review list after a relaunch and are never removed by startup purge.",
+        "sourceRefs": [
+          "A2:T4"
+        ]
+      },
+      {
+        "text": "A task added or undeleted is returned by the next search query without a page reload.",
+        "sourceRefs": [
+          "A2:T5"
+        ]
+      },
+      {
+        "text": "A restore interrupted after snapshot creation leaves the original dataset intact and the pinned snapshot restorable.",
+        "sourceRefs": [
+          "A2:T6"
+        ]
+      },
+      {
+        "text": "Restoring more than 200 imported deleted records keeps reviewList at 200 entries and discloses how many were dropped.",
+        "sourceRefs": [
+          "A2:T7"
+        ]
+      },
+      {
+        "text": "Forged backup with recomputed checksum but invalid HMAC is blocked by default-Cancel before any write; existing tasks remain unchanged.",
+        "sourceRefs": [
+          "A3:AC-01"
+        ]
+      },
+      {
+        "text": "Restore rejects impossible records by field and index: bad timestamps, taskCount mismatch, done/null completedAt, ordering; data unchanged.",
+        "sourceRefs": [
+          "A3:AC-02"
+        ]
+      },
+      {
+        "text": "Imported deleted records enter a capped review list with Restore and Delete forever; startup purge only removes this device's old deletes.",
+        "sourceRefs": [
+          "A3:AC-03"
+        ]
+      },
+      {
+        "text": "Stale baseRev edit or delete is rejected with conflict; Keep mine lists differing fields; dirty draft survives cross-tab delete with tray actions.",
+        "sourceRefs": [
+          "A3:AC-04"
+        ]
+      },
+      {
+        "text": "After restore, all tabs reload rows and clear stale search; same id/rev with different text yields no old matches without reload.",
+        "sourceRefs": [
+          "A3:AC-05"
+        ]
+      },
+      {
+        "text": "Passphrase export stores salt and KDF parameters; after IDB wipe same passphrase restores; missing key blocks without it.",
+        "sourceRefs": [
+          "A3:AC-06"
+        ]
+      },
+      {
+        "text": "Export meter accounts full payload; app refuses at 45 MiB and restores one byte under; cancelled save does not reset reminder anchor.",
+        "sourceRefs": [
+          "A3:AC-07"
+        ]
+      },
+      {
+        "text": "Four successive restores keep the session-pinned snapshot restorable; short-headroom consent warns rollback unavailable and still discloses eviction.",
+        "sourceRefs": [
+          "A3:AC-08"
+        ]
+      }
+    ]
+  },
+  "grouping": {
+    "groups": [
+      {
+        "text": "After restore, a stale edit from another tab with a matching baseRev is rejected with a conflict prompt.",
+        "sourceRefs": [
+          "A1:AT1",
+          "A2:T1"
+        ]
+      },
+      {
+        "text": "A cancelled export attempt does not reset the reminder clock; the clock advances only on confirmed save.",
+        "sourceRefs": [
+          "A1:AT2"
+        ]
+      },
+      {
+        "text": "Tampering with exportedAt or keyId in an export file is detected or warned before restore.",
+        "sourceRefs": [
+          "A1:AT3"
+        ]
+      },
+      {
+        "text": "A successful upgrade leaves the migrationBackup store empty.",
+        "sourceRefs": [
+          "A1:AT4",
+          "A2:T8"
+        ]
+      },
+      {
+        "text": "Adding a task with a lone surrogate is rejected before storage, preventing export failure.",
+        "sourceRefs": [
+          "A1:AT5"
+        ]
+      },
+      {
+        "text": "Restore preflight accounts for snapshot, reviewList, and index overhead, not just task bytes.",
+        "sourceRefs": [
+          "A1:AT6"
+        ]
+      },
+      {
+        "text": "Restoring a backup with more than 200 imported deleted records keeps only the 200 most recent.",
+        "sourceRefs": [
+          "A1:AT7"
+        ]
+      },
+      {
+        "text": "A newly added task is immediately searchable without reload.",
+        "sourceRefs": [
+          "A1:AT8"
+        ]
+      },
+      {
+        "text": "Changing exportedAt, deviceId, keyId, taskCount, format or passphrase salt in a signed export makes restore fail verification before any write.",
+        "sourceRefs": [
+          "A2:T2"
+        ]
+      },
+      {
+        "text": "Adding or editing a title or notes containing a lone surrogate is rejected, and export never fails canonicalization.",
+        "sourceRefs": [
+          "A2:T3"
+        ]
+      },
+      {
+        "text": "Records imported as soft-deleted stay in the review list after a relaunch and are never removed by startup purge.",
+        "sourceRefs": [
+          "A2:T4"
+        ]
+      },
+      {
+        "text": "A task added or undeleted is returned by the next search query without a page reload.",
+        "sourceRefs": [
+          "A2:T5"
+        ]
+      },
+      {
+        "text": "A restore interrupted after snapshot creation leaves the original dataset intact and the pinned snapshot restorable.",
+        "sourceRefs": [
+          "A2:T6"
+        ]
+      },
+      {
+        "text": "Restoring more than 200 imported deleted records keeps reviewList at 200 entries and discloses how many were dropped.",
+        "sourceRefs": [
+          "A2:T7"
+        ]
+      },
+      {
+        "text": "Forged backup with recomputed checksum but invalid HMAC is blocked by default-Cancel before any write; existing tasks remain unchanged.",
+        "sourceRefs": [
+          "A3:AC-01"
+        ]
+      },
+      {
+        "text": "Restore rejects impossible records by field and index: bad timestamps, taskCount mismatch, done/null completedAt, ordering; data unchanged.",
+        "sourceRefs": [
+          "A3:AC-02"
+        ]
+      },
+      {
+        "text": "Imported deleted records enter a capped review list with Restore and Delete forever; startup purge only removes this device's old deletes.",
+        "sourceRefs": [
+          "A3:AC-03"
+        ]
+      },
+      {
+        "text": "Stale baseRev edit or delete is rejected with conflict; Keep mine lists differing fields; dirty draft survives cross-tab delete with tray actions.",
+        "sourceRefs": [
+          "A3:AC-04"
+        ]
+      },
+      {
+        "text": "After restore, all tabs reload rows and clear stale search; same id/rev with different text yields no old matches without reload.",
+        "sourceRefs": [
+          "A3:AC-05"
+        ]
+      },
+      {
+        "text": "Passphrase export stores salt and KDF parameters; after IDB wipe same passphrase restores; missing key blocks without it.",
+        "sourceRefs": [
+          "A3:AC-06"
+        ]
+      },
+      {
+        "text": "Export meter accounts full payload; app refuses at 45 MiB and restores one byte under; cancelled save does not reset reminder anchor.",
+        "sourceRefs": [
+          "A3:AC-07"
+        ]
+      },
+      {
+        "text": "Four successive restores keep the session-pinned snapshot restorable; short-headroom consent warns rollback unavailable and still discloses eviction.",
+        "sourceRefs": [
+          "A3:AC-08"
+        ]
+      }
+    ]
+  },
+  "items": [
+    {
+      "label": "A1",
+      "ref": "A1:AT1",
+      "test": "After restore, a stale edit from another tab with a matching baseRev is rejected with a conflict prompt.",
+      "verifiedBy": "Playwright test: two tabs, restore, stale edit."
+    },
+    {
+      "label": "A1",
+      "ref": "A1:AT2",
+      "test": "A cancelled export attempt does not reset the reminder clock; the clock advances only on confirmed save.",
+      "verifiedBy": "Unit test mocking timestamps and cancellation."
+    },
+    {
+      "label": "A1",
+      "ref": "A1:AT3",
+      "test": "Tampering with exportedAt or keyId in an export file is detected or warned before restore.",
+      "verifiedBy": "Modify exportedAt, recompute checksum, assert warning."
+    },
+    {
+      "label": "A1",
+      "ref": "A1:AT4",
+      "test": "After a successful migration, the migrationBackup store is emptied.",
+      "verifiedBy": "Unit test checking IndexedDB migrationBackup store is empty."
+    },
+    {
+      "label": "A1",
+      "ref": "A1:AT5",
+      "test": "Adding a task with a lone surrogate is rejected before storage, preventing export failure.",
+      "verifiedBy": "Unit test with invalid string, assert rejection."
+    },
+    {
+      "label": "A1",
+      "ref": "A1:AT6",
+      "test": "Restore preflight accounts for snapshot, reviewList, and index overhead, not just task bytes.",
+      "verifiedBy": "Mock storage estimate with overhead, assert headroom calculation."
+    },
+    {
+      "label": "A1",
+      "ref": "A1:AT7",
+      "test": "Restoring a backup with more than 200 imported deleted records keeps only the 200 most recent.",
+      "verifiedBy": "Unit test with 300 deleted records, assert cap."
+    },
+    {
+      "label": "A1",
+      "ref": "A1:AT8",
+      "test": "A newly added task is immediately searchable without reload.",
+      "verifiedBy": "E2E test: add task, search, assert found."
+    },
+    {
+      "label": "A2",
+      "ref": "A2:T1",
+      "test": "After restore, a stale tab save carrying a pre-restore baseRev is rejected with a conflict prompt, and restored rows keep a fresh rev.",
+      "verifiedBy": "Two-tab E2E: restore, then stale edit; expect ConflictError and rev unchanged."
+    },
+    {
+      "label": "A2",
+      "ref": "A2:T2",
+      "test": "Changing exportedAt, deviceId, keyId, taskCount, format or passphrase salt in a signed export makes restore fail verification before any write.",
+      "verifiedBy": "Unit test mutates each metadata field; expects rejection and unchanged store."
+    },
+    {
+      "label": "A2",
+      "ref": "A2:T3",
+      "test": "Adding or editing a title or notes containing a lone surrogate is rejected, and export never fails canonicalization.",
+      "verifiedBy": "Unit test submits lone surrogates; expects validation error and no stored record."
+    },
+    {
+      "label": "A2",
+      "ref": "A2:T4",
+      "test": "Records imported as soft-deleted stay in the review list after a relaunch and are never removed by startup purge.",
+      "verifiedBy": "E2E: restore 30-day-old deleted records, relaunch, confirm review list entries remain."
+    },
+    {
+      "label": "A2",
+      "ref": "A2:T5",
+      "test": "A task added or undeleted is returned by the next search query without a page reload.",
+      "verifiedBy": "Playwright: add task, search its title, expect exactly one match."
+    },
+    {
+      "label": "A2",
+      "ref": "A2:T6",
+      "test": "A restore interrupted after snapshot creation leaves the original dataset intact and the pinned snapshot restorable.",
+      "verifiedBy": "Fault injection between snapshot and swap; reload and compare records and snapshot."
+    },
+    {
+      "label": "A2",
+      "ref": "A2:T7",
+      "test": "Restoring more than 200 imported deleted records keeps reviewList at 200 entries and discloses how many were dropped.",
+      "verifiedBy": "Unit test imports 250 deleted records; checks list size and dialog count."
+    },
+    {
+      "label": "A2",
+      "ref": "A2:T8",
+      "test": "A successful upgrade leaves the migrationBackup store empty.",
+      "verifiedBy": "Unit test runs upgrade, then inspects migrationBackup store contents."
+    },
+    {
+      "label": "A3",
+      "ref": "A3:AC-01",
+      "test": "Forged backup with recomputed checksum but invalid HMAC is blocked by default-Cancel before any write; existing tasks remain unchanged.",
+      "verifiedBy": "E2E: forge export, attempt restore, assert no write and Cancel default."
+    },
+    {
+      "label": "A3",
+      "ref": "A3:AC-02",
+      "test": "Restore rejects impossible records by field and index: bad timestamps, taskCount mismatch, done/null completedAt, ordering; data unchanged.",
+      "verifiedBy": "Unit validator test with crafted file; assert rejection message and unchanged tasks."
+    },
+    {
+      "label": "A3",
+      "ref": "A3:AC-03",
+      "test": "Imported deleted records enter a capped review list with Restore and Delete forever; startup purge only removes this device's old deletes.",
+      "verifiedBy": "Unit and UI test: cap, disclosure, exits, and purge ownership."
+    },
+    {
+      "label": "A3",
+      "ref": "A3:AC-04",
+      "test": "Stale baseRev edit or delete is rejected with conflict; Keep mine lists differing fields; dirty draft survives cross-tab delete with tray actions.",
+      "verifiedBy": "Playwright two-tab test: assert rejection, displayed fields, and draft retention."
+    },
+    {
+      "label": "A3",
+      "ref": "A3:AC-05",
+      "test": "After restore, all tabs reload rows and clear stale search; same id/rev with different text yields no old matches without reload.",
+      "verifiedBy": "E2E two-tab restore: search old/new text and assert no stale matches."
+    },
+    {
+      "label": "A3",
+      "ref": "A3:AC-06",
+      "test": "Passphrase export stores salt and KDF parameters; after IDB wipe same passphrase restores; missing key blocks without it.",
+      "verifiedBy": "E2E: export, wipe site data, restore with and without passphrase."
+    },
+    {
+      "label": "A3",
+      "ref": "A3:AC-07",
+      "test": "Export meter accounts full payload; app refuses at 45 MiB and restores one byte under; cancelled save does not reset reminder anchor.",
+      "verifiedBy": "E2E/Unit: size-cap refusal, under-cap round trip, cancel-reminder check."
+    },
+    {
+      "label": "A3",
+      "ref": "A3:AC-08",
+      "test": "Four successive restores keep the session-pinned snapshot restorable; short-headroom consent warns rollback unavailable and still discloses eviction.",
+      "verifiedBy": "E2E four restores plus quota-short consent path; assert pinned rollback and warning."
+    }
+  ],
+  "document": {
+    "title": "Local-First Task Tracker v1 Restore and Upgrade Gates",
+    "overview": "Close the D1 and D2 blockers from the supplied trees. D1 needs a restore epoch in commit expectations so stale edits with a matching baseRev are rejected after restore, verified by a two-tab test. D2 needs migrationBackup cleanup only after a successful upgrade commit, with records and backup retained on failure, verified by an empty-store test and an injected-failure test. Open findings outside this slice stay as open requirements.",
+    "milestones": [
+      {
+        "key": "K1",
+        "localId": "M1",
+        "title": "Restore epoch guard for D1",
+        "goal": "Stale edits after restore are rejected by CAS and reconciled across tabs.",
+        "phases": [
+          {
+            "key": "K2",
+            "localId": "M1P1",
+            "title": "Epoch and atomic restore",
+            "lineItems": [
+              {
+                "key": "K3",
+                "localId": "M1L1",
+                "text": "Build the store wrapper and the two-tab and fake-indexeddb test harness.",
+                "ownerRole": "QA and Dev",
+                "precondition": "App shell and Store interface exist.",
+                "risk": "Mocked IndexedDB can hide real transaction conflicts.",
+                "serves": [
+                  "D1"
+                ],
+                "dependsOn": [],
+                "sources": [
+                  "T3:n02-idb-baseline",
+                  "T3:n13-acceptance-harness",
+                  "T1:N8",
+                  "T1:N10"
+                ]
+              },
+              {
+                "key": "K4",
+                "localId": "M1L2",
+                "text": "Add meta.restoreEpoch; commit requires stored rev equals baseRev and meta.restoreEpoch equals the epoch the form fetched before commit.",
+                "ownerRole": "Architect",
+                "precondition": "DB schema v1 and commit wrapper exist.",
+                "risk": "Old tabs may miss the epoch change without broadcast.",
+                "serves": [
+                  "D1"
+                ],
+                "dependsOn": [
+                  "K3"
+                ],
+                "sources": [
+                  "T3:n01-schema-epoch",
+                  "T3:n07-cas-commit",
+                  "T1:N9"
+                ]
+              },
+              {
+                "key": "K5",
+                "localId": "M1L3",
+                "text": "Restore validates fully, then in one transaction clears tasks, writes records, increments epoch, preserves deviceId and key, and broadcasts restored.",
+                "ownerRole": "Core developer",
+                "precondition": "Validator, snapshot policy and store API exist.",
+                "risk": "Restored revs can still match a stale baseRev if epoch is skipped.",
+                "serves": [
+                  "D1"
+                ],
+                "dependsOn": [
+                  "K4"
+                ],
+                "sources": [
+                  "T3:n03-restore-atomic-epoch",
+                  "T3:n08-restore-epoch-swap",
+                  "T1:N2",
+                  "T1:N6"
+                ]
+              },
+              {
+                "key": "K6",
+                "localId": "M1L4",
+                "text": "Restored records keep file revs; carry restoreEpoch on edit, complete, delete and undelete so stale forms fail the epoch check.",
+                "ownerRole": "Core developer",
+                "precondition": "Single commit path covers edit, toggle, delete, undelete and purge.",
+                "risk": "Reused pre-restore revs let stale edits overwrite restored rows.",
+                "serves": [
+                  "D1"
+                ],
+                "dependsOn": [
+                  "K4"
+                ],
+                "sources": [
+                  "T1:N4",
+                  "T3:n11-edit-conflict"
+                ]
+              },
+              {
+                "key": "K15",
+                "localId": "M1L6",
+                "text": "Create the Store interface that IdbStore and MemoryStore implement, before the store wrapper.",
+                "ownerRole": "Core developer",
+                "precondition": "App shell exists.",
+                "risk": "Store wrapper built without a shared interface drifts between implementations.",
+                "serves": [
+                  "D1"
+                ],
+                "dependsOn": [],
+                "sources": [
+                  "R2:C2"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "K7",
+            "localId": "M1P2",
+            "title": "Cross-tab verification",
+            "lineItems": [
+              {
+                "key": "K8",
+                "localId": "M1L5",
+                "text": "Other tabs reload rows and clear search cache on restored; conflict prompts occur only when a carried baseRev or epoch no longer matches. Playwright two-tab test rejects a stale matching-baseRev edit after restore.",
+                "ownerRole": "Integrator and QA",
+                "precondition": "Restore broadcast and commit hook exist.",
+                "risk": "Missed broadcast leaves a tab stale until visibility reconciliation.",
+                "serves": [
+                  "D1"
+                ],
+                "dependsOn": [
+                  "K5",
+                  "K6"
+                ],
+                "sources": [
+                  "T1:N5",
+                  "T2:N14",
+                  "T3:n09-playwright-d1"
+                ]
+              },
+              {
+                "key": "K16",
+                "localId": "M1L7",
+                "text": "Suppress the restored broadcast, fire visibilitychange, and assert the stale tab reloads rows and rejects a matching-baseRev edit.",
+                "ownerRole": "Integrator and QA",
+                "precondition": "Visibility reconciliation handler exists.",
+                "risk": "A stale tab after a lost broadcast stays stale without this check.",
+                "serves": [
+                  "D1"
+                ],
+                "dependsOn": [
+                  "K8"
+                ],
+                "sources": [
+                  "R2:C4"
+                ]
+              }
+            ]
+          }
+        ],
+        "provenance": {
+          "sourceLabels": [
+            "T1",
+            "T2",
+            "T3"
+          ],
+          "note": "D1 slice from T3 epoch nodes, T1 rev and tab nodes, T2 reconciliation."
+        }
+      },
+      {
+        "key": "K9",
+        "localId": "M2",
+        "title": "Migration backup cleanup for D2",
+        "goal": "A successful upgrade leaves migrationBackup empty; failures keep records and backup intact.",
+        "phases": [
+          {
+            "key": "K10",
+            "localId": "M2P1",
+            "title": "Cleanup and failure paths",
+            "lineItems": [
+              {
+                "key": "K11",
+                "localId": "M2L1",
+                "text": "Migration runner commits schemaVersion, then deletes migrationBackup in a follow-up transaction only after success; failure paths skip cleanup.",
+                "ownerRole": "Core developer",
+                "precondition": "Migration ladder and migrationBackup store exist.",
+                "risk": "Cleanup before commit erases recovery data.",
+                "serves": [
+                  "D2"
+                ],
+                "dependsOn": [],
+                "sources": [
+                  "T3:n04-migration-success-clean",
+                  "T3:n05-migration-failure-retain",
+                  "T3:n10-migration-runner",
+                  "T2:N20"
+                ]
+              },
+              {
+                "key": "K12",
+                "localId": "M2L2",
+                "text": "Use chunked cursor copy for shape-changing steps only, and delete partial copies on QuotaExceededError.",
+                "ownerRole": "Migrator",
+                "precondition": "Schema ladder exists; v0 to v1 needs no copy.",
+                "risk": "Interrupted upgrades can leave partial backups.",
+                "serves": [
+                  "D2"
+                ],
+                "dependsOn": [
+                  "K11"
+                ],
+                "sources": [
+                  "T3:n06-migration-backup-store",
+                  "T1:N7",
+                  "T2:N21"
+                ]
+              },
+              {
+                "key": "K17",
+                "localId": "M2L5",
+                "text": "Create the migration ladder and migrationBackup store.",
+                "ownerRole": "Migrator",
+                "precondition": "Schema v1 exists.",
+                "risk": "Migration tasks lack their ladder and backup store.",
+                "serves": [
+                  "D2"
+                ],
+                "dependsOn": [],
+                "sources": [
+                  "R2:C2"
+                ]
+              },
+              {
+                "key": "K18",
+                "localId": "M2L6",
+                "text": "Create the upgrade finalize hook that runs after a successful schemaVersion commit.",
+                "ownerRole": "Core developer",
+                "precondition": "Migration ladder and migrationBackup store exist.",
+                "risk": "Without a finalize hook the success-path cleanup has no trigger.",
+                "serves": [
+                  "D2"
+                ],
+                "dependsOn": [
+                  "K11"
+                ],
+                "sources": [
+                  "R2:C3"
+                ]
+              },
+              {
+                "key": "K20",
+                "localId": "T14",
+                "text": "On startup, if meta.schemaVersion equals the target and migrationBackup is non-empty, run idempotent cleanup and empty the store. Test: kill the process between the schemaVersion commit and cleanup, relaunch, assert migrationBackup is empty.",
+                "ownerRole": "Core developer",
+                "precondition": "Migration runner commits schemaVersion and cleanup transaction exists.",
+                "risk": "A crash after the schemaVersion commit but before cleanup leaves the backup non-empty with no retry trigger.",
+                "serves": [
+                  "D2"
+                ],
+                "dependsOn": [
+                  "K11"
+                ],
+                "sources": [
+                  "H1:T14"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "K13",
+            "localId": "M2P2",
+            "title": "Upgrade verification",
+            "lineItems": [
+              {
+                "key": "K14",
+                "localId": "M2L3",
+                "text": "Unit test runs upgrade and asserts migrationBackup is empty; injected failure leaves records unchanged with backup retained.",
+                "ownerRole": "QA",
+                "precondition": "Upgrade finalize hook and fixture exist.",
+                "risk": "D2 alone does not prove the failure path.",
+                "serves": [
+                  "D2"
+                ],
+                "dependsOn": [
+                  "K11",
+                  "K12"
+                ],
+                "sources": [
+                  "T3:n12-upgrade-finalize",
+                  "T1:N3",
+                  "T1:N1"
+                ]
+              },
+              {
+                "key": "K19",
+                "localId": "M2L4",
+                "text": "Add a fixture with a shape-changing migration step that populates migrationBackup; assert non-empty mid-upgrade, empty after success, retained after injected failure.",
+                "ownerRole": "QA",
+                "precondition": "Upgrade finalize hook and migration ladder exist.",
+                "risk": "An empty backup on the no-copy path makes the D2 check vacuous.",
+                "serves": [
+                  "D2"
+                ],
+                "dependsOn": [
+                  "K11"
+                ],
+                "sources": [
+                  "R2:C1"
+                ]
+              }
+            ]
+          }
+        ],
+        "provenance": {
+          "sourceLabels": [
+            "T1",
+            "T2",
+            "T3"
+          ],
+          "note": "D2 slice from T1 migration nodes, T2 F20 cleanup and T3 runner nodes."
+        }
+      }
+    ],
+    "overviewProvenance": {
+      "sourceLabels": [
+        "T1",
+        "T2",
+        "T3"
+      ],
+      "note": "D1 and D2 slices merged from all three trees; open findings kept as requirements."
+    },
+    "openQuestions": [
+      "Open risks F19, F22, F26 and F27 remain unverified; confirm a test or accepted-risk decision before release."
+    ]
+  },
+  "trees": [
+    {
+      "label": "T1",
+      "tree": {
+        "gapNote": "Today is null, so the project's current state was not supplied; the first-level nodes are assumptions and the tree is not grounded in existing code.",
+        "nodes": [
+          {
+            "deliverable": "Release gate: D1 and D2 Playwright and unit tests pass together on a clean offline build.",
+            "nodeId": "T1:N1",
+            "ownerRole": "Release lead",
+            "parent": null,
+            "precondition": "Restore, upgrade, commit, serializer and harness work each meet their spec sections and unit tests pass.",
+            "risk": "One path passes while the other regresses; rerun both tests on every candidate.",
+            "serves": [
+              "D1",
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Restore replaces the dataset in one transaction and broadcasts restored, so stale tab edits are rejected by baseRev.",
+            "nodeId": "T1:N2",
+            "ownerRole": "Core developer",
+            "parent": "T1:N1",
+            "precondition": "Restore validates fully, writes nothing before the replace, and applies snapshot and pin rules.",
+            "risk": "Restored revs could collide with a stale tab's baseRev, letting old edits pass CAS.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "A successful upgrade removes all migrationBackup records in a follow-up transaction, leaving the store empty.",
+            "nodeId": "T1:N3",
+            "ownerRole": "Core developer",
+            "parent": "T1:N1",
+            "precondition": "Migration ladder and migrationBackup store exist, with chunked copying for shape-changing steps only.",
+            "risk": "Cleanup can be skipped on retried or partial upgrades, leaving full copies behind.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Each restored record gets a rev that cannot match a pre-restore baseRev, so stale edits raise ConflictError.",
+            "nodeId": "T1:N4",
+            "ownerRole": "Core developer",
+            "parent": "T1:N2",
+            "precondition": "Single commit path with CAS on rev covers edit, toggle, delete, undelete and purge.",
+            "risk": "A rev rule that reuses pre-restore values would let stale edits overwrite restored rows.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Other tabs receive restored, clear the search cache, reload rows and show conflict prompts on stale edits.",
+            "nodeId": "T1:N5",
+            "ownerRole": "Core developer",
+            "parent": "T1:N2",
+            "precondition": "Commit hook emits changed broadcasts and search cache eviction is wired to write events.",
+            "risk": "A missed broadcast leaves another tab stale until visibilitychange reconciliation runs.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Restore rejects bad structure, impossible records and checksum mismatches before any write.",
+            "nodeId": "T1:N6",
+            "ownerRole": "Core developer",
+            "parent": "T1:N2",
+            "precondition": "Validator rules for structure, cross-field invariants and checksum are specified.",
+            "risk": "Validator gaps let impossible records reach the swap; A28 tests must cover them.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "A quota-failed migration removes partial copies, leaves records unchanged and shows the blocking error.",
+            "nodeId": "T1:N7",
+            "ownerRole": "Core developer",
+            "parent": "T1:N3",
+            "precondition": "Upgrade code has a defined QuotaExceededError path and a known migration step.",
+            "risk": "Quota handling changes can leave the backup store non-empty after successful upgrades.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Store layer exposes the upgrade hook and commit with expectations used by the migration path.",
+            "nodeId": "T1:N8",
+            "ownerRole": "Core developer",
+            "parent": "T1:N3",
+            "precondition": "IndexedDB schema v1 with tasks, meta, snapshots, migrationBackup and reviewList stores is defined.",
+            "risk": "Later store shape changes force rework of the upgrade tests.",
+            "serves": [
+              "D1",
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Serializer output matches the frozen golden vector, so checksum verification is reproducible.",
+            "nodeId": "T1:N9",
+            "ownerRole": "Core developer",
+            "parent": "T1:N1",
+            "precondition": "Canonical serializer spec defines key order, sort rule and encoding limits.",
+            "risk": "Any encoding drift breaks verification of existing exports; the golden vector test catches it.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Test harness runs D1 and D2 locally against the store layer in offline mode, plus a real-browser pass.",
+            "nodeId": "T1:N10",
+            "ownerRole": "Developer",
+            "parent": "T1:N1",
+            "precondition": "Shell scaffold, Vitest with fake-indexeddb and a Playwright offline harness are available.",
+            "risk": "Fake IndexedDB may differ from real transaction behavior; real-browser runs are required.",
+            "serves": [
+              "D1",
+              "D2"
+            ]
+          }
+        ],
+        "reachesToday": false,
+        "todayAssumptions": [
+          "A PWA shell and test harness exist or can be scaffolded.",
+          "The store layer uses IndexedDB readwrite transactions with CAS on rev.",
+          "Browser storage can hold the migration and snapshot copies needed for tests."
+        ]
+      }
+    },
+    {
+      "label": "T2",
+      "tree": {
+        "gapNote": "D1 is blocked by F8: restore preserves file revs, so a stale edit whose baseRev matches a restored rev can pass CAS. D2 is blocked by F20: a successful upgrade leaves migrationBackup populated. Closing these needs a restore-generation guard and post-upgrade backup cleanup plus explicit regression tests. Other new_after_revision findings and accepted risks remain open until tested or formally accepted.",
+        "nodes": [
+          {
+            "deliverable": "Introduce a restore generation in meta and require it in commit expectations; reject any save whose baseRev predates the restore. Verify F8 with A9b and a two-tab stale-edit test.",
+            "nodeId": "T2:N10",
+            "ownerRole": "Integrator",
+            "parent": "T2:N01",
+            "precondition": "Restore completes, swaps data, and broadcasts restored.",
+            "risk": "Must preserve exported records and not regress A9.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Add a success path that empties migrationBackup only after the upgrade commit and post-checks pass. Verify A20 and repeated upgrades leave no backup.",
+            "nodeId": "T2:N20",
+            "ownerRole": "Migrator",
+            "parent": "T2:N01",
+            "precondition": "Upgrade completes and no backup is needed for rollback.",
+            "risk": "Premature deletion must be prevented by commit and post-check ordering.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Rebuild migration as chunked, cursor-tracked copy with partial-backup cleanup and a success hook. Verify A20b quota failure and F20 success cleanup.",
+            "nodeId": "T2:N21",
+            "ownerRole": "Migrator",
+            "parent": "T2:N20",
+            "precondition": "Schema ladder and quota handling exist; no shape-changing v0-to-v1 copy is required.",
+            "risk": "Quota and interrupted upgrades can leave partial backups.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Sign the full export envelope, not only canonical tasks, including metadata, salt and keyId. Verify A23 and a forged-metadata rejection test.",
+            "nodeId": "T2:N11",
+            "ownerRole": "Crypto owner",
+            "parent": "T2:N01",
+            "precondition": "Canonical task bytes and device key exist.",
+            "risk": "Key rotation and passphrase salts must remain reproducible.",
+            "serves": [
+              "D1",
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Specify and enforce PBKDF2 parameters, salt and key length in the export and verifier. Verify a passphrase export round-trips after wipe and after implementation change.",
+            "nodeId": "T2:N12",
+            "ownerRole": "Crypto owner",
+            "parent": "T2:N11",
+            "precondition": "Export format allows a passphrase block.",
+            "risk": "Unspecified parameters make old files unreadable after upgrades.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Define edit rules for soft-deleted tasks and undelete baseRev provenance. Verify A24, A7c and undelete inside the undo window.",
+            "nodeId": "T2:N13",
+            "ownerRole": "Feature owner",
+            "parent": "T2:N01",
+            "precondition": "Delete and undo state are persisted in Recently deleted.",
+            "risk": "Editing tombstones could resurrect or alter delete state.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Make restore reconcile other tabs: clear cache, reload rows, drop stale dirty drafts into a tray, and reconcile on visibility change. Verify A9b, F44 and dirty-buffer recovery.",
+            "nodeId": "T2:N14",
+            "ownerRole": "Integrator",
+            "parent": "T2:N01",
+            "precondition": "Restore broadcast and dirty-buffer state exist.",
+            "risk": "Draft loss or stale search results must be impossible after restore.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Include snapshot, reviewList and index overhead in restore headroom; define consent and rollback-unavailable text. Verify A15b and a simulated low-quota restore.",
+            "nodeId": "T2:N15",
+            "ownerRole": "Storage owner",
+            "parent": "T2:N01",
+            "precondition": "Estimate API and snapshot/review rules exist.",
+            "risk": "Valid preflight can still fail during the atomic swap.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Reject implausible timestamps, enforce taskCount agreement and test structurally impossible records. Verify F23, F28 and A28.",
+            "nodeId": "T2:N16",
+            "ownerRole": "Validator owner",
+            "parent": "T2:N11",
+            "precondition": "Restore validation fields and record indexing are available.",
+            "risk": "Clock skew and deleted-tombstone retention can be over- or under-enforced.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Define reviewList cap, restore merge and purge interaction; test cap and entry exit actions. Verify F24, F28 and A24.",
+            "nodeId": "T2:N17",
+            "ownerRole": "Data owner",
+            "parent": "T2:N16",
+            "precondition": "Imported tombstones and purge rules exist.",
+            "risk": "Cap overflow or purge can drop retained review entries.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Add reindex-on-write for new and undeleted ids and a stale-normText guard. Verify F25, A29 and a same-id restored-text query.",
+            "nodeId": "T2:N18",
+            "ownerRole": "Search owner",
+            "parent": "T2:N14",
+            "precondition": "Search cache supports id, rev and normText entries.",
+            "risk": "Cached text or missing inserts can hide valid tasks.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Serialize canonical bytes with lone-surrogate rejection and test round-trips. Verify F21, F29 and A18/A11.",
+            "nodeId": "T2:N19",
+            "ownerRole": "Crypto owner",
+            "parent": "T2:N11",
+            "precondition": "Canonical form and golden vector exist.",
+            "risk": "Serializer and verifier can disagree on exotic strings.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Make export confirmation observable or define an explicit approximation and update A8d. Verify a cancelled first export does not move the reminder anchor.",
+            "nodeId": "T2:N22",
+            "ownerRole": "Product owner",
+            "parent": "T2:N01",
+            "precondition": "Export attempt and confirmation timestamps exist.",
+            "risk": "Browser save-completion is unobservable.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Persist in-memory or draft state across controllerchange reloads, or document the accepted loss with a test. Verify F40 and a reload-during-edit drill.",
+            "nodeId": "T2:N23",
+            "ownerRole": "Frontend owner",
+            "parent": "T2:N14",
+            "precondition": "Service-worker activation and reload prompt exist.",
+            "risk": "Draft persistence adds storage and privacy surface.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Add an open-risk register for F19,F20-F29,F39-F49 with owner, verification step and closure rule. Verify each item has a test or an accepted-risk decision.",
+            "nodeId": "T2:N24",
+            "ownerRole": "Tech lead",
+            "parent": "T2:N01",
+            "precondition": "Finding ledger and DoD definitions are frozen.",
+            "risk": "Unregistered findings can silently reopen after release.",
+            "serves": [
+              "D1",
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Preserve revision 4 fixed changes and accepted-risk rationales while closing D1/D2 blockers and registering remaining open risks.",
+            "nodeId": "T2:N01",
+            "ownerRole": "Tech lead",
+            "parent": null,
+            "precondition": "Current revision 4 and frozen D1/D2 exist.",
+            "risk": "Scope creep or losing accepted fixes.",
+            "serves": [
+              "D1",
+              "D2"
+            ]
+          }
+        ],
+        "reachesToday": false,
+        "todayAssumptions": [
+          "Current v1 revision 4 includes listed fixed fixes but not the surviving findings.",
+          "Target browser has IndexedDB, WebCrypto and service-worker support; a second tab is possible.",
+          "No server, account or sync path exists; the export file is the durable backup.",
+          "Test harness can inject restore, upgrade, quota and key failures deterministically.",
+          "Any new restore generation must remain compatible with existing exports and A9 identity expectations."
+        ]
+      }
+    },
+    {
+      "label": "T3",
+      "tree": {
+        "gapNote": "No today repository state, staffing, or current test results were supplied; plan assumes the current best version is the baseline and D1/D2 are not yet verified.",
+        "nodes": [
+          {
+            "deliverable": "Add meta.restoreEpoch; every task write expectation checks stored rev plus restoreEpoch.",
+            "nodeId": "T3:n01-schema-epoch",
+            "ownerRole": "Architect",
+            "parent": "T3:n07-cas-commit",
+            "precondition": "DB schema v1 and restore flow drafted.",
+            "risk": "Old tabs may miss epoch change; broadcast and read-time check required.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Create tasks, meta, snapshots, migrationBackup stores; readwrite transaction wrapper and meta.writeSeq.",
+            "nodeId": "T3:n02-idb-baseline",
+            "ownerRole": "Dev",
+            "parent": "T3:n07-cas-commit",
+            "precondition": "App scaffold and Store interface approved.",
+            "risk": "IndexedDB unavailable path and memory mode omitted.",
+            "serves": [
+              "D1",
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "One transaction clears tasks, writes validated records, increments meta.restoreEpoch, preserves deviceId/key, broadcasts restored.",
+            "nodeId": "T3:n03-restore-atomic-epoch",
+            "ownerRole": "Dev",
+            "parent": "T3:n08-restore-epoch-swap",
+            "precondition": "Validated export, HMAC gate, snapshot policy, and store API exist.",
+            "risk": "Open F19 unsigned metadata, F22 quota overhead, F26 snapshot crash, F27 no-copy path remain.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "After schemaVersion commits, delete all migrationBackup records in follow-up transaction; D2 unit test asserts empty.",
+            "nodeId": "T3:n04-migration-success-clean",
+            "ownerRole": "Dev",
+            "parent": "T3:n10-migration-runner",
+            "precondition": "Migration backup store and success hook exist.",
+            "risk": "Cleanup before commit would erase recovery; failure path must not call cleanup.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "On failure or quota abort, delete partial copies and retain migrationBackup with records unchanged.",
+            "nodeId": "T3:n05-migration-failure-retain",
+            "ownerRole": "Dev",
+            "parent": "T3:n10-migration-runner",
+            "precondition": "Migration runner can detect commit success or abort.",
+            "risk": "Misclassified success may erase backup; test injected failure.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Define migrationBackup store and per-step copy records; seed only for shape-changing steps.",
+            "nodeId": "T3:n06-migration-backup-store",
+            "ownerRole": "Architect",
+            "parent": "T3:n10-migration-runner",
+            "precondition": "IndexedDB version ladder defined for v1.",
+            "risk": "Store can grow unbounded across upgrades; D2 cleanup handles success only.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "commit re-reads expected rev and restoreEpoch; abort ConflictError on mismatch; post-commit cache eviction and broadcast.",
+            "nodeId": "T3:n07-cas-commit",
+            "ownerRole": "Dev",
+            "parent": "T3:n11-edit-conflict",
+            "precondition": "Store wrapper and meta.restoreEpoch available.",
+            "risk": "Restore and migration writes may bypass CAS expectations.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Atomic restore increments restoreEpoch and emits restored broadcast so stale baseRev edits fail CAS.",
+            "nodeId": "T3:n08-restore-epoch-swap",
+            "ownerRole": "Dev",
+            "parent": "T3:n11-edit-conflict",
+            "precondition": "Restore validation and pre-restore snapshot complete.",
+            "risk": "Restore revs stay unchanged; only epoch check rejects stale matching baseRev.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Playwright two tabs: restore in A, stale edit in B with matching baseRev is rejected with conflict prompt.",
+            "nodeId": "T3:n09-playwright-d1",
+            "ownerRole": "QA",
+            "parent": "T3:n11-edit-conflict",
+            "precondition": "Two-tab harness and restore epoch swap exist.",
+            "risk": "Test may not hold real dirty buffer across restore broadcast.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Chunked cursor migration commits schemaVersion then invokes success cleanup; exposes failure abort path.",
+            "nodeId": "T3:n10-migration-runner",
+            "ownerRole": "Dev",
+            "parent": "T3:n12-upgrade-finalize",
+            "precondition": "Schema ladder and migrationBackup store exist.",
+            "risk": "Cleanup not atomic with schema commit; D2 relies on post-commit hook.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Edit, complete, delete, undelete carry baseRev and restoreEpoch; mismatch opens Keep mine or Reload prompt.",
+            "nodeId": "T3:n11-edit-conflict",
+            "ownerRole": "Dev",
+            "parent": "T3:n14-v1-root",
+            "precondition": "CAS commit, restore epoch, and conflict UI exist.",
+            "risk": "Conflict prompt must distinguish epoch mismatch from field conflict.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Upgrade finalizes only after schema commit; D2 test runs upgrade then inspects migrationBackup empty.",
+            "nodeId": "T3:n12-upgrade-finalize",
+            "ownerRole": "QA",
+            "parent": "T3:n14-v1-root",
+            "precondition": "Migration runner and cleanup hook pass unit tests.",
+            "risk": "Failure path must leave backup intact; D2 alone does not prove that.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Playwright offline two-tab harness plus Vitest fake-indexeddb upgrade fixture for D1 and D2.",
+            "nodeId": "T3:n13-acceptance-harness",
+            "ownerRole": "QA",
+            "parent": "T3:n14-v1-root",
+            "precondition": "App shell and Store implementations available.",
+            "risk": "Harness may mock IndexedDB in a way that hides real transaction conflicts.",
+            "serves": [
+              "D1",
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Ship local-first task tracker v1 whose D1 stale-restore conflict and D2 migrationBackup-empty tests pass.",
+            "nodeId": "T3:n14-v1-root",
+            "ownerRole": "TechLead",
+            "parent": null,
+            "precondition": "All D1 and D2 implementation and test nodes complete.",
+            "risk": "Unresolved F8/F20 are closed by D1/D2; other open findings remain outside this acceptance slice.",
+            "serves": [
+              "D1",
+              "D2"
+            ]
+          }
+        ],
+        "reachesToday": false,
+        "todayAssumptions": [
+          "Current best version is the implementation baseline.",
+          "No shipped v0 exists; v1 starts at schemaVersion 1.",
+          "Two-tab Playwright and fake-indexeddb test harness are available.",
+          "HMAC, restore validation, and snapshot policy are already specified.",
+          "D1 and D2 are the frozen acceptance slice for this plan."
+        ]
+      }
+    }
+  ],
+  "stageCostMicros": 98107,
+  "sessionCostMicros": 293141
+}

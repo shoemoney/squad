@@ -1,0 +1,9 @@
+{
+  "exit_code": 101,
+  "elapsed_seconds": 1936.46,
+  "groups": 346,
+  "passed": 2232,
+  "failed": 1,
+  "ignored": 7,
+  "source_head": "e76654de7de32a0acbb51aa4be37b2af379924ce"
+}

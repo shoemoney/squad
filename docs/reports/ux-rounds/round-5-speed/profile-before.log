@@ -1,0 +1,3 @@
+pid=2689741 viewport=140x42 mode=profile
+[ perf record: Woken up 76 times to write data ]
+[ perf record: Captured and wrote 22.629 MB /var/tmp/squad-r5-speed/room/real.data (2802 samples) ]

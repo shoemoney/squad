@@ -1,0 +1,15 @@
+--- a/catalog.json
++++ b/catalog.json
+@@ -48,6 +48,12 @@
+     },
+     "openrouter/free": {
+       "hidden": true
++    },
++    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
++      "note": ""
++    },
++    "google/gemma-4-26b-a4b-it:free": {
++      "note": ""
+     }
+   }
+ }

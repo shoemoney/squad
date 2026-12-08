@@ -1,0 +1,24 @@
+Champion patched the plan                                                       
+Saved to marketplace-plan-patched.md                                            
+Now what?                                                                       
+                                                                                
+> 1. [b] Blow it up 💣  · ~$0.31                                                 
+    Everyone attacks the plan; keep the holes that survive                      
+  2. [f] Forge it · ~$0.52                                                      
+    Merge the best of every entry into one plan                                 
+  3. [d] Turn it into a PRD · ~$0.82                                            
+    Work backwards from the plan to a build spec                                
+  4. [r] Rematch · ~$0.62                                                       
+    Same prompt, same models, run it again                                      
+  5. [a] Ask the champion · ~$0.11                                              
+    One-on-one chat about the plan                                              
+  6. [q] I'm leaving with my patched plan                                       
+                                                                                
+↑/↓ j/k · number/letter · Enter · Esc leave                                     
+$ / @ / F1 / palette: normal prompt; result kept                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

@@ -1,0 +1,30 @@
+{
+  "tag": "v1.0.0",
+  "version": "1.0.0",
+  "source_sha": "dc11b56886a43e5145983b9c5b857e66bcd5b1a5",
+  "binary_version": "squad 1.0.0 (commit dc11b56886a43e5145983b9c5b857e66bcd5b1a5; built 2026-12-03T20:35:52Z; target aarch64-apple-darwin)",
+  "profile": "release (built by the required workspace gate)",
+  "archive_sha256": "f07a4c5631a0e6fa32a7921a34bfca658391ccc800d92c3f48759d5015697e35",
+  "archive_asset_names": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "_squad",
+    "squad",
+    "squad.1",
+    "squad.bash",
+    "squad.fish"
+  ],
+  "linux_sha256": null,
+  "scope": "Local macOS template/archive rehearsal, not a published dist artifact",
+  "homebrew": {
+    "install": "passed",
+    "test": "passed",
+    "audit_strict": "passed",
+    "linkage": "passed",
+    "installed_manual_version": "passed",
+    "cleanup": "checked",
+    "audit_scope": "macOS stanza; Linux checksum unavailable before its archive exists"
+  }
+}

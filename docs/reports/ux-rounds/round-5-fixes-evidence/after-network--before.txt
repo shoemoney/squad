@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bbd-7706-761b-aa8a-373f3f9bfee7
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.25 · remaining $199.74
+member0 · 0      member0 vs member1 · Round 1 of 1
+idle W0 L0       │@member1 solution: SOURCE_fixture/member1
+member1 · 1      │Instruction: Compare designs @judge
+idle W0 L0       │── Opening ──
+member2 · 2      │▌  @member0 · waiting
+idle W0 L0       │▌  @member1 · waiting
+member3 · 3      │── Round 1 / 1 · Closing ──
+idle W0 L0       │▌  @member0 · waiting
+member4 · 4      │▌  @member1 · waiting
+idle W0 L0       │Round score: unscored
+member5 · 5
+idle W0 L0       │▾ Debate in progress · @judge · fixture/judge
+perplexity · son │Debate · Compare designs @judge
+idle W0 L0       │Debate in progress; judging has not started
+
+Provider work: 0s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls
+≤300s/try, up to 3 tries.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

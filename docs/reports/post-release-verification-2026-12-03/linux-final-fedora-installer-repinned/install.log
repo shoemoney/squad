@@ -1,0 +1,24 @@
+$ /usr/bin/curl -qfsSL --retry 2 --connect-timeout 20 --max-time 120 -o /repo/.release-sandboxes/squad-release-z9_s8uyw/squad-cli-x86_64-unknown-linux-gnu.tar.xz https://github.com/shoemoney/squad/releases/download/v0.9.0-beta.1/squad-cli-x86_64-unknown-linux-gnu.tar.xz
+$ /usr/bin/curl -qfsSL --retry 2 --connect-timeout 20 --max-time 120 -o /repo/.release-sandboxes/squad-release-z9_s8uyw/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 https://github.com/shoemoney/squad/releases/download/v0.9.0-beta.1/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
+$ /usr/bin/tar -xJf /repo/.release-sandboxes/squad-release-z9_s8uyw/squad-cli-x86_64-unknown-linux-gnu.tar.xz -C /repo/.release-sandboxes/squad-release-z9_s8uyw
+$ /usr/bin/curl -qfsSL --retry 2 --connect-timeout 20 --max-time 120 -o /repo/.release-sandboxes/squad-release-z9_s8uyw/install.sh https://raw.githubusercontent.com/shoemoney/squad/main/install.sh
+$ /bin/bash /repo/.release-sandboxes/squad-release-z9_s8uyw/install.sh --version v0.9.0-beta.1
+Installing squad v0.9.0-beta.1 for x86_64-unknown-linux-gnu
+Checksum verified.
+Installed squad 0.9.0-beta.1 to /repo/.release-sandboxes/squad-release-z9_s8uyw/home/.local/bin/squad
+Run squad --version and squad --help for this version; read documentation at its release tag.
+
+/repo/.release-sandboxes/squad-release-z9_s8uyw/home/.local/bin is not on your PATH. Add this line to /repo/.release-sandboxes/squad-release-z9_s8uyw/home/.bashrc, then open a new terminal:
+
+  export PATH=/repo/.release-sandboxes/squad-release-z9_s8uyw/home/.local/bin:"$PATH"
+
+Or run the installer again with SQUAD_MODIFY_PATH=1 and it will add it for you.
+
+Next:
+  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in
+     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.
+  2. Run: squad doctor     (it checks your setup and says what to fix)
+  3. Run: squad            (opens the room)
+
+To remove this copy (your config and sessions are kept):
+  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --uninstall --dir /repo/.release-sandboxes/squad-release-z9_s8uyw/home/.local/bin --version v0.9.0-beta.1

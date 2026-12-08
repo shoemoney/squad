@@ -3,6 +3,15 @@ use squad_protocol::*;
 pub fn preflight(plan: &PendingPreflight, confirm: bool) -> Request {
     let request_id = EventId::new();
     match plan {
+        PendingPreflight::Question(p) if confirm => Request::QuestionConfirm {
+            request_id,
+            run_id: p.run_id,
+            confirm: true,
+        },
+        PendingPreflight::Question(p) => Request::QuestionCancel {
+            request_id,
+            run_id: p.run_id,
+        },
         PendingPreflight::Debate(p) if confirm => Request::DebateConfirm {
             request_id,
             debate_id: p.debate_id,
@@ -87,7 +96,7 @@ pub fn help_lines() -> Vec<String> {
         .collect()
 }
 /// Every export scope the Foundations contract defines, in presentation order.
-const EXPORT_INVENTORY: [ExportScope; 19] = [
+const EXPORT_INVENTORY: [ExportScope; 20] = [
     ExportScope::Room,
     ExportScope::Debate,
     ExportScope::Grill,
@@ -101,6 +110,7 @@ const EXPORT_INVENTORY: [ExportScope; 19] = [
     ExportScope::Decide,
     ExportScope::Negotiate,
     ExportScope::BlowItUp,
+    ExportScope::NegativeNancy,
     ExportScope::Readback,
     ExportScope::Debugging,
     ExportScope::Trace,
@@ -125,6 +135,7 @@ pub fn scope_name(scope: &ExportScope) -> &'static str {
         ExportScope::Decide => "decide",
         ExportScope::Negotiate => "negotiate",
         ExportScope::BlowItUp => "blow_it_up",
+        ExportScope::NegativeNancy => "negative_nancy",
         ExportScope::Readback => "readback",
         ExportScope::Debugging => "debug",
         ExportScope::Trace => "trace",
@@ -144,6 +155,7 @@ pub fn is_new_report_scope(scope: &ExportScope) -> bool {
             | ExportScope::Decide
             | ExportScope::Negotiate
             | ExportScope::BlowItUp
+            | ExportScope::NegativeNancy
             | ExportScope::Readback
             | ExportScope::Debugging
             | ExportScope::Trace
@@ -169,6 +181,7 @@ pub fn scope_for(kind: ContestKind) -> ExportScope {
         ContestKind::Decide => ExportScope::Decide,
         ContestKind::Negotiate => ExportScope::Negotiate,
         ContestKind::BlowItUp => ExportScope::BlowItUp,
+        ContestKind::NegativeNancy => ExportScope::NegativeNancy,
         ContestKind::Readback => ExportScope::Readback,
         ContestKind::Debugging => ExportScope::Debugging,
         ContestKind::Trace => ExportScope::Trace,
@@ -197,7 +210,8 @@ pub fn export_file_name(scope: &ExportScope, id: Option<ContestId>) -> String {
 }
 /// Export is successful only after the destination accepted all bytes.
 pub fn save_export(destination: &mut impl std::io::Write, markdown: &str) -> std::io::Result<()> {
-    destination.write_all(markdown.as_bytes())?;
+    let text = squad_protocol::config::redact_credentials(markdown);
+    destination.write_all(squad_store::document::escape_markdown(&text).as_bytes())?;
     destination.flush()
 }
 
@@ -224,27 +238,49 @@ pub struct ExportJob {
 /// File export runs destination I/O away from the terminal scheduler. Existing
 /// files are preserved; choosing another destination is an explicit UI action.
 pub async fn export_file(room: &dyn crate::session::RoomPort, job: ExportJob) -> RequestResult {
-    let result = match room.export(job.scope, job.id).await {
+    let markdown = if job.scope == ExportScope::Room && job.id.is_none() {
+        room.saved_room_document().await
+    } else {
+        room.export(job.scope, job.id).await
+    };
+    let result = match markdown {
         Ok(markdown) => tokio::task::spawn_blocking(move || {
-            let mut file = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&job.path)?;
-            save_export(&mut file, &markdown)?;
-            Ok::<_, std::io::Error>(format!("Exported to {}", job.path.display()))
+            crate::save::write_document(&job.path, &markdown)?;
+            Ok::<_, std::io::Error>(format!(
+                "Exported to {}",
+                crate::startup::path_line(&job.path, 60)
+            ))
         })
         .await
-        .map_err(|e| e.to_string())
-        .and_then(|result| result.map_err(|e| io_error_message(&e))),
-        Err(e) => Err(e.message),
+        .map_err(|_| {
+            (
+                "The export writer stopped unexpectedly.".to_owned(),
+                squad_protocol::PublicCause::source("The export writer stopped unexpectedly."),
+            )
+        })
+        .and_then(|result| {
+            result.map_err(|e| {
+                (
+                    io_error_message(&e),
+                    squad_protocol::PublicCause::LocalIo {
+                        operation: squad_protocol::IoOperation::WriteResult,
+                        kind: squad_protocol::IoFailure::from_io(&e),
+                    },
+                )
+            })
+        }),
+        Err(e) => Err((
+            e.message,
+            squad_protocol::PublicCause::Code { code: e.code },
+        )),
     };
     match result {
         Ok(text) => RequestResult::Internal(InternalResult::Text { text }),
-        Err(message) => RequestResult::Rejected {
+        Err((message, cause)) => RequestResult::Rejected {
             request_id: job.request_id,
             error: ErrorPayload {
                 code: ErrorCode::INVALID_COMMAND,
-                text: Text::new(message).expect("nonempty export error"),
+                text: Text::diagnostic(message).with_public_cause(cause),
                 retryable: false,
                 related_event_id: None,
                 work_id: None,
@@ -254,6 +290,7 @@ pub async fn export_file(room: &dyn crate::session::RoomPort, job: ExportJob) ->
                 retry_action: None,
                 contest_id: None,
                 provider_status: None,
+                recovery: None,
                 provider_message: None,
             },
         },
@@ -275,6 +312,7 @@ pub static EXPORT_SCOPES: std::sync::LazyLock<Vec<ExportScope>> = std::sync::Laz
         squad_protocol::decide::ENABLED,
         squad_protocol::negotiate::ENABLED,
         squad_protocol::blow_it_up::ENABLED,
+        squad_protocol::negative_nancy::ENABLED,
         squad_protocol::readback::ENABLED,
         squad_protocol::debugging::ENABLED,
         squad_protocol::trace::ENABLED,
@@ -324,4 +362,43 @@ pub fn notice_message(message: &str) -> String {
         return io_error_message(&std::io::Error::from_raw_os_error(code));
     }
     message.to_owned()
+}
+
+/// Resolve the mode before asking for a destination. Contest IDs are UUIDv7,
+/// so their order survives restore and does not depend on the latest state update.
+pub fn resolve_export_target(
+    session: &crate::session::Session,
+    scope: &ExportScope,
+    explicit: Option<ContestId>,
+) -> Result<Option<ContestId>, String> {
+    if *scope == ExportScope::Room {
+        return Ok(None);
+    }
+    let matches = |id: &ContestId| {
+        session.contests.get(id).is_some_and(|view| {
+            view.state
+                .as_ref()
+                .is_some_and(|state| scope_for(crate::save::kind_of(state)) == *scope)
+        })
+    };
+    let target = explicit.filter(matches).or_else(|| {
+        if explicit.is_some() {
+            None
+        } else {
+            session
+                .contests
+                .keys()
+                .rev()
+                .find(|id| matches(id))
+                .copied()
+        }
+    });
+    target.map(Some).ok_or_else(|| match explicit {
+        Some(id) => format!("No {} contest {id} in this room", scope_name(scope)),
+        None => format!(
+            "No {} contest in this room · run ${} first",
+            scope_name(scope),
+            scope_name(scope)
+        ),
+    })
 }

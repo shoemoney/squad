@@ -1,0 +1,62 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests/pty.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/pty-0bdd87d72365ffd5)
+
+running 1 test
+test guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd ... FAILED
+
+failures:
+
+---- guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd stdout ----
+
+thread 'guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd' (236274) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd' (236281) panicked at crates/squad-cli/tests/support/guided_pty.rs:1931:9:
+Enter-only 8192-token chain did not finish:
+ SQUAD / New room · FREE: super, ultra, nano, flint
+Free models: no charge
+Members · super · ultra · nano · flint
+ ▸ TOURNAMENT · PREFLIGHT
+
+
+┏ Preflight ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Members    super vs ultra vs nano vs flint                                   ┃
+┃ Mode       tournament                                                        ┃
+┃ Cost       12 calls · Free (provider request limits apply)                   ┃
+┃ Search     Search fees: Sonar Pro Search per request; unbounded fees         ┃
+┃            refused.                                                          ┃
+┃ Breakdown  4 entrants · 9 answer calls · 3 judge calls                       ┃
+┃ Context    Expected cost is a forecast. Reservations grow before bounded     ┃
+┃            calls; the tournament can stop at the daily cap. Room history is  ┃
+┃ ▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves                    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd ... FAILED
+
+failures:
+
+failures:
+    guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 67 filtered out; finished in 46.10s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 67 filtered out; finished in 46.13s
+
+error: test failed, to rerun pass `-p squad-cli --test pty`

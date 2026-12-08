@@ -10,7 +10,7 @@ fn invalid() -> StoreError {
 }
 pub fn state(db: &Connection, id: ContestId) -> Result<CensusState> {
     let raw: String = db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='census' AND epoch=(SELECT epoch FROM room_meta)", [id.to_string()], |r| r.get(0))?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, CensusState::validate)
 }
 pub fn setup(db: &Connection, id: ContestId) -> Result<CensusSetup> {
     let raw: String = db.query_row(
@@ -18,7 +18,7 @@ pub fn setup(db: &Connection, id: ContestId) -> Result<CensusSetup> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, CensusSetup::validate)
 }
 pub fn plan(db: &Connection, id: ContestId) -> Result<CensusPlan> {
     let raw: String = db.query_row(
@@ -42,10 +42,10 @@ pub fn save(
             |r| r.get(0),
         )
         .optional()?;
-    if old != expected.map(|v| v as i64) {
+    if old != expected.map(crate::error::sqlite_integer).transpose()? {
         return Err(invalid());
     }
-    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'census',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq", params![state.contest_id.to_string(),state.state_version as i64,serde_json::to_string(state)?,!state.status.is_terminal(),seq.get()])?;
+    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'census',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq", params![state.contest_id.to_string(),crate::error::sqlite_integer(state.state_version)?,serde_json::to_string(state)?,!state.status.is_terminal(),seq.get()])?;
     crate::contests::associate(db, state.contest_id, ContestKind::Census, seq)
 }
 pub fn events(db: &Connection, id: ContestId) -> Result<Vec<CommittedEnvelope>> {
@@ -69,7 +69,12 @@ pub fn validate_output(db: &Connection, work: &Work, output: &serde_json::Value)
     let data: serde_json::Value =
         serde_json::from_str(values.get("mode_data_json").ok_or_else(invalid)?)?;
     if census_prose_words(output)
-        > values["step_word_limit"]
+        > values
+            .get("step_word_limit")
+            .ok_or(StoreError::Domain(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "Saved Census input lacks a step word limit",
+            ))?
             .parse::<usize>()
             .map_err(|_| invalid())?
     {

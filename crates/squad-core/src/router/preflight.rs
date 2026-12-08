@@ -12,6 +12,20 @@ pub fn propose(
     threshold: f64,
 ) -> Result<RequestResult> {
     plan.validate().map_err(|_| super::debates::invalid())?;
+    // Disclose estimates in the public quote without changing the engine's
+    // judge-substitution warning, which also participates in DebateSetup.
+    let notice = crate::orchestrator::preflight::INPUT_ESTIMATE_NOTICE;
+    let previous = plan.warning.as_ref().map_or("", Text::as_str);
+    if !previous.contains(notice) {
+        plan.warning = Some(
+            Text::new(if previous.is_empty() {
+                notice.to_owned()
+            } else {
+                format!("{previous}\n{notice}")
+            })
+            .map_err(|_| StoreError::Unavailable)?,
+        );
+    }
     let mut state = squad_store::contests::debate(tx, plan.debate_id)?;
     if state.state != DebateStatus::Preparing
         || plan.debaters != state.debaters
@@ -25,13 +39,11 @@ pub fn propose(
         return Err(super::debates::invalid());
     }
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let used: i64 = tx.query_row(
-        "SELECT COALESCE((SELECT spent_micros+reserved_micros FROM spend_daily WHERE day=?),0)",
-        [day],
-        |r| r.get(0),
-    )?;
+    let spend = squad_store::accounting::daily(tx, &day)?;
+    let used = spend.spent_micros.saturating_add(spend.reserved_micros);
     let needed = (plan.estimate.reserved_usd * 1_000_000.0).ceil();
-    if used >= daily_max || needed > daily_max.saturating_sub(used) as f64 {
+    // Zero-cost work remains available when the paid budget is exhausted.
+    if needed > 0.0 && (used >= daily_max || needed > daily_max.saturating_sub(used) as f64) {
         let max = (daily_max as f64 / 1_000_000.0).to_string();
         let diagnostic = parser::errors::Rule::DailyMax
             .error(parser::Span { start: 0, end: 0 }, &[("max", &max)]);
@@ -54,7 +66,7 @@ pub fn propose(
             PreflightStatus::Expired,
         );
     }
-    plan.confirmation_required = plan.estimate.estimated_usd > threshold;
+    plan.confirmation_required = plan.estimate.reserved_usd > threshold;
     plan.estimate.remaining_usd = (daily_max.saturating_sub(used)) as f64 / 1_000_000.0;
     let seq = group.push(
         tx,
@@ -80,7 +92,7 @@ pub fn propose(
     }
     frozen["admissionMaxMicros"] = serde_json::json!(daily_max);
     frozen["confirmationThreshold"] = serde_json::json!(threshold);
-    frozen["stateVersion"] = serde_json::json!(state.state_version + 1);
+    frozen["stateVersion"] = serde_json::json!(state.state_version.saturating_add(1));
     tx.execute(
         "UPDATE contests SET plan_id=?,plan_json=?,expires_at=? WHERE contest_id=?",
         params![
@@ -92,7 +104,7 @@ pub fn propose(
     )?;
     squad_store::contests::associate(tx, plan.debate_id, ContestKind::Debate, seq)?;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     state.state = DebateStatus::AwaitingConfirmation;
     super::debates::save(tx, group, id, &state, Some(version))?;
     let pending: Option<String> = tx.query_row(
@@ -111,7 +123,7 @@ pub fn propose(
                 }
             )
         });
-    if plan.estimate.estimated_usd <= threshold || preconfirmed {
+    if !plan.confirmation_required || preconfirmed {
         return resolve(tx, group, id, plan.debate_id, plan.plan_id, false);
     }
     Ok(RequestResult::PendingConfirmation {
@@ -148,6 +160,9 @@ pub fn resolve(
     }
     if squad_store::schema::validate_contest_kind(tx, debate, ContestKind::BlowItUp)? {
         return super::blow_it_up::resolve(tx, group, id, debate, plan_id, cancel);
+    }
+    if squad_store::schema::validate_contest_kind(tx, debate, ContestKind::NegativeNancy)? {
+        return super::negative_nancy::resolve(tx, group, id, debate, plan_id, cancel);
     }
     if squad_store::schema::validate_contest_kind(tx, debate, ContestKind::Readback)? {
         return super::readback::resolve(tx, group, id, debate, plan_id, cancel);
@@ -211,11 +226,7 @@ pub fn resolve(
         });
     let confirmation = if preconfirmed {
         Confirmation::Preconfirmed
-    } else if plan.estimate.estimated_usd
-        <= frozen["confirmationThreshold"]
-            .as_f64()
-            .unwrap_or(constants::DEFAULT_DEBATE_CONFIRM_USD)
-    {
+    } else if !plan.confirmation_required {
         Confirmation::Automatic
     } else {
         Confirmation::Explicit
@@ -257,6 +268,13 @@ pub fn resolve(
                 format!("plan:{plan_id}")
             ],
         )?;
+        if confirmation == Confirmation::Explicit {
+            tx.execute(
+                "UPDATE contests SET plan_json=json_set(plan_json,'$.settings.remainingBudgetCapMicros',?)
+                 WHERE contest_id=? AND plan_id=?",
+                params![amount, debate.to_string(), plan_id.to_string()],
+            )?;
+        }
         if let Some(raw) = pending
             && let Ok(Request::UserMessage { input, parsed, .. }) =
                 serde_json::from_str::<Request>(&raw)

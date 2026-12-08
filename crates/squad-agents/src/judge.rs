@@ -121,11 +121,8 @@ pub async fn prepare_attempt(
         }),
         published_output_limit,
         supports_reasoning,
-        reasoning_effort: if round {
-            ReasoningEffort::Low
-        } else {
-            grant.binding.effort
-        },
+        supports_structured_output: false,
+        reasoning_effort: limits::effective_effort(&work.kind, grant.binding.effort),
         reasoning_explicit: false,
         response_format: None,
         policy: ExecutionPolicy::SingleAttempt(if work.kind == WorkKind::JudgeTournament {
@@ -139,11 +136,7 @@ pub async fn prepare_attempt(
 }
 
 fn attempt_limit(work: &Work) -> u32 {
-    u32::from(if work.kind == WorkKind::JudgeRound {
-        limits::ROUND_JUDGE_ATTEMPTS
-    } else {
-        limits::FINAL_JUDGE_ATTEMPTS
-    })
+    u32::from(limits::attempt_limit(&work.kind))
 }
 
 /// Validate only with M1's canonical validators. The supplied tally is the

@@ -1,0 +1,17 @@
+{"t_ns": 35446667, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 1097005334, "kind": "capture", "frame": "001-start-origin", "state": {"action": null, "help": null, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1097088209, "kind": "input", "key": "?"}
+{"t_ns": 1328465917, "kind": "capture", "frame": "002-start-help-question", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1328562959, "kind": "input", "key": "Escape"}
+{"t_ns": 1507880625, "kind": "input", "key": "F1"}
+{"t_ns": 1747332125, "kind": "capture", "frame": "003-start-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1747427625, "kind": "input", "key": "Escape"}
+{"t_ns": 1926698625, "kind": "input", "key": "Enter"}
+{"t_ns": 2262837834, "kind": "capture", "frame": "004-build", "state": {"action": null, "help": null, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 2262923250, "kind": "input", "key": "Enter"}
+{"t_ns": 2530727334, "kind": "paste", "text": "Design a bounded offline queue"}
+{"t_ns": 2676199750, "kind": "input", "key": "Enter"}
+{"t_ns": 2949770792, "kind": "input", "key": "Enter"}
+{"t_ns": 3270469709, "kind": "capture", "frame": "005-tournament", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 3270559542, "kind": "input", "key": "C-c"}
+{"t_ns": 3482262709, "kind": "capture", "frame": "006-quit", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": true, "schema": 1, "selected": 0, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}

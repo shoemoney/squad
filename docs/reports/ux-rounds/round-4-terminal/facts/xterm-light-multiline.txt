@@ -1,0 +1,4 @@
+shot: xterm-light-multiline--D-multiline.png (four-line draft, caret at end)
+shot: xterm-light-multiline--E-selected.png (Ctrl+A selects the whole multi-line draft)
+shot: xterm-light-multiline--F-small-60x18.png (shrunk to 60x18 with the selection intact)
+shot: xterm-light-multiline--G-restored.png (grown back to 100x30)

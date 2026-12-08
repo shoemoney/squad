@@ -1,0 +1,24 @@
+Plain mode has no interactive menus yet.
+Use these headless commands in this terminal:
+
+Ask a question:
+  squad send '@all What should I build?'
+Run the chain to a saved PRD:
+  squad run plan 'Build a task service' -o service-prd.md
+List modes:
+  squad modes
+Help:
+  squad --help
+Exit: 0
+
+
+
+
+
+
+
+
+
+
+
+

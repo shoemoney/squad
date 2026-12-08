@@ -1,0 +1,22 @@
+{
+  "source": "a92a6685d63f880985378a7f925b33fbf893e7ff",
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "started_utc": "2026-12-02T22:13:24.618256+00:00",
+  "driver_pid": 1580789,
+  "child_pid": 1581126,
+  "exit_code": 101,
+  "finished_utc": "2026-12-02T22:34:47.966427+00:00"
+}

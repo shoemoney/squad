@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22b83-8cf8-733a-ba75-18ab7dd8ebe0
+[0m$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $11.00 · remaining $188.99
+[1mmember0 · 0         [0m │[1mDEBUG
+[0;2midle W0 L0[0m           │  DEBUG
+[2mn/a tok · n/a       [0m │  RUN THE TEST
+[1mmember1 · 1         [0m │  Read the resolver response
+[2midle W0 L0[0m           │  Effort: minutes · Safety: read only
+[2mn/a tok · n/a       [0m │  /answer O1 <what you saw>
+[1mmember2 · 2         [0m │  0 of 2 answered
+[2midle W0 L0[0m           │  1. O1: DNS fails
+[2mn/a tok · n/a       [0m │  2. O2: DNS works
+[1mmember3 · 3         [0m │  /answer O1 <what you saw>
+[2midle W0 L0[0m
+[2mn/a tok · n/a       [0m
+[1mmember4 · 4         [0m
+[2midle W0 L0[0m
+[2mn/a tok · n/a       [0m
+[1mmember5 · 5         [0m
+[2midle W0 L0[0m
+[2mn/a tok · n/a       [0m
+[1mperplexity · sonar-p[0m
+[2midle W0 L0[0m
+[2mn/a tok · n/a       [0m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[1mdebug · waiting for you · RUN THE TEST Read the resolver response Effort: minutes · Safety: read only /answer O1 <what you saw>[0m
+/answer O1 <what you saw> · F1 help
+[1;7m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,24 @@
+ SQUAD / impact for effort Items: Fix data
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ RANK
+   Complete
+   ranked
+   Result: ranked
+   ORDER
+   1. Fix data loss (score 0.44; 4–2)
+   close gap (50.0% implied win chance)
+   2. Add icons (score 0.44; 4–2)
+   clear gap (79.7% implied win chance)
+   3. Improve search (score -0.93; 1–5)
+   Why the top items
+   • Fix data loss: Supported by the pairwise comparisons
+   • Add icons: Supported by the pairwise comparisons
+   • Improve search: Supported by the pairwise comparisons
+   Caveats: Close gaps are uncertain
+
+  /save  [path]
+rank · Complete · Tied top choices: Fix data loss, Add icons
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /save
+/save · /export rank · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

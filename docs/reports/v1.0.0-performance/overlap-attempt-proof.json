@@ -1,0 +1,14 @@
+{
+  "observed_at": "2026-12-03T01:34:27.140106-06:00",
+  "method": "Read-only verification of the closed database that produced overlap-offer.json; same SELECT and assertions as the driver",
+  "proof": {
+    "database": "/tmp/squad-perf-overlap-offer/eight-streams/private/data/sessions/01a23acd-f622-743b-a2c6-f06a88650b51/squad.db",
+    "sha256": "00ab4a82d8e2f7138d0d139fa736d0e3129af1a71152dc76b68ab31907a1b4d5",
+    "attempt_rows": 160,
+    "min_attempt": 1,
+    "max_attempt": 1,
+    "distinct_targets": 8,
+    "unended_attempts": 0,
+    "durable_finals": 160
+  }
+}

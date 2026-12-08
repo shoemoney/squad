@@ -39,9 +39,10 @@ mod tune_harness {
         let parsed = parse(&raw, &meta, &ctx).unwrap();
         let result = room
             .submit(
-                squad_protocol::Request::from_parsed(EventId::new(), parsed, &meta, true).unwrap(),
+                squad_protocol::Request::from_parsed(EventId::new(), parsed, &meta, false).unwrap(),
             )
             .await;
+        let result = f.confirm_tune_if_needed(&room, result).await;
         assert!(
             matches!(result, RequestResult::Accepted { .. }),
             "{result:?}"
@@ -241,7 +242,8 @@ fn projection(mode: &str, db: &rusqlite::Connection, c: ContestId, text: &str) -
             let v = orchestrator::trace::blind_input(
                 json!({"extractions": {"a": {"claims": [{"claim": text, "scopeNote": text}]}}}),
                 &frozen_tokens(db, c),
-            );
+            )
+            .unwrap();
             let claim = &v["extractions"]["a"]["claims"][0];
             assert_eq!(
                 claim["claim"], claim["scopeNote"],

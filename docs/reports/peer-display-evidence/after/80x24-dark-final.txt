@@ -1,0 +1,24 @@
+ SQUAD   /   01a22ea3-80f7-777f-b968-fc368f065ff5
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+claude · 0       │me · complete
+idle W0 L0       │  Pitch a tool that ends "works on my machine". Two
+fable · 1        │  sentences.
+idle W0 L0
+gemini · 2       │TOURNAMENT
+idle W0 L0       │  Complete
+grok · 3         │  The contest has finished.
+idle W0 L0       │  Save the result: /save
+muse · 4         │  Champion: @fable 9.0/10 over @claude 8.0/10 · entrants
+idle W0 L0       │  voted
+                 │  /save · /export tournament · F7 details
+
+
+
+
+
+
+tournament · Complete · Champion: @fable 9.0 over @claude 8.0 · entrants voted
+/save · /export tournament · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

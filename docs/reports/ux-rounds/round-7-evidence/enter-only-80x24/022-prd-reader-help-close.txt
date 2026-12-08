@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  under load. Raised by member0, member1, member2,
+ready            │  perplexity. The full revision now requires an explicit
+member1 · 1      │  release check.
+ready            │  Risks still open
+member2 · 2      │  • Capacity can still fail under bursts: The supplied plan
+ready            │  does not bound demand or prove its release checks under
+perplexity · 3   │  load. Raised by member0, member1, member2, perplexity.
+ready            │  Raised after revision; not yet handled.
+                 │  Checks have findings; see Appendix → Checks.
+                 │  Appendix
+                 │  Checks
+                 │  • Every line maps to DoD: true
+                 │  • Every DoD item served: false
+                 │  • No missing dependency: true
+                 │  • No dependency cycle: true
+                 │  • Uncovered DoD: D3
+                 │  PRD saved to status-page-01a2371…-696b09144de5-prd.md
+
+bass_ackwards_prd · Complete · Saved spec available
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export bass_ackwards_prd · F7 · Esc back · Ctrl+G mode · Ctrl+C quit

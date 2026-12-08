@@ -7,7 +7,7 @@ use squad_tui::{
 };
 use std::time::Duration;
 
-const MODES: [&str; 18] = [
+const MODES: [&str; 19] = [
     "debate",
     "tournament",
     "grill",
@@ -22,6 +22,7 @@ const MODES: [&str; 18] = [
     "decide",
     "negotiate",
     "blow_it_up",
+    "negative_nancy",
     "readback",
     "debug",
     "trace",
@@ -115,6 +116,7 @@ fn payload(state: ContestState) -> EnvelopePayload {
         ContestState::Decide(s) => EnvelopePayload::DecideState(s),
         ContestState::Negotiate(s) => EnvelopePayload::NegotiateState(s),
         ContestState::BlowItUp(s) => EnvelopePayload::BlowItUpState(s),
+        ContestState::NegativeNancy(s) => EnvelopePayload::NegativeNancyState(s),
         ContestState::Readback(s) => EnvelopePayload::ReadbackState(s),
         ContestState::Debugging(s) => EnvelopePayload::DebuggingState(s),
         ContestState::Trace(s) => EnvelopePayload::TraceState(s),
@@ -158,16 +160,12 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
     .filter(|part| !part.is_empty())
     .collect::<Vec<_>>()
     .join("\n");
-    assert_eq!(
-        text.lines().next().map(str::trim_end),
-        Some(heading),
-        "{text}"
-    );
+    assert_eq!(text.lines().next().map(str::trim), Some(heading), "{text}");
     assert!(
         text.contains(if heading == "Complete" {
             "/save"
         } else {
-            "Run it again"
+            "Recommended: review retained evidence"
         }),
         "missing action: {text}"
     );
@@ -210,6 +208,57 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
         )),
         "terminal action row: {text}"
     );
+    // Every mode's offline terminal fixture is measured at both release viewports.
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut fixture = Composed::default();
+        fixture.prepare(session, width, &Palette::new(ColorTier::TrueColor));
+        let card = fixture
+            .transcript
+            .message(id.to_string().parse().unwrap())
+            .unwrap();
+        for line in card
+            .before_body
+            .iter()
+            .chain(&card.widget_rows)
+            .chain(&card.after_body)
+        {
+            assert!(
+                line.width() < width as usize,
+                "{width}x{height} row overruns: {line}"
+            );
+            let line = line.to_string();
+            assert!(
+                !line.trim_start().starts_with("# ") && !line.contains("**"),
+                "unrendered Markdown: {line}"
+            );
+        }
+        let area = ratatui::layout::Rect::new(0, 0, width, height);
+        let source = format!("{} {} {}", card.source, card.author, card.status);
+        let words = source
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .collect::<std::collections::BTreeSet<_>>();
+        for top in (0..fixture.transcript.total_rows()).step_by(height as usize) {
+            let mut b = ratatui::buffer::Buffer::empty(area);
+            squad_tui::widgets::transcript::render(
+                &fixture.transcript,
+                top,
+                area,
+                &mut b,
+                &Palette::new(ColorTier::TrueColor),
+            );
+            for row in b.content.chunks(width as usize) {
+                let text = row.iter().map(|c| c.symbol()).collect::<String>();
+                if text.chars().last().is_some_and(char::is_alphanumeric) {
+                    let end = text.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap();
+                    assert!(
+                        words.contains(end),
+                        "{width}x{height} clips a word without ellipsis: {text}"
+                    );
+                }
+            }
+        }
+    }
     assert_eq!(composed.outcome_bar.len(), 2);
     assert!(composed.outcome_bar[0].contains(heading));
     assert!(!session.active_contest());
@@ -321,7 +370,7 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         "c".parse().unwrap(),
     ];
     let (pairs, votes_per_pair, deal) = squad_core::orchestrator::rank::design(3, &participants, 2);
-    let report = RankReport {
+    let mut report = RankReport {
         setup: RankSetup {
             criterion: "Impact".into(),
             items: (1..=3)
@@ -344,6 +393,29 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         skipped: vec![],
         reason: "ranked".into(),
     };
+    for (nick, deals) in &report.setup.deal {
+        report.batches.insert(
+            nick.clone(),
+            RankBatch {
+                choices: deals
+                    .iter()
+                    .map(|deal| RankChoice {
+                        pair_id: deal.pair_id.clone(),
+                        winner: if deal.a < deal.b {
+                            RankWinner::A
+                        } else {
+                            RankWinner::B
+                        },
+                        reason: "Lower numbered proposal has more impact".into(),
+                    })
+                    .collect(),
+            },
+        );
+    }
+    report.tally = Some(squad_core::orchestrator::rank::aggregate(
+        &report.setup,
+        &report.batches,
+    ));
     room.commit(Actor::System, payload(state("rank", id, "COMPARING", 1)));
     room.commit(
         Actor::System,
@@ -370,7 +442,18 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         .transcript
         .message(id.to_string().parse().unwrap())
         .unwrap();
-    assert!(card.source.contains("Result: ranked"), "{}", card.source);
+    assert!(
+        card.source
+            .contains("Result: ranked by the accepted pairwise comparisons."),
+        "{}",
+        card.source
+    );
+    assert!(!card.source.contains("Result: ranked\n"));
+    for order in ["1. Proposal 1", "2. Proposal 2", "3. Proposal 3"] {
+        assert!(card.source.contains(order), "{}", card.source);
+    }
+    assert!(!card.source.contains("No fitted order"));
+    assert!(!card.source.contains("## COMPARISONS"));
     let exports = composed.terminal_exports;
     composed.invalidate_artifacts();
     composed.prepare(&session, 100, &Palette::new(ColorTier::TrueColor));
@@ -486,6 +569,27 @@ fn unjudged_debate_is_complete_and_offers_save() {
     let lines = squad_tui::widgets::contest_status::terminal_lines(&state).unwrap();
     assert_eq!(lines[0], "Complete · unjudged");
     assert!(lines[2].contains("/save"));
+}
+
+#[test]
+fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
+    let failed = state("debate", ContestId::new(), "FAILED", 2);
+    let mut value = serde_json::to_value(&failed).unwrap();
+    value["state"]["terminalReason"] = json!("MODEL_UNAVAILABLE");
+    let failed: ContestState = serde_json::from_value(value).unwrap();
+    let lines = squad_tui::widgets::contest_status::terminal_lines(&failed).unwrap();
+    assert_eq!(lines[0], "Failed");
+    // Keep the cause, then offer recovery that works with this small roster.
+    assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
+    assert_eq!(
+        lines[2],
+        "Draft kept for editing.\n\nRecommended: review retained evidence before another call.\n\n▶ Enter: send the edited draft as chat; new calls may cost money.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit\nCost unknown: unknown counts calls without a final cost. Already started provider calls may remain billable. Check the accompanying usage total or OpenRouter usage at https://openrouter.ai/activity before retrying; a retry starts a new potentially billable call."
+    );
+    assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
+    // Another reason on the same kind of card is unchanged.
+    let other = state("debate", ContestId::new(), "FAILED", 2);
+    let other = squad_tui::widgets::contest_status::terminal_lines(&other).unwrap();
+    assert!(other[2].starts_with("Recommended: review retained evidence"));
 }
 
 #[tokio::test]
@@ -652,6 +756,30 @@ fn compact_report_hides_diagnostics_but_preserves_answer() {
         squad_tui::widgets::contest_status::compact_report(&path),
         path
     );
+    let saved = format!("Saved report: /tmp/sessions/{stable_id}/exports/queue-prd.md");
+    assert_eq!(
+        squad_tui::widgets::contest_status::compact_report(&saved),
+        saved
+    );
+    let display = squad_tui::widgets::contest_status::compact_report_for_width(&saved, 60);
+    assert!(
+        unicode_width::UnicodeWidthStr::width(display.as_str()) <= 60,
+        "{display}"
+    );
+    assert!(
+        display.contains("queue-prd.md") && !display.contains("/tmp/"),
+        "{display}"
+    );
+    assert!(!display.contains(stable_id), "{display}");
+    let shown = squad_tui::widgets::contest_status::compact_report_for_width(&path, 52);
+    assert!(shown.starts_with("PRD saved to ") && shown.ends_with(".md"));
+    assert!(
+        !shown.contains("/tmp/"),
+        "display locators hide temporary roots"
+    );
+    assert!(shown.contains('…') && shown.lines().count() == 1);
+    assert!(unicode_width::UnicodeWidthStr::width(shown.as_str()) <= 52);
+    assert_ne!(shown, path, "long locators are shortened in the middle");
     let census = squad_tui::widgets::contest_status::compact_report(
         "Findings\nChao1 provenance: raw counts\nDiscovery curve\nPass 1: one finding",
     );
@@ -670,6 +798,33 @@ fn readback_reports_complete_with_open_questions() {
         "lastRewriteNotReadBack":false,"convergence":[]
     }))
     .unwrap();
+    let id = ContestId::new();
+    let mut session = Session::default();
+    let mut view = squad_tui::session::ContestView {
+        state: Some(state("readback", id, "COMPLETE", 2)),
+        ..Default::default()
+    };
+    view.artifacts.insert(
+        EventId::new(),
+        ContestArtifact {
+            contest_id: id,
+            step_id: StepId::new(),
+            artifact_kind: "readback.report".parse().unwrap(),
+            work_id: None,
+            source_refs: vec![],
+            data: json!({}),
+            kind: Some(ContestKind::Readback),
+            round: None,
+            actor: None,
+            audience: Some(ArtifactAudience::Human),
+            body: Some(serde_json::to_value(&report).unwrap()),
+        },
+    );
+    session.contests.insert(id, view);
+    assert_eq!(
+        session.contest_lifecycle(id).unwrap().status,
+        squad_tui::session::LifecycleStatus::CompleteWithOpenItems
+    );
     let text = squad_core::export::readback::report_text(&report, false);
     assert!(text.starts_with("Complete with 1 open items"));
     assert!(text.lines().take(4).any(|l| l.contains("How long?")));
@@ -784,10 +939,40 @@ async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
             .map(|c| c.symbol())
             .collect::<String>()
     };
-    assert!(row(13).contains("rank · Complete"));
-    assert!(row(14).contains("/save · /export rank"));
-    assert!(row(15).contains("Saved report"));
-    assert!(row(23).contains("F1 help"));
+    assert!(row(19).contains("rank · Complete"));
+    assert!(row(23).contains("/save · /export") && row(23).contains("F7 details"));
+    assert!(row(20).contains("Saved report"));
+    assert!(row(22).contains("F1 help"));
+}
+
+#[tokio::test]
+async fn outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight() {
+    use ratatui::{Terminal, backend::TestBackend, layout::Size, style::Modifier};
+    use squad_tui::{app::App, fx::TerminalCaps};
+    let room = FakeRoom::new();
+    let id = ContestId::new();
+    room.commit(Actor::System, payload(state("rank", id, "COMPLETE", 2)));
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.session.restore(room.state().await);
+    app.session.transcript.follow = false;
+    app.notice = Some("Saved report".into());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let buffer = terminal.backend().buffer();
+    let bold = |y: u16| {
+        (0..80)
+            .filter(|x| buffer[(*x, y)].symbol() != " ")
+            .all(|x| buffer[(x, y)].modifier.contains(Modifier::BOLD))
+    };
+    assert!(bold(19), "the headline row is the one bold element");
+    assert!(!bold(23), "the single completion footer is not bold too");
+    let hint_row = 20;
+    assert!(
+        !(0..80).any(|x| buffer[(x, hint_row)].modifier.contains(Modifier::BOLD)),
+        "the notice hint no longer shouts"
+    );
 }
 
 #[test]
@@ -930,4 +1115,815 @@ async fn refused_local_save_clears_draft_keeps_history_and_recipient_label() {
     assert!(screen.contains("Input · To squad"), "{screen}");
     let _ = app.input.apply(EditorAction::HistoryPrevious);
     assert_eq!(app.input.text(), "/save");
+}
+
+fn human(id: ContestId, kind: ContestKind) -> squad_protocol::parser::PendingHuman {
+    squad_protocol::parser::PendingHuman {
+        contest_id: id,
+        kind,
+        state_version: 1,
+        step_id: StepId::new(),
+        prompt: "Run the test\nand report the observation".into(),
+        items: vec![],
+        choices: vec![],
+        outcome_labels: vec!["O1".into()],
+        answers: Default::default(),
+    }
+}
+
+#[tokio::test]
+async fn lifecycle_all_modes_commands_replay_and_resume() {
+    use squad_tui::session::LifecycleStatus;
+    for mode in MODES {
+        for command in [
+            "ordinary",
+            "/answer O1 observed",
+            "/continue",
+            "/stop",
+            "cancel preflight",
+        ] {
+            let room = FakeRoom::new();
+            let id = ContestId::new();
+            let active = state(
+                mode,
+                id,
+                if mode == "debate" {
+                    "JUDGING"
+                } else if mode == "rank" {
+                    "COMPARING"
+                } else {
+                    "PREFLIGHT"
+                },
+                1,
+            );
+            let kind = squad_tui::widgets::contest_status::identity(&active).2;
+            room.commit(Actor::System, payload(active.clone()));
+            let terminal = if command == "/stop" {
+                "STOPPED"
+            } else if command == "cancel preflight" {
+                "CANCELLED"
+            } else {
+                "COMPLETE"
+            };
+            room.commit(Actor::System, payload(state(mode, id, terminal, 2)));
+            // Commands can be echoed after the terminal state; they are not new chat.
+            if command.starts_with('/') {
+                room.commit(
+                    Actor::Me,
+                    EnvelopePayload::UserMessage(UserMessage {
+                        input: UserMessageInput {
+                            tournament_entry_tokens: None,
+                            message_id: MessageId::new(),
+                            text: command.parse().unwrap(),
+                            quote: None,
+                            reply_to: None,
+                        },
+                        body: command.into(),
+                        resolved_quotes: vec![],
+                        debate_id: None,
+                        case_id: None,
+                        contest_id: Some(id),
+                    }),
+                );
+            }
+            let snapshot = room.state().await;
+            for origin in [FeedOrigin::Live, FeedOrigin::Replay] {
+                let mut session = Session::default();
+                for event in &snapshot.events {
+                    session.reduce(
+                        FeedItem::Committed(event.clone()),
+                        origin,
+                        Duration::ZERO,
+                        &mut FxQueue::new(),
+                    );
+                }
+                assert!(
+                    !session.active_contest(),
+                    "{mode} {command} left active state"
+                );
+                assert!(
+                    session.snapshot.context.active_contest.is_none(),
+                    "{mode} {command} retained the active flag"
+                );
+                // Simulate a stale room context delivered across a resync.
+                session.snapshot.context.active_contest = Some(active.clone());
+                session.snapshot.context.pending_human = Some(human(id, kind));
+                assert!(
+                    !session.active_contest(),
+                    "canonical terminal state must win over a stale active flag"
+                );
+                let lifecycle = session.latest_lifecycle().unwrap();
+                assert!(lifecycle.status.is_terminal(), "{mode} {command}");
+                assert!(lifecycle.context_line().starts_with("Latest result:"));
+                assert!(!lifecycle.next_actions.contains("/stop"));
+                let mut composed = Composed::default();
+                composed.prepare(&session, 120, &Palette::new(ColorTier::TrueColor));
+                assert!(
+                    composed.outcome_bar[0].contains(lifecycle.status.label()),
+                    "{mode} {command}: {:?}",
+                    composed.outcome_bar
+                );
+                session.snapshot.context.active_contest = None;
+                session.snapshot.context.pending_human = None;
+                let mut resumed = Session::default();
+                resumed.restore(session.snapshot.clone());
+                assert_eq!(resumed.latest_lifecycle().unwrap().status, lifecycle.status);
+                if terminal == "COMPLETE" {
+                    assert_eq!(lifecycle.status, LifecycleStatus::Complete);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn lifecycle_waits_for_real_human_step_and_terminal_wins() {
+    use squad_tui::session::{ContestView, LifecycleStatus};
+    let id = ContestId::new();
+    let mut session = Session::default();
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(state("debug", id, "PREFLIGHT", 1)),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = session.contests[&id].state.clone();
+    session.snapshot.context.pending_human = Some(human(id, ContestKind::Debugging));
+    assert_eq!(
+        session.latest_lifecycle().unwrap().status,
+        LifecycleStatus::HumanWaiting
+    );
+    assert!(
+        session
+            .latest_lifecycle()
+            .unwrap()
+            .next_actions
+            .contains("/answer O1")
+    );
+    let mut composed = Composed::default();
+    composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
+    assert!(composed.outcome_bar.join(" ").contains("waiting for you"));
+    assert!(composed.outcome_bar[0].contains("Run the test"));
+    assert!(!composed.outcome_bar[0].contains('\n'));
+    // A partial /answer may retain the same contest state version.
+    composed.dismiss_outcome(Some(id));
+    composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
+    assert!(composed.outcome_bar[0].contains("waiting for you"));
+    session
+        .snapshot
+        .context
+        .pending_human
+        .as_mut()
+        .unwrap()
+        .outcome_labels = vec!["O7".into()];
+    assert!(
+        session
+            .latest_lifecycle()
+            .unwrap()
+            .next_actions
+            .contains("/answer O7")
+    );
+    session.contests.get_mut(&id).unwrap().state = Some(state("debug", id, "COMPLETE", 2));
+    assert_eq!(
+        session.latest_lifecycle().unwrap().status,
+        LifecycleStatus::Complete
+    );
+    composed = Composed::default();
+    composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
+    assert!(composed.outcome_bar[0].contains("Complete"));
+    let mut app = squad_tui::app::App::new(
+        squad_tui::fx::TerminalCaps::resolve(|_| None, false, (120, 40).into()).unwrap(),
+    );
+    app.guided.screen = None;
+    app.focus_input = true;
+    app.session = session;
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let frame: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(!frame.contains("Run the test"), "stale human card: {frame}");
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let notice = app.help.as_ref().unwrap().notice.as_deref().unwrap();
+    assert!(notice.starts_with("Latest result:"), "{notice}");
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        !matches!(app.pending, Some(Request::HumanAnswer { .. })),
+        "stale Enter submitted an answer"
+    );
+    app.session.snapshot.context.roster = ["alpha", "beta", "gamma"]
+        .map(|nick| nick.parse().unwrap())
+        .to_vec();
+    app.input
+        .apply(squad_tui::widgets::input::EditorAction::Insert(
+            "@all $forge Design a durable queue".into(),
+        ))
+        .unwrap();
+    app.refresh_preview();
+    assert!(
+        app.preview.is_ok(),
+        "completed work blocked a new mode: {:?}",
+        app.preview
+    );
+}
+
+#[test]
+fn help_lifecycle_accessor_distinguishes_running_from_latest_result() {
+    use squad_tui::session::ContestView;
+    let id = ContestId::new();
+    let mut session = Session::default();
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(state("survey", id, "PREFLIGHT", 1)),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = session.contests[&id].state.clone();
+    assert_eq!(
+        session.latest_lifecycle().unwrap().context_line(),
+        "Now running: survey · Running"
+    );
+    session.contests.get_mut(&id).unwrap().state = Some(state("survey", id, "COMPLETE", 2));
+    let result = session.latest_lifecycle().unwrap();
+    assert_eq!(result.context_line(), "Latest result: survey · Complete");
+    assert!(result.next_actions.contains("/save"));
+    assert!(!result.next_actions.contains("/stop"));
+}
+
+#[test]
+fn lifecycle_summaries_use_actual_cell_width_and_rounded_numbers() {
+    use squad_tui::widgets::contest_status::{fit_summary, owned_summary};
+    use unicode_width::UnicodeWidthStr;
+    for mode in MODES {
+        let id = ContestId::new();
+        let kind = squad_tui::widgets::contest_status::identity(&state(mode, id, "COMPLETE", 1)).2;
+        let summary = owned_summary(
+            kind,
+            "Repair data loss (score 0.440500497); 界界 preserve every accepted answer and its provenance with enough words to fill a wide terminal",
+        );
+        assert!(summary.contains("0.44"));
+        assert!(!summary.contains("0.4405"));
+        for width in [80, 120] {
+            let line = fit_summary(&summary, width);
+            assert!(line.width() <= width);
+            assert!(line.ends_with('…'));
+        }
+    }
+    assert_eq!(fit_summary("winner: 界界", 12), "winner: 界界");
+    assert_eq!(fit_summary("Repair data loss", 13), "Repair data…");
+    assert_eq!(fit_summary("abc", 0), "");
+    assert_eq!(fit_summary("👩‍💻👩‍💻界界", 7), "👩‍💻👩‍💻界…");
+    assert!(
+        owned_summary(ContestKind::Rank, "1. Repair data loss (score 0.440500497)")
+            .contains("1. Repair")
+    );
+}
+
+#[test]
+fn pinned_bar_uses_room_width_instead_of_sidebar_transcript_width() {
+    use squad_tui::session::ContestView;
+    use unicode_width::UnicodeWidthStr;
+    let id = ContestId::new();
+    let mut session = Session::default();
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(state("debug", id, "PREFLIGHT", 1)),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = session.contests[&id].state.clone();
+    let mut pending = human(id, ContestKind::Debugging);
+    pending.prompt = "Check the resolver output and report whether the name resolves to the expected address before making the next change".into();
+    session.snapshot.context.pending_human = Some(pending);
+    let mut composed = Composed::default();
+    for width in [80, 120] {
+        composed.set_outcome_width(width);
+        composed.prepare(&session, 59, &Palette::new(ColorTier::TrueColor));
+        assert!(composed.outcome_bar[0].width() <= usize::from(width));
+        assert!(composed.outcome_bar[0].width() > usize::from(width) - 20);
+        assert!(composed.outcome_bar[1].contains("F1 help"));
+    }
+}
+
+#[tokio::test]
+async fn queued_human_command_dismissal_does_not_hide_terminal_transition() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for mode in ["debug", "readback", "bass_ackwards_prd", "forecast"] {
+        let room = FakeRoom::new();
+        let id = ContestId::new();
+        room.commit(Actor::System, payload(state(mode, id, "PREFLIGHT", 1)));
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+        app.session.restore(room.state().await);
+        app.composed.prepare(&app.session, 99, &app.theme.palette);
+        app.queue(Request::Stop {
+            request_id: EventId::new(),
+            target: None,
+        });
+        room.commit(Actor::System, payload(state(mode, id, "COMPLETE", 2)));
+        app.session.restore(room.state().await);
+        app.composed.prepare(&app.session, 99, &app.theme.palette);
+        assert!(app.composed.outcome_bar[0].contains("Complete"), "{mode}");
+    }
+}
+
+#[tokio::test]
+async fn running_contests_never_recommend_rerunning_after_a_member_failure() {
+    use squad_tui::{
+        app::App,
+        fx::TerminalCaps,
+        help::{self, DeadEnd},
+    };
+    for (mode, status) in [
+        ("tournament", "PREFLIGHT"),
+        ("tournament", "WAITING_FOR_ENTRANTS"),
+        ("tournament", "ANSWERING"),
+        ("tournament", "JUDGING"),
+        ("tournament", "ELIMINATING"),
+        ("debate", "ROUND_RUNNING"),
+        ("rank", "RUNNING"),
+    ] {
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        a.session.snapshot.context.active_contest = Some(if mode == "rank" {
+            ContestState::Generic(GenericContestState {
+                contest_id: ContestId::new(),
+                kind: ContestKind::Rank,
+                state_version: 1,
+                status: "RUNNING".parse().unwrap(),
+                step_id: None,
+                artifact_event_ids: vec![],
+                terminal_reason: None,
+            })
+        } else {
+            state(mode, ContestId::new(), status, 1)
+        });
+        if let Some(ContestState::Tournament(s)) =
+            a.session.snapshot.context.active_contest.as_ref()
+        {
+            a.session.tournaments.insert(
+                s.contest_id,
+                squad_tui::widgets::tournament::TournamentView {
+                    rounds: vec![squad_tui::widgets::tournament::Round {
+                        number: s.round,
+                        entries: vec![squad_tui::widgets::tournament::Entry {
+                            nick: "openai".into(),
+                            status: "forfeit".into(),
+                            text: "produced no output for 90 seconds".into(),
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+            );
+            assert_eq!(
+                help::recovery_message(&a, DeadEnd::ContestFailure),
+                "openai is out of this round; the tournament continues."
+            );
+        }
+        for dead_end in [
+            DeadEnd::ContestFailure,
+            DeadEnd::Failed,
+            DeadEnd::InvalidOutput,
+            DeadEnd::Stopped,
+            DeadEnd::Provider,
+            DeadEnd::RateLimit,
+        ] {
+            let hint = help::recovery_message(&a, dead_end);
+            assert!(
+                !hint.to_lowercase().contains("rerun"),
+                "{mode}/{status}: {hint}"
+            );
+            assert!(hint.contains("continues"), "{mode}/{status}: {hint}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
+    use squad_agents::openrouter::DeadlineClass;
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for class in [
+        DeadlineClass::Ordinary,
+        DeadlineClass::TournamentEntry {
+            visible_tokens: 8192,
+        },
+    ] {
+        let room = FakeRoom::default();
+        let work = WorkId::new();
+        room.commit(
+            Actor::System,
+            EnvelopePayload::WorkState(WorkStateEvent {
+                work_id: work,
+                trigger_event_id: EventId::new(),
+                target: Target::Member("openai".parse().unwrap()),
+                context_id: ContextId("main".into()),
+                attempt: 1,
+                status: WorkStatus::Running,
+                error: None,
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        );
+        let limits = class.footer(true);
+        room.commit(
+            Actor::System,
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: "PROVIDER_LIMITS".parse().unwrap(),
+                text: limits.clone().parse().unwrap(),
+                work_id: Some(work),
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        );
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        a.session.restore(room.state().await);
+        let hint = a.session.provider_wait_hint(chrono_now()).unwrap();
+        assert!(
+            hint.contains("this attempt")
+                && hint.contains(
+                    limits
+                        .lines()
+                        .next()
+                        .unwrap()
+                        .strip_prefix("each model has up to ")
+                        .unwrap()
+                ),
+            "{hint}"
+        );
+        assert!(!hint.contains("silence") && !hint.contains('≤'));
+        assert!(a.session.provider_limit_details().contains(&limits));
+        let help = squad_tui::widgets::help::HelpState::from_app(
+            &a,
+            squad_tui::help::HelpContext::Composer,
+        );
+        let notice = help.notice.unwrap();
+        assert!(notice.contains("Provider calls have time and silence limits."));
+        assert!(notice.contains("F7 opens per-member call details; Esc closes help."));
+        assert!(!notice.contains(limits.lines().nth(1).unwrap()));
+        assert!(
+            a.session
+                .contest_call_details()
+                .contains(limits.lines().nth(1).unwrap())
+        );
+        assert_eq!(hint.lines().count(), 1);
+        assert!(hint.chars().count() <= 80, "{hint}");
+        assert!(!hint.contains("contest calls"));
+        assert!(hint.contains("this attempt 0:00") && hint.contains("/stop cancels"));
+        a.composed.toggle_verdict();
+        let detail_id = "ffffffff-ffff-7fff-bfff-ffffffffffff".parse().unwrap();
+        for _ in 0..2 {
+            a.composed.prepare(
+                &a.session,
+                80,
+                &squad_tui::fx::Palette::new(squad_tui::fx::ColorTier::NoColor),
+            );
+            assert!(
+                a.composed
+                    .transcript
+                    .message(detail_id)
+                    .unwrap()
+                    .source
+                    .contains("first visible output within")
+            );
+        }
+        a.composed.toggle_verdict();
+        a.composed.prepare(
+            &a.session,
+            80,
+            &squad_tui::fx::Palette::new(squad_tui::fx::ColorTier::NoColor),
+        );
+        assert!(a.composed.transcript.message(detail_id).is_none());
+        let retry = "openai produced no output for 90 seconds; trying once more.";
+        room.commit(
+            Actor::System,
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: "PROVIDER_RETRY".parse().unwrap(),
+                text: retry.parse().unwrap(),
+                work_id: Some(work),
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        );
+        a.session.restore(room.state().await);
+        let hint = a.session.provider_wait_hint(chrono_now()).unwrap();
+        assert!(hint.contains("Retrying openai") && hint.contains("/stop cancels"));
+        assert!(hint.chars().count() <= 80);
+        assert!(!hint.contains(retry));
+    }
+}
+
+fn chrono_now() -> DateTime {
+    std::time::SystemTime::now().into()
+}
+
+#[tokio::test]
+async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for mode in MODES {
+        for status in ["COMPLETE", "STOPPED", "FAILED", "CANCELLED"] {
+            let room = FakeRoom::new();
+            let id = ContestId::new();
+            room.commit(Actor::System, payload(state(mode, id, status, 1)));
+            let mut app =
+                App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+            app.session.restore(room.state().await);
+            let _ = app.prepare_now_what();
+            let menu = app
+                .now_what
+                .menu
+                .as_ref()
+                .unwrap_or_else(|| panic!("{mode}/{status} lacks menu"));
+            let expected = if matches!(
+                app.now_what.result.as_ref().unwrap().status,
+                squad_tui::session::LifecycleStatus::Complete
+                    | squad_tui::session::LifecycleStatus::CompleteWithOpenItems
+                    | squad_tui::session::LifecycleStatus::Unjudged
+            ) {
+                match mode {
+                    "blow_it_up" => squad_tui::now_what::Action::Nancy,
+                    "negative_nancy" => squad_tui::now_what::Action::Prd,
+                    "bass_ackwards_prd" => {
+                        if app.now_what.result.as_ref().unwrap().saved.is_some() {
+                            squad_tui::now_what::Action::Read
+                        } else {
+                            squad_tui::now_what::Action::Leave
+                        }
+                    }
+                    _ => squad_tui::now_what::Action::BlowUp,
+                }
+            } else {
+                squad_tui::now_what::Action::Rematch
+            };
+            // This fixture deliberately has no admitted question, artifacts, or
+            // saved plan. The usual next step must explain its missing input;
+            // Enter must select a path which can run without inventing material.
+            let suggested = menu
+                .options
+                .iter()
+                .position(|row| row.action == expected)
+                .unwrap();
+            if expected != squad_tui::now_what::Action::Leave {
+                assert!(
+                    menu.unavailable.contains_key(&suggested),
+                    "{mode}/{status}: missing material must disable the suggested action"
+                );
+            }
+            assert_eq!(
+                menu.options[menu.selected].action,
+                squad_tui::now_what::Action::Leave,
+                "{mode}/{status}: no material has been admitted"
+            );
+            assert!(!menu.unavailable.contains_key(&menu.selected));
+            assert!(menu.unavailable.values().all(|reason| !reason.is_empty()));
+            assert_eq!(menu.options[menu.exit].key, 'q');
+            assert!(menu.hint.contains("F1") && menu.hint.contains('$'));
+        }
+    }
+}
+
+#[tokio::test]
+async fn dead_end_unjudged_rejected_and_expired_debates_have_the_menu() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for status in ["COMPLETE_UNJUDGED", "REJECTED", "EXPIRED"] {
+        let room = FakeRoom::new();
+        let id = ContestId::new();
+        room.commit(Actor::System, payload(state("debate", id, status, 1)));
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session.restore(room.state().await);
+        let _ = app.prepare_now_what();
+        assert!(app.now_what.menu.is_some(), "{status}");
+    }
+}
+
+#[tokio::test]
+async fn terminal_tournament_ignores_stale_provider_clock() {
+    let room = FakeRoom::default();
+    let contest = ContestId::new();
+    let work = WorkId::new();
+    room.commit(
+        Actor::System,
+        payload(state("tournament", contest, "ANSWERING", 1)),
+    );
+    room.commit(
+        Actor::System,
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: work,
+            trigger_event_id: EventId::new(),
+            target: Target::Member("openai".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status: WorkStatus::Running,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: Some(contest),
+        }),
+    );
+    let mut session = Session::default();
+    session.restore(room.state().await);
+    let hint = session.provider_wait_hint(chrono_now()).unwrap();
+    assert!(hint.starts_with("Revising · 0 of 0 in"), "{hint}");
+    // The terminal event arrives before the final work/presence update.
+    room.commit(
+        Actor::System,
+        payload(state("tournament", contest, "COMPLETE", 2)),
+    );
+    session.restore(room.state().await);
+    assert!(session.provider_wait_hint(chrono_now()).is_none());
+}
+
+#[tokio::test]
+async fn resumed_work_clock_excludes_the_offline_gap_and_keeps_live_catchup_time() {
+    let room = FakeRoom::default();
+    let work = WorkId::new();
+    room.commit(
+        Actor::System,
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: work,
+            trigger_event_id: EventId::new(),
+            target: Target::Member("openai".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status: WorkStatus::Running,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+    );
+    let mut snapshot = room.state().await;
+    for event in &mut snapshot.events {
+        event.base.created_at = chrono_now() - std::time::Duration::from_secs(7200);
+    }
+    let mut session = Session::default();
+    session.restore(snapshot.clone());
+    let now = chrono_now();
+    assert!(
+        session
+            .provider_wait_hint(now)
+            .unwrap()
+            .starts_with("openai: this attempt 0:00")
+    );
+    let before = session.provider_wait_hint(now + std::time::Duration::from_secs(8));
+    session.restore(snapshot);
+    assert_eq!(
+        session.provider_wait_hint(now + std::time::Duration::from_secs(8)),
+        before
+    );
+}
+
+#[test]
+fn presence_only_work_retains_scoped_clock_and_execution_activity() {
+    let mut session = Session::default();
+    let now = chrono_now();
+    session.snapshot.participants.push(Presence {
+        nick: "openai".parse().unwrap(),
+        status: PresenceStatus::Streaming,
+        work_id: Some(WorkId::new()),
+        queue_depth: 0,
+        error_code: None,
+        observed_at: now - std::time::Duration::from_secs(8),
+    });
+    assert!(session.execution_in_flight());
+    assert!(
+        session
+            .provider_wait_hint(now)
+            .unwrap()
+            .starts_with("openai: this attempt 0:08")
+    );
+    session.snapshot.participants[0].status = PresenceStatus::Idle;
+    assert!(!session.execution_in_flight());
+    assert!(session.provider_wait_hint(now).is_none());
+}
+
+#[test]
+fn empty_enter_waits_without_validating_or_submitting_during_provider_work() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::{app::App, fx::TerminalCaps};
+    let caps = TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap();
+    let mut app = App::new(caps);
+    app.guided.screen = None;
+    app.focus_input = true;
+    app.session.snapshot.context.roster = vec!["openai".parse().unwrap()];
+    app.session.snapshot.participants.push(Presence {
+        nick: "openai".parse().unwrap(),
+        status: PresenceStatus::Streaming,
+        work_id: Some(WorkId::new()),
+        queue_depth: 0,
+        error_code: None,
+        observed_at: chrono_now(),
+    });
+    app.session.followup_cards.insert(
+        MessageId::new(),
+        FollowupDisplay {
+            message: "A previous saved task".into(),
+            attachment: "Retained source".into(),
+            rows: vec![],
+        },
+    );
+    app.notice = Some("Keep watching the reply".into());
+    assert!(
+        app.session
+            .provider_wait_hint(chrono_now())
+            .unwrap()
+            .contains("▶ Wait")
+    );
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(app.pending.is_none());
+    assert!(
+        app.transient.is_none(),
+        "Wait must not open old saved-material details"
+    );
+    assert!(!app.awaiting_ack);
+    assert_eq!(app.notice.as_deref(), Some("Keep watching the reply"));
+    assert!(app.input.text().is_empty());
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(app.stop_confirmation.is_some() || matches!(app.pending, Some(Request::Stop { .. })));
+}
+
+#[test]
+fn census_plan_pause_is_human_waiting_with_exact_replacement_guidance() {
+    use squad_tui::session::{ContestView, LifecycleStatus};
+    let id = ContestId::new();
+    let mut session = Session::default();
+    let waiting = state("census", id, "WAITING_FOR_PLAN", 1);
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(waiting.clone()),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = Some(waiting);
+    let lifecycle = session.latest_lifecycle().unwrap();
+    assert_eq!(lifecycle.status, LifecycleStatus::HumanWaiting);
+    for text in [
+        "/continue keeps this plan",
+        "/continue \"replacement plan\"",
+        "/stop",
+    ] {
+        assert!(lifecycle.next_actions.contains(text));
+        assert!(session.contests[&id].report_header().contains(text));
+    }
+    assert!(
+        !session.contests[&id]
+            .report_header()
+            .contains("Report in progress")
+    );
+    session.contests.get_mut(&id).unwrap().state = Some(state("census", id, "COMPLETE", 2));
+    assert_eq!(
+        session.latest_lifecycle().unwrap().status,
+        LifecycleStatus::Complete
+    );
+}
+
+#[test]
+fn failed_contest_recovery_withholds_unknown_terminal_diagnostics() {
+    let failed = state("debate", ContestId::new(), "FAILED", 2);
+    for reason in [
+        "sk-or-v1-private-key-0123456789",
+        "Bearer private-token",
+        "JUDGE_INVALID_VERDICT",
+    ] {
+        let mut value = serde_json::to_value(&failed).unwrap();
+        value["state"]["terminalReason"] = json!(reason);
+        let state = serde_json::from_value(value).unwrap();
+        let text = squad_tui::widgets::contest_status::terminal_lines(&state)
+            .unwrap()
+            .join("\n");
+        assert!(!text.contains(reason));
+        assert!(text.contains("Recommended: review retained"));
+        assert!(text.contains("q: keep work"));
+        if reason == "JUDGE_INVALID_VERDICT" {
+            assert!(text.contains("usable decision"));
+        }
+    }
 }

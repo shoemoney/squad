@@ -1,0 +1,24 @@
+ SQUAD   /   01a2316f-18a9-774a-8e99-a4d86ece2953                               
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00                      
+member0 · 0      [p]lan  [b]reak  [c]hat  ·  $ lists every mode                 
+idle W0 L0                                                                      
+member1 · 1                                                                     
+idle W0 L0                                                                      
+member2 · 2                                                                     
+idle W0 L0                                                                      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Expert mode on · Ctrl+G restores guidance                                       
+                                                                                
+                                                                                
+Esc: back / plain chat · Ctrl+C: exit                                           
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> A plan                                                                        
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

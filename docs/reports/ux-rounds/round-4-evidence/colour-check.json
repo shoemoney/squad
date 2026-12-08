@@ -1,0 +1,12 @@
+{
+  "xterm_exact_raw_rgb_sequences": 0,
+  "xterm_exact_raw_indexed_foregrounds": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    13
+  ],
+  "note": "tmux capture-pane can normalize colours; raw pipe-pane is authoritative for wire colour depth"
+}

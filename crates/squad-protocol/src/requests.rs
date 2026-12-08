@@ -14,6 +14,85 @@ pub enum OpenMode {
 // Keep the shared by-value API specified by section 02.
 #[allow(clippy::large_enum_variant)]
 pub enum Request {
+    FreeQuotaPaid {
+        request_id: EventId,
+        /// One-use opaque identity of the exact contest/material/mapping/amount reviewed.
+        quote_id: Option<EventId>,
+    },
+    /// Quote or approve only the explicitly selected held contest/job.
+    FreeQuotaPaidFor {
+        request_id: EventId,
+        quote_id: Option<EventId>,
+        contest_id: Option<ContestId>,
+        work_id: Option<WorkId>,
+    },
+    /// Cancel only the saved job identified by its current durable hold marker.
+    CancelHeldWork {
+        request_id: EventId,
+        work_id: WorkId,
+        marker_seq: Cursor,
+    },
+    /// Engine-loaded canonical result parts. Human command byte limits are unchanged.
+    RaiseDailyLimit {
+        request_id: EventId,
+        limit_micros: i64,
+    },
+    FollowupQuote {
+        request_id: EventId,
+        source: SavedFollowup,
+    },
+    /// Read the full stage ceiling without retaining an approval receipt.
+    FollowupCeiling {
+        request_id: EventId,
+        source: SavedFollowup,
+    },
+    FollowupStart {
+        request_id: EventId,
+        source: SavedFollowup,
+    },
+    /// Explicit approval of one exact authoritative read-only quote.
+    FollowupApprove {
+        request_id: EventId,
+        quote_request_id: EventId,
+        fingerprint: String,
+        source: SavedFollowup,
+    },
+    /// Noninteractive contest admission. Always previews before dispatch, including free work.
+    ContestPreview {
+        input: UserMessageInput,
+        parsed: ParsedInput,
+        /// Literal content, installed only after validating the control-only command.
+        material: String,
+        focus: Option<String>,
+    },
+    /// Cross-examine supplied material using the normal Grill runner, without generating a draft first.
+    GrillPlanPreview {
+        input: UserMessageInput,
+        plan: String,
+        participants: Vec<MemberNick>,
+        rounds: u8,
+        focus: String,
+    },
+    /// An explicit one-shot follow-up with an isolated member context.
+    FreshMessage {
+        input: UserMessageInput,
+        parsed: ParsedInput,
+    },
+    /// Durable ordinary-question preview for noninteractive clients.
+    QuestionStart {
+        input: UserMessageInput,
+        parsed: ParsedInput,
+        preconfirmed: bool,
+    },
+    QuestionConfirm {
+        request_id: EventId,
+        run_id: EventId,
+        confirm: bool,
+    },
+    QuestionCancel {
+        request_id: EventId,
+        run_id: EventId,
+    },
     HumanAnswer {
         request_id: EventId,
         contest_id: ContestId,
@@ -121,6 +200,8 @@ pub enum Request {
         path: Option<String>,
     },
     Who,
+    Ping,
+    Models,
     Help,
     Internal(InternalRequest),
 }
@@ -159,6 +240,15 @@ pub enum FeedItem {
 // Keep the shared by-value API specified by section 02.
 #[allow(clippy::large_enum_variant)]
 pub enum ExecutorRequest {
+    /// Fenced, plain provider progress or enforced-limit notice for this attempt.
+    ProviderStatus {
+        work_id: WorkId,
+        attempt: u32,
+        fence: u64,
+        epoch: u64,
+        limits: bool,
+        text: Text,
+    },
     Claim {
         work_id: WorkId,
     },
@@ -174,6 +264,15 @@ pub enum ExecutorRequest {
     RenewLease {
         work_id: WorkId,
         fence: u64,
+    },
+    /// Cumulative cooldown wait observed by this tournament entry attempt.
+    /// The router credits at most 180 seconds, idempotently and durably.
+    CreditRateLimitWait {
+        work_id: WorkId,
+        attempt: u32,
+        fence: u64,
+        epoch: u64,
+        waited_ms: u64,
     },
     Delta {
         fence: u64,
@@ -225,8 +324,32 @@ pub enum InternalRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentQuoteConfirmation {
+    pub worst_case_usd: f64,
+    pub confirmation_required: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowupQuoteAuthority {
+    pub quote_request_id: EventId,
+    pub fingerprint: String,
+    /// Human review of cap, partial-output risk or rolling reservations.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disclosure: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tournament: Option<TournamentQuoteConfirmation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all_fields = "camelCase")]
 pub enum InternalResult {
+    FollowupQuote {
+        estimate: DebateEstimate,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        approval: Option<FollowupQuoteAuthority>,
+    },
     Claimed(ExecutionGrant),
     Started(ExecutionGrant),
     LeaseRenewed {
@@ -302,10 +425,18 @@ impl Request {
                     .ok_or_else(|| Rule::NoCompleteCrosscheck.error(span.clone(), &[]))?;
                 Ok(Self::CrosscheckAccept {
                     request_id,
-                    contest_id: record.contest_id.expect("validated complete target"),
-                    expected_state_version: record.state_version.expect("validated state version"),
-                    plan_event_id: record.plan_event_id.expect("validated plan"),
-                    grid_event_id: record.grid_event_id.expect("validated grid"),
+                    contest_id: record
+                        .contest_id
+                        .ok_or_else(|| Rule::NoCompleteCrosscheck.error(span.clone(), &[]))?,
+                    expected_state_version: record
+                        .state_version
+                        .ok_or_else(|| Rule::NoCompleteCrosscheck.error(span.clone(), &[]))?,
+                    plan_event_id: record
+                        .plan_event_id
+                        .ok_or_else(|| Rule::NoCompleteCrosscheck.error(span.clone(), &[]))?,
+                    grid_event_id: record
+                        .grid_event_id
+                        .ok_or_else(|| Rule::NoCompleteCrosscheck.error(span.clone(), &[]))?,
                     cell_ids: cell_ids.clone(),
                     reason: Text::new(reason).map_err(|_| {
                         Rule::Usage.error(span, &[("usage", "/accept <cellId…> -- <reason>")])
@@ -376,6 +507,8 @@ impl Request {
                     },
                     SlashAction::Clear => Self::Clear { request_id },
                     SlashAction::Who => Self::Who,
+                    SlashAction::Ping => Self::Ping,
+                    SlashAction::Models => Self::Models,
                     SlashAction::Help => Self::Help,
                     SlashAction::Save { path } => Self::Save { path: path.clone() },
                     SlashAction::Export { scope, id } => Self::Export {
@@ -386,6 +519,7 @@ impl Request {
             }
             _ => Self::UserMessage {
                 input: UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: MessageId::from_event(request_id),
                     text: Text::new(parsed.raw())
                         .map_err(|e| crate::validation::ValidationError { message: e.into() })?,

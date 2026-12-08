@@ -1,0 +1,90 @@
+[
+  {
+    "mode": "forge",
+    "case": "group4/80x24-dark-on-dark/forge",
+    "read": "Saved Markdown in full; native reader start, page and end inspected",
+    "observation": "Readable headings/table and attribution. Final technical UUID/export remains visible.",
+    "saved_file": "group4/80x24-dark-on-dark/forge/saved-files/keep-jobs-in-a-bound-1.md",
+    "saved_sha256": "f794b404431ab3a42583b14f34549b36c0447e3d463f8859f42a3bd14bae3d80",
+    "saved_bytes": 1532,
+    "committed_document": "read-through-files/forge.md",
+    "native_reader_pages": [
+      "group4/80x24-dark-on-dark/forge/024-reader-start.png",
+      "group4/80x24-dark-on-dark/forge/029-reader-end.png"
+    ]
+  },
+  {
+    "mode": "decide",
+    "case": "group4/80x24-dark-on-dark/decide",
+    "read": "Saved Markdown in full; native start and overlapping final page",
+    "observation": "Tables wrap within 80 columns. Empty sections and repeated rubric come from synthetic fixture; UUID/export still visible.",
+    "saved_file": "group4/80x24-dark-on-dark/decide/saved-files/build-or-buy-a-statu-1.md",
+    "saved_sha256": "8c5c11b4d81385205e90df12002ed9563170771fce3bd9ddb8e341b9e9153b7c",
+    "saved_bytes": 1688,
+    "committed_document": "read-through-files/decide.md",
+    "native_reader_pages": [
+      "group4/80x24-dark-on-dark/decide/024-reader-start.png",
+      "group4/80x24-dark-on-dark/decide/029-reader-end.png"
+    ]
+  },
+  {
+    "mode": "forecast",
+    "case": "group4/80x24-dark-on-dark/forecast",
+    "read": "Saved Markdown in full; native start and end",
+    "observation": "Clear probability caveat and readable date/table. Crux F2/F3 identifiers have no member mapping in this saved report.",
+    "saved_file": "group4/80x24-dark-on-dark/forecast/saved-files/will-the-status-page-1.md",
+    "saved_sha256": "249893e52142ed0921f1cf37ff3a09e79b585eacada4cd3f39bd619f2b5a02bd",
+    "saved_bytes": 1404,
+    "committed_document": "read-through-files/forecast.md",
+    "native_reader_pages": [
+      "group4/80x24-dark-on-dark/forecast/024-reader-start.png",
+      "group4/80x24-dark-on-dark/forecast/029-reader-end.png"
+    ]
+  },
+  {
+    "mode": "bass_ackwards_prd",
+    "case": "group4/80x24-dark-on-dark/bass_ackwards_prd",
+    "read": "Saved Markdown complete; every distinct native reader page through end",
+    "observation": "Honest checks-have-findings lead; useful dependencies and unmet done-item warning. UUID/export technical footer persists.",
+    "saved_file": "group4/80x24-dark-on-dark/bass_ackwards_prd/saved-files/keep-jobs-in-a-bound-1.md",
+    "saved_sha256": "18a127209bbf2719f83baa125e45eea46caa37771e38cdd70259c815a6268a0d",
+    "saved_bytes": 1903,
+    "committed_document": "read-through-files/bass_ackwards_prd.md",
+    "native_reader_pages": [
+      "group4/80x24-dark-on-dark/bass_ackwards_prd/024-reader-start.png",
+      "group4/80x24-dark-on-dark/bass_ackwards_prd/027-reader-page.png",
+      "group4/80x24-dark-on-dark/bass_ackwards_prd/030-reader-end.png"
+    ]
+  },
+  {
+    "mode": "negotiate",
+    "case": "group4/80x24-dark-on-dark/negotiate",
+    "read": "Saved Markdown complete; native pages through end",
+    "observation": "Hypothetical-counterpart caveat is clear and tables fit. Long form is readable, with technical export footer.",
+    "saved_file": "group4/80x24-dark-on-dark/negotiate/saved-files/agree-reliable-deliv-1.md",
+    "saved_sha256": "d44a120909f4ef4aa8196b33767c9ac5708be6656a39af2a8879879ef88a6da2",
+    "saved_bytes": 2234,
+    "committed_document": "read-through-files/negotiate.md",
+    "native_reader_pages": [
+      "group4/80x24-dark-on-dark/negotiate/024-reader-start.png",
+      "group4/80x24-dark-on-dark/negotiate/027-reader-page.png",
+      "group4/80x24-dark-on-dark/negotiate/028-reader-page.png",
+      "group4/80x24-dark-on-dark/negotiate/031-reader-end.png"
+    ]
+  },
+  {
+    "mode": "rank",
+    "case": "group4/80x24-dark-on-dark/rank",
+    "read": "Saved Markdown complete; distinct native reader pages through end",
+    "observation": "Ranking and nine judgments readable with wrapped full option names. Cycle uses Item 1/2/3 labels; technical export footer persists.",
+    "saved_file": "group4/80x24-dark-on-dark/rank/saved-files/impact-for-effort-1.md",
+    "saved_sha256": "71b88e8e078067d598c7f90f086c132d880163f62a39b80cce1a990f27dbdc1f",
+    "saved_bytes": 2224,
+    "committed_document": "read-through-files/rank.md",
+    "native_reader_pages": [
+      "group4/80x24-dark-on-dark/rank/024-reader-start.png",
+      "group4/80x24-dark-on-dark/rank/027-reader-page.png",
+      "group4/80x24-dark-on-dark/rank/030-reader-end.png"
+    ]
+  }
+]

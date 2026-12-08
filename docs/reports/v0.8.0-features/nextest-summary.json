@@ -1,0 +1,15 @@
+{
+  "seconds": 1160.487,
+  "tests_run": 2756,
+  "passed": 2756,
+  "skipped": 15,
+  "failed": 0,
+  "exit": 0,
+  "profile": {
+    "RUST_TEST_THREADS": "1",
+    "NEXTEST_TEST_THREADS": "1",
+    "CARGO_BUILD_JOBS": "4",
+    "OPENROUTER_API_KEY": "empty",
+    "SQUAD_TEST_TIMEOUT_MULTIPLIER": "10"
+  }
+}

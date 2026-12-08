@@ -1,0 +1,30 @@
+[2m SQUAD   /   01a22a03-d8d6-7605-b662-f182aed21594
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $200.00
+[1m[38;2;224;130;90mmember0 · 0     [0m [38;2;255;79;163m│[1mmember5 · incomplete · failed
+[0;2midle W0 L0[0m       [38;2;255;79;163m│[39m  Error: PROVIDER_ERROR (HTTP 429): Synthetic fixture failure; retry-after: 0
+[1m[38;2;167;139;250mmember1 · 1     [0m [38;2;255;79;163m│[39m  seconds
+[2midle W0 L0[0m       [38;2;255;79;163m│[39m  Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to
+[1m[38;2;25;195;154mmember2 · 2     [0m [38;2;255;79;163m│[39m  this reply, then t to retry.
+[2midle W0 L0[0m       [38;2;255;79;163m│[39m  — Output stopped: this reply did not finish.
+[1m[38;2;91;155;255mmember3 · 3     [0m [38;2;255;79;163m [39m
+[2midle W0 L0[0m       [38;2;25;195;154m│[1mmember2 · incomplete · failed
+[38;2;230;233;239mmember4 · 4     [0m [38;2;25;195;154m│[39m  Error: PROVIDER_ERROR (HTTP 429): Synthetic fixture failure; retry-after: 0
+[2midle W0 L0[0m       [38;2;25;195;154m│[39m  seconds
+[1m[38;2;255;79;163mmember5 · 5     [0m [38;2;25;195;154m│[39m  Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to
+[2midle W0 L0[0m       [38;2;25;195;154m│[39m  this reply, then t to retry.
+                 [38;2;25;195;154m│[39m  — Output stopped: this reply did not finish.
+                 [38;2;25;195;154m [39m
+                 [38;2;224;130;90m│[1mmember0 · incomplete · failed
+[0m                 [38;2;224;130;90m│[39m  Error: PROVIDER_ERROR (HTTP 429): Synthetic fixture failure; retry-after: 0
+                 [38;2;224;130;90m│[39m  seconds
+                 [38;2;224;130;90m│[39m  Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to
+                 [38;2;224;130;90m│[39m  this reply, then t to retry.
+                 [38;2;224;130;90m│[39m  — Output stopped: this reply did not finish.
+                 [38;2;224;130;90m [39m
+@member0 failed: PROVIDER_ERROR (HTTP 429): Synthetic fixture failure; retry-after: 0 seconds
+Next: Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to this reply, then t
+to retry.
+[38;2;255;210;63mEsc close
+[2m[39m─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mTRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

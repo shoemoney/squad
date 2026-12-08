@@ -1,0 +1,9 @@
+{
+  "action": "SIGTERM",
+  "exit_code": 143,
+  "raw_mode_observed": true,
+  "termios_restored_exactly": true,
+  "alternate_screen_left": true,
+  "cursor_shown": true,
+  "bracketed_paste_disabled": true
+}

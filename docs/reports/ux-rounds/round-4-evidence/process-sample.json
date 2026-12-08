@@ -1,0 +1,22 @@
+{
+  "main": {
+    "pid": 2066967,
+    "rss_kib": 144180,
+    "files": []
+  },
+  "soak": {
+    "pid": 2082546,
+    "rss_kib": 101140,
+    "files": []
+  },
+  "slow": {
+    "pid": 2079572,
+    "rss_kib": 92260,
+    "files": []
+  },
+  "malformed": {
+    "pid": 2075655,
+    "rss_kib": 92096,
+    "files": []
+  }
+}

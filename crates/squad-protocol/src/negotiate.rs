@@ -41,14 +41,17 @@ pub struct NegotiateState {
 impl NegotiateState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0 && unique(&self.artifact_event_ids),
+            (1..=i64::MAX as u64).contains(&self.state_version) && unique(&self.artifact_event_ids),
             "invalid negotiate state",
         )?;
         ensure(
             self.state.is_terminal() == self.terminal_reason.is_some(),
             "terminal reason mismatch",
         )?;
-        ensure(self.round <= 6, "invalid negotiate round")
+        ensure(
+            self.round <= 6 && (self.state != NegotiateStatus::Rehearsing || self.round > 0),
+            "invalid negotiate round",
+        )
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -275,11 +278,16 @@ pub fn table_count(m: usize) -> usize {
     3.min(m / 2)
 }
 pub fn calls(m: usize, r: u32) -> u32 {
-    let p = table_count(m) as u32;
-    2 * m as u32 - p + 2 * p * r + 2
+    let p = table_count(m) as u128;
+    let calls = (m as u128)
+        .saturating_mul(2)
+        .saturating_sub(p)
+        .saturating_add(p.saturating_mul(2).saturating_mul(u128::from(r)))
+        .saturating_add(2);
+    u32::try_from(calls).unwrap_or(u32::MAX)
 }
 pub fn attempts(m: usize, r: u32) -> u32 {
-    2 * calls(m, r) + 2
+    calls(m, r).saturating_mul(2).saturating_add(2)
 }
 pub fn words(s: &str) -> usize {
     s.split_whitespace().count()
@@ -427,7 +435,7 @@ pub fn validate_output(
     };
     validate_artifact(name, body)?;
     ensure(
-        prose_words(body) <= data["wordLimit"].as_u64().unwrap_or(200) as usize,
+        prose_words(body) <= validation::usize_field(data, "wordLimit", Some(200))?,
         "response exceeds word budget",
     )?;
     if *kind == WorkKind::NegotiateBrief {
@@ -440,7 +448,7 @@ pub fn validate_output(
     }
     if *kind == WorkKind::NegotiatePlaybook {
         let p: NegotiatePlaybook = crate::validation::decode(body)?;
-        let n = data["tableCount"].as_u64().unwrap_or(0) as u32;
+        let n = validation::u32_field(data, "tableCount", Some(0))?;
         ensure(
             p.table_notes.len() == n as usize
                 && p.table_notes.iter().all(|t| (1..=n).contains(&t.table)),

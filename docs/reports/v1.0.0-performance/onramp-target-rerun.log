@@ -1,0 +1,52 @@
+
+running 47 tests
+test offline::readback::review_tests::rewrites_preserve_each_selected_meaning ... ok
+test offline::tournament::tests::chaos_preference_survives_blind_label_permutation ... ok
+test offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts ... ok
+test judge_defaults_never_enable_an_unticked_paid_model ... ok
+test an_untried_paid_row_does_not_claim_that_free_requests_need_credits ... ok
+test paid_answers_require_a_tick_and_unknown_notes_show_only_the_maker ... ok
+test default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes ... ok
+test paid_scan_picker_refuses_a_thirteenth_tick_with_an_explanation ... ok
+test crowded_later_check_keeps_each_reason_names_and_all_available_actions ... ok
+test key_validation_rejects_bad_and_distinguishes_free_and_paid ... ok
+test paths_wrap_at_separators_and_unknown_codes_stay_distinct ... ok
+test offline_fixture_stream_costs_match_its_free_and_paid_metadata ... ok
+test paid_judge_is_disclosed_and_included_once_in_the_cost_count ... ok
+test picker_explains_one_member_and_uses_one_payment_summary_and_fixed_columns ... ok
+test picker_that_can_tick_nothing_never_offers_save ... ok
+test ping_cli_flags_are_global_and_mutually_exclusive ... ok
+test a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes ... ok
+test recovery_and_scan_help_clear_underlying_controls_at_80x24 ... ok
+test rejected_catalog_reason_reaches_startup_status_line ... ok
+test explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_without_auth ... ok
+test saved_free_selection_has_resolvable_independent_fallbacks ... ok
+test setup_saves_atomically_preserves_settings_and_is_private ... ok
+test forced_exit_cleanup_works_while_startup_allocation_is_alive ... ok
+test tiny_paid_prices_never_look_like_a_zero_charge ... ok
+test two_model_warning_counts_concrete_models_instead_of_alias_rows ... ok
+test unconfirmed_free_hint_is_never_selected_even_with_pings_off ... ok
+test unresolved_picker_preserves_free_hint_and_reports_unknown_price ... ok
+test wrapped_failure_reasons_keep_every_recovery_choice_visible ... ok
+test every_onramp_state_keeps_warnings_and_controls_at_80_columns ... ok
+test commit_only_ping_and_headless_picker_are_refused_without_dispatch ... ok
+test free_suffix_with_request_fee_is_shown_as_paid ... ok
+test review_mcp_starts_with_survivors_and_rejects_named_unavailable_member ... ok
+test free_example_opens_without_paid_spend_and_notes_match_roster_data ... ok
+test picker_limits_failed_toggles_and_screens_at_both_sizes ... ok
+test paid_ping_is_refused_at_zero_budget_without_a_request ... ok
+test startup_reservation_includes_fixed_search_fees ... ok
+test review_all_failed_headless_checks_return_the_model_report ... ok
+test review_cancelled_paid_scan_releases_inflight_holds ... ok
+test catalog_proof_uses_four_real_contracts_and_requires_a_paid_budget ... ok
+test diagnostic_initializes_config_defaults_once_and_keeps_session_choices ... ok
+test ordinary_startup_reuses_paid_readiness_without_introducing_paid_probes ... ok
+test headless_rate_limit_is_structured_and_doctor_stays_offline ... ok
+test review_headless_keeps_answering_members_and_rate_limited_models ... ok
+test free_mixed_and_paid_use_the_same_flag_and_free_zero_cap_is_allowed ... ok
+test ping_is_parallel_cached_across_sessions_forced_and_billed ... ok
+test readiness_repairs_extracts_expires_and_invalidates_forced_results ... ok
+test failures_are_named_not_cached_and_headless_keeps_available_models ... ok
+
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.87s
+

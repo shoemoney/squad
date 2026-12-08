@@ -1,0 +1,143 @@
+sources: PASS: synthetic inventories and runners
+checksum: PASS: 90ee225c84455d0b3a9ba70002357bffaab522bd35352ad795e70c629ae5ae87
+install: PASS: installed bytes match independently verified release archive
+version: PASS: squad 0.9.0-beta.1
+synthetic-smoke: PASS: synthetic candidate; no product smoke claimed
+synthetic-offline: PASS: synthetic fixture; no provider or product coverage claimed
+Running suite: cli
+binary-integrity-cli: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+Running suite: tui
+binary-integrity-tui: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+Running suite: mcp-data
+binary-integrity-mcp-data: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []
+Report: /proof/final-verdict-proofs/baseline/REPORT.md
+Overall: PASS
+sources: PASS: synthetic inventories and runners
+checksum: PASS: 90ee225c84455d0b3a9ba70002357bffaab522bd35352ad795e70c629ae5ae87
+install: PASS: installed bytes match independently verified release archive
+version: PASS: squad 0.9.0-beta.1
+synthetic-smoke: PASS: synthetic candidate; no product smoke claimed
+synthetic-offline: PASS: synthetic fixture; no provider or product coverage claimed
+Running suite: cli
+binary-integrity-cli: FAIL: Installed candidate changed; refusing further execution
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []
+Report: /proof/final-verdict-proofs/swap/REPORT.md
+Overall: FAIL
+sources: PASS: synthetic inventories and runners
+checksum: PASS: 90ee225c84455d0b3a9ba70002357bffaab522bd35352ad795e70c629ae5ae87
+install: PASS: installed bytes match independently verified release archive
+version: PASS: squad 0.9.0-beta.1
+synthetic-smoke: PASS: synthetic candidate; no product smoke claimed
+synthetic-offline: PASS: synthetic fixture; no provider or product coverage claimed
+Running suite: cli
+binary-integrity-cli: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+Running suite: tui
+binary-integrity-tui: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+Running suite: mcp-data
+binary-integrity-mcp-data: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []
+Report: /proof/final-verdict-proofs/exit/REPORT.md
+Overall: FAIL
+sources: PASS: synthetic inventories and runners
+checksum: PASS: 90ee225c84455d0b3a9ba70002357bffaab522bd35352ad795e70c629ae5ae87
+install: PASS: installed bytes match independently verified release archive
+version: PASS: squad 0.9.0-beta.1
+synthetic-smoke: PASS: synthetic candidate; no product smoke claimed
+synthetic-offline: PASS: synthetic fixture; no provider or product coverage claimed
+Running suite: cli
+binary-integrity-cli: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+Running suite: tui
+binary-integrity-tui: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+Running suite: mcp-data
+binary-integrity-mcp-data: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []
+Report: /proof/final-verdict-proofs/exit-dev/REPORT.md
+Overall: FAIL
+sources: PASS: synthetic inventories and runners
+checksum: PASS: 90ee225c84455d0b3a9ba70002357bffaab522bd35352ad795e70c629ae5ae87
+install: PASS: installed bytes match independently verified release archive
+version: PASS: squad 0.9.0-beta.1
+synthetic-smoke: PASS: synthetic candidate; no product smoke claimed
+synthetic-offline: PASS: synthetic fixture; no provider or product coverage claimed
+Running suite: cli
+binary-integrity-cli: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+Running suite: tui
+binary-integrity-tui: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+Running suite: mcp-data
+binary-integrity-mcp-data: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []
+Report: /proof/final-verdict-proofs/skip/REPORT.md
+Overall: FAIL
+sources: PASS: synthetic inventories and runners
+execution: FAIL: independent SHA-256 mismatch
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []
+Report: /proof/final-verdict-proofs/checksum/REPORT.md
+Overall: FAIL
+sources: PASS: synthetic inventories and runners
+checksum: PASS: 90ee225c84455d0b3a9ba70002357bffaab522bd35352ad795e70c629ae5ae87
+install: PASS: installed bytes match independently verified release archive
+version: PASS: squad 0.9.0-beta.1
+synthetic-smoke: PASS: synthetic candidate; no product smoke claimed
+synthetic-offline: PASS: synthetic fixture; no provider or product coverage claimed
+Running suite: cli
+binary-integrity-cli: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+Running suite: tui
+binary-integrity-tui: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+Running suite: mcp-data
+binary-integrity-mcp-data: PASS: 5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf
+uninstall: FAIL: exit 0; retained config/data: []; unexpected: ['unexpected-file']
+Report: /proof/final-verdict-proofs/residue/REPORT.md
+Overall: FAIL
+[
+  {
+    "seed": "baseline",
+    "exit_code": 0,
+    "verdict": "PASS",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "swap",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "exit",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "exit-dev",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "skip",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "checksum",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "residue",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  }
+]
+.....offline-saved-result: FAIL: Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export
+Running suite: cli
+binary-integrity-cli: FAIL: Installed candidate changed; refusing further execution
+....
+----------------------------------------------------------------------
+Ran 9 tests in 0.025s
+
+OK

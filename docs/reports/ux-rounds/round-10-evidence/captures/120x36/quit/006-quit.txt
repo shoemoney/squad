@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in Tournament? · priced when you start                                                                │
+│ > Enter: everyone (all) · or type model numbers below                                                                │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Member3 · [5] Perplexity                                    │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+                           ┏ Discard unsaved draft? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                           ┃ Unsaved text will be lost.                                     ┃
+                           ┃                                                                ┃
+                           ┃ ▶ [Enter / Esc / n] Keep editing                               ┃
+                           ┃   [y] Discard and quit · F1 / ? Help                           ┃
+                           ┃                                                                ┃
+                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+DIALOG · Enter / Esc / n keep editing · y discard and quit · Ctrl+P commands

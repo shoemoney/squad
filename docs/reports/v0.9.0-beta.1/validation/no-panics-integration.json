@@ -1,0 +1,16 @@
+{
+  "source": "3369aa7a9d4634b04bdd31b86bf63f0f8fadff4d",
+  "merge": "25bb7f3a",
+  "focused_passed": 479,
+  "failed": 0,
+  "strict_workspace_clippy_exit": 0,
+  "help_sites": 740,
+  "help_contracts": 690,
+  "preserved": [
+    "frozen_input_bound in replacement and first-attempt pricing",
+    "Tune executor and fixed tournament peer identities",
+    "Nancy retained evidence and rewrite budget explanation"
+  ],
+  "scope": "Hardening, not exhaustive certification; 486 audit candidates remain pending.",
+  "empty_filter_run": "router::failover_tests matched zero; excluded from counts, correct coverage module passed all three tests."
+}

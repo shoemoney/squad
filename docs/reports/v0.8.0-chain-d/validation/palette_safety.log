@@ -1,0 +1,20 @@
+     Running tests/palette_safety.rs (/data/cache/targets/chain-d/debug/deps/palette_safety-c51c34fbbb4eee0b)
+
+running 14 tests
+test custom_theme_diagnostics_use_toml_spans_for_quoted_and_escaped_role_keys ... ok
+test bad_startup_theme_falls_back_with_a_notice_and_preserves_no_color_and_light_detection ... ok
+test custom_theme_inheritance_diagnostics_and_starter_roundtrip ... ok
+test mono_can_preview_colour_again_but_no_color_still_wins_and_groups_stay_correct ... ok
+test session_navigation_without_a_host_is_unavailable_and_keeps_draft ... ok
+test picker_enter_persists_and_an_invalid_custom_preview_keeps_a_usable_exit ... ok
+test user_theme_background_infers_light_group_and_basic_terminal_mapping ... ok
+test theme_picker_previews_restores_and_does_not_submit_or_lose_draft ... ok
+test markdown_block_roles_change_live_without_reparsing_or_rewrapping ... ok
+test result_palette_keeps_its_context_and_reopens_prd_confirmation_without_approval ... ok
+test all_theme_role_pairs_and_member_colours_meet_contrast_after_downmapping ... ok
+test grouped_menu_trail_icons_and_nine_choices_fit_and_stay_readable_in_every_theme_tier ... ok
+test every_builtin_renders_readable_start_and_picker_at_80_by_24 ... ok
+test no_palette_entry_sends_paid_work_or_loses_a_draft_in_any_context ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.94s
+

@@ -1,0 +1,25 @@
+mode=resume run=1 seed=/var/tmp/squad-r5-speed/room/data scenario=happy
+ 03:38:42 up 11 days,  7:23,  1 user,  load average: 2.92, 6.97, 16.31
+cargo_rustc_processes=0
+first_frame_upper_bound_ms=40.265
+resume_history_visible_upper_bound_ms=109.857
+mode=resume run=2 seed=/var/tmp/squad-r5-speed/room/data scenario=happy
+ 03:38:44 up 11 days,  7:23,  1 user,  load average: 2.85, 6.88, 16.24
+cargo_rustc_processes=0
+first_frame_upper_bound_ms=38.632
+resume_history_visible_upper_bound_ms=106.687
+mode=resume run=3 seed=/var/tmp/squad-r5-speed/room/data scenario=happy
+ 03:38:47 up 11 days,  7:23,  1 user,  load average: 2.85, 6.88, 16.24
+cargo_rustc_processes=0
+first_frame_upper_bound_ms=33.626
+resume_history_visible_upper_bound_ms=105.117
+mode=resume run=4 seed=/var/tmp/squad-r5-speed/room/data scenario=happy
+ 03:38:49 up 11 days,  7:23,  1 user,  load average: 2.85, 6.88, 16.24
+cargo_rustc_processes=0
+first_frame_upper_bound_ms=35.509
+resume_history_visible_upper_bound_ms=109.607
+mode=resume run=5 seed=/var/tmp/squad-r5-speed/room/data scenario=happy
+ 03:38:51 up 11 days,  7:23,  1 user,  load average: 3.10, 6.87, 16.18
+cargo_rustc_processes=0
+first_frame_upper_bound_ms=47.898
+resume_history_visible_upper_bound_ms=122.090

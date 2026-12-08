@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bbd-71de-7008-8c6c-4b7dcfc40b0d
+┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│/answer <literal text>                                                        │
+│/stop [@nick]                                                                 │
+│/judge [debateId]                                                             │
+│/regen [messageId]                                                            │
+│/clear                                                                        │
+│/who                                                                          │
+│/help [topic] · Open context help                                             │
+│/export <scope> [contestId] (see scopes below)                                │
+│/save [path]                                                                  │
+│/continue ["<plan>"]                                                          │
+│/accept <cellId…> -- <reason>                                                 │
+│/sessions: List and switch sessions                                           │
+│Export scopes: room, forge, tune, bass_ackwards_prd, forecast, decide,        │
+│negotiate, blow_it_up, readback, debug, trace, rank, debate, tournament,      │
+│grill, census, crosscheck, survey, probe                                      │
+│room exports the transcript. A mode exports its latest contest; an optional   │
+│contestId selects an exact result in this room.                               │
+│g: Global keys                                                                │
+│Topics: Commands · / search · Tab index                                       │
+│7-24 of 24 · end                                                              │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

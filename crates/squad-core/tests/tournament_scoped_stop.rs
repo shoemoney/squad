@@ -168,10 +168,13 @@ async fn over_cap_tournament_is_refused_without_creating_a_contest() {
     assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
     let text = error.text.as_str();
     assert!(
-        text.starts_with(
-            "Daily max of $0.05 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow. (Spent $"
-        ) && text.contains(" today; this request needs up to $")
-            && text.ends_with(" reserved.)"),
+        text.starts_with("This step may cost up to $")
+            && text.contains("$0.05 is left of this session limit of $0.05")
+            && text.contains("Expected cost $")
+            && text.contains("reservation $")
+            && text.contains("session limit $0.05.")
+            && text.contains("Applies to this session only; resets each local calendar day. New sessions have separate ledgers.")
+            && text.contains("Choose fewer or cheaper members"),
         "{text}"
     );
     let state = room.try_state().await.unwrap();

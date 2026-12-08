@@ -1,0 +1,24 @@
+┏ Squad setup · 2 of 3 · Scan models before choosing ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Approve a model scan                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Free-only scan is selected. Enter or f checks free models; a approves the    ┃
+┃ paid scan described below. Esc returns to key entry; q exits.                ┃
+┃ Paid option only: about $0.18 at most for 7 models. Daily budget: $150.00.   ┃
+┃ f scans free candidates with no paid budget. a includes the paid defaults    ┃
+┃ and authorizes tiny billed checks against your configured daily cap. No paid ┃
+┃ model is called before approval. Esc returns to the key, q quits, and ?      ┃
+┃ closes help.                                                                 ┃
+┃ Local keys                                                                   ┃
+┃ f: Scan free models                                                          ┃
+┃ a: Approve paid checks                                                       ┃
+┃ Esc: Back to key                                                             ┃
+┃ What can I do here? · Tab reader · 1/72 · / filter:                          ┃
+┃ > What can I do here?                                                        ┃
+┃   Guided menus and expert mode                                               ┃
+┃   Choose a task                                                              ┃
+┃   Choose how to build                                                        ┃
+┃   Choose how to review                                                       ┃
+┃ 1-13 of 21 · PgDn more                                                       ┃
+┗ / search · Up/Down select · Enter open topic · Tab reader · g globals ━━━━━━━┛
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

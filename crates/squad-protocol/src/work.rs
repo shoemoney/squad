@@ -77,8 +77,12 @@ pub enum WorkKind {
     NegotiatePlaybook,
     #[serde(rename = "blow_it_up.attack")]
     BlowItUpAttack,
+    #[serde(rename = "negative_nancy.attack")]
+    NegativeNancyAttack,
     #[serde(rename = "blow_it_up.challenge")]
     BlowItUpChallenge,
+    #[serde(rename = "negative_nancy.revision")]
+    NegativeNancyRevision,
     #[serde(rename = "blow_it_up.rule")]
     BlowItUpRule,
     #[serde(rename = "readback.interpret")]
@@ -201,6 +205,9 @@ pub struct Work {
 
 impl Work {
     /// Validate executable work. Ownership must also match its frozen assignment at allocation/read time.
+    // Each branch proves its optional contest/step IDs are present before
+    // formatting a context with them. new_mode_visible_tokens is only read in
+    // the explicit match arm for kinds whose definition returns Some.
     pub fn validate(&self) -> crate::validation::ValidationResult {
         use crate::validation::ensure;
         ensure(self.attempt > 0, "executable attempt must be positive")?;
@@ -289,7 +296,9 @@ impl Work {
             | WorkKind::NegotiateCounter
             | WorkKind::NegotiatePlaybook
             | WorkKind::BlowItUpAttack
+            | WorkKind::NegativeNancyAttack
             | WorkKind::BlowItUpChallenge
+            | WorkKind::NegativeNancyRevision
             | WorkKind::BlowItUpRule
             | WorkKind::ReadbackInterpret
             | WorkKind::ReadbackDiff
@@ -613,6 +622,7 @@ impl Work {
             )?;
         }
         let ceiling = match self.kind {
+            WorkKind::NegativeNancyRevision => constants::PATCH_MAX_VISIBLE_TOKENS,
             WorkKind::TuneCases
             | WorkKind::TuneFreeze
             | WorkKind::TuneExecute
@@ -651,6 +661,7 @@ impl Work {
             | WorkKind::NegotiateCounter
             | WorkKind::NegotiatePlaybook
             | WorkKind::BlowItUpAttack
+            | WorkKind::NegativeNancyAttack
             | WorkKind::BlowItUpChallenge
             | WorkKind::BlowItUpRule
             | WorkKind::ReadbackInterpret
@@ -709,7 +720,9 @@ impl Work {
             }
             WorkKind::ProbeReport => constants::FINAL_JUDGE_VISIBLE_TOKENS,
             WorkKind::JudgeRound => constants::ROUND_JUDGE_VISIBLE_TOKENS,
-            WorkKind::Reply => constants::REPLY_VISIBLE_TOKENS,
+            WorkKind::Reply if self.round.is_some() => constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
+            // A Patch is an ordinary reply sized to the plan it rewrites.
+            WorkKind::Reply => constants::PATCH_MAX_VISIBLE_TOKENS,
             WorkKind::DebateTurn => constants::DEBATE_TURN_VISIBLE_TOKENS,
         };
         ensure(
@@ -838,6 +851,9 @@ impl WorkKind {
             Self::BlowItUpAttack | Self::BlowItUpChallenge | Self::BlowItUpRule => {
                 Some(ContestKind::BlowItUp)
             }
+            Self::NegativeNancyAttack | Self::NegativeNancyRevision => {
+                Some(ContestKind::NegativeNancy)
+            }
             Self::ReadbackInterpret | Self::ReadbackDiff | Self::ReadbackRewrite => {
                 Some(ContestKind::Readback)
             }
@@ -890,7 +906,9 @@ impl WorkKind {
             Self::NegotiateCounter => Some("negotiate.counter"),
             Self::NegotiatePlaybook => Some("negotiate.playbook"),
             Self::BlowItUpAttack => Some("blow_it_up.attack"),
+            Self::NegativeNancyAttack => Some("negative_nancy.attack"),
             Self::BlowItUpChallenge => Some("blow_it_up.challenge"),
+            Self::NegativeNancyRevision => Some("negative_nancy.revision"),
             Self::BlowItUpRule => Some("blow_it_up.rule"),
             Self::ReadbackInterpret => Some("readback.interpret"),
             Self::ReadbackDiff => Some("readback.diff"),
@@ -946,7 +964,9 @@ impl WorkKind {
     }
     pub fn new_mode_visible_tokens(&self) -> Option<u32> {
         self.new_mode_kind()?;
-        Some(if self.is_executor() {
+        Some(if *self == Self::NegativeNancyRevision {
+            constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS
+        } else if self.is_executor() {
             constants::TUNE_EXEC_VISIBLE_TOKENS
         } else if matches!(
             self,
@@ -960,6 +980,7 @@ impl WorkKind {
             || matches!(
                 self,
                 Self::BlowItUpChallenge
+                    | Self::NegativeNancyRevision
                     | Self::ForgeDraft
                     | Self::ForgeFuse
                     | Self::DecideScore

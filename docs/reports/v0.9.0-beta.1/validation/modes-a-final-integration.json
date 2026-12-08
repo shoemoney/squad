@@ -1,0 +1,12 @@
+{
+  "source": "c12b5be5",
+  "merge": "c3fc8fe5",
+  "worker_gate": "Format/clippy pass, fullgateexit101:3039pass1palettecountfailure16ignored. Sharedsnapshot alreadyfixedbyparent.",
+  "focused_passes": 57,
+  "core": 7,
+  "guided_menus": 28,
+  "palette": 22,
+  "failed": 0,
+  "parent_handoff_fixed": "S11: Negotiate inputhint explicitlyrequiresstandalone--line",
+  "incorrect_target_note": "Initial --testguided doesnotexist; ranzerotests, rerunproperguided_menuspassed. No failedrunclaimedgreen."
+}

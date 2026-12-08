@@ -1,0 +1,24 @@
+For: Patch the surviving findings
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Approve the follow-up                                                        ┃
+┃ What can I do here?                                                          ┃
+┃ Approve the next step: Patch the surviving findings. Enter chooses the       ┃
+┃ highlighted option; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits. ┃
+┃ For: Patch the surviving findings                                            ┃
+┃ Using: The saved author's final plan; word count: 6, 1 surviving finding, 0  ┃
+┃ fixed                                                                        ┃
+┃ Follow-up worst case: priced when you start                                  ┃
+┃ The daily spending limit still applies.                                      ┃
+┃ Remaining today: $200.00.                                                    ┃
+┃ > Enter / y: Run this step · Enter starts paid work · priced when you start  ┃
+┃   q: Back to my result · free                                                ┃
+┃ Tab expands or folds More actions. All offered keys work directly:           ┃
+┃ 1 [y] Run this step · Enter starts paid work                                 ┃
+┃ 2 [q] Back to my result                                                      ┃
+┃ Decide whether to run this follow-up. Enter chooses the highlighted option;  ┃
+┃ y approves the step and may start paid work. The daily spending limit still  ┃
+┃ applies. q or Esc returns to your result. Arrows change the choice. The      ┃
+┃ Topics: Approve the follow-up · / search · Tab index                         ┃
+┃ 1-18 of 55 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+Enter choose · y run · q/Esc result · F1 help · Ctrl+C exit

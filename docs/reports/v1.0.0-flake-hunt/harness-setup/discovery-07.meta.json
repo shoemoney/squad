@@ -1,0 +1,30 @@
+{
+  "name": "discovery-07",
+  "threads": 16,
+  "timezone": "UTC",
+  "stress": true,
+  "slow_sync_ms": 2,
+  "midnight": true,
+  "started_epoch": 1796299613.1110628,
+  "duration_s": 0.064,
+  "exit_code": 96,
+  "head": "50f98d5eee32f1ca1011845906d881a807b91038",
+  "command": [
+    "cargo",
+    "nextest",
+    "run",
+    "--cargo-metadata",
+    "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+    "--binaries-metadata",
+    "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+    "--profile",
+    "ci",
+    "--test-threads",
+    "16",
+    "--retries",
+    "0",
+    "--no-fail-fast",
+    "--message-format",
+    "libtest-json-plus"
+  ]
+}

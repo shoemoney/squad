@@ -1,0 +1,24 @@
+ SQUAD   /   01a22ad4-9a0d-727d-8376-0264057a4a12
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  SOURCE_fixture/member1
+idle W0 L0
+member1 · 1      │member2 · complete
+idle W0 L0       │  SOURCE_fixture/member2
+member2 · 2
+idle W0 L0       │member3 · complete
+member3 · 3      │  SOURCE_fixture/member3
+idle W0 L0
+member4 · 4      │member4 · complete
+idle W0 L0       │  SOURCE_fixture/member4
+member5 · 5
+idle W0 L0       │member5 · complete
+perplexity · son │  SOURCE_fixture/member5
+idle W0 L0
+                 │perplexity · complete
+                 │  SOURCE_perplexity/sonar-pro-search
+                 │  Sources
+                 │  • https://example.com/fixture-source
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

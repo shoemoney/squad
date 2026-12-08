@@ -1,0 +1,167 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.32s
+     Running tests/chain_b.rs (/data/cache/targets/v080-rc1/debug/deps/chain_b-0db5487040ed15bc)
+
+running 10 tests
+test work_cards_never_regress_to_running_within_a_settled_attempt ... ok
+test limits_notice_alone_never_keeps_a_live_timer ... ok
+test replay_and_terminal_tournament_entries_stop_waiting ... ok
+test presence_only_footer_names_the_member_and_stops_after_settlement ... ok
+test settled_debate_and_grill_cards_retire_waiting_and_streaming_rows ... ok
+test visible_retry_hint_works_for_every_provider_failure_live_and_resumed ... ok
+test room_footer_hints_work_in_idle_running_and_failed_states ... ok
+test run08_round_two_answer_replay_retires_old_judge_clock ... ok
+test committed_ranking_settles_the_exact_judge_card ... ok
+test terminal_peer_vote_details_never_wait_for_missing_ballots ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/clipboard.rs (/data/cache/targets/v080-rc1/debug/deps/clipboard-9e21a0142ba5e5f0)
+
+running 1 test
+test osc52_copies_sanitized_unwrapped_source_and_code_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/event_loop_shell.rs (/data/cache/targets/v080-rc1/debug/deps/event_loop_shell-03665510fcb96a71)
+
+running 11 tests
+test ordinary_input_error_child ... ignored, subprocess for ordinary_input_error_is_reported_by_run
+test review_room_error_child ... ignored, child for review_each_room_error_returns_its_message
+test frame_scheduler_caps_every_source_and_disarms_idle ... ok
+
+running 1 test
+test ready_input_precedes_initial_draw ... ok
+test ordinary_input_error_child ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+test ordinary_input_error_is_reported_by_run ... ok
+test review_each_room_error_returns_its_message ... ok
+test feed_lag_recovers_authoritative_state_without_losing_draft ... ok
+test working_indicator_observes_replies_through_the_real_event_loop ... ok
+test sustained_feed_draws_between_bounded_batches_and_quit_stays_responsive ... ok
+test idle_room_draws_once_and_stays_disarmed_for_five_seconds ... ok
+test effects_finish_then_idle_timer_stays_disarmed ... ok
+
+test result: ok. 9 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.31s
+
+     Running tests/frame_scheduling.rs (/data/cache/targets/v080-rc1/debug/deps/frame_scheduling-110273c1b1b6f9c8)
+
+running 9 tests
+test fixture_room_resize_finishes_within_33ms ... ignored, 33ms release-only resize budget; run with --release --ignored --nocapture
+test a_static_pick_does_not_arm_a_periodic_timer ... ok
+test hidden_tips_do_not_schedule_or_dirty_a_frame ... ok
+test held_stream_caret_is_identical_without_an_animation_timer ... ok
+test queued_backend_preserves_every_ansi_byte_and_flushes_once_through_resize ... ok
+test queued_resizes_paint_once ... ok
+test one_key_and_a_queued_input_burst_each_paint_once ... ok
+test presence_heartbeats_update_state_without_painting_but_queue_changes_paint ... ok
+test quiet_room_neither_draws_nor_writes_across_maintenance_and_tip_deadlines ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10.01s
+
+     Running tests/m6_terminal_safety.rs (/data/cache/targets/v080-rc1/debug/deps/m6_terminal_safety-6ec2e38c1d6bb3d2)
+
+running 5 tests
+test entity_decoding_cannot_restore_terminal_controls ... ok
+test escape_closes_debug_then_arms_then_expires_then_confirms_stop ... ok
+test paste_is_literal_and_cannot_stop_submit_quit_or_open_debug ... ok
+test model_reply_is_data_even_when_it_looks_like_keys_and_router_instructions ... ok
+test every_stream_prefix_is_safe_in_prose_fences_quotes_and_metadata ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/polish_d.rs (/data/cache/targets/v080-rc1/debug/deps/polish_d-68747b3140f209c1)
+
+running 8 tests
+test session_identity_is_a_detail_in_the_picker_and_f7 ... ok
+test model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width ... ok
+test theme_preview_restore_and_keep_request_a_full_clear_and_paint_in_one_draw ... ok
+test human_titles_and_saved_followups_keep_raw_material_private ... ok
+test attached_saved_material_scrolls_to_the_last_section_and_home ... ok
+test guided_action_rows_keep_only_keys_labels_prices_and_wrapped_selected_details ... ok
+test theme_switch_recolours_retained_report_rows_like_a_fresh_frame ... ok
+test every_result_strip_keeps_all_keys_on_one_row_at_supported_widths ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+
+     Running tests/polish_e.rs (/data/cache/targets/v080-rc1/debug/deps/polish_e-a4af1fca953d49d6)
+
+running 4 tests
+test path_and_comment_helpers_handle_unicode_and_multiline_metadata ... ok
+test patch_save_keeps_dispositions_readable_and_machine_tags_in_room_evidence_only ... ok
+test theme_preview_retains_populated_room_and_restores_on_escape ... ok
+test reader_starts_at_title_hides_legacy_comments_and_preserves_filename ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/startup_cleanup.rs (/data/cache/targets/v080-rc1/debug/deps/startup_cleanup-441b857f44569f8a)
+
+running 1 test
+test startup_signal_restores_before_blocked_storage_cleanup ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+     Running tests/terminal.rs (/data/cache/targets/v080-rc1/debug/deps/terminal-66a2dd5382af12a7)
+
+running 4 tests
+test capability_replies_and_fallbacks ... ok
+test terminal_lifecycle_when_tty_available ... ok
+test failed_begin_still_attempts_end_and_skips_draw ... ok
+test sync_closes_on_success_error_and_panic ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/untrusted_render_paths.rs (/data/cache/targets/v080-rc1/debug/deps/untrusted_render_paths-a917f53b6329789a)
+
+running 1 test
+test every_untrusted_terminal_and_markdown_boundary_removes_controls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/ux_r4_terminal.rs (/data/cache/targets/v080-rc1/debug/deps/ux_r4_terminal-6155d75b38963bd2)
+
+running 39 tests
+test composer_history::clearing_a_recalled_entry_ends_the_recall ... ok
+test a_failed_write_says_the_copy_did_not_happen ... ok
+test composer_history::editing_a_recalled_entry_keeps_the_recall_and_its_draft ... ok
+test local_clipboard::macos_uses_pbcopy ... ok
+test local_clipboard::over_ssh_the_clipboard_is_the_other_machines_so_osc52_is_used ... ok
+test split_background_reply::a_character_that_cannot_be_part_of_the_reply_ends_the_discarding_and_is_the_users ... ok
+test local_clipboard::linux_prefers_wayland_then_xclip_then_xsel ... ok
+test split_background_reply::the_late_tail_of_a_split_reply_never_reaches_the_composer ... ok
+test terminal_restoration::pty_panic_child ... ignored, PTY child, driven by the terminal_restoration tests
+test terminal_restoration::pty_room_child ... ignored, PTY child, driven by the terminal_restoration tests
+test terminal_restoration::pty_startup_child ... ignored, PTY child, driven by the terminal_restoration tests
+test terminal_restoration::pty_startup_child_without_a_runtime ... ignored, PTY child, driven by the terminal_restoration tests
+test split_background_reply::nothing_is_discarded_forever ... ok
+test split_background_reply::a_users_own_alt_bracket_then_typing_is_still_replayed_intact ... ok
+test split_background_reply::an_st_terminated_tail_is_discarded_too ... ok
+test too_small_screen_is_one_centred_sentence ... ok
+test ansi16_dark_never_emits_plain_blue_foreground ... ok
+test local_clipboard::a_failing_or_missing_tool_is_reported_not_called_copied ... ok
+test local_clipboard::the_text_reaches_the_tool_on_stdin_and_success_means_exit_zero ... ok
+test dark_and_mono_frames_keep_faint_for_quiet_text ... ok
+test start_here_is_as_tall_as_its_content ... ok
+test the_preflight_panel_is_the_only_place_that_asks_for_y_or_n ... ok
+test light_frames_carry_no_faint_text_and_quiet_text_is_a_real_grey ... ok
+test panels_share_one_rounded_quiet_frame_in_every_theme ... ok
+test the_focused_pane_is_marked_in_every_theme ... ok
+test local_clipboard::a_temporarily_busy_executable_starts_when_its_writer_closes ... ok
+test a_signal_ends_the_loop_through_the_normal_quit_and_is_reported ... ok
+test local_clipboard::a_tool_that_hangs_is_given_up_on_and_never_blocks_for_long ... ok
+test a_split_background_reply_leaves_the_composer_empty ... ok
+test a_copy_request_is_written_to_the_terminal ... ok
+test copy_through_the_loop::a_working_tool_gets_the_text_and_the_notice_says_copied ... ok
+test copy_through_the_loop::a_failing_tool_falls_back_to_osc52_and_says_so ... ok
+test terminal_restoration::a_panic_restores_the_terminal_before_its_message_is_printed ... ok
+test terminal_restoration::sighup_restores_the_terminal_and_exits_129 ... ok
+test terminal_restoration::sigint_restores_the_terminal_and_exits_130 ... ok
+test terminal_restoration::sigquit_restores_the_terminal_and_exits_131 ... ok
+test terminal_restoration::sigterm_restores_the_terminal_and_exits_143 ... ok
+test terminal_restoration::a_signal_before_the_event_loop_starts_still_restores_the_terminal ... ok
+test terminal_restoration::a_signal_during_the_startup_screen_restores_the_terminal_with_no_runtime_yet ... ok
+
+test result: ok. 35 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 4.08s
+

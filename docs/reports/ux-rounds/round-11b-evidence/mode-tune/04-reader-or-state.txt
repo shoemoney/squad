@@ -1,0 +1,36 @@
+prompt-answer-clearl-1.md
+               Tune: PROMPT answer clearly
+               3 held-out cases scored. Tuned: 0.50 to 1.00 on held-out cases.
+               Read the result and its supporting evidence below.
+               Full result
+               Tuned: 0.50 to 1.00 on held-out cases.
+               Winning prompt
+               PROMPT improved and concise; handle uncertainty.
+               Diff
+               --- original
+               +++ winner
+               @@ -1,1 +1,1 @@
+               -PROMPT answer clearly
+               \ No newline at end of file
+               +PROMPT improved and concise; handle uncertainty.
+               \ No newline at end of file
+               Lineage
+               Original prompt · original
+               Generation 1 · perplexity
+               • Add precision — Avoid incomplete answers (Training case 1)
+               Held-out scores
+               Case            │ Criterion   │ Original │ Winner
+               Held-out case 1 │ Correctness │        2 │      4
+               Held-out case 1 │ Conciseness │        2 │      4
+               Held-out case 2 │ Correctness │        2 │      4
+               Held-out case 2 │ Conciseness │        2 │      4
+               Held-out case 3 │ Correctness │        2 │      4
+               Held-out case 3 │ Conciseness │        2 │      4
+               Supporting evidence
+               Train scores (last sheet)
+               Case            │ Criterion   │ Original │ Winner
+               Training case 1 │ Correctness │        2 │      4
+               Training case 1 │ Conciseness │        2 │      4
+               Training case 2 │ Correctness │        2 │      4
+Result · 80%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

@@ -1,0 +1,60 @@
+{
+  "application_commit": "baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43",
+  "binary_sha256": "412351828ed9d6f8e12a5d062dbbe37a47e3c8f1d287f438ea564b4935051e5d",
+  "required_ancestors": {
+    "4a178689": true,
+    "3df8ef34": true
+  },
+  "journey_counts": {
+    "1": 18,
+    "2": 36,
+    "3": 42,
+    "4": 114,
+    "5": 126,
+    "6": 18,
+    "7": 6,
+    "8": 6,
+    "9": 6
+  },
+  "custom_journeys": 372,
+  "native_custom_frames": 9147,
+  "kit_summary": {
+    "elapsed_seconds": 959.320867417,
+    "journeys": 178,
+    "passed": 178,
+    "app_defects": 0,
+    "kit_errors": 0
+  },
+  "kit_window_cleanup": {
+    "owned_windows": 179,
+    "remaining_owned_window_ids": [],
+    "closed": true
+  },
+  "all_window_cleanup": {
+    "owned_window_count": 575,
+    "remaining_owned_window_ids": [],
+    "closed": true
+  },
+  "enter_only_chains": 18,
+  "no_color_cases": 6,
+  "masked_setup_cases": 6,
+  "long_masked_setup_cases": 6,
+  "letter_checks": 342,
+  "plain_sends": 12,
+  "capture_disturbances": [],
+  "excluded_capture_attempts": {
+    "reason": "Two owned startup-help probe processes overlapped; all affected group9 attempts excluded and replaced serially.",
+    "sessions": [
+      2115,
+      42214
+    ],
+    "other_groups_affected": false,
+    "recorded_utc": "2026-12-03T07:27:38Z",
+    "archive": "/Users/shoemoney/squad-review10-retained/resumed/excluded-startup-overlap/1796282936756242000",
+    "both_processes_exited": true,
+    "replacement": "group9, fresh --ping run under native-capture.lock"
+  },
+  "target_dir_exists": false,
+  "issues": [],
+  "checked_utc": "2026-12-03T07:31:43Z"
+}

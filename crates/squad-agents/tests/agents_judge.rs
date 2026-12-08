@@ -198,6 +198,7 @@ fn context(fake: Arc<Fakes>) -> AgentContext {
 }
 fn grant(work: Work) -> ExecutionGrant {
     ExecutionGrant {
+        price_ceiling: None,
         binding: ExecutorBinding {
             model: Text::new("vendor/concrete").unwrap(),
             effort: ReasoningEffort::High,
@@ -335,13 +336,28 @@ async fn final_request_uses_high_reasoning_and_unsupported_models_omit_parameter
         &grant(work(false, 1)),
         BTreeMap::new(),
         true,
-        16000,
+        65536,
     )
     .await
     .unwrap();
     assert_eq!(request.visible_ceiling, 4096);
     assert_eq!(request.reasoning_effort, ReasoningEffort::High);
     assert_eq!(request.body().unwrap()["reasoning"]["max_tokens"], 8192);
+    // A paid reasoning judge whose output limit cannot fund high sends, and so
+    // reserves, the lower effort the quote reserves.
+    let small = prepare_attempt(
+        &context,
+        &grant(work(false, 1)),
+        BTreeMap::new(),
+        true,
+        8000,
+    )
+    .await
+    .unwrap();
+    assert_eq!(small.sent_effort(), ReasoningEffort::Low);
+    let body = small.body().unwrap();
+    assert_eq!(body["reasoning"]["max_tokens"], 1024);
+    assert_eq!(body["max_tokens"], 4096 + 1024);
     assert!(matches!(
         request.policy,
         squad_agents::openrouter::ExecutionPolicy::SingleAttempt(_)
@@ -416,6 +432,7 @@ fn mode_grant(kind: &str, effort: ReasoningEffort) -> ExecutionGrant {
     }
     let work: Work = serde_json::from_value(work).unwrap();
     ExecutionGrant {
+        price_ceiling: None,
         owner: if judge {
             ExecutorKey::Case(case)
         } else {

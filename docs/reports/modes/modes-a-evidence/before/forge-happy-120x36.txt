@@ -1,0 +1,1710 @@
+
+===== 0001-start.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0002-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.0s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Loading model catalog                                                                                                ┃
+┃                                                                                                                      ┃
+┃   [ ] member0             · waiting for an answer                                                                    ┃
+┃   [ ] member1             · waiting for an answer                                                                    ┃
+┃   [ ] member2             · waiting for an answer                                                                    ┃
+┃   [ ] perplexity          · waiting for an answer                                                                    ┃
+┃   [ ] judge               · waiting for an answer                                                                    ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0003-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.2s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID · waiting for an answer                                                                    ┃
+┃   [ ] member1        PAID · waiting for an answer                                                                    ┃
+┃   [ ] member2        PAID · waiting for an answer                                                                    ┃
+┃   [ ] perplexity     PAID · waiting for an answer                                                                    ┃
+┃   [ ] judge          PAID · waiting for an answer                                                                    ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0004-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.2s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (17 ms)                                                                         ┃
+┃   [ ] member1        PAID ✓ answered (17 ms)                                                                         ┃
+┃   [ ] member2        PAID ✓ answered (17 ms)                                                                         ┃
+┃   [ ] perplexity     PAID ✓ answered (17 ms)                                                                         ┃
+┃   [ ] judge          PAID ✓ answered (17 ms)                                                                         ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0005-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0006-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0007-build-menu.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                                                         │
+│                                                                                                                      │
+│ > 1. [a] tournament · priced when you start                                                                          │
+│   2. [b] forge · priced when you start                                                                               │
+│   3. [c] debate · priced when you start                                                                              │
+│   4. [d] decide · priced when you start                                                                              │
+│   5. [e] forecast · priced when you start                                                                            │
+│   6. [f] Write the PRD (build spec) · priced when you start                                                          │
+│   7. [g] negotiate · priced when you start                                                                           │
+│   8. [h] rank · priced when you start                                                                                │
+│   9. [i] survey · priced when you start                                                                              │
+│      [l] census · priced when you start                                                                              │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Compete to choose the best plan                                                                                  │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0008-modes.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                                                         │
+│                                                                                                                      │
+│ > 1. [a] tournament · priced when you start                                                                          │
+│   2. [b] forge · priced when you start                                                                               │
+│   3. [c] debate · priced when you start                                                                              │
+│   4. [d] decide · priced when you start                                                                              │
+│   5. [e] forecast · priced when you start                                                                            │
+│   6. [f] Write the PRD (build spec) · priced when you start                                                          │
+│   7. [g] negotiate · priced when you start                                                                           │
+│   8. [h] rank · priced when you start                                                                                │
+│   9. [i] survey · priced when you start                                                                              │
+│      [l] census · priced when you start                                                                              │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Compete to choose the best plan                                                                                  │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0009-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                                                         │
+│                                                                                                                      │
+│   1. [a] tournament · priced when you start                                                                          │
+│ > 2. [b] forge · priced when you start                                                                               │
+│   3. [c] debate · priced when you start                                                                              │
+│   4. [d] decide · priced when you start                                                                              │
+│   5. [e] forecast · priced when you start                                                                            │
+│   6. [f] Write the PRD (build spec) · priced when you start                                                          │
+│   7. [g] negotiate · priced when you start                                                                           │
+│   8. [h] rank · priced when you start                                                                                │
+│   9. [i] survey · priced when you start                                                                              │
+│      [l] census · priced when you start                                                                              │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Merge drafts into one strong result                                                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0010-mode-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ forge · priced when you start                                                                                        │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0011-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ forge · priced when you start                                                                                        │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0012-input-help.txt =====
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Forge mode                                                                                       ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Enter material for Forge mode.                                                                   ┃
+          ┃ Enter the question or goal, paste a plan, or file:<path>.                                        ┃
+          ┃ Ctrl+J: insert a newline, or paste multiple lines.                                               ┃
+          ┃ Choose the participants after entering the material. The next preview checks the format and      ┃
+          ┃ cost.                                                                                            ┃
+          ┃ Enter: review participants next. Esc: return to mode selection with your material kept. Close    ┃
+          ┃ help first to edit; opening help never submits.                                                  ┃
+          ┃ If the format is refused, keep the draft and correct the named missing section.                  ┃
+          ┃ Fuse blind drafts into one artifact. Choose it to combine competing drafts; choose Tournament to ┃
+          ┃ retain a single winner. Compare the combined artifact with the originals.                        ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Continue to participants                                                                  ┃
+          ┃ Ctrl+J: Insert a newline                                                                         ┃
+          ┃ Esc: Return to mode selection                                                                    ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Command-prompt examples below include the mode command. In this guided step, enter only the      ┃
+          ┃ material described above.                                                                        ┃
+          ┃ @all $forge Write a launch post: Start (use your configured roster)                              ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export forge: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.441333 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ Topics: Forge mode · / search · Tab index                                                        ┃
+          ┃ 1-30 of 41 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+===== 0013-close-help.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ forge · priced when you start                                                                                        │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0014-material.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ forge · priced when you start                                                                                        │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> Write a launch plan for a public status page with outage alerts.
+
+
+===== 0015-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in forge? · priced when you start                                                                     │
+│ > Enter: everyone (all) · or type model numbers below                                                                │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity                                                  │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0016-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in forge? · priced when you start                                                                     │
+│ > Enter: everyone (all) · or type model numbers below                                                                │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity                                                  │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0017-start-work.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.21 · remaining $198.78
+member0 · 0           CONTEST
+ready                   FORGE
+member1 · 1             drafting
+ready                   DRAFTS
+member2 · 2             member0 · draft (collapsed)
+thinking                member1 · draft (collapsed)
+perplexity · 3          perplexity · draft (collapsed)
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0018-result.txt =====
+ SQUAD / Write a launch plan for a
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.15 · remaining $198.84 · 3 unknown
+member0 · 0           CONTEST
+thinking                FORGE
+member1 · 1             ranking
+thinking                DRAFTS
+member2 · 2             member0 · draft (collapsed)
+thinking                member1 · draft (collapsed)
+perplexity · 3          member2 · draft (collapsed)
+thinking                perplexity · draft (collapsed)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0019-result.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.98 · remaining $199.01
+member0 · 0           CONTEST
+ready                   FORGE
+member1 · 1             ranking
+thinking                DRAFTS
+member2 · 2             member0 · draft (collapsed)
+ready                   member1 · draft (collapsed)
+perplexity · 3          member2 · draft (collapsed)
+ready                   perplexity · draft (collapsed)
+                        BALLOTS
+                        member0 · accepted
+                        member2 · accepted
+                        perplexity · accepted
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0020-result.txt =====
+ SQUAD / Write a launch plan for a
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.98 · remaining $199.01 · 2 unknown
+member0 · 0           CONTEST
+thinking                FORGE
+member1 · 1             fusing
+ready                   DRAFTS
+member2 · 2             member0 · draft (collapsed)
+ready                   member1 · draft (collapsed)
+perplexity · 3          member2 · draft (collapsed)
+thinking                perplexity · draft (collapsed)
+                        BALLOTS
+                        member0 · accepted
+                        member1 · accepted
+                        member2 · accepted
+                        perplexity · accepted
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0021-result.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.70 · remaining $199.29
+member0 · 0           CONTEST
+ready                   FORGE
+member1 · 1             judging
+ready                   DRAFTS
+member2 · 2             member0 · draft (collapsed)
+ready                   member1 · draft (collapsed)
+perplexity · 3          member2 · draft (collapsed)
+ready                   perplexity · draft (collapsed)
+                        BALLOTS
+                        member0 · accepted
+                        member1 · accepted
+                        member2 · accepted
+                        perplexity · accepted
+                        FUSION
+                        perplexity · accepted
+                        member0 · accepted
+
+
+
+
+
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0022-result.txt =====
+forge · Complete
+0 findings remain · 0 fixed
+Saved to write-a-launch-plan-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0023-result.txt =====
+forge · Complete
+0 findings remain · 0 fixed
+Saved to write-a-launch-plan-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0024-result-menu.txt =====
+forge · Complete
+0 findings remain · 0 fixed
+Saved to write-a-launch-plan-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0025-result-help.txt =====
+forge · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ exits.                                                                                           ┃
+          ┃ forge · Complete                                                                                 ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ Saved to write-a-launch-plan-1.md                                                                ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ > Enter / b: Blow it up · quote at start                                                         ┃
+          ┃   n: Negative Nancy · quote at start                                                             ┃
+          ┃   p: Patch the holes · priced when you start · Unavailable: No surviving findings yet. Run an    ┃
+          ┃ attack, write the PRD, or leave.                                                                 ┃
+          ┃   g: Grill the plan · priced when you start                                                      ┃
+          ┃   f: Forge it · quote at start                                                                   ┃
+          ┃   r: Rematch · priced when you start                                                             ┃
+          ┃   a: Ask the champion · priced when you start · Unavailable: No champion is available. Use       ┃
+          ┃ @member at the prompt, write the PRD, or leave.                                                  ┃
+          ┃   w: Write the PRD (build spec) · quote at start                                                 ┃
+          ┃   v: Read the result · free                                                                      ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ The contest has ended. Review its result and choose an offered follow-up, save recovery when     ┃
+          ┃ offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it.     ┃
+          ┃ Unavailable options explain why and how to repair them. Esc goes back.                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Topics: Choose the next step · / search · Tab index                                              ┃
+          ┃ 1-30 of 57 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0026-close-result-help.txt =====
+forge · Complete
+0 findings remain · 0 fixed
+Saved to write-a-launch-plan-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0027-read-result.txt =====
+write-a-launch-plan-1.md · in this session's folder
+  Forge: Write a launch plan for a public status page with outage alerts.
+  Result
+  Fusion by @member0 beat the best draft.
+  Full result
+  Fused deliverable with the best opening.
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0010
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a237fc-89e6-744d-99d4-782c3d13d859
+  • Complete transcript and evidence: in the original room, run /export forge 01a237fc-89e6-744d-99d4-782c3d13d859.
+  Borda
+  Author │ Mean score │ First places │ Flaw voters
+  @perplexity │ 0.666667 │ 1 │ 0
+  @member0 │ 0.500000 │ 1 │ 0
+  @member2 │ 0.500000 │ 1 │ 0
+  @member1 │ 0.333333 │ 1 │ 0
+  Provenance
+  Element │ Source draft │ Author
+  Opening │ D1 │ @member1
+  Steals and fatal flaws
+  • D1: Clear opening
+  • D4: Clear opening
+  • D3: Clear opening
+  • D2: Clear opening
+  Judge reasons and seams
+  • C1: Coherent and direct
+  • C2: Coherent and direct
+  • C3: Coherent and direct
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0028-read-page.txt =====
+write-a-launch-plan-1.md · in this session's folder
+  Borda
+  Author │ Mean score │ First places │ Flaw voters
+  @perplexity │ 0.666667 │ 1 │ 0
+  @member0 │ 0.500000 │ 1 │ 0
+  @member2 │ 0.500000 │ 1 │ 0
+  @member1 │ 0.333333 │ 1 │ 0
+  Provenance
+  Element │ Source draft │ Author
+  Opening │ D1 │ @member1
+  Steals and fatal flaws
+  • D1: Clear opening
+  • D4: Clear opening
+  • D3: Clear opening
+  • D2: Clear opening
+  Judge reasons and seams
+  • C1: Coherent and direct
+  • C2: Coherent and direct
+  • C3: Coherent and direct
+  </details>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0029-read-page.txt =====
+write-a-launch-plan-1.md · in this session's folder
+  • C2: Coherent and direct
+  • C3: Coherent and direct
+  </details>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0030-read-page.txt =====
+write-a-launch-plan-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0031-read-page.txt =====
+write-a-launch-plan-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0032-close-reader.txt =====
+forge · Complete
+0 findings remain · 0 fixed
+Saved to write-a-launch-plan-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+  1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+> 9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0033-command.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           FORGE
+ready                   Complete
+member1 · 1             fusion won
+ready                   Fusion by @member0 beat the best draft.
+member2 · 2             Fused deliverable with the best opening.
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  /save  [path]
+forge · Complete · Deliverable: @member0
+Your terminal did not report its background colour, so the dark theme is in use. If text is hard to read, restart with …
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> /save
+/save · /export forge · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0034-command-submit.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           FORGE
+ready                   Complete
+member1 · 1             fusion won
+ready                   Fusion by @member0 beat the best draft.
+member2 · 2             Fused deliverable with the best opening.
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+forge · Complete · Deliverable: @member0
+Saved Forge result (54 lines) → write-a-launch-plan-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export forge · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0035-saved.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           FORGE
+ready                   Complete
+member1 · 1             fusion won
+ready                   Fusion by @member0 beat the best draft.
+member2 · 2             Fused deliverable with the best opening.
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+forge · Complete · Deliverable: @member0
+Saved Forge result (54 lines) → write-a-launch-plan-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export forge · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0036-command.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           FORGE
+ready                   Complete
+member1 · 1             fusion won
+ready                   Fusion by @member0 beat the best draft.
+member2 · 2             Fused deliverable with the best opening.
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+forge · Complete · Deliverable: @member0
+Saved Forge result (54 lines) → write-a-launch-plan-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> /export forge
+/save · /export forge · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0037-command-submit.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+                     ┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                     ┃ Save Markdown export                                                                            ┃
+                     ┃                                                                                                 ┃
+                     ┃ Enter a destination path below. Existing files are preserved.                                   ┃
+                     ┃ Enter Save · Esc Cancel                                                                         ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+forge · Complete · Deliverable: @member0
+Saved Forge result (54 lines) → write-a-launch-plan-2.md
+> squad-export.md
+
+/save · /export forge · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0038-export-save.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           FORGE
+ready                   Complete
+member1 · 1             fusion won
+ready                   Fusion by @member0 beat the best draft.
+member2 · 2             Fused deliverable with the best opening.
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+forge · Complete · Deliverable: @member0
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export forge · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0039-exported.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           FORGE
+ready                   Complete
+member1 · 1             fusion won
+ready                   Fusion by @member0 beat the best draft.
+member2 · 2             Fused deliverable with the best opening.
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+forge · Complete · Deliverable: @member0
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export forge · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0040-dismiss.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           FORGE
+ready                   Complete
+member1 · 1             fusion won
+ready                   Fusion by @member0 beat the best draft.
+member2 · 2             Fused deliverable with the best opening.
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+forge · Complete · Deliverable: @member0
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export forge · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0041-quit-idle.txt =====
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           FORGE
+ready                   Complete
+member1 · 1             fusion won
+ready                   Fusion by @member0 beat the best draft.
+member2 · 2             Fused deliverable with the best opening.
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+forge · Complete · Deliverable: @member0
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export forge · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0042-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 12:20:31 2026)
+
+===== 0043-resumed.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0044-resumed.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.0s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member1        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member2        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] perplexity     PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] judge          PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0045-resume-session.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.0s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member1        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member2        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] perplexity     PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] judge          PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

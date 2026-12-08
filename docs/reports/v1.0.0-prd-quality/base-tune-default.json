@@ -1,0 +1,17 @@
+{
+  "source": "c293a7ff829e0fa7d260dd7aea297dcc207a7be1",
+  "command": "cargo test -j 6 -p squad-core --test tune_workflows",
+  "exitCode": 101,
+  "passed": 6,
+  "failed": 7,
+  "deadlineSeconds": 15,
+  "failedTests": [
+    "report_commit_is_atomic_and_terminal_restart_makes_no_provider_call",
+    "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+    "restart_keeps_seed_suite_and_accepted_execution_pairs",
+    "named_executor_completes_without_proposing_or_mutating",
+    "missing_case_is_dropped_consistently_without_discarding_the_pass",
+    "complete_blind_tune_reuses_outputs_and_balances_ledger",
+    "one_shot_default_launcher_drives_tune_to_report"
+  ]
+}

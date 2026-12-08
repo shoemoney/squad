@@ -50,11 +50,9 @@ async fn open(config: SquadConfig, mode: OpenMode) -> (RoomHandle, FakeOpenRoute
 fn send(no_wait: bool) -> squad_cli::args::Send {
     squad_cli::args::Send {
         message: "@a Explain the fixture".into(),
-        quote: vec![],
-        yes: false,
         json: true,
         no_wait,
-        verbose: false,
+        ..Default::default()
     }
 }
 
@@ -73,6 +71,7 @@ async fn transcript(root: &Path, dir: &Path) -> Vec<CommittedEnvelope> {
         &room,
         &send(false),
         &mut Output {
+            quiet: false,
             json: true,
             stdout: &mut Vec::new(),
             stderr: &mut Vec::new(),
@@ -144,22 +143,21 @@ async fn resume_prefix_reopens_older_and_makes_it_newest() {
 }
 
 #[tokio::test]
-async fn unknown_id_returns_stable_code_and_recent_prompt() {
+async fn unknown_id_returns_stable_code_and_public_cause() {
     let root = tempfile::tempdir().unwrap();
     let first = launch(root.path(), &["squad"]);
     transcript(root.path(), &first.data_dir).await;
     let error = select(root.path(), Some("ffffffff"), true).unwrap_err();
     assert_eq!(error.code, ErrorCode::SESSION_NOT_FOUND);
-    assert!(error.message.contains(&first.id));
     assert!(
-        error.message.contains("Explain the fixture"),
+        error.message.contains("No such session"),
         "{}",
         error.message
     );
     assert!(
-        error
-            .message
-            .contains(&chrono::Utc::now().format("%Y-%m-%d").to_string())
+        !error.message.contains(&first.id),
+        "session id leaked: {}",
+        error.message
     );
 }
 
@@ -265,6 +263,8 @@ async fn cli_bare_launch_creates_fresh_and_prefix_export_selects_transcript() {
     let invoke = |args: &[&str]| {
         std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
+            .env("SQUAD_PING", "off")
             .env("HOME", root.path())
             .env("OPENROUTER_API_KEY", "fake-room-key")
             .current_dir(root.path())
@@ -277,8 +277,8 @@ async fn cli_bare_launch_creates_fresh_and_prefix_export_selects_transcript() {
     assert!(!output.status.success()); // piped stdin cannot initialize a terminal
     assert!(String::from_utf8_lossy(&output.stderr).contains("needs an interactive terminal"));
     let newest = launch(root.path(), &["squad", "-r"]);
-    assert_ne!(first.id, newest.id);
-    assert!(events(&newest.data_dir).is_empty());
+    assert_eq!(first.id, newest.id);
+    assert_eq!(events(&newest.data_dir), before);
     assert_eq!(events(&first.data_dir), before);
     let output = invoke(&["export", "room", "-r", &first.id[..35]]);
     assert!(output.status.success(), "{output:?}");
@@ -300,6 +300,7 @@ async fn resume_dispatches_eligible_unfinished_work() {
         &room,
         &send(true),
         &mut Output {
+            quiet: false,
             json: true,
             stdout: &mut Vec::new(),
             stderr: &mut Vec::new(),
@@ -313,20 +314,24 @@ async fn resume_dispatches_eligible_unfinished_work() {
     assert!(server.captured_bodies().await.is_empty());
     assert_eq!(launch(root.path(), &["squad", "-r"]).id, selected.id);
     let (room, server) = open(cfg, OpenMode::Interactive).await;
-    tokio::time::timeout(Duration::from_secs(10), async {
-        loop {
-            if room
-                .page_events(None, 500)
-                .await
-                .unwrap()
-                .iter()
-                .any(|e| matches!(e.content, EnvelopePayload::MessageFinal(_)))
-            {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(10),
+        "sessions.rs::resume_dispatches_eligible_unfinished_work",
+        async {
+            loop {
+                if room
+                    .page_events(None, 500)
+                    .await
+                    .unwrap()
+                    .iter()
+                    .any(|e| matches!(e.content, EnvelopePayload::MessageFinal(_)))
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
             }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
     assert_eq!(
@@ -448,7 +453,10 @@ fn missing_session_folder_is_not_recreated() {
 fn binary_send_without_sessions_creates_nothing() {
     let root = tempfile::tempdir().unwrap();
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_squad"));
-    command.env_clear();
+    command
+        .env_clear()
+        .envs(squad_test_support::isolated_process_environment());
+    command.env("SQUAD_PING", "off");
     command.env("OPENROUTER_API_KEY", "fake-room-key");
     let output = command
         .env("HOME", root.path())
@@ -480,6 +488,8 @@ fn doctor_reports_corrupt_index_and_root_permissions() {
     std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("SQUAD_PING", "off")
         .env("HOME", root.path())
         .current_dir(root.path())
         .args([
@@ -496,4 +506,194 @@ fn doctor_reports_corrupt_index_and_root_permissions() {
     assert!(text.contains("Session index: corrupt"), "{text}");
     assert!(text.contains("Root data directory: WARN"), "{text}");
     assert!(text.contains("Terminal capabilities:"), "{text}");
+}
+
+#[test]
+fn removed_session_is_pruned_from_index() {
+    let root = tempfile::tempdir().unwrap();
+    let first = select(root.path(), None, true).unwrap();
+    let second = select(root.path(), None, true).unwrap();
+    std::fs::remove_dir_all(&first.data_dir).unwrap();
+    assert_eq!(select(root.path(), Some(""), false).unwrap().id, second.id);
+    let index = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
+    let count: i64 = index
+        .query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(count, 1);
+}
+
+#[test]
+fn temporarily_unreadable_store_keeps_its_recency_when_index_rebuilds() {
+    let root = tempfile::tempdir().unwrap();
+    let first = select(root.path(), None, true).unwrap();
+    let old = std::fs::read(first.data_dir.join("squad.db")).unwrap();
+    std::fs::write(first.data_dir.join("squad.db"), b"bad sqlite").unwrap();
+    let second_id = uuid::Uuid::now_v7().to_string();
+    let added = root.path().join("sessions").join(second_id);
+    std::fs::create_dir(&added).unwrap();
+    drop(squad_store::open(added.join("squad.db")).unwrap());
+    let _ = select(root.path(), Some(&first.id), false);
+    let index = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
+    let opened: i64 = index
+        .query_row("SELECT opened FROM sessions WHERE id=?", [&first.id], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert!(opened > 0);
+    std::fs::write(first.data_dir.join("squad.db"), old).unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn selecting_large_session_does_not_scan_its_contents() {
+    fn reads() -> u64 {
+        std::fs::read_to_string("/proc/thread-self/io")
+            .unwrap()
+            .lines()
+            .find_map(|line| {
+                line.strip_prefix("rchar: ")
+                    .map(|n| n.trim().parse().unwrap())
+            })
+            .unwrap()
+    }
+    let root = tempfile::tempdir().unwrap();
+    let session = select(root.path(), None, true).unwrap();
+    let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
+    db.execute_batch("CREATE TABLE scan_probe(data BLOB); INSERT INTO scan_probe VALUES(randomblob(8388608)); PRAGMA wal_checkpoint(TRUNCATE);").unwrap();
+    drop(db);
+    let before = reads();
+    select(root.path(), Some(&session.id), false).unwrap();
+    let read = reads() - before;
+    assert!(
+        read < 1_048_576,
+        "selection read {read} bytes for an 8 MiB session"
+    );
+}
+
+#[test]
+fn healed_store_recovers_recency_after_an_unreadable_index_rebuild() {
+    let root = tempfile::tempdir().unwrap();
+    let session = select(root.path(), None, true).unwrap();
+    let path = session.data_dir.join("squad.db");
+    let healthy = std::fs::read(&path).unwrap();
+    std::fs::write(&path, b"temporarily unreadable sqlite").unwrap();
+    std::fs::remove_file(root.path().join("sessions.db")).unwrap();
+    assert!(select(root.path(), Some(&session.id), false).is_err());
+    std::fs::write(&path, healthy).unwrap();
+    select(root.path(), Some(&session.id), false).unwrap();
+    let db = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
+    let opened: i64 = db
+        .query_row(
+            "SELECT opened FROM sessions WHERE id=?",
+            [&session.id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(
+        opened > 0,
+        "a recovered session must regain its stored recency"
+    );
+}
+
+#[test]
+fn wal_without_shared_memory_remains_readable_and_selectable() {
+    let root = tempfile::tempdir().unwrap();
+    let session = select(root.path(), None, true).unwrap();
+    let path = session.data_dir.join("squad.db");
+    let wal = session.data_dir.join("squad.db-wal");
+    let shm = session.data_dir.join("squad.db-shm");
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0; CREATE TABLE wal_probe(value INTEGER); INSERT INTO wal_probe VALUES(42);").unwrap();
+    let base = std::fs::read(&path).unwrap();
+    let pending = std::fs::read(&wal).unwrap();
+    assert!(!pending.is_empty());
+    drop(db);
+    std::fs::write(&path, base).unwrap();
+    std::fs::write(&wal, pending).unwrap();
+    if shm.exists() {
+        std::fs::remove_file(&shm).unwrap();
+    }
+    // Exercise the review's original read-only path on this bundled SQLite.
+    let readonly = squad_cli::export::open_readonly(&session.data_dir).unwrap();
+    assert_eq!(
+        readonly
+            .query_row("PRAGMA quick_check", [], |r| r.get::<_, String>(0))
+            .unwrap(),
+        "ok"
+    );
+    assert_eq!(
+        readonly
+            .query_row("SELECT value FROM wal_probe", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        42
+    );
+    drop(readonly);
+    if shm.exists() {
+        std::fs::remove_file(&shm).unwrap();
+    }
+    select(root.path(), Some(&session.id), false).unwrap();
+    let readonly = squad_cli::export::open_readonly(&session.data_dir).unwrap();
+    assert_eq!(
+        readonly
+            .query_row("SELECT value FROM wal_probe", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        42
+    );
+}
+
+#[tokio::test]
+async fn saved_reference_reopens_authoritative_managed_session() {
+    let root = tempfile::tempdir().unwrap();
+    let managed = launch(root.path(), &["squad"]);
+    transcript(root.path(), &managed.data_dir).await;
+    let source = squad_core::export::StoreExportSource::new(managed.data_dir.join("squad.db"));
+    let saved = squad_core::export::saved_document(&source, ExportScope::Room, None).unwrap();
+    let reference = format!("Reference: `squad -r {}`", managed.id);
+    assert_eq!(saved.lines().last(), Some(reference.as_str()), "{saved}");
+    assert_eq!(saved.matches(&managed.id).count(), 1);
+    let reopened = launch(root.path(), &["squad", "-r", &managed.id]);
+    assert_eq!(reopened.data_dir, managed.data_dir);
+    let full = squad_core::export::export(&source, ExportScope::Room, None).unwrap();
+    assert_eq!(
+        squad_core::export::result::managed_session(&full).as_deref(),
+        Some(managed.id.as_str())
+    );
+    let mut cfg = config(root.path());
+    cfg.data_dir = reopened.data_dir.clone();
+    let (room, _server) = open(cfg, OpenMode::Interactive).await;
+    for (kind, body) in [
+        (
+            ContestKind::NegativeNancy,
+            "# Nancy\n\nAccepted revision.\n",
+        ),
+        (ContestKind::BassAckwardsPrd, "# PRD\n\nAccepted tasks.\n"),
+    ] {
+        let job = squad_tui::save::SaveJob {
+            request_id: EventId::new(),
+            source: squad_tui::save::SaveSource::Text(body.into()),
+            mode: kind.as_str().into(),
+            kind: Some(kind),
+            prompt: kind.as_str().into(),
+            explicit: None,
+            cwd: root.path().into(),
+            meta: squad_core::export::result::ResultMeta {
+                session_id: Some(ContestId::new().to_string()),
+                ..Default::default()
+            },
+        };
+        let native = squad_tui::save::save_artifact(&room, job.clone())
+            .await
+            .unwrap();
+        assert!(native.markdown.trim_end().ends_with(&reference));
+        assert!(!native.markdown.contains("Managed session provenance"));
+        let again = squad_tui::save::save_once(&room, job).await.unwrap();
+        assert_eq!(again.path, native.path);
+        assert_eq!(again.markdown, native.markdown);
+    }
+    room.shutdown().await.unwrap();
+    let unmanaged = squad_core::export::result::ResultMeta {
+        contest_id: Some(ContestId::new().to_string()),
+        ..Default::default()
+    };
+    assert!(squad_core::export::result::reference_line(&unmanaged).is_none());
 }

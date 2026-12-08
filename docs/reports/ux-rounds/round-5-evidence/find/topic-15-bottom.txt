@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b86-6519-7052-90c3-8d5bd84068c5
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Transcript search                                                                                 │
+idle W0 L0          │/help: Open contextual help                                                                       │
+n/a tok · n/a       │Ctrl+F searches loaded transcript text. Enter and Down advance; Up and Shift+Enter move to the    │
+member1 · 1         │previous match.                                                                                   │
+idle W0 L0          │Local keys                                                                                        │
+n/a tok · n/a       │Ctrl+F: Search                                                                                    │
+member2 · 2         │Enter: Open / submit                                                                              │
+idle W0 L0          │Up: Previous                                                                                      │
+n/a tok · n/a       │Down: Next                                                                                        │
+member3 · 3         │Esc: Close / stop / dismiss outcome                                                               │
+idle W0 L0          │g: Global keys                                                                                    │
+n/a tok · n/a       │                                                                                                  │
+member4 · 4         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+member5 · 5         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Transcript search · / search · Tab index                                                  │
+─ Input · To squad ·│1-11 of 11 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,24 @@
+                                                                                
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Plan confirmation                                                            ┃
+┃ What can I do here?                                                          ┃
+┃ Cancel is preselected. Enter or Esc cancels and keeps your draft. Press y to ┃
+┃ approve or n (or q) to cancel. Review participants, work and estimated cost, ┃
+┃ plus the upper bound. Approval does not override the daily cap.              ┃
+┃ Local keys                                                                   ┃
+┃ y: Confirm plan                                                              ┃
+┃ n: Cancel plan                                                               ┃
+┃ Esc: Close / stop / dismiss outcome                                          ┃
+┃ /help: Open contextual help                                                  ┃
+┃ If this went wrong                                                           ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Topics: Plan confirmation · / search · Tab index                             ┃
+┃ 1-14 of 14 · end                                                             ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+                                                                                

@@ -1,0 +1,47 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-core v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-polish-e-2feae9c6facf34c3/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.37s
+     Running tests/bass_ackwards_prd_export.rs (/Users/shoemoney/squad-targets/polish-e/debug/build/squad-core/721d7085b9875972/out/bass_ackwards_prd_export-721d7085b9875972)
+
+running 9 tests
+test full_evidence_keeps_the_exact_source_ledger_without_exporting_arbitrary_settings ... ok
+test house_style_includes_check_findings_and_positions_not_keys ... ok
+test fixtures::schemas_are_available_for_all_nine_work_kinds ... ok
+test fixtures::empty_quote_is_an_accepted_comment_for_app_drop_without_repair ... ok
+test fixtures::freeze_cannot_reword_or_omit_a_proposal ... ok
+test fixtures::tree_node_cap_and_uninvented_keys_are_enforced ... ok
+test fixtures::tree_rejects_unknown_parent_cycle_depth_five_and_unmapped_node ... ok
+test fixtures::document_requires_sources_dod_and_forward_acyclic_dependencies ... ok
+test fixtures::sparse_edit_schema_uses_provider_supported_disjoint_unions ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/save_result.rs (/Users/shoemoney/squad-targets/polish-e/debug/build/squad-core/4b7f892c5a55d041/out/save_result-4b7f892c5a55d041)
+
+running 12 tests
+test saved_debate_has_no_empty_verdict_heading ... ok
+test topic_title_shortens_uuids ... ok
+test quoted_tournament_answer_with_trailing_newline_has_no_stray_quote ... ok
+test a_finished_run_has_no_partial_label_and_no_uuid_before_the_appendix ... ok
+test nancy_saves_the_revision_then_deduplicated_risks_without_internal_locators ... ok
+test tournament_summary_includes_the_champions_final_answer_or_non_answer_label ... ok
+test partial_prd_keeps_its_machine_source_record_in_the_collapsed_appendix ... ok
+test resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable ... ok
+test partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top ... ok
+test accepted_champion_text_is_not_reclassified_at_export ... ok
+test saved_title_opens_the_document_and_appendix_names_the_evidence_command ... ok
+test every_saved_contest_kind_opens_with_a_markdown_title ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

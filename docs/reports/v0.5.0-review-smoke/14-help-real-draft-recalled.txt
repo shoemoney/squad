@@ -1,0 +1,24 @@
+ SQUAD   /   01a2295c-bccc-707b-9c35-229d7d818326
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │member1 · complete
+idle W0 L0       │  SOURCE_fixture/member1
+member1 · 1
+idle W0 L0       │member2 · complete
+member2 · 2      │  SOURCE_fixture/member2
+idle W0 L0
+member3 · 3      │member3 · complete
+idle W0 L0       │  SOURCE_fixture/member3
+member4 · 4
+idle W0 L0       │member4 · complete
+member5 · 5      │  SOURCE_fixture/member4
+idle W0 L0
+                 │member5 · complete
+                 │  SOURCE_fixture/member5
+
+Draft saved to history · Up recalls it.
+
+
+Esc restore draft
+─ Input · history 3/3 · Down newer · Esc restore draft · To squad · quotes 0 ───
+> help example real draft
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

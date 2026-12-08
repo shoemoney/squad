@@ -1,0 +1,22 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.13s
+     Running tests/paid_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_visibility-96502ef4411ceb9b)
+
+running 1 test
+test dismissing_a_covering_recovery_still_needs_the_price_redrawn ... FAILED
+
+failures:
+
+---- dismissing_a_covering_recovery_still_needs_the_price_redrawn stdout ----
+
+thread 'dismissing_a_covering_recovery_still_needs_the_price_redrawn' (2208107) panicked at crates/squad-tui/tests/paid_visibility.rs:104:3:
+a covered price was approved without redraw: Some(DebateConfirm { request_id: EventId(01a2403a-43e5-7792-a7c4-ba56b4f90c94), debate_id: ContestId(01a2403a-43e1-7747-a962-b8e2f217a765), plan_id: PlanId(01a2403a-43e1-7747-a962-b8e36ab90743) })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    dismissing_a_covering_recovery_still_needs_the_price_redrawn
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test paid_visibility`

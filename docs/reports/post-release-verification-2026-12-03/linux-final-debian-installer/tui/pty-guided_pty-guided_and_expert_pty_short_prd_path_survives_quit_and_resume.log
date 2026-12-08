@@ -1,0 +1,57 @@
+
+running 1 test
+
+thread 'guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume' (4943) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:
+PTY test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+durable work at /repo/.release-sandboxes/squad-release-dzot2nry/tmp/.tmpFX0nRh: [[Text("01a23e06-dadd-7134-b65c-0c1293594bce"), Text("reply"), Text("member0"), Text("completed"), Integer(1), Null, Text("{\"attemptReservationMicros\":131942,\"binding\":{\"effort\":\"medium\",\"model\":\"fixture/member0\"},\"planId\":\"01a23e06-dabe-712b-b793-67a610c64f93\",\"work\":{\"attempt\":1,\"contestId\":\"01a23e06-dab7-701e-9945-ac4bcb158a14\",\"contextId\":\"member0\",\"historyThrough\":\"4\",\"inReplyToMessageId\":\"01a23e06-dab6-76a6-add6-c422c77dfbe8\",\"kind\":\"reply\",\"maxOutputTokens\":8192,\"messageId\":\"01a23e06-dadd-7134-b65c-0c13ef80ff0a\",\"promptRef\":{\"packVersion\":\"1.0.0\",\"templateHash\":\"2f517bc099e436b6dbb246f90fdf220205a79794bb9a68562d4e1dcea4352f65\",\"templateId\":\"tournament.entrant.md\"},\"replay\":0,\"round\":1,\"target\":\"member0\",\"triggerEventId\":\"01a23e06-dadd-7134-b65c-0c11f5fbd66f\",\"workId\":\"01a23e06-dadd-7134-b65c-0c1293594bce\"}}")], [Text("01a23e06-dadf-75a0-b61c-433687e78091"), Text("reply"), Text("member1"), Text("completed"), Integer(1), Null, Text("{\"attemptReservationMicros\":131942,\"binding\":{\"effort\":\"medium\",\"model\":\"fixture/member1\"},\"planId\":\"01a23e06-dabe-712b-b793-67a610c64f93\",\"work\":{\"attempt\":1,\"contestId\":\"01a23e06-dab7-701e-9945-ac4bcb158a14\",\"contextId\":\"member1\",\"historyThrough\":\"5\",\"inReplyToMessageId\":\"01a23e06-dab6-76a6-add6-c422c77dfbe8\",\"kind\":\"reply\",\"maxOutputTokens\":8192,\"messageId\":\"01a23e06-dadf-75a0-b61c-43374a08b806\",\"promptRef\":{\"packVersion\":\"1.0.0\",\"templateHash\":\"2f517bc099e436b6dbb246f90fdf220205a79794bb9a68562d4e1dcea4352f65\",\"templateId\":\"tournament.entrant.md\"},\"replay\":0,\"round\":1,\"target\":\"member1\",\"triggerEventId\":\"01a23e06-dadd-7134-b65c-0c11f5fbd66f\",\"workId\":\"01a23e06-dadf-75a0-b61c-433687e78091\"}}")], [Text("01a23e06-dadf-75a0-b61c-43393d4ed2c2"), Text("reply"), Text("member2"), Text("completed"), Integer(1), Null, Text("{\"attemptReservationMicros\":131942,\"binding\":{\"effort\":\"medium\",\"model\":\"fixture/member2\"},\"planId\":\"01a23e06-dabe-712b-b793-67a610c64f93\",\"work\":{\"attempt\":1,\"contestId\":\"01a23e06-dab7-701e-9945-ac4bcb158a14\",\"contextId\":\"member2\",\"historyThrough\":\"6\",\"inReplyToMessageId\":\"01a23e06-dab6-76a6-add6-c422c77dfbe8\",\"kind\":\"reply\",\"maxOutputTokens\":8192,\"messageId\":\"01a23e06-dadf-75a0-b61c-433a3ef81d0d\",\"promptRef\":{\"packVersion\":\"1.0.0\",\"templateHash\":\"2f517bc099e436b6dbb246f90fdf220205a79794bb9a68562d4e1dcea4352f65\",\"templateId\":\"tournament.entrant.md\"},\"replay\":0,\"round\":1,\"target\":\"member2\",\"triggerEventId\":\"01a23e06-dadd-7134-b65c-0c11f5fbd66f\",\"workId\":\"01a23e06-dadf-75a0-b61c-43393d4ed2c2\"}}")], [Text("01a23e06-dec8-7167-8334-cc8a543a18c2"), Text("judge.tournament"), Text("judge"), Text("completed"), Integer(1), Null, Text("{\"attemptReservationMicros\":147019,\"binding\":{\"effort\":\"high\",\"model\":\"fixture/judge\"},\"planId\":\"01a23e06-dabe-712b-b793-67a610c64f93\",\"work\":{\"attempt\":1,\"caseId\":\"01a23e06-dec8-7167-8334-cc87b22d2ad6\",\"contestId\":\"01a23e06-dab7-701e-9945-ac4bcb158a14\",\"contextId\":\"judge:01a23e06-dec8-7167-8334-cc87b22d2ad6\",\"historyThrough\":\"10\",\"kind\":\"judge.tournament\",\"maxOutputTokens\":4096,\"messageId\":\"01a23e06-dec8-7167-8334-cc8b1a13eae1\",\"promptRef\":{\"packVersion\":\"1.0.0\",\"templateHash\":\"33010b8e9ec22e2cfa68a9ece2ef43d4f5755a060f2259faf264838b20c18ea2\",\"templateId\":\"tournament.judge.md\"},\"replay\":0,\"round\":1,\"target\":\"judge\",\"triggerEventId\":\"01a23e06-dec8-7167-8334-cc8957cc3179\",\"workId\":\"01a23e06-dec8-7167-8334-cc8a543a18c2\"}}")], [Text("01a23e06-e068-735b-aa27-61809c14f9a1"), Text("reply"), Text("member0"), Text("completed"), Integer(1), Null, Text("{\"attemptReservationMicros\":131942,\"binding\":{\"effort\":\"medium\",\"model\":\"fixture/member0\"},\"planId\":\"01a23e06-dabe-712b-b793-67a610c64f93\",\"work\":{\"attempt\":1,\"contestId\":\"01a23e06-dab7-701e-9945-ac4bcb158a14\",\"contextId\":\"member0\",\"historyThrough\":\"12\",\"inReplyToMessageId\":\"01a23e06-dab6-76a6-add6-c422c77dfbe8\",\"kind\":\"reply\",\"maxOutputTokens\":8192,\"messageId\":\"01a23e06-e068-735b-aa27-6181494b2edf\",\"promptRef\":{\"packVersion\":\"1.0.0\",\"templateHash\":\"2f517bc099e436b6dbb246f90fdf220205a79794bb9a68562d4e1dcea4352f65\",\"templateId\":\"tournament.entrant.md\"},\"replay\":0,\"round\":2,\"target\":\"member0\",\"triggerEventId\":\"01a23e06-e067-77db-a563-da6060c2aea8\",\"workId\":\"01a23e06-e068-735b-aa27-61809c14f9a1\"}}")], [Text("01a23e06-e069-72ec-a372-1e4eb30851a2"), Text("reply"), Text("member2"), Text("completed"), Integer(1), Null, Text("{\"attemptReservationMicros\":131942,\"binding\":{\"effort\":\"medium\",\"model\":\"fixture/member2\"},\"planId\":\"01a23e06-dabe-712b-b793-67a610c64f93\",\"work\":{\"attempt\":1,\"contestId\":\"01a23e06-dab7-701e-9945-ac4bcb158a14\",\"contextId\":\"member2\",\"historyThrough\":\"11\",\"inReplyToMessageId\":\"01a23e06-dab6-76a6-add6-c422c77dfbe8\",\"kind\":\"reply\",\"maxOutputTokens\":8192,\"messageId\":\"01a23e06-e069-72ec-a372-1e4f7efde2b8\",\"promptRef\":{\"packVersion\":\"1.0.0\",\"templateHash\":\"2f517bc099e436b6dbb246f90fdf220205a79794bb9a68562d4e1dcea4352f65\",\"templateId\":\"tournament.entrant.md\"},\"replay\":0,\"round\":2,\"target\":\"member2\",\"triggerEventId\":\"01a23e06-e067-77db-a563-da6060c2aea8\",\"workId\":\"01a23e06-e069-72ec-a372-1e4eb30851a2\"}}")], [Text("01a23e06-e4c8-752b-aab5-a5e55a03328c"), Text("judge.tournament"), Text("judge"), Text("completed"), Integer(1), Null, Text("{\"attemptReservationMicros\":147019,\"binding\":{\"effort\":\"high\",\"model\":\"fixture/judge\"},\"planId\":\"01a23e06-dabe-712b-b793-67a610c64f93\",\"work\":{\"attempt\":1,\"caseId\":\"01a23e06-e4c7-7446-b534-bbf3b4e9e287\",\"contestId\":\"01a23e06-dab7-701e-9945-ac4bcb158a14\",\"contextId\":\"judge:01a23e06-e4c7-7446-b534-bbf3b4e9e287\",\"historyThrough\":\"16\",\"kind\":\"judge.tournament\",\"maxOutputTokens\":4096,\"messageId\":\"01a23e06-e4c8-752b-aab5-a5e601536c42\",\"promptRef\":{\"packVersion\":\"1.0.0\",\"templateHash\":\"33010b8e9ec22e2cfa68a9ece2ef43d4f5755a060f2259faf264838b20c18ea2\",\"templateId\":\"tournament.judge.md\"},\"replay\":0,\"round\":2,\"target\":\"judge\",\"triggerEventId\":\"01a23e06-e4c7-7446-b534-bbf5549d37a7\",\"workId\":\"01a23e06-e4c8-752b-aab5-a5e55a03328c\"}}")]]
+
+thread 'guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume' (4948) panicked at crates/squad-cli/tests/pty.rs:260:17:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; PRD confirmation; screen was:
+For: Write PRD                                                                  
+Using: Member0's final plan, 1 words, 0 surviving findings, 0 fixed             
+Likely $1.02; at most $3.07. Remaining today: $200.00.                          
+Normal budget admission still applies.                                          
+                                                                                
+> 1. [y] Continue to admission · Enter starts paid work · at most $3.07         
+  2. [q] Back to my result · free                                               
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Enter continue · q/Esc Back · F1 help · Ctrl+C exit                             
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... FAILED
+
+failures:
+
+failures:
+    guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 36.09s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... FAILED
+
+failures:
+
+failures:
+    guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 36.15s
+

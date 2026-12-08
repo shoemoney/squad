@@ -1,0 +1,24 @@
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $5.52 · remaining $194.47
+Members · member0 · member1 · member2 · member3 · perplexity
+ me · complete
+   Answer in one concise sentence
+   Summarize a support ticket
+
+ CONTEST
+   TUNE
+   GENERATION 1
+   Test set: 3 train · 3 held out (collapsed)
+   Executions complete: 0
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

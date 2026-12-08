@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "tag": "v0.9.0-beta.1",
+  "method": "archive",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "factory_path": "/usr/bin:/bin:/usr/sbin:/sbin",
+  "checks": {
+    "sources": {
+      "status": "PASS",
+      "detail": "synthetic inventories and runners"
+    },
+    "checksum": {
+      "status": "PASS",
+      "detail": "f085ef948906aef6c807eb80d933cb14407fcd1cf120e621814950aba0c78810"
+    },
+    "install": {
+      "status": "PASS",
+      "detail": "installed bytes match independently verified release archive"
+    },
+    "version": {
+      "status": "PASS",
+      "detail": "squad 0.9.0-beta.1"
+    },
+    "synthetic-smoke": {
+      "status": "PASS",
+      "detail": "synthetic candidate; no product smoke claimed"
+    },
+    "synthetic-offline": {
+      "status": "PASS",
+      "detail": "synthetic fixture; no provider or product coverage claimed"
+    },
+    "binary-integrity-cli": {
+      "status": "PASS",
+      "detail": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    },
+    "binary-integrity-tui": {
+      "status": "PASS",
+      "detail": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    },
+    "binary-integrity-mcp-data": {
+      "status": "PASS",
+      "detail": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    },
+    "uninstall": {
+      "status": "PASS",
+      "detail": "exit 0; retained config/data: []; unexpected: []"
+    }
+  },
+  "suites": {
+    "cli": {
+      "status": "FAIL",
+      "counts": {
+        "NEEDS_DEV_BUILD": 2
+      },
+      "skipped": 0,
+      "failing_row_ids": [],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [
+        "one",
+        "two"
+      ],
+      "rows": {
+        "one": {
+          "status": "NEEDS_DEV_BUILD",
+          "reason": "review-state hook absent"
+        },
+        "two": {
+          "status": "NEEDS_DEV_BUILD",
+          "reason": "review-state hook absent"
+        }
+      },
+      "exit_code": 7,
+      "source_ref": "synthetic",
+      "source_sha": "synthetic",
+      "candidate_sha256": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf",
+      "detail": "Runner exited nonzero despite passing feature rows",
+      "installed_sha256_after": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    },
+    "tui": {
+      "status": "PASS",
+      "counts": {
+        "PASS": 2
+      },
+      "skipped": 0,
+      "failing_row_ids": [],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "one": {
+          "status": "PASS"
+        },
+        "two": {
+          "status": "PASS"
+        }
+      },
+      "exit_code": 0,
+      "source_ref": "synthetic",
+      "source_sha": "synthetic",
+      "candidate_sha256": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf",
+      "detail": "See suite-tui.log and raw JSON; absent rows are NOT_RUN",
+      "installed_sha256_after": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    },
+    "mcp-data": {
+      "status": "PASS",
+      "counts": {
+        "PASS": 2
+      },
+      "skipped": 0,
+      "failing_row_ids": [],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "one": {
+          "status": "PASS"
+        },
+        "two": {
+          "status": "PASS"
+        }
+      },
+      "exit_code": 0,
+      "source_ref": "synthetic",
+      "source_sha": "synthetic",
+      "candidate_sha256": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf",
+      "detail": "See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN",
+      "installed_sha256_after": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    }
+  },
+  "limitations": [
+    "Offline provider fixture supplied as test tooling; candidate bytes are never rebuilt. No companion MCP/PTY Rust test executable is supplied implicitly."
+  ],
+  "sandbox": "/repo/.release-sandboxes/squad-release-_xza1hld",
+  "controller_sha": "dd299d460942fd017563609ee2e220e7d675a7f4",
+  "tool_versions": {
+    "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+    "bash": "GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)"
+  },
+  "controller_sha256": "1c3c1408153213ec39f16b25ae7d36c22f72c79902e761ab8b1ef005fafc4048",
+  "synthetic_inputs": true,
+  "archive_sha256": "f085ef948906aef6c807eb80d933cb14407fcd1cf120e621814950aba0c78810",
+  "binary_sha256": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf",
+  "installed_version": "squad 0.9.0-beta.1",
+  "fixture_sha256": "66301a6332caf3a57f2c6536ed5e7ba1508cb6c4511ff95619a64f883619e7b3",
+  "uninstall": {
+    "retained_product_files": [],
+    "unexpected": [],
+    "working_directory_files": []
+  },
+  "sandbox_retained": false,
+  "verdict": "FAIL"
+}

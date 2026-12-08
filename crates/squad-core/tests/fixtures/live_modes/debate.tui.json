@@ -1,0 +1,303 @@
+[
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": null,
+      "caseIds": [],
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "PREPARING",
+      "stateVersion": 3,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": null,
+      "caseIds": [],
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "AWAITING_CONFIRMATION",
+      "stateVersion": 4,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": null,
+      "caseIds": [],
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "WAITING_FOR_DEBATERS",
+      "stateVersion": 5,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5",
+      "caseIds": [
+        "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5"
+      ],
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "WAITING_FOR_DEBATERS",
+      "stateVersion": 6,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5",
+      "caseIds": [
+        "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5"
+      ],
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "ROUND_RUNNING",
+      "stateVersion": 7,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.turn",
+    "payload": {
+      "attempt": 1,
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "messageId": "01a23bcf-ab12-77f3-b489-9b4aad63891f",
+      "outcome": {
+        "content": "**Critique of @super\u2019s solution**  \n1. **Git\u2011friendly maintenance** \u2013 @super claims Markdown files \u201cmerge better\u201d because they are plain text. SQLite stores data in a binary file, so ordinary Git diff/merge tools cannot represent changes inside the database. This makes collaborative version control risky; a conflict may corrupt the whole DB, and recovery would require a full restore rather than a simple file revert. *Hypothesis*: a custom sync layer or per\u2011user SQLite files could avoid this, but it adds substantial implementation complexity that the original proposal does not address.  \n2. **Concurrent write safety** \u2013 SQLite\u2019s file\u2011level locking works only when a single process has exclusive access. If multiple users run the app on different devices that share the same file (e.g., via a cloud\u2011synced folder), the locking guarantees can break, leading to partially written pages and possible DB corruption. *Hypothesis*: relying on the OS\u2019s advisory locks on network filesystems is unreliable, so concurrent writes remain a failure mode.  \n3. **Schema evolution** \u2013 @super notes that SQLite requires schema migrations. For a simple note store this may seem unnecessary, yet any change (adding tags, timestamps, or richer metadata) forces a migration that could break existing rows if not carefully scripted. *Hypothesis*: without a clear migration path, future updates may introduce data loss.  \n\n**Defense of @nano\u2019s SQLite proposal**  \n- **Atomic recovery** \u2013 SQLite\u2019s ACID transactions and WAL journaling guarantee that a crash leaves the database in a committed or rolled\u2011back state, preserving all other notes. In contrast, a partially written Markdown file can be lost entirely, and there is no built\u2011in mechanism to recover a single note without external tools.  \n- **Built\u2011in search** \u2013 SQLite\u2019s FTS5 extension provides fast, ranked full\u2011text search across all notes with a single query, eliminating the need for separate indexing scripts. This directly satisfies the \u201csearch\u201d requirement with minimal maintenance.  \n- **Concurrency** \u2013 SQLite allows many readers and a single writer at a time, and the WAL mode reduces contention. For a five\u2011person offline app where each device typically writes alone, this is sufficient; the app can enforce a \u201cwrite\u2011only\u2011on\u2011owner\u2011device\u201d rule to avoid cross\u2011device locking conflicts.  \n- **Maintenance automation** \u2013 Backups, integrity checks, and vacuum operations can be scripted, so the extra dependency is offset by reduced manual conflict resolution.  \n\n**Concession** \u2013 @super is correct that Markdown files are human\u2011readable and integrate cleanly with Git, giving clear diffs and easy per\u2011note backups. Those advantages are valuable for authors who prioritize transparent editing and history tracking.\n\n**Closing statement**  \n- **Strongest surviving case**: SQLite delivers reliable crash recovery and efficient, indexed search, which are decisive for an offline notes app where data integrity and query speed matter more than raw text diffability.  \n- **Most important comparison**: recovery robustness versus manual conflict handling; SQLite\u2019s atomic transactions substantially lower the risk of lost notes compared to per\u2011file Markdown editing.  \n- **Remaining uncertainty**: whether concurrent writes across multiple devices can be coordinated safely without a dedicated synchronization protocol, which introduces a hypothetical failure mode that would need explicit handling.  \n- **Element to borrow**: use Markdown as the editable text format stored inside a SQLite column, preserving human readability while gaining SQLite\u2019s transactional safety and search capabilities.",
+        "finishReason": "stop",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "status": "completed",
+        "usage": {
+          "costUsd": 0.0,
+          "inputTokens": 2740,
+          "outputTokens": 1661
+        }
+      },
+      "round": 1,
+      "speaker": "nano",
+      "triggerEventId": "01a23bcf-ab11-7231-920d-1f7031799da1",
+      "workId": "01a23bcf-ab12-77f3-b489-9b4915cdf75c"
+    }
+  },
+  {
+    "kind": "debate.turn",
+    "payload": {
+      "attempt": 1,
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "messageId": "01a23bcf-ab12-77f3-b489-9b4c407c224c",
+      "outcome": {
+        "content": "**Critique of nano**\n\nNano\u2019s strongest claim\u2014concurrent-write safety\u2014does not follow from the mechanism under its own assumptions. Nano assumes five users mainly work on their own devices, yet praises SQLite file locking. SQLite serializes only writers touching the same database file; it does nothing across five separate device copies. Hypothesis: if each person has a local SQLite file, overlapping edits are reconciled only at sync time, and SQLite provides no merge semantics. Evidence that would resolve it: a deployment diagram showing all five writing to one shared SQLite file on a shared device or network location.\n\nNano also overstates automation. The online backup API yields a consistent snapshot, but the application must initiate, copy, and retain it; SQLite does not automate backups. Hypothesis: teams may mistake the API for automatic backup and lose data. Evidence: SQLite documentation showing backup is application-driven.\n\nWhole-database corruption is a real asymmetry nano underweights. One corrupted SQLite file can endanger every note; Markdown loses at most one file. Nano calls corruption rare but specifies no integrity-check or backup cadence. Consequence: catastrophic single-point failure for an offline app with no server replica. Evidence/change: scheduled `PRAGMA integrity_check`, WAL mode, and per-device backups.\n\nNano is right that FTS5 gives built-in ranked search across bodies and metadata, and that committed SQLite transactions roll back cleanly after a crash while a partially written Markdown file can be lost. I concede those points.\n\n**Defence of my solution**\n\nThe strongest objection to mine is that my conditional split\u2014SQLite for one shared device, Markdown for file-synced per-device vaults\u2014can sound evasive, and my Markdown-plus-SQLite-index hybrid adds complexity at five users. I accept the correction: if five users truly share one writable database file, SQLite\u2019s atomicity and locking are decisive, and my answer already selects SQLite for that case. Where I disagree with nano is extending that advantage to five independent offline devices.\n\nThe most important comparison is recovery granularity versus cross-note atomicity: Markdown recovers per note easily but cannot atomically update several notes; SQLite does the opposite. Headcount of five does not decide this; sync/editing topology does.\n\nRemaining uncertainty: whether notes are edited on one shared machine or replicated to five laptops and synced later. That determines whether SQLite\u2019s binary non-mergability or Markdown\u2019s manual conflict resolution dominates.\n\nBorrow from nano: use WAL mode and scheduled integrity checks for the SQLite variant.\n\n**Closing statement**\n\nStrongest surviving case: choose storage by sync topology, not headcount\u2014SQLite for one shared local database (atomic recovery, FTS5, locking), Markdown for per-device file-synced vaults (per-file recovery, Git-friendly diffs, simpler sync merges). Most important comparison: per-note recoverability versus multi-note atomicity and search. Remaining uncertainty: the actual deployment topology is unspecified. One supported element to borrow: nano\u2019s WAL plus integrity-check practice for SQLite. Material revision: state explicitly that five concurrent users on separate devices do not gain SQLite cross-device locking. Honest concession: nano is right that SQLite\u2019s crash atomicity and built-in search are genuine advantages where a shared database exists.",
+        "finishReason": "stop",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "status": "completed",
+        "usage": {
+          "costUsd": 0.0,
+          "inputTokens": 2719,
+          "outputTokens": 3361
+        }
+      },
+      "round": 1,
+      "speaker": "super",
+      "triggerEventId": "01a23bcf-ab11-7231-920d-1f7031799da1",
+      "workId": "01a23bcf-ab12-77f3-b489-9b4b6b6af7cd"
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5",
+      "caseIds": [
+        "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5"
+      ],
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "ROUND_COMMITTING",
+      "stateVersion": 8,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5",
+      "caseIds": [
+        "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5"
+      ],
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "JUDGING",
+      "stateVersion": 9,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  },
+  {
+    "kind": "verdict",
+    "payload": {
+      "attempt": 1,
+      "caseId": "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5",
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "finishReason": "stop",
+      "judgeInvocationId": "01a23bcf-ab0f-74dc-b1c3-b1283ad6e0ef",
+      "messageId": "01a23bd0-44a0-74ad-9b85-de727998071f",
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "reasoning": "Super better answers the original ask because it compares all three requested dimensions and makes the recommendation depend on the decisive unspecified variable: whether five users share one writable database or each has a synced file copy. Nano gives a clear SQLite recommendation but overstates cross-device locking and underweights whole-database corruption and application-driven backups. Super's concessions and correction of the locking claim make its case more robust under attack. The round tally also favors super, so no override is needed.",
+      "roundTally": {
+        "nano": 8,
+        "super": 9
+      },
+      "rubricVersion": "v1",
+      "scores": [
+        {
+          "criteria": [
+            {
+              "criterionId": "fit",
+              "reasoning": "Nano directly answers the SQLite-vs-Markdown ask and compares recovery, search, and maintenance, but its recommendation leans on an overbroad cross-device locking claim and underplays whole-database corruption risk.",
+              "score": 8
+            },
+            {
+              "criterionId": "feasibility",
+              "reasoning": "The SQLite proposal is implementable with WAL, FTS5, backups, and integrity checks, but cross-device coordination and backup automation need explicit application work that nano only partly addresses.",
+              "score": 8
+            },
+            {
+              "criterionId": "originality",
+              "reasoning": "The distinctive element is storing Markdown text inside SQLite to preserve readability while gaining transactional search and recovery; it is useful but not fully developed.",
+              "score": 7
+            },
+            {
+              "criterionId": "survivedAttacks",
+              "reasoning": "Nano honestly concedes Markdown readability and Git benefits and defends crash atomicity and FTS5, but super's locking, backup-automation, and whole-database corruption objections remain materially unresolved.",
+              "score": 6
+            }
+          ],
+          "nick": "nano"
+        },
+        {
+          "criteria": [
+            {
+              "criterionId": "fit",
+              "reasoning": "Super directly compares recovery, search, and maintenance and resolves the unspecified five-person topology by conditioning the choice on shared-device versus file-synced deployment, which fits the original constraints better.",
+              "score": 9
+            },
+            {
+              "criterionId": "feasibility",
+              "reasoning": "The proposal is operationally clear: SQLite with WAL, FTS5, and application-driven backups for a shared database; Markdown with per-file recovery and Git-friendly sync for replicated vaults; the hybrid is flagged as added complexity.",
+              "score": 9
+            },
+            {
+              "criterionId": "originality",
+              "reasoning": "The topology-based split and the Markdown-authoring-plus-SQLite-index pattern are distinctive and practical, though the hybrid is not the main recommendation.",
+              "score": 8
+            },
+            {
+              "criterionId": "survivedAttacks",
+              "reasoning": "Super concedes SQLite crash atomicity and FTS5, corrects the cross-device locking overclaim, accepts the Git/merge objection, and revises the recommendation with an explicit topology caveat.",
+              "score": 9
+            }
+          ],
+          "nick": "super"
+        }
+      ],
+      "tallyOverrideReason": null,
+      "triggerEventId": "01a23bd0-340b-74d6-9d27-fdcd24b1e969",
+      "usage": {
+        "costUsd": 0.0,
+        "inputTokens": 8925,
+        "outputTokens": 1121
+      },
+      "weightedTotals": [
+        {
+          "nick": "nano",
+          "total": 7.35
+        },
+        {
+          "nick": "super",
+          "total": 8.85
+        }
+      ],
+      "whatToStealFromLoser": [
+        "Use WAL mode plus scheduled integrity checks and scripted backups for the SQLite variant.",
+        "Consider storing Markdown text inside a SQLite column to preserve human readability while retaining transactional recovery and indexed search."
+      ],
+      "winner": "super",
+      "workId": "01a23bd0-44a0-74ad-9b85-de71e24e9eac"
+    }
+  },
+  {
+    "kind": "debate.state",
+    "payload": {
+      "caseId": "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5",
+      "caseIds": [
+        "01a23bcf-ab0f-74dc-b1c3-b127f429c5e5"
+      ],
+      "debateId": "01a23bcf-526f-70bb-b986-1fe78c9e40c4",
+      "debaters": [
+        "nano",
+        "super"
+      ],
+      "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+      "judgeRequested": true,
+      "round": 1,
+      "state": "COMPLETED",
+      "stateVersion": 10,
+      "terminalReason": null,
+      "totalRounds": 1
+    }
+  }
+]

@@ -1,0 +1,84 @@
+[
+  {
+    "size": [
+      80,
+      24
+    ],
+    "key": "initial screen",
+    "text": " SQUAD / New room\n$0.00 \u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1 $200.00 \u00b7 pending $0.00 \u00b7 remaining $200.00\n\u256d Start here \u00b7 Ctrl+G: expert/guided \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 What are you here to do?                                                     \u2502\n\u2502                                                                              \u2502\n\u2502 > 1. [p] Build a plan                                                        \u2502\n\u2502   2. [b] Break something                                                     \u2502\n\u2502   3. [c] Just chat                                                           \u2502\n\u2502                                                                              \u2502\n\u2502     Compete for the best plan; find risks, fix them, save the PRD            \u2502\n\u2502     You provide: a goal or question, then choose models.                     \u2502\n\u2502     You get: a plan you can test, improve and save as a PRD.                 \u2502\n\u2502     Cost: priced when you start.                                             \u2502\n\u2502 \u2191/\u2193 Enter \u00b7 Esc chat \u00b7 q/Ctrl+C quit \u00b7 F1/? help \u00b7 $/@ normal prompt         \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n\n\n\n\n\n\n\u2500 Input \u00b7 To squad \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n> @all your question\u2026\n\n"
+  },
+  {
+    "size": [
+      80,
+      24
+    ],
+    "key": "F1 / Escape",
+    "result": "pass"
+  },
+  {
+    "size": [
+      80,
+      24
+    ],
+    "key": "Ctrl+P / Escape",
+    "result": "pass"
+  },
+  {
+    "size": [
+      80,
+      24
+    ],
+    "key": "Ctrl+G toggle",
+    "result": "pass"
+  },
+  {
+    "size": [
+      80,
+      24
+    ],
+    "key": "idle Ctrl+C",
+    "result": "pass",
+    "exit": "0"
+  },
+  {
+    "size": [
+      120,
+      36
+    ],
+    "key": "initial screen",
+    "text": " SQUAD / New room\n$0.00 \u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1 $200.00 \u00b7 pending $0.00 \u00b7 remaining $200.00\n\u256d Start here \u00b7 Ctrl+G: expert/guided \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 What are you here to do?                                                                                             \u2502\n\u2502                                                                                                                      \u2502\n\u2502 > 1. [p] Build a plan                                                                                                \u2502\n\u2502   2. [b] Break something                                                                                             \u2502\n\u2502   3. [c] Just chat                                                                                                   \u2502\n\u2502                                                                                                                      \u2502\n\u2502     Compete for the best plan; find risks, fix them, save the PRD                                                    \u2502\n\u2502     You provide: a goal or question, then choose models.                                                             \u2502\n\u2502     You get: a plan you can test, improve and save as a PRD.                                                         \u2502\n\u2502     Cost: priced when you start.                                                                                     \u2502\n\u2502 \u2191/\u2193 Enter \u00b7 Esc chat \u00b7 q/Ctrl+C quit \u00b7 F1/? help \u00b7 $/@ normal prompt                                                 \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\u2500 Input \u00b7 To squad \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n> @all your question\u2026\n\n"
+  },
+  {
+    "size": [
+      120,
+      36
+    ],
+    "key": "F1 / Escape",
+    "result": "pass"
+  },
+  {
+    "size": [
+      120,
+      36
+    ],
+    "key": "Ctrl+P / Escape",
+    "result": "pass"
+  },
+  {
+    "size": [
+      120,
+      36
+    ],
+    "key": "Ctrl+G toggle",
+    "result": "pass"
+  },
+  {
+    "size": [
+      120,
+      36
+    ],
+    "key": "idle Ctrl+C",
+    "result": "pass",
+    "exit": "0"
+  }
+]

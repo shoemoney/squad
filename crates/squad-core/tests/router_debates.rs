@@ -534,7 +534,8 @@ fn score_fixture(store: &Store) -> (DebateState, EventId) {
                         HistoryRole::User,
                         None,
                         "case input".into(),
-                    ),
+                    )
+                    .unwrap(),
                 )?;
                 Ok(group.accepted(trigger))
             },
@@ -1525,6 +1526,13 @@ async fn regeneration_supersedes_atomically_and_retry_has_a_fresh_identity() {
         request_id: EventId::new(),
         message_id: None,
     };
+    let before: serde_json::Value = store.call(|db| {
+        let (status, old, new): (String, String, String) = db.query_row(
+            "SELECT status,scheduling_meta,json_set(scheduling_meta,'$.replacedBy','<fresh-replacement-id>') FROM work WHERE status='completed' AND kind='reply' ORDER BY rowid DESC LIMIT 1",
+            [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        Ok(serde_json::json!({"sql":"UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?","oldStatus":status,"newStatus":status,"oldSchedulingMeta":serde_json::from_str::<serde_json::Value>(&old)?,"newSchedulingMeta":serde_json::from_str::<serde_json::Value>(&new)?}))
+    }).unwrap();
+    eprintln!("REGEN_TRIGGER_INPUT {before}");
     let out = router.process(request.clone(), None).unwrap();
     assert!(
         out.events
@@ -1589,7 +1597,7 @@ async fn streaming_ingress_deduplicates_chunks_and_rejects_obsolete_or_foreign_s
     let RequestResult::Internal(InternalResult::Claimed(grant)) = out.result else {
         panic!("claim")
     };
-    let bus = squad_core::bus::InProcessBus::start(router);
+    let bus = squad_core::bus::InProcessBus::start(router).unwrap();
     let submit = bus.executor_submit(owner);
     let mut feed = bus.subscribe();
     let delta = Delta {
@@ -1911,4 +1919,56 @@ fn failed_budget_refresh_preserves_request_and_receipt() {
         replay.result, outcome.result,
         "receipt must match the returned result"
     );
+}
+
+#[test]
+fn explicit_debate_confirmation_pins_the_exact_reserved_ceiling() {
+    let (store, mut router) = fixture();
+    let state = prepared(&mut router);
+    let quote = plan(&state, 3.0);
+    let preview = router
+        .produce(envelope(
+            EventId::new(),
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::DebatePreflight(quote.clone()),
+        ))
+        .unwrap();
+    assert!(matches!(
+        preview.result,
+        RequestResult::PendingConfirmation { .. }
+    ));
+    assert_eq!(
+        store
+            .call(
+                |db| Ok(db.query_row("SELECT COUNT(*) FROM reservations", [], |r| r
+                    .get::<_, i64>(0),)?)
+            )
+            .unwrap(),
+        0
+    );
+    let confirmation = router
+        .process(
+            Request::DebateConfirm {
+                request_id: EventId::new(),
+                debate_id: state.debate_id,
+                plan_id: quote.plan_id,
+            },
+            None,
+        )
+        .unwrap();
+    assert!(matches!(
+        confirmation.result,
+        RequestResult::Accepted { .. }
+    ));
+    let (cap, pool): (i64, i64) = store
+        .call(move |db| {
+            Ok(db.query_row(
+        "SELECT json_extract(c.plan_json,'$.settings.remainingBudgetCapMicros'),r.amount_micros
+         FROM contests c JOIN reservations r USING (contest_id,plan_id) WHERE c.contest_id=?",
+        [state.debate_id.to_string()], |row| Ok((row.get(0)?,row.get(1)?)),
+    )?)
+        })
+        .unwrap();
+    assert_eq!((cap, pool), (3_000_000, 3_000_000));
 }

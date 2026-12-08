@@ -30,3 +30,45 @@ fn literal_unicode_search_reveals_and_tracks_history_coverage() {
     search.refresh(&documents, false, None);
     assert!(search.matches.is_empty());
 }
+
+#[test]
+fn cached_search_matches_fresh_search_after_source_and_window_changes() {
+    let a = MessageId::new();
+    let b = MessageId::new();
+    let mut cached = SearchState::default();
+    for (source, durable, collapsed, keep_first) in [
+        ("a👩‍💻e\u{301} evidence\x1b[31m世界", true, false, true),
+        ("a👩‍💻e\u{301} evidence\x1b[31m世界", true, true, true),
+        ("edited 世界 evidence evidence", true, false, true),
+        ("edited 世界 evidence evidence", false, false, true),
+        ("", true, false, false),
+    ] {
+        let mut docs = vec![SearchDocument {
+            id: b,
+            source: "世界 evidence".into(),
+            durable: true,
+            collapsed: true,
+        }];
+        if keep_first {
+            docs.insert(
+                0,
+                SearchDocument {
+                    id: a,
+                    source: source.into(),
+                    durable,
+                    collapsed,
+                },
+            );
+        }
+        for query in ["evidence", "世界", "e\u{301}", "absent", ""] {
+            cached.query = query.into();
+            cached.refresh(&docs, false, None);
+            let mut fresh = SearchState {
+                query: query.into(),
+                ..Default::default()
+            };
+            fresh.refresh(&docs, false, None);
+            assert_eq!(cached.matches, fresh.matches);
+        }
+    }
+}

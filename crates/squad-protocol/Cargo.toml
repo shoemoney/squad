@@ -13,6 +13,7 @@ mode-survey = []
 
 [dependencies]
 http = "1"
+regex = "1"
 serde.workspace = true
 uuid = { workspace = true, features = ["v7", "v4"] }
 serde_json.workspace = true
@@ -23,7 +24,12 @@ jsonschema = { version = "0.46", default-features = false }
 tokio = { version = "1", features = ["sync"] }
 tokio-util = "0.7"
 
+pulldown-cmark = { version = "0.13", default-features = false }
+unicode-normalization = "0.1"
+unicode-segmentation = "1"
+
 [dev-dependencies]
+squad-test-support.workspace = true
 tempfile.workspace = true
 serde_json.workspace = true
 insta.workspace = true

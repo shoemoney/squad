@@ -1,0 +1,18 @@
+{
+  "counts": {
+    "passed": 4069,
+    "failed": 2,
+    "ignored": 15
+  },
+  "targets": 435,
+  "failures": [
+    [
+      "Running tests/tournament_workflows.rs (/Users/shoemoney/squad-targets/tui-xfail/debug/build/squad-core/37466a1101eaa7aa/out/tournament_workflows-37466a1101eaa7aa)",
+      "peer_tied_judge_unavailable_uses_roster_and_records_rule"
+    ],
+    [
+      "Running tests/e2e_inventory.rs (/Users/shoemoney/squad-targets/tui-xfail/debug/build/squad-tui/babd63eedbde3310/out/e2e_inventory-babd63eedbde3310)",
+      "every_interactive_source_change_requires_an_inventory_review"
+    ]
+  ]
+}

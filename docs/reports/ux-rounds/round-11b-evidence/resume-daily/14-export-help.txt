@@ -1,0 +1,36 @@
+ SQUAD / Propose a service · Resumed: 1 message
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Export destination                                                                               ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose a new filename with Tab if the path exists; for a path that is not writable, edit it to a ┃
+          ┃ writable directory. Enter writes; Esc cancels.                                                   ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Target problem: no such contest or wrong mode? Esc to the composer, run the intended mode or     ┃
+          ┃ correct its target, then retry. Targets are checked before the destination opens.                ┃
+          ┃ Bare /export debate targets the latest debate in this room; an explicit ID after the mode still  ┃
+          ┃ works. No such contest means no destination editor.                                              ┃
+          ┃ Destination problem: path exists or not writable? Keep this editor open and change the path; Tab ┃
+          ┃ offers an unused filename after a collision. Existing files are never overwritten.               ┃
+          ┃ /export room exports the room transcript and evidence; /save saves a result artifact.            ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Export destination · / search · Tab index                                                ┃
+          ┃ 1-19 of 19 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

@@ -1,0 +1,36 @@
+ SQUAD / impact for effort Items: Fix data
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│     You provide: a goal or question, then choose models.                                                             │
+│     You get: a plan you can test, improve and save as a PRD.                                                         │
+│     Cost: priced when you start.                                                                                     │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt                                                 │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+                        close gap (50.0% implied win chance)
+                        2. Improve search (score 0.00 points; 3 wins, 3 losses)
+                        close gap (50.0% implied win chance)
+                        3. Add icons (score 0.00 points; 3 wins, 3 losses)
+                        Why the top items
+                        • Fix data loss: Supported by the pairwise comparisons
+                        • Improve search: Supported by the pairwise comparisons
+                        • Add icons: Supported by the pairwise comparisons
+                        Caveats: Close gaps are uncertain
+                        /save · /export rank · F7 details
+
+
+
+
+
+
+rank · Complete · Tied top choices: Fix data loss, Improve search, Add icons
+/save · /export rank · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

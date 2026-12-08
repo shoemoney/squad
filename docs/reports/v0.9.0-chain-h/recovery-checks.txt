@@ -1,0 +1,24 @@
+Source bbea5ec38fb3c713141710c572aff611d81b9bb2
+
+test guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd ... ok
+test guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only ... ok
+test guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop ... ok
+test router::failover::coverage::first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_changes_price_class ... ok
+test startup_repairs_historical_prd_admissions_without_dispatch_or_mutating_history ... ok
+test cancelled_prd_admission_retires_execution_intent_but_restores_exact_input ... ok
+test bass_ackwards_prd::startup_repairs_historical_prd_admissions_without_dispatch_or_mutating_history ... ok
+test recovered_legacy_prd_keeps_top_disclosure_after_full_record_projection ... ok
+test ordinary_prd_coverage_example_does_not_become_an_app_disclosure ... ok
+test recovered_prd_result_card_native_file_and_export_share_one_summary ... ok
+test recovered_prd_discloses_partial_input_once_at_the_top_in_every_format ... ok
+test recovered_prd_keeps_a_literal_coverage_example_as_evidence ... ok
+test run13_patch_author_retry_and_automatic_failure_survive_resume_without_recycling ... ok
+test run13_patch_author_failure_binding_survives_resume_without_usage_record ... ok
+test every_patch_member_rate_limited_returns_to_failure_menu ... ok
+test late_completed_prd_does_not_dismiss_a_newer_live_prd_error ... ok
+test historical_failed_and_completed_prd_modals_retire_on_live_reduce_and_restore ... ok
+test newer_same_material_prd_request_survives_old_stage_retirement ... ok
+test completed_old_prd_preserves_unrelated_live_admission_and_recovery ... ok
+test completed_prd_retires_inflight_quote_created_before_completion ... ok
+test late_refused_prd_acknowledgement_does_not_resurrect_error_or_unlock_new_request ... ok
+test completed_recovery_retires_original_different_contest_pending_error_and_idle_exit ... ok

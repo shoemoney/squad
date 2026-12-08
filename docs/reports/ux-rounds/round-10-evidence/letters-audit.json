@@ -1,0 +1,2738 @@
+[
+  {
+    "case": "group4/120x36-dark-on-dark/bass_ackwards_prd",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/bass_ackwards_prd",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/blow_it_up",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/blow_it_up",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/census",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/census",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/crosscheck",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/crosscheck",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/debate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/debate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/debug",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/debug",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/decide",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/decide",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/forecast",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/forecast",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/forge",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/forge",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/grill",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/grill",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/negative_nancy",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/negative_nancy",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/negotiate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/negotiate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/probe",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/probe",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/rank",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/rank",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/readback",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/readback",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/survey",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/survey",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/tournament",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/tournament",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/trace",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/trace",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/tune",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-dark-on-dark/tune",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/bass_ackwards_prd",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/bass_ackwards_prd",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/blow_it_up",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/blow_it_up",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/census",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/census",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/crosscheck",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/crosscheck",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/debate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/debate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/debug",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/debug",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/decide",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/decide",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/forecast",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/forecast",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/forge",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/forge",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/grill",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/grill",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/negative_nancy",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/negative_nancy",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/negotiate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/negotiate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/probe",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/probe",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/rank",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/rank",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/readback",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/readback",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/survey",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/survey",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/tournament",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/tournament",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/trace",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/trace",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/tune",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-dark/tune",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/bass_ackwards_prd",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/bass_ackwards_prd",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/blow_it_up",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/blow_it_up",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/census",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/census",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/crosscheck",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/crosscheck",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/debate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/debate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/debug",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/debug",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/decide",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/decide",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/forecast",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/forecast",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/forge",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/forge",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/grill",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/grill",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/negative_nancy",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/negative_nancy",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/negotiate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/negotiate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/probe",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/probe",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/rank",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/rank",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/readback",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/readback",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/survey",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/survey",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/tournament",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/tournament",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/trace",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/trace",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/tune",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/120x36-light-on-light/tune",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/bass_ackwards_prd",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/bass_ackwards_prd",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/blow_it_up",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/blow_it_up",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/census",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/census",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/crosscheck",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/crosscheck",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/debate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/debate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/debug",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/debug",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/decide",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/decide",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/forecast",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/forecast",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/forge",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/forge",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/grill",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/grill",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/negative_nancy",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/negative_nancy",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/negotiate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/negotiate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/probe",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/probe",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/rank",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/rank",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/readback",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/readback",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/survey",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/survey",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/tournament",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/tournament",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/trace",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/trace",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/tune",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-dark-on-dark/tune",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/bass_ackwards_prd",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/bass_ackwards_prd",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/blow_it_up",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/blow_it_up",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/census",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/census",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/crosscheck",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/crosscheck",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/debate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/debate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/debug",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/debug",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/decide",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/decide",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/forecast",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/forecast",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/forge",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/forge",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/grill",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/grill",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/negative_nancy",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/negative_nancy",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/negotiate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/negotiate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/probe",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/probe",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/rank",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/rank",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/readback",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/readback",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/survey",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/survey",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/tournament",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/tournament",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/trace",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/trace",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/tune",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-dark/tune",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/bass_ackwards_prd",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/bass_ackwards_prd",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/blow_it_up",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/blow_it_up",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/census",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/census",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/crosscheck",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/crosscheck",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/debate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/debate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/debug",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/debug",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/decide",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/decide",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/forecast",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/forecast",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/forge",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/forge",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/grill",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/grill",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/negative_nancy",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/negative_nancy",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/negotiate",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/negotiate",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/probe",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/probe",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/rank",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/rank",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/readback",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/readback",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/survey",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/survey",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/tournament",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/tournament",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/trace",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/trace",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/tune",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group4/80x24-light-on-light/tune",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/census-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/census-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/census-operator-letters",
+    "frame": "021-census-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/crosscheck-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/crosscheck-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/debate-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/debate-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/debate-operator-letters",
+    "frame": "021-debate-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/debug-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/debug-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/debug-operator-letters",
+    "frame": "022-debug-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/grill-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/grill-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/grill-operator-letters",
+    "frame": "022-grill-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/readback-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/readback-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/readback-operator-letters",
+    "frame": "022-readback-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/trace-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-dark-on-dark/trace-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/census-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/census-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/census-operator-letters",
+    "frame": "021-census-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/crosscheck-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/crosscheck-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/debate-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/debate-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/debate-operator-letters",
+    "frame": "021-debate-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/debug-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/debug-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/debug-operator-letters",
+    "frame": "022-debug-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/grill-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/grill-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/grill-operator-letters",
+    "frame": "022-grill-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/readback-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/readback-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/readback-operator-letters",
+    "frame": "022-readback-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/trace-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/trace-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/census-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/census-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/census-operator-letters",
+    "frame": "021-census-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/crosscheck-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/crosscheck-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/debate-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/debate-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/debate-operator-letters",
+    "frame": "021-debate-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/debug-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/debug-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/debug-operator-letters",
+    "frame": "022-debug-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/grill-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/grill-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/grill-operator-letters",
+    "frame": "022-grill-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/readback-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/readback-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/readback-operator-letters",
+    "frame": "022-readback-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/trace-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/trace-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/census-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/census-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/census-operator-letters",
+    "frame": "021-census-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/crosscheck-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/crosscheck-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/debate-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/debate-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/debate-operator-letters",
+    "frame": "021-debate-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/debug-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/debug-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/debug-operator-letters",
+    "frame": "022-debug-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/grill-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/grill-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/grill-operator-letters",
+    "frame": "022-grill-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/readback-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/readback-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/readback-operator-letters",
+    "frame": "022-readback-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/trace-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/trace-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/census-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/census-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/census-operator-letters",
+    "frame": "021-census-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/crosscheck-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/crosscheck-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/debate-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/debate-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/debate-operator-letters",
+    "frame": "021-debate-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/debug-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/debug-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/debug-operator-letters",
+    "frame": "022-debug-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/grill-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/grill-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/grill-operator-letters",
+    "frame": "022-grill-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/readback-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/readback-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/readback-operator-letters",
+    "frame": "022-readback-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/trace-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/trace-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/census-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/census-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/census-operator-letters",
+    "frame": "021-census-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/crosscheck-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/crosscheck-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/debate-operator-letters",
+    "frame": "010-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/debate-operator-letters",
+    "frame": "016-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/debate-operator-letters",
+    "frame": "021-debate-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/debug-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/debug-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/debug-operator-letters",
+    "frame": "022-debug-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/grill-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/grill-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/grill-operator-letters",
+    "frame": "022-grill-pick-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/readback-operator-letters",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/readback-operator-letters",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/readback-operator-letters",
+    "frame": "022-readback-pause-ordinary-letters",
+    "screen": "contest.running",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/trace-inspector",
+    "frame": "011-ordinary-material-letters",
+    "screen": "wizard.input",
+    "length": 26,
+    "expected_length": 26,
+    "passed": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/trace-inspector",
+    "frame": "017-ordinary-participant-letters",
+    "screen": "wizard.participants",
+    "length": 6,
+    "expected_length": 6,
+    "passed": true
+  }
+]

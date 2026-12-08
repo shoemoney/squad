@@ -1,0 +1,10 @@
+{
+  "time_utc": "2026-12-02T16:58:32.448627+00:00",
+  "target": "/data/cache/targets/ux-a",
+  "bytes_before": 4960849242,
+  "live_target_processes_before": [],
+  "cargo_clean_stdout": "",
+  "cargo_clean_stderr": "     Removed 7520 files, 4.6GiB total\n",
+  "target_exists_after": false,
+  "prior_receipt": "cleanup-initial.json"
+}

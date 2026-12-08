@@ -15,7 +15,7 @@ pub fn setup(db: &Connection, id: ContestId) -> Result<ForecastSetup> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, ForecastSetup::validate)
 }
 pub fn put<T: Serialize>(
     db: &Connection,

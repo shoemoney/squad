@@ -5,7 +5,7 @@ set +x
 umask 077
 if [[ ${1:-} == --help ]]; then
     echo 'Usage: registration-token-command | ./scripts/install-ci-linux.sh IMAGE_DIGEST'
-    echo 'Installs one Squad runner with an internal Docker daemon, 4 CPUs and 16 GiB RAM.'
+    echo 'Installs one Squad runner with an internal Docker daemon, 6 CPUs and 16 GiB RAM.'
     exit 0
 fi
 base_image=${1:?Pass a pinned myoung34/github-runner image digest.}
@@ -31,7 +31,7 @@ DISABLE_AUTOMATIC_DEREGISTRATION=true
 UNSET_CONFIG_VARS=true
 START_DOCKER_SERVICE=true
 RUN_AS_ROOT=false
-CARGO_BUILD_JOBS=4
+CARGO_BUILD_JOBS=6
 CARGO_TARGET_DIR=/home/runner/target/squad
 ENV
 printf 'RUNNER_TOKEN=%s\n' "$runner_token" >> "$env_file"
@@ -39,7 +39,7 @@ unset runner_token
 # Docker runs inside this container. No host Docker socket, ports, home or keys.
 # One runner serializes all Linux jobs; the outer limit also bounds nested builds.
 docker run -d --name squad-ci-linux --restart unless-stopped \
-    --privileged --cpus 4 --memory 16g --memory-swap 16g \
+    --privileged --cpus 6 --memory 16g --memory-swap 16g \
     --env-file "$env_file" \
     -v squad-ci-state:/runner-state \
     -v squad-ci-work:/home/runner/work \

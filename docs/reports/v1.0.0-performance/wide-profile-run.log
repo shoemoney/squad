@@ -1,0 +1,11 @@
+composed_streams workers=8 viewport=200x60
+200x60 startup_ms=641.987
+200x60: rss_elapsed_s=0 RSS KiB: 46048
+200x60: resize_count=3 resize_call_p95_ms=0.132 resize_frame_p95_ms=33.668 resize_frame_max_ms=33.668 visible_verdict_frames=120 historical=false
+200x60: key_p99_ms=25.330 frame_max_ms=69.374
+200x60: elapsed=15.032s frames=894 deltas=4808 draw_p95_ms=7.745 draw_p99_ms=10.036 key_p95_ms=20.721 cpu_one_core_pct=25.346 RSS KiB: 72480 gate=FAIL
+200x60: reducer_plus_draw_p95_ms=7.864 reducer_plus_draw_p99_ms=10.310 load_start= load_end=
+
+thread 'main' (7384642) panicked at crates/squad-tui/benches/composed_streams.rs:387:9:
+real widget/full effects gate failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

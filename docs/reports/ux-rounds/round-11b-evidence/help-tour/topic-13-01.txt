@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Model reachability                                                                               ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ /ping shows whether every member and the judge can answer. Recent passes are cached for 15       ┃
+          ┃ minutes by default. Rate limited means busy; retry later. Paid checks use the ordinary daily     ┃
+          ┃ budget. Esc closes the table.                                                                    ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ /ping: Check the room models                                                                     ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ squad doctor checks configuration offline. squad doctor --online reads catalog and key status    ┃
+          ┃ without billed model probes. Use /ping for reachability checks; --no-ping skips startup checks   ┃
+          ┃ and --ping forces fresh startup requests.                                                        ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help startup: Startup checklist                                                                 ┃
+          ┃ /help models: Choose models                                                                      ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Model reachability · / search · Tab index                                                ┃
+          ┃ 1-17 of 17 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

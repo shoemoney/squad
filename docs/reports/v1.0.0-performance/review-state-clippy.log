@@ -1,0 +1,14 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+    Checking squad-tui v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/perf-v1.0.0-8a507140b0fcfa77/crates/squad-tui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.20s

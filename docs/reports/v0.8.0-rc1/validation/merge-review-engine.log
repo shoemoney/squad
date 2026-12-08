@@ -1,0 +1,38 @@
+   Compiling squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-protocol)
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.28s
+     Running tests/blow_it_up_export.rs (/data/cache/targets/v080-rc1/debug/deps/blow_it_up_export-c1ba4baec177fa12)
+
+running 2 tests
+test killed_appendix_is_collapsed_by_default_and_contains_quotes_when_expanded ... ok
+test report_discloses_unchallenged_additions_and_skipped_members ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/blow_it_up_workflows.rs (/data/cache/targets/v080-rc1/debug/deps/blow_it_up_workflows-ea99a9d59ba35ba1)
+
+running 12 tests
+test nick_source_freezes_latest_reply_and_attacks_with_the_whole_roster ... ok
+test insufficient_attacks_fails_without_judge_calls ... ok
+test restart_reuses_lenses_and_pool ... ok
+test skipped_members_are_disclosed_without_missing_votes ... ok
+test six_members_make_13_calls_and_reserve_27_attempts_with_blind_owned_projections ... ok
+test invalid_diversity_sets_are_repaired_once ... ok
+test owned_engine_and_executor_complete_with_13_calls_export_and_settled_accounting ... ok
+test participant_fallback_never_rules_on_its_own_findings_and_report_discloses_it ... ok
+test stop_fences_late_results ... ok
+test deadline_failure_does_not_strand_the_attack_barrier ... ok
+test owned_engine_repairs_skips_and_fails_without_inventing_votes ... ok
+test a_lost_first_ruling_retries_before_selecting_a_fallback ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.82s
+
+     Running tests/contest_watchdog.rs (/data/cache/targets/v080-rc1/debug/deps/contest_watchdog-51f97cb757c1b134)
+
+running 1 test
+test every_work_kind_settles_when_abandoned_exhausted_or_expired ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.90s
+

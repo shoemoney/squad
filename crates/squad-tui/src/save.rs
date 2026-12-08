@@ -1,18 +1,22 @@
-//! `/save`: write the headline deliverable of the newest finished contest (or the
-//! last assistant message) as Markdown next to where squad was launched.
+//! `/save`: write a shareable result of the newest finished contest (or the last
+//! assistant message) as Markdown next to where squad was launched. The result is
+//! answer-first; `/export` stays the complete transcript and evidence.
+#[path = "save_peer.rs"]
+mod peer;
 use crate::actions::scope_for;
 use crate::session::{RoomPort, Session, contest_active};
+use squad_core::export::result::{self, ResultMeta};
 use squad_protocol::*;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub enum SaveSource {
     Export { scope: ExportScope, id: ContestId },
     Text(String),
     PartialText(String),
     Partial { scope: ExportScope, id: ContestId },
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SaveJob {
     pub request_id: EventId,
     pub source: SaveSource,
@@ -21,6 +25,8 @@ pub struct SaveJob {
     pub prompt: String,
     pub explicit: Option<PathBuf>,
     pub cwd: PathBuf,
+    /// Run facts for the "How this was produced" section.
+    pub meta: ResultMeta,
 }
 
 pub(crate) fn kind_of(state: &ContestState) -> ContestKind {
@@ -32,6 +38,7 @@ pub(crate) fn kind_of(state: &ContestState) -> ContestKind {
         ContestState::Decide(_) => ContestKind::Decide,
         ContestState::Negotiate(_) => ContestKind::Negotiate,
         ContestState::BlowItUp(_) => ContestKind::BlowItUp,
+        ContestState::NegativeNancy(_) => ContestKind::NegativeNancy,
         ContestState::Readback(_) => ContestKind::Readback,
         ContestState::Debugging(_) => ContestKind::Debugging,
         ContestState::Trace(_) => ContestKind::Trace,
@@ -139,6 +146,7 @@ pub fn plan(
                     | EnvelopePayload::DecideSetup(s)
                     | EnvelopePayload::NegotiateSetup(s)
                     | EnvelopePayload::BlowItUpSetup(s)
+                    | EnvelopePayload::NegativeNancySetup(s)
                     | EnvelopePayload::ReadbackSetup(s)
                     | EnvelopePayload::DebuggingSetup(s)
                     | EnvelopePayload::TraceSetup(s)
@@ -149,22 +157,42 @@ pub fn plan(
                 (setup.contest_id == id).then_some(setup)
             })
         });
+        let key = match kind {
+            ContestKind::Rank => "criterion",
+            ContestKind::Forge | ContestKind::Debugging => "brief",
+            ContestKind::Decide => "decision",
+            ContestKind::Negotiate => "ourSide",
+            ContestKind::Readback => "spec",
+            ContestKind::BlowItUp => "target",
+            ContestKind::NegativeNancy => "target",
+            ContestKind::BassAckwardsPrd => "endResult",
+            ContestKind::Tune => "prompt",
+            _ => "question",
+        };
         let prompt = setup
-            .and_then(|setup| {
-                let key = match kind {
-                    ContestKind::Rank => "criterion",
-                    ContestKind::Forge | ContestKind::Debugging => "brief",
-                    ContestKind::Decide => "decision",
-                    ContestKind::Negotiate => "ourSide",
-                    ContestKind::Readback => "spec",
-                    ContestKind::BlowItUp => "target",
-                    ContestKind::BassAckwardsPrd => "endResult",
-                    ContestKind::Tune => "prompt",
-                    _ => "question",
-                };
-                setup.settings.get(key)?.as_str().map(str::to_owned)
+            .and_then(|setup| setup.settings.get(key)?.as_str().map(str::to_owned))
+            .or_else(|| {
+                session
+                    .snapshot
+                    .events
+                    .iter()
+                    .find_map(|event| match &event.content {
+                        EnvelopePayload::ContestPreflight(p) if p.contest_id == id => {
+                            p.settings.get(key)?.as_str().map(str::to_owned)
+                        }
+                        EnvelopePayload::CrosscheckSetup(c) if c.contest_id == id => {
+                            Some(c.plan.to_string())
+                        }
+                        _ => None,
+                    })
             })
-            .or_else(|| session.debates.get(&id).and_then(|v| v.topic.clone()))
+            .or_else(|| {
+                let view = session.debates.get(&id)?;
+                view.setup
+                    .as_ref()
+                    .map(|setup| setup.topic_text.to_string())
+                    .or_else(|| view.topic.clone())
+            })
             .or_else(|| session.tournaments.get(&id).map(|v| v.prompt.clone()))
             .or_else(|| {
                 session
@@ -238,6 +266,7 @@ pub fn plan(
                 mode_name(kind)
             ));
         }
+        let meta = run_meta(session, id, kind, &prompt, partial);
         return Ok(SaveJob {
             request_id,
             source: if let Some(ContestState::Selection(selection)) = view.state.as_ref() {
@@ -268,6 +297,7 @@ pub fn plan(
             prompt,
             explicit,
             cwd,
+            meta,
         });
     }
     let message = focused
@@ -289,109 +319,52 @@ pub fn plan(
         prompt: message.content.clone(),
         explicit,
         cwd,
+        meta: result::answer_metadata(&session.snapshot.events, message.event_id),
     })
 }
 
-/// Locate exporter-owned headings without interpreting headings inside code fences.
-fn heading_offsets(md: &str) -> Vec<(usize, &str)> {
-    let mut out = Vec::new();
-    let mut fence: Option<(char, usize)> = None;
-    let mut offset = 0;
-    for line in md.split_inclusive('\n') {
-        let trimmed = line.trim_start();
-        let marker = trimmed.chars().next().unwrap_or(' ');
-        let count = trimmed.chars().take_while(|c| *c == marker).count();
-        if matches!(marker, '`' | '~') && count >= 3 {
-            match fence {
-                Some((c, n)) if c == marker && count >= n => fence = None,
-                None => fence = Some((marker, count)),
-                _ => {}
-            }
-        } else if fence.is_none()
-            && let Some(title) = line.strip_prefix("## ")
-        {
-            out.push((offset, title.trim()));
-        }
-        offset += line.len();
+/// Facts about the run that the exporter cannot see: who took part, what it
+/// cost, and when it finished. Read from the committed events of this contest.
+fn run_meta(
+    session: &Session,
+    id: ContestId,
+    kind: ContestKind,
+    prompt: &str,
+    partial: bool,
+) -> ResultMeta {
+    let mut meta = result::metadata(&session.snapshot.events, id, kind, prompt, partial);
+    meta.provenance = squad_core::export::advice::provenance_with_prices(
+        &session.snapshot.events,
+        Some(id),
+        None,
+        &session.snapshot.document_prices,
+    );
+    if session.snapshot.events.iter().any(|e| matches!(&e.content, EnvelopePayload::TournamentSetup(s) if s.contest_id == id && s.jury == TournamentJury::Peers)) {
+        meta.cost_usd = peer::cost(&session.snapshot.events, id);
+        meta.judge = Some("Entrants (peer voting)".into());
     }
-    out
-}
-/// Extract standalone artifacts only at known exporter boundaries. Reports with
-/// multiple substantive sections stay intact; unknown or ambiguous shapes are lossless.
-pub fn headline(md: &str, kind: ContestKind) -> String {
-    let headings = heading_offsets(md);
-    let unique = |title: &str| {
-        let mut matches = headings.iter().filter(|(_, t)| *t == title);
-        let offset = matches.next()?.0;
-        matches.next().is_none().then_some(offset)
-    };
-    let unique_prefix = |prefix: &str| {
-        let mut matches = headings.iter().filter(|(_, t)| t.starts_with(prefix));
-        let offset = matches.next()?.0;
-        matches.next().is_none().then_some(offset)
-    };
-    let section = |title: &str, end: &str| {
-        let start = unique(title)?;
-        let body = start + md[start..].find('\n')? + 1;
-        let stop = unique(end)?;
-        (stop >= body).then(|| md[body..stop].trim())
-    };
-    let picked = match kind {
-        ContestKind::Debate => unique_prefix("Verdict · debate ").map(|start| md[start..].trim()),
-        ContestKind::Grill => unique_prefix("FINAL PLAN v").and_then(|start| {
-            let stop = unique("Complete attributed question-and-answer appendix")?;
-            (stop > start).then(|| md[start..stop].trim())
-        }),
-        ContestKind::Decide => {
-            unique("Committed proposals and tally inputs").map(|stop| md[..stop].trim())
-        }
-        ContestKind::Forge => unique("Borda").and_then(|end| {
-            // The exporter writes a title, a verdict paragraph, then the full artifact.
-            md[..end]
-                .strip_prefix("# FORGE\n\n")?
-                .split_once("\n\n")
-                .map(|(_, body)| body.trim())
-        }),
-        ContestKind::Tune => section("Winning prompt", "Diff"),
-        ContestKind::Readback => section("Final spec", "Convergence"),
-        ContestKind::Tournament => {
-            let mut champions = headings.iter().filter(|(_, t)| t.starts_with("Champion: "));
-            let first = champions.next();
-            champions
-                .next()
-                .is_none()
-                .then_some(first)
-                .flatten()
-                .map(|(start, _)| md[*start..].trim())
-        }
-        _ => None,
-    };
-    picked.unwrap_or(md.trim()).to_owned() + "\n"
+    meta
 }
 
-fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    options.open(path)
-}
-fn write_all(mut file: std::fs::File, markdown: &str) -> std::io::Result<()> {
-    use std::io::Write;
-    file.write_all(markdown.as_bytes())?;
-    file.flush()
+pub(crate) fn write_document(path: &Path, markdown: &str) -> std::io::Result<()> {
+    squad_store::document::write_markdown(
+        path,
+        &squad_protocol::config::redact_credentials(markdown),
+        false,
+    )
 }
 /// `<dir>/<slug>-N.md` with N one past the highest existing number; never overwrites.
 pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
+    write_document_numbered(dir, slug, markdown)
+}
+fn write_document_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
+    let directory = std::path::absolute(dir)?;
+    let dir = directory.as_path();
     let mut n = next_number(dir, slug, "md");
     loop {
         let path = dir.join(format!("{slug}-{n}.md"));
-        match create_new(&path) {
-            Ok(file) => {
-                write_all(file, markdown)?;
+        match write_document(&path, markdown) {
+            Ok(()) => {
                 return Ok(path);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
@@ -402,11 +375,13 @@ pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result
 /// An explicit destination is used as given; an existing file is refused with the
 /// next free numbered name as a suggestion.
 pub fn write_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
-    match create_new(path) {
-        Ok(file) => {
-            write_all(file, markdown)?;
-            Ok(path.to_path_buf())
-        }
+    write_document_explicit(path, markdown)
+}
+fn write_document_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
+    let absolute = std::path::absolute(path)?;
+    let path = absolute.as_path();
+    match write_document(path, markdown) {
+        Ok(()) => Ok(absolute),
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
             let dir = path.parent().unwrap_or_else(|| Path::new("."));
             let stem = path
@@ -428,26 +403,46 @@ pub fn write_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
         Err(e) => Err(e),
     }
 }
-fn write_error(path: &Path, error: &std::io::Error) -> String {
-    let parent = path.parent().unwrap_or_else(|| Path::new("/"));
-    match error.kind() {
-        std::io::ErrorKind::NotFound if !parent.exists() => format!(
-            "Folder {} does not exist. Try: /save out.md",
-            parent.display()
-        ),
-        std::io::ErrorKind::PermissionDenied => format!(
-            "Permission denied saving {}. Try: /save out.md in a writable folder.",
-            path.display()
-        ),
-        _ => format!("Could not save {}: {error}", path.display()),
+fn write_error(_path: &Path, error: &std::io::Error) -> String {
+    let cause = match error.kind() {
+        std::io::ErrorKind::NotFound => "The save destination's folder does not exist.",
+        std::io::ErrorKind::PermissionDenied => "File permissions prevented saving the result.",
+        std::io::ErrorKind::AlreadyExists => "A file already exists at the save destination.",
+        _ if error.raw_os_error() == Some(28) => "The save destination has no free space.",
+        _ => "The result could not be written to the save destination.",
+    };
+    public_write_error(cause)
+}
+
+pub(crate) fn public_write_error(cause: &str) -> String {
+    format!(
+        "{cause} Saved evidence is kept.\n{}\n1. Recommended: choose a writable folder and save without generating more work: /save out.md\n2. Keep the result and repair the destination before saving again.\nEsc: leave this notice; keep the result.",
+        squad_protocol::public_failure::NO_MODEL_CHARGE
+    )
+}
+
+#[derive(Debug)]
+struct SaveFailure {
+    message: String,
+    cause: squad_protocol::PublicCause,
+}
+impl SaveFailure {
+    fn io(path: &Path, error: &std::io::Error) -> Self {
+        Self {
+            message: write_error(path, error),
+            cause: squad_protocol::PublicCause::LocalIo {
+                operation: squad_protocol::IoOperation::WriteResult,
+                kind: squad_protocol::IoFailure::from_io(error),
+            },
+        }
     }
 }
-fn reject(request_id: EventId, message: String) -> RequestResult {
+fn reject(request_id: EventId, failure: SaveFailure) -> RequestResult {
     RequestResult::Rejected {
         request_id,
         error: ErrorPayload {
             code: ErrorCode::INVALID_COMMAND,
-            text: Text::new(message).expect("nonempty save error"),
+            text: Text::diagnostic(failure.message).with_public_cause(failure.cause),
             retryable: false,
             related_event_id: None,
             work_id: None,
@@ -457,43 +452,151 @@ fn reject(request_id: EventId, message: String) -> RequestResult {
             retry_action: None,
             contest_id: None,
             provider_status: None,
+            recovery: None,
             provider_message: None,
         },
     }
 }
-pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
+/// A contest whose prompt never reached the session (a PRD's end result lives
+/// only in the room's store) is named from the first line of its own export.
+fn topic_from_export(md: &str) -> Option<String> {
+    md.lines()
+        .find_map(|l| l.strip_prefix("**End result:** "))
+        .map(|t| t.trim().to_owned())
+        .filter(|t| !t.is_empty())
+}
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct SavedResult {
+    pub path: PathBuf,
+    pub markdown: String,
+    pub acknowledgement: String,
+}
+impl SavedResult {
+    /// Split only at directory boundaries so menu wrapping retains the filename.
+    pub fn menu_location(&self) -> String {
+        let path = crate::startup::wrap_path(&crate::startup::tidy_path(&self.path), 60);
+        if self.path.is_file() {
+            path
+        } else {
+            format!("{path}\n(file missing; use /save to save a fresh copy here)")
+        }
+    }
+    pub fn reader_location(&self, width: usize) -> String {
+        let name = self.path.file_name().unwrap_or_default().to_string_lossy();
+        let name = crate::startup::shorten_middle(&name, width);
+        let path = crate::startup::tidy_path(&self.path);
+        if self.path.is_file() {
+            format!("{name} · {path}")
+        } else {
+            format!("{name} · file missing; /save fresh copy · {path}")
+        }
+    }
+    pub fn location(&self) -> String {
+        let path = crate::startup::tidy_path(&self.path);
+        if self.path.is_file() {
+            path
+        } else {
+            format!("{path} (file missing; use /save to save a fresh copy here)")
+        }
+    }
+}
+/// Structured save completion used by guided chaining; no parsing of UI notices.
+async fn prepare_artifact(
+    room: &dyn RoomPort,
+    job: &SaveJob,
+) -> Result<(String, ResultMeta, String, bool), SaveFailure> {
     let partial = matches!(
         job.source,
         SaveSource::Partial { .. } | SaveSource::PartialText(_)
     );
-    let markdown = match &job.source {
-        SaveSource::PartialText(text) => format!(
-            "# Partial {} result\n\nPrompt: {}\n\n{}\n",
-            job.mode, job.prompt, text
-        ),
-        SaveSource::Partial { scope, id } => match room.export(scope.clone(), Some(*id)).await {
-            Ok(md) if !md.trim().is_empty() => format!(
-                "# Partial {} result\n\nPrompt: {}\n\n{}",
-                job.mode, job.prompt, md
-            ),
-            _ => {
-                return reject(
-                    job.request_id,
-                    format!(
-                        "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
-                        job.mode, job.prompt, job.mode
-                    ),
-                );
-            }
-        },
-        SaveSource::Text(text) => text.trim().to_owned() + "\n",
-        SaveSource::Export { scope, id } => match room.export(scope.clone(), Some(*id)).await {
-            Ok(md) => headline(&md, job.kind.unwrap_or(ContestKind::Debate)),
-            Err(e) => return reject(job.request_id, e.message),
-        },
+    let mut meta = job.meta.clone();
+    meta.partial = partial;
+    // Native/text saves also obtain identity from the committed store export.
+    meta.session_id = room.document_session_id().await;
+    let mut prompt = job.prompt.clone();
+    let exported = match &job.source {
+        SaveSource::Export { scope, id } | SaveSource::Partial { scope, id } => {
+            Some(room.export(scope.clone(), Some(*id)).await)
+        }
+        _ => None,
     };
+    if let Some(Ok(md)) = &exported
+        && prompt == job.mode
+        && let Some(topic) = topic_from_export(md)
+    {
+        meta.topic.clone_from(&topic);
+        prompt = topic;
+    }
+    let kind = job.kind.unwrap_or(ContestKind::Debate);
+    let markdown = match (&job.source, exported) {
+        (SaveSource::PartialText(text) | SaveSource::Text(text), _) if job.kind.is_some() => {
+            result::render_answers(text, &meta)
+        }
+        (SaveSource::Text(text) | SaveSource::PartialText(text), _) => {
+            if meta.label == "Patch" {
+                // This branch receives the app-owned Patch document builder.
+                let mut document = text.clone();
+                result::append_contributor_changes(&mut document, &meta.contributor_changes);
+                result::finish_saved(&document, &meta)
+            } else {
+                result::render_reply(text, &meta)
+            }
+        }
+        (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
+            result::render(&md, kind, &meta)
+        }
+        (SaveSource::Partial { .. }, _) => {
+            return Err(SaveFailure {
+                message: format!(
+                    "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
+                    job.mode, prompt, job.mode
+                ),
+                cause: squad_protocol::PublicCause::source(
+                    "No partial result is available for this contest.",
+                ),
+            });
+        }
+        (SaveSource::Export { .. }, Some(Ok(md))) => result::render(&md, kind, &meta),
+        (SaveSource::Export { .. }, Some(Err(e))) => {
+            return Err(SaveFailure {
+                cause: squad_protocol::PublicCause::Code { code: e.code },
+                message: e.message,
+            });
+        }
+        (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
+    };
+    Ok((
+        squad_store::document::escape_markdown(&squad_protocol::config::redact_credentials(
+            &markdown,
+        )),
+        meta,
+        prompt,
+        partial,
+    ))
+}
+
+pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
+    save_artifact_typed(room, job)
+        .await
+        .map_err(|failure| failure.message)
+}
+async fn save_artifact_typed(
+    room: &dyn RoomPort,
+    job: SaveJob,
+) -> Result<SavedResult, SaveFailure> {
+    let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;
+    write_prepared_artifact(job, markdown, &meta, &prompt, partial).await
+}
+
+async fn write_prepared_artifact(
+    job: SaveJob,
+    markdown: String,
+    meta: &result::ResultMeta,
+    prompt: &str,
+    partial: bool,
+) -> Result<SavedResult, SaveFailure> {
+    let lines = result::line_count(&markdown);
     let cwd = job.cwd.clone();
-    let request_id = job.request_id;
     let explicit = job.explicit.as_ref().map(|p| {
         if p.is_absolute() {
             p.clone()
@@ -502,39 +605,162 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
         }
     });
     let name = if partial {
-        format!("{}-partial", slug(&job.prompt))
+        format!("{}-partial", slug(prompt))
     } else {
-        slug(&job.prompt)
+        slug(prompt)
     };
     let destination = explicit
         .clone()
         .unwrap_or_else(|| cwd.join(format!("{name}-{}.md", next_number(&cwd, &name, "md"))));
+    let saved_markdown = markdown.clone();
     match tokio::task::spawn_blocking(move || match explicit {
-        Some(path) => write_explicit(&path, &markdown),
-        None => write_numbered(&cwd, &name, &markdown),
+        Some(path) => write_document_explicit(&path, &markdown),
+        None => write_document_numbered(&cwd, &name, &markdown),
     })
     .await
     {
-        Ok(Ok(path)) => RequestResult::Internal(InternalResult::Text {
-            text: format!(
-                "Saved {} → {} · {}: {}",
-                job.kind.map_or_else(
-                    || "message".into(),
-                    |kind| format!("{} result", {
-                        let label = squad_protocol::human::label(&kind);
-                        let mut chars = label.chars();
-                        chars
-                            .next()
-                            .map(|c| c.to_uppercase().to_string() + chars.as_str())
-                            .unwrap_or_default()
-                    })
-                ),
-                path.display(),
-                if partial { "partial" } else { &job.mode },
-                job.prompt
-            ),
+        Ok(Ok(path)) => {
+            let prefix = format!(
+                "Saved {} ({lines} lines) → ",
+                match job.kind {
+                    None => "message".to_owned(),
+                    Some(_) if partial => format!("partial {} result", meta.label),
+                    Some(_) => format!("{} result", meta.label),
+                }
+            );
+            Ok(SavedResult {
+                path: path.clone(),
+                markdown: saved_markdown,
+                acknowledgement: format!("{prefix}{}", crate::startup::tidy_path(&path)),
+            })
+        }
+        Ok(Err(e)) => Err(SaveFailure::io(&destination, &e)),
+        Err(_) => Err(SaveFailure {
+            message: public_write_error("The save operation stopped unexpectedly."),
+            cause: squad_protocol::PublicCause::source("The save operation stopped unexpectedly."),
         }),
-        Ok(Err(e)) => reject(request_id, write_error(&destination, &e)),
-        Err(e) => reject(request_id, format!("Could not save: {e}")),
+    }
+}
+
+/// Existing /save clients keep their acknowledgement contract.
+pub type SaveAcknowledgement = (RequestResult, Option<(ContestId, SavedResult)>);
+pub type GuidedSave = (ContestId, Result<SavedResult, String>);
+pub async fn save_file_recorded(room: &dyn RoomPort, job: SaveJob) -> SaveAcknowledgement {
+    let request_id = job.request_id;
+    let contest = job
+        .meta
+        .contest_id
+        .as_ref()
+        .and_then(|s| s.parse::<ContestId>().ok());
+    match save_artifact_typed(room, job).await {
+        Ok(saved) => (
+            RequestResult::Internal(InternalResult::Text {
+                text: saved.acknowledgement.clone(),
+            }),
+            contest.map(|id| (id, saved)),
+        ),
+        Err(message) => (reject(request_id, message), None),
+    }
+}
+pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
+    save_file_recorded(room, job).await.0
+}
+
+/// Reuse a result already saved by /save or an earlier TUI session. Only files
+/// with this result's filename prefix and exact provenance marker are read.
+pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
+    let (prepared, committed_meta, prompt, partial) = prepare_artifact(room, &job)
+        .await
+        .map_err(|failure| failure.message)?;
+    let mut lookup = job.clone();
+    lookup.meta = committed_meta.clone();
+    let existing = tokio::task::spawn_blocking(move || {
+        let marker = result::reference_line(&lookup.meta)?;
+        let prefix = slug(&lookup.prompt);
+        let suffix = match lookup.kind {
+            Some(ContestKind::BlowItUp) => Some("-blown-up"),
+            Some(ContestKind::Forge) => Some("-forged"),
+            Some(ContestKind::BassAckwardsPrd) => Some("-prd"),
+            Some(ContestKind::Grill) => Some("-grilled"),
+            _ => None,
+        };
+        let mut paths = std::fs::read_dir(&lookup.cwd)
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.extension().is_some_and(|e| e == "md")
+                    && p.file_name().is_some_and(|n| {
+                        n.to_string_lossy().starts_with(&prefix)
+                            || suffix.is_some_and(|suffix| n.to_string_lossy().contains(suffix))
+                    })
+            })
+            .collect::<Vec<_>>();
+        if let Some(path) = lookup.explicit {
+            paths.insert(0, path);
+        }
+        paths.into_iter().find_map(|path| {
+            let markdown = std::fs::read_to_string(&path).ok()?;
+            markdown.lines().any(|l| l == marker).then(|| SavedResult {
+                acknowledgement: format!("Saved to {}", crate::startup::tidy_path(&path)),
+                path,
+                markdown,
+            })
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    match existing {
+        Some(saved) if prepared == saved.markdown => Ok(saved),
+        _ => write_prepared_artifact(job, prepared, &committed_meta, &prompt, partial)
+            .await
+            .map_err(|failure| failure.message),
+    }
+}
+
+#[cfg(test)]
+mod public_save_failure_tests {
+    #[test]
+    fn save_errors_keep_the_cause_without_os_messages_or_credentials() {
+        let path = std::path::Path::new("sk-or-v1-private/Bearer-secret.md");
+        for (kind, expected) in [
+            (std::io::ErrorKind::PermissionDenied, "permissions"),
+            (std::io::ErrorKind::NotFound, "does not exist"),
+            (std::io::ErrorKind::Other, "could not be written"),
+        ] {
+            let text = super::write_error(
+                path,
+                &std::io::Error::new(kind, "Bearer secret {\"messages\":[\"private\"]}"),
+            );
+            assert!(text.contains(expected));
+            assert!(text.contains("Recommended"));
+            assert!(text.contains("Esc"));
+            assert!(!text.contains("Bearer secret"));
+            assert!(!text.contains("sk-or-v1-private"));
+            assert!(!text.contains("messages"));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tournament_exchange_tests {
+    #[test]
+    fn saved_result_keeps_the_export_exchange_bytes() {
+        let exchange = format!(
+            "{}## Round 1\n\n```markdown\n  First | line  \n\tsecond\n```\n",
+            squad_core::export::TOURNAMENT_EXCHANGE_HEADING
+        );
+        let export = format!(
+            "# Tournament\n{exchange}\n## Complete record\n\n# Tournament\n\nSaved result.\n"
+        );
+        let saved = squad_core::export::result::render(
+            &export,
+            squad_protocol::ContestKind::Tournament,
+            &Default::default(),
+        );
+        let exchange_at = saved.find(exchange.trim()).expect("saved exchange");
+        let details_at = saved.find("\n## Run details\n").expect("run details");
+        assert!(exchange_at < details_at, "{saved}");
+        assert_eq!(saved.matches("Tournament exchange (verbatim)").count(), 1);
     }
 }

@@ -44,8 +44,7 @@ pub fn redact(text: &str, tokens: &[String]) -> String {
             .collect::<Vec<_>>()
             .join("|")
     );
-    regex::Regex::new(&pattern)
-        .expect("escaped redaction tokens")
+    crate::orchestrator::blind::identity_pattern(&pattern)
         .replace_all(text, "[redacted]")
         .into_owned()
 }
@@ -80,4 +79,13 @@ pub fn value(mut value: serde_json::Value, tokens: &[String]) -> serde_json::Val
     }
     visit(&mut value, tokens, false);
     value
+}
+
+/// If configured identities exceed regex limits, withhold the entire passage.
+/// This preserves blindness and avoids panicking on large saved configuration.
+#[allow(clippy::expect_used)] // Fixed, tested pattern has no variable input.
+pub(crate) fn identity_pattern(pattern: &str) -> regex::Regex {
+    regex::Regex::new(pattern).unwrap_or_else(|_| {
+        regex::Regex::new(r"(?s).+").expect("fixed match-all redaction pattern")
+    })
 }

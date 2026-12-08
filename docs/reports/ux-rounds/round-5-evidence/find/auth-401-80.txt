@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b84-bf9a-71f0-8e06-baa671a1d198
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0      │  The key is wrong or revoked. Run squad doctor; check
+idle W0 L0       │  OPENROUTER_API_KEY in your selected --env-file (default .
+member1 · 1      │  env), or environment. To retry: F6, then ↑/↓ to this reply
+idle W0 L0       │  , then t.
+member2 · 2      │  — Output stopped: this reply did not finish.
+idle W0 L0
+member3 · 3      │member5 · incomplete · failed
+idle W0 L0       │  Error: PROVIDER_ERROR (HTTP 401): Synthetic fixture
+member4 · 4      │  failure
+idle W0 L0       │  The key is wrong or revoked. Run squad doctor; check
+member5 · 5      │  OPENROUTER_API_KEY in your selected --env-file (default .
+idle W0 L0       │  env), or environment. To retry: F6, then ↑/↓ to this reply
+perplexity · son │  , then t.
+idle W0 L0       │  — Output stopped: this reply did not finish.
+
+@member1 failed: PROVIDER_ERROR (HTTP 401): Synthetic fixture failure
+Next: The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in
+your selected --env-file (default .env), or environment.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -53,7 +53,7 @@ async fn deterministic_first_delta_and_replay_measurements_six_and_twelve_worker
                 RequestResult::Accepted { .. }
             ));
             let accepted = started.elapsed();
-            tokio::time::timeout(Duration::from_secs(5), async {
+            squad_test_support::timeout(Duration::from_secs(5), "m6_performance.rs::deterministic_first_delta_and_replay_measurements_six_and_twelve_workers", async {
                 loop {
                     if matches!(feed.recv().await.unwrap(), FeedItem::Delta(_)) {
                         break;

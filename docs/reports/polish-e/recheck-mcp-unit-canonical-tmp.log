@@ -1,0 +1,28 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-store v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-polish-e-2feae9c6facf34c3/crates/squad-store)
+   Compiling squad-core v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-polish-e-2feae9c6facf34c3/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-polish-e-2feae9c6facf34c3/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-polish-e-2feae9c6facf34c3/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.28s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-targets/polish-e/debug/build/squad-cli/b13a88ddc02821d0/out/squad_cli-b13a88ddc02821d0)
+
+running 5 tests
+test mcp::backend::modes::tests::recovery_calls_separate_conflicting_material_and_reduce_context_rounds ... ok
+test mcp::backend::modes::tests::paths_confine_symlinks_traversal_allow_roots_and_reject_environment ... ok
+test mcp::backend::modes::tests::named_pipe_is_refused_without_waiting_for_a_writer ... ok
+test mcp::backend::modes::tests::implicit_filesystem_home_and_data_roots_require_explicit_project_root ... ok
+test mcp::backend::modes::tests::file_policy_refuses_sensitive_names_binary_oversize_and_nonregular_files ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.02s
+

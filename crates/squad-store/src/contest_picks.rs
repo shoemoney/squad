@@ -9,7 +9,7 @@ pub fn save_selection(db: &Connection, state: &ContestSelectionState, seq: Curso
         state.state,
         ContestSelectionStatus::CollectingAnswers | ContestSelectionStatus::AwaitingPick
     );
-    db.execute("UPDATE contests SET state_json=?,state_version=?,active=?,updated_seq=? WHERE contest_id=?",params![encode(state)?,state.state_version as i64,active,seq.get(),state.contest_id.to_string()])?;
+    db.execute("UPDATE contests SET state_json=?,state_version=?,active=?,updated_seq=? WHERE contest_id=?",params![encode(state)?,crate::error::sqlite_integer(state.state_version)?,active,seq.get(),state.contest_id.to_string()])?;
     Ok(())
 }
 pub fn settle_answers(db: &Connection, contest: ContestId) -> Result<()> {

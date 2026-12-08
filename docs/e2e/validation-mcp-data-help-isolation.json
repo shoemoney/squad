@@ -1,0 +1,44 @@
+{
+  "defect": "E2E-MCP-006",
+  "owner": "TUI help lookup; diagnostic trigger is this branch",
+  "sourceCommit": "a6a38393ce8defde8326a872a050da65455dee56",
+  "exitCode": 101,
+  "oneTestFailed": true,
+  "seconds": 0.151,
+  "command": [
+    "/Users/shoemoney/squad-targets/e2e-data/debug/build/squad-tui/27fff2c660e66281/out/help_coverage-27fff2c660e66281",
+    "checked_in_audit_covers_the_runtime_help_inventory",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "binarySha256": "f34773f002ac04612c8d72f704ccd6bb1cee59819c085999e5c730c8b9155e08",
+  "log": "/tmp/squad-round3-final-help-isolation.log",
+  "logSha256": "ecd2e05859e4183297ab7458cccc215bb0a03d4198f11683d377ecf2688098b6",
+  "baseIsolation": {
+    "package": "squad-tui",
+    "target": "help_coverage",
+    "test": "checked_in_audit_covers_the_runtime_help_inventory",
+    "exitCode": 0,
+    "oneTestPassed": true,
+    "seconds": 3.384,
+    "sourceCommit": "2475c59818b9b17a1479f9477197ad264800e796",
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "squad-tui",
+      "--test",
+      "help_coverage",
+      "checked_in_audit_covers_the_runtime_help_inventory",
+      "--",
+      "--exact"
+    ],
+    "log": "/tmp/squad-round3-base-2475-help_coverage-checked_in_audit_covers_the_runtime_help_inventory.log",
+    "phase": "base",
+    "runLabel": "base-2475",
+    "logSha256": "be2021cb812662739778e997ae6964c788efe7ccd84fea19f58eb9454caee869",
+    "testSeconds": 0.21
+  },
+  "classification": "Base passes. This branch introduced the new diagnostic causes; the sibling-owned repair lookup integration is missing."
+}

@@ -1,0 +1,35 @@
+run=1 date=2026-11-30T02:38:22-06:00 host=dev2
+cargo_rustc_processes=9
+ 02:38:22 up 11 days,  6:23,  1 user,  load average: 62.80, 27.97, 14.64
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3034890 viewport=140x42 mode=typing
+typing samples=100 p99_upper_bound_ms=11.474 max_ms=13.313
+exit_code=0
+run=2 date=2026-11-30T02:38:27-06:00 host=dev2
+cargo_rustc_processes=9
+ 02:38:27 up 11 days,  6:23,  1 user,  load average: 61.69, 28.32, 14.82
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3036578 viewport=140x42 mode=typing
+typing samples=100 p99_upper_bound_ms=5.316 max_ms=5.386
+exit_code=0
+run=3 date=2026-11-30T02:38:31-06:00 host=dev2
+cargo_rustc_processes=9
+ 02:38:31 up 11 days,  6:23,  1 user,  load average: 63.88, 29.33, 15.22
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3037498 viewport=140x42 mode=typing
+typing samples=100 p99_upper_bound_ms=29.155 max_ms=399.236
+exit_code=0
+run=4 date=2026-11-30T02:38:39-06:00 host=dev2
+cargo_rustc_processes=7
+ 02:38:39 up 11 days,  6:23,  1 user,  load average: 68.50, 31.48, 16.07
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3039737 viewport=140x42 mode=typing
+typing samples=100 p99_upper_bound_ms=20.904 max_ms=20.929
+exit_code=0
+run=5 date=2026-11-30T02:38:46-06:00 host=dev2
+cargo_rustc_processes=1
+ 02:38:46 up 11 days,  6:23,  1 user,  load average: 63.73, 31.11, 16.04
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3042192 viewport=140x42 mode=typing
+typing samples=100 p99_upper_bound_ms=19.893 max_ms=19.915
+exit_code=0

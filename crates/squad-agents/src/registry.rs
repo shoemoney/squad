@@ -6,13 +6,14 @@ use crate::resolver::Model;
 use squad_protocol::config::{AgentConfig, ConfigError, ReasoningEffort, SquadConfig};
 use squad_protocol::constants as limits;
 
-pub const DEFAULT_MODELS: [(&str, &str); 6] = [
-    ("claude", "~anthropic/claude-opus-latest"),
-    ("fable", "~anthropic/claude-fable-latest"),
-    ("openai", "~openai/gpt-sol-latest"),
-    ("gemini", "google/gemini-4-neon"),
-    ("grok", "~x-ai/grok-latest"),
-    ("muse", "meta/muse-wonder"),
+pub const DEFAULT_MODELS: [(&str, &str); 7] = [
+    ("claude", squad_protocol::config::DEFAULT_MODELS[0].1),
+    ("fable", squad_protocol::config::DEFAULT_MODELS[1].1),
+    ("openai", squad_protocol::config::DEFAULT_MODELS[2].1),
+    ("gemini", squad_protocol::config::DEFAULT_MODELS[3].1),
+    ("grok", squad_protocol::config::DEFAULT_MODELS[4].1),
+    ("muse", squad_protocol::config::DEFAULT_MODELS[5].1),
+    ("perplexity", squad_protocol::config::DEFAULT_MODELS[6].1),
 ];
 
 #[derive(Clone, Copy, Debug)]
@@ -107,7 +108,19 @@ impl<'a> Registry<'a> {
             WorkKind::NegotiateCounter => (TaskKind::Reply, DeadlineClass::DebateTurn),
             WorkKind::NegotiatePlaybook => (TaskKind::ProbeJudge, DeadlineClass::FinalJudge),
             WorkKind::BlowItUpAttack => (TaskKind::Reply, DeadlineClass::DebateTurn),
+            WorkKind::NegativeNancyAttack => (
+                TaskKind::Reply,
+                DeadlineClass::TournamentEntry {
+                    visible_tokens: 2048,
+                },
+            ),
             WorkKind::BlowItUpChallenge => (TaskKind::Reply, DeadlineClass::DebateTurn),
+            WorkKind::NegativeNancyRevision => (
+                TaskKind::Plan,
+                DeadlineClass::TournamentEntry {
+                    visible_tokens: limits::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
+                },
+            ),
             WorkKind::BlowItUpRule => (TaskKind::ProbeJudge, DeadlineClass::FinalJudge),
             WorkKind::ReadbackInterpret => (TaskKind::Reply, DeadlineClass::DebateTurn),
             WorkKind::ReadbackDiff => (TaskKind::ProbeJudge, DeadlineClass::FinalJudge),
@@ -159,19 +172,8 @@ impl<'a> Registry<'a> {
             WorkKind::JudgeRound => (TaskKind::RoundJudge, DeadlineClass::RoundJudge),
         };
         let mut request = self.request(member, model, kind)?;
-        // The fixed-effort judges ignore whatever the binding says.
-        request.reasoning_effort = match kind {
-            TaskKind::CensusJudge
-            | TaskKind::CrosscheckJudge
-            | TaskKind::SurveyJudge
-            | TaskKind::ProbeJudge => match limits::NEW_MODE_JUDGE_REASONING_EFFORT {
-                ReasoningEffort::Low => WireEffort::Low,
-                ReasoningEffort::Medium => WireEffort::Medium,
-                ReasoningEffort::High => WireEffort::High,
-            },
-            TaskKind::RoundJudge => WireEffort::Low,
-            _ => grant.binding.effort,
-        };
+        // The effort a call runs with is the one rule the quote and reservation read.
+        request.reasoning_effort = limits::effective_effort(&grant.work.kind, grant.binding.effort);
         request.visible_ceiling = grant
             .work
             .max_output_tokens
@@ -239,12 +241,15 @@ impl<'a> Registry<'a> {
                 }),
             ),
         };
+        // Lowering to what the output limit can fund happens in one place,
+        // `ChatRequest::body`, for every path (members, fail-over, judges).
         let request = ChatRequest {
             model: model.id.clone(),
             messages: Vec::new(),
             visible_ceiling: visible,
             published_output_limit: model.output_limit,
             supports_reasoning: model.supports_reasoning(),
+            supports_structured_output: model.supports_structured_output(),
             reasoning_effort: match effort {
                 ReasoningEffort::Low => WireEffort::Low,
                 ReasoningEffort::Medium => WireEffort::Medium,

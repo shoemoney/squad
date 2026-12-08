@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a04-9b00-71f0-b6e6-456281de3ba2
+┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+│Settings (/set)                                                                                   │
+│Current room values, valid ranges and scope. Use /set NAME VALUE to change the next contest.      │
+│Local keys                                                                                        │
+│F1: Help                                                                                          │
+│Ctrl+C: Exit                                                                                      │
+│ROUNDS: 10 (1–20, default 10) · Debate argument rounds · applies to the next contest              │
+│GRILL_ROUNDS: 2 (1–10, default 2) · Grill questioning rounds · applies to the next contest        │
+│CENSUS_PASSES: 2 (1–5, default 2) · Census refinement passes · applies to the next contest        │
+│NEGOTIATE_ROUNDS: 3 (1–6, default 3) · Negotiation rehearsal rounds · applies to the next contest │
+│READBACK_ROUNDS: 2 (1–4, default 2) · Spec clarification rounds · applies to the next contest     │
+│DEBUG_ROUNDS: 3 (1–6, default 3) · Debugging experiment rounds · applies to the next contest      │
+│TUNE_GENERATIONS: 3 (1–6, default 3) · Prompt evolution generations · applies to the next contest │
+│PRD_HUMAN_REVIEW: 0 (0–1, default 0) · Pause PRD for human review (1 enables) · applies to the    │
+│next contest                                                                                      │
+│g: Global keys                                                                                    │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│Topics: Settings (/set) · / search · Tab index                                                    │
+│1-15 of 15 · end                                                                                  │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

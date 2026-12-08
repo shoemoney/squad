@@ -1,0 +1,11 @@
+{
+  "target_dir": "/data/cache/targets/v080-features",
+  "target_absent": true,
+  "cargo_clean": "Removed 14751 files, 135.5GiB total",
+  "capture_processes": {
+    "private_tmux_gone": true,
+    "fixture_exit": -15,
+    "xterm_reaped": true
+  },
+  "gate_service": "inactive; ExecMainStatus=0"
+}

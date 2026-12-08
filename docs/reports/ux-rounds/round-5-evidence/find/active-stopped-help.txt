@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b87-5ae6-7751-baaf-48b0bc23ff5a
+~$0.00 ▱▱▱▱▱▱▱▱ $200┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Errors and recovery                                                                               │
+idle W0 L0          │Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a    │
+n/a tok · n/a       │held reserve, unknown counts calls without a final cost. Open F8 for budget details before another│
+member1 · 1         │run.                                                                                              │
+idle W0 L0          │/help: Open contextual help                                                                       │
+n/a tok · n/a       │Read the diagnostic before retrying. Only failed ordinary replies that have not been retried offer│
+member2 · 2         │t; cancelled replies: send again (Up recalls it); contest work: rerun the contest; /help lists    │
+idle W0 L0          │recovery topics.                                                                                  │
+n/a tok · n/a       │Tip: 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected    │
+member3 · 3         │--env-file (default .env) or environment.                                                         │
+idle W0 L0          │Tip: 429: rate limited; wait for any provider retry-after detail before retrying.                 │
+n/a tok · n/a       │Tip: 5xx or network: temporary provider problem; retry or ask another member.                     │
+member4 · 4         │Tip: Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.              │
+idle W0 L0          │Tip: Malformed contest output: rerun the contest command.                                         │
+n/a tok · n/a       │Tip: Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived;       │
+member5 · 5         │accounting settles later. Esc dismisses the accounting notice after current errors and other      │
+idle W0 L0          │overlays.                                                                                         │
+n/a tok · n/a       │Local keys                                                                                        │
+perplexity · sonar-p│F1: Help                                                                                          │
+idle W0 L0          │F6: Focus                                                                                         │
+n/a tok · n/a       │Up: Previous                                                                                      │
+                    │Down: Next                                                                                        │
+                    │t: Retry reply                                                                                    │
+                    │g: Global keys                                                                                    │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+forecast · Stopped ·│                                                                                                  │
+/export forecast · E│                                                                                                  │
+Next: Wait for accou│                                                                                                  │wn counts calls
+without a final cost│                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Errors and recovery · / search · Tab index                                                │
+─ Input · To squad ·│1-24 of 24 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

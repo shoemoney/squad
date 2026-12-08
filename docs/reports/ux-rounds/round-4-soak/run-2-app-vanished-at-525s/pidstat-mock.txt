@@ -1,0 +1,320 @@
+Linux 7.0.0-43-generic (dev2) 	2026-11-29 	_x86_64_	(32 CPU)
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:56:26     1000    707083    0.00    0.00    0.00    0.00    0.00    14     25.40      0.40 2171672    4440   0.01  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:56:31     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    4440   0.01  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:56:36     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    4440   0.01  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:56:41     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    4440   0.01  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:56:46     1000    707083    0.00    0.00    0.00    0.00    0.00    14     18.60      0.00 2171672    4696   0.01  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:56:51     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    4696   0.01  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:56:56     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    4696   0.01  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:01     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    4696   0.01  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:06     1000    707083    0.00    0.00    0.00    0.00    0.00    14      6.00      0.00 2171672    4952   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:11     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    4952   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:16     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    4952   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:21     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    4952   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:26     1000    707083    0.00    0.20    0.00    0.00    0.20    14     26.00      0.00 2171672    5464   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:31     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5464   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:36     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5464   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:41     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5464   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:46     1000    707083    0.00    0.00    0.00    0.00    0.00    14     29.80      0.00 2171672    5720   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:51     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5720   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:57:56     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5720   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:01     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5720   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:06     1000    707083    0.00    0.00    0.00    0.00    0.00    14     11.20      0.00 2171672    5976   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:11     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5976   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:16     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5976   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:21     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5976   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:26     1000    707083    0.20    0.00    0.00    0.00    0.20    14      4.20      0.00 2171672    5976   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:31     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5976   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:36     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5976   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:41     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5976   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:46     1000    707083    0.00    0.00    0.00    0.00    0.00    14     15.60      0.00 2171672    5924   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:51     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5924   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:58:56     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5924   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:01     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    5924   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:06     1000    707083    0.00    0.00    0.00    0.00    0.00    14     19.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:11     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:16     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:21     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:26     1000    707083    0.20    0.00    0.00    0.00    0.20    14     19.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:31     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:36     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:41     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:46     1000    707083    0.00    0.00    0.00    0.00    0.00    14     13.60      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:51     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+20:59:56     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:01     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6180   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:06     1000    707083    0.00    0.00    0.00    0.00    0.00    14     41.00      0.00 2171672    6692   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:11     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6692   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:16     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6692   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:21     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6692   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:26     1000    707083    0.00    0.20    0.00    0.00    0.20    14     21.20      0.00 2171672    6948   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:31     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6948   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:36     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6948   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:41     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6948   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:46     1000    707083    0.00    0.00    0.00    0.00    0.00    14      6.20      0.00 2171672    6948   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:51     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6948   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:00:56     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6948   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:01     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6948   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:06     1000    707083    0.00    0.00    0.00    0.00    0.00    14     20.00      0.00 2171672    7204   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:11     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7204   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:16     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7204   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:21     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7204   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:26     1000    707083    0.20    0.00    0.00    0.00    0.20    14      6.40      0.00 2171672    7204   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:31     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7204   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:36     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7204   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:41     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7204   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:46     1000    707083    0.00    0.00    0.00    0.00    0.00    14     18.60      0.00 2171672    7084   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:51     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7084   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:01:56     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7084   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:01     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7084   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:06     1000    707083    0.00    0.00    0.00    0.00    0.00    14     21.80      0.00 2171672    6796   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:11     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6796   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:16     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6796   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:21     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    6796   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:26     1000    707083    0.20    0.00    0.00    0.00    0.20    14     27.20      0.00 2171672    7308   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:31     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7308   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:36     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7308   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:41     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7308   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:46     1000    707083    0.00    0.20    0.00    0.00    0.20    14     43.60      0.00 2171672    7784   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:51     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7784   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:02:56     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7784   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:01     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7784   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:06     1000    707083    0.00    0.00    0.00    0.00    0.00    14     32.00      0.00 2171672    7380   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:11     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7380   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:16     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7380   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:21     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7380   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:26     1000    707083    0.20    0.00    0.00    0.00    0.20    14     33.20      0.00 2171672    7632   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:31     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7632   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:36     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7632   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:41     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7632   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:46     1000    707083    0.00    0.00    0.00    0.00    0.00    14     27.60      0.00 2171672    7684   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:51     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7684   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:03:56     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7684   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:01     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7684   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:06     1000    707083    0.00    0.00    0.00    0.00    0.00    14     31.94      0.00 2171672    7564   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:11     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7564   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:16     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7564   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:21     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7564   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:26     1000    707083    0.20    0.00    0.00    0.00    0.20    14     32.20      0.00 2171672    7352   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:31     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7352   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:36     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7352   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:41     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    7352   0.02  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:46     1000    707083    0.00    0.20    0.00    0.00    0.20    14     41.60      0.00 2171672    8120   0.03  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:51     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    8120   0.03  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:04:56     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    8120   0.03  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:05:01     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    8120   0.03  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:05:06     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    8120   0.03  mock_openrouter
+
+# Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+21:05:11     1000    707083    0.00    0.00    0.00    0.00    0.00    14      0.00      0.00 2171672    8120   0.03  mock_openrouter
+

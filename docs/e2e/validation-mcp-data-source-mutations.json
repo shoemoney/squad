@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "kind": "actual source mutation proofs extracted from complete runs",
+  "inputPolicy": "Every Git-tracked file regardless of extension; explicit generated evidence exclusions only",
+  "sourceInputCount": 25630,
+  "explicitExclusions": [
+    "docs/e2e/features-mcp-data.md",
+    "docs/e2e/results-mcp-data*.json",
+    "docs/e2e/results-mcp-data*.table.txt",
+    "docs/e2e/validation-mcp-data*.md",
+    "docs/e2e/validation-mcp-data*.json",
+    "docs/e2e/installed-mcp-data-receipt.json",
+    "docs/e2e/installed-mcp-companion.log",
+    "docs/e2e/mcp-data-companion.log"
+  ],
+  "runs": {
+    "candidate": {
+      "derivedFrom": "results-mcp-data.json",
+      "resultSha256": "722db9d881a230049f9da84a335f9b6797d4d57990621a1060c1585adee376c5",
+      "completeInventory": true,
+      "featureCount": 483,
+      "artifacts": {
+        "binary": {
+          "role": "binary",
+          "version": "0.9.0-beta.1",
+          "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
+          "sourceEvidence": "embedded build metadata",
+          "path": "/private/tmp/squad-round3-qualified-candidate",
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-czdzra9v/squad",
+          "sha256": "d6f3e85158c30deb4dd46aef5ced4cb57f7e26ebba4bb7b9711f15ef5bd012a9"
+        },
+        "fixture": {
+          "role": "fixture",
+          "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
+          "version": "0.9.0-beta.1",
+          "path": "/Users/shoemoney/squad-targets/e2e-data/debug/examples/mock_openrouter",
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-czdzra9v/mock_openrouter",
+          "sha256": "a107be45963b1739ceea37c2f5cbe07187009662899856fa2c541d7d19894b29",
+          "sourceFingerprint": "a94b54227cd8da00a952031511808155a41181eb19a91cab1878d50dee395c81"
+        },
+        "companion": {
+          "role": "companion",
+          "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
+          "version": "0.9.0-beta.1",
+          "path": "/Users/shoemoney/squad-targets/e2e-data/debug/squad-mcp-companion",
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-czdzra9v/mcp-companion",
+          "sha256": "104b4a02977aeef0fc0ea62ff96216d14e13d81d76093be3bfce1688cb208377",
+          "sourceFingerprint": "a94b54227cd8da00a952031511808155a41181eb19a91cab1878d50dee395c81"
+        }
+      },
+      "sourceMutationChecks": [
+        {
+          "item": "source-migration",
+          "seed": 23063,
+          "suiteExit": 1,
+          "observed": "FAIL",
+          "detail": "AssertionError: helper sources changed: run scripts/e2e/prepare-mcp-data.py (mcp_data.py:73)",
+          "controlExit": 0,
+          "controlPrerequisites": "PASS",
+          "mutatedPath": "crates/squad-store/migrations/0001_initial.sql",
+          "changedBytes": 1,
+          "sourceUnchanged": true
+        },
+        {
+          "item": "source-prompt",
+          "seed": 23063,
+          "suiteExit": 1,
+          "observed": "FAIL",
+          "detail": "AssertionError: helper sources changed: run scripts/e2e/prepare-mcp-data.py (mcp_data.py:73)",
+          "controlExit": 0,
+          "controlPrerequisites": "PASS",
+          "mutatedPath": "crates/squad-core/prompts/negative_nancy.attack.md",
+          "changedBytes": 1,
+          "sourceUnchanged": true
+        }
+      ]
+    },
+    "installed": {
+      "derivedFrom": "results-mcp-data-installed.json",
+      "resultSha256": "a9a73386dd0b698ee3c1fb02ccf8d9ddd6c4761973b3ad54796927d10b6a8fdb",
+      "completeInventory": true,
+      "featureCount": 483,
+      "artifacts": {
+        "binary": {
+          "role": "binary",
+          "version": "0.9.0-beta.1",
+          "sourceCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
+          "sourceEvidence": "release tag; artifact has no embedded commit",
+          "path": "/private/tmp/squad-round3-installed/bin/squad",
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-btyyi3x8/squad",
+          "sha256": "3ff4f786b334b28a1ea592e50a21d137bd4819846a41277d9a12d9b59126a3b2"
+        },
+        "fixture": {
+          "role": "fixture",
+          "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
+          "version": "0.9.0-beta.1",
+          "path": "/Users/shoemoney/squad-targets/e2e-data/debug/examples/mock_openrouter",
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-btyyi3x8/mock_openrouter",
+          "sha256": "a107be45963b1739ceea37c2f5cbe07187009662899856fa2c541d7d19894b29",
+          "sourceFingerprint": "a94b54227cd8da00a952031511808155a41181eb19a91cab1878d50dee395c81"
+        },
+        "companion": {
+          "role": "companion",
+          "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
+          "version": "0.9.0-beta.1",
+          "path": "/Users/shoemoney/squad-targets/e2e-data/debug/squad-mcp-companion",
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-btyyi3x8/mcp-companion",
+          "sha256": "104b4a02977aeef0fc0ea62ff96216d14e13d81d76093be3bfce1688cb208377",
+          "sourceFingerprint": "a94b54227cd8da00a952031511808155a41181eb19a91cab1878d50dee395c81"
+        }
+      },
+      "sourceMutationChecks": [
+        {
+          "item": "source-migration",
+          "seed": 23063,
+          "suiteExit": 1,
+          "observed": "FAIL",
+          "detail": "AssertionError: helper sources changed: run scripts/e2e/prepare-mcp-data.py (mcp_data.py:73)",
+          "controlExit": 0,
+          "controlPrerequisites": "PASS",
+          "mutatedPath": "crates/squad-store/migrations/0001_initial.sql",
+          "changedBytes": 1,
+          "sourceUnchanged": true
+        },
+        {
+          "item": "source-prompt",
+          "seed": 23063,
+          "suiteExit": 1,
+          "observed": "FAIL",
+          "detail": "AssertionError: helper sources changed: run scripts/e2e/prepare-mcp-data.py (mcp_data.py:73)",
+          "controlExit": 0,
+          "controlPrerequisites": "PASS",
+          "mutatedPath": "crates/squad-core/prompts/negative_nancy.attack.md",
+          "changedBytes": 1,
+          "sourceUnchanged": true
+        }
+      ]
+    }
+  }
+}

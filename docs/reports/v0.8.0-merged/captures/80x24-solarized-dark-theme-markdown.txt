@@ -1,0 +1,24 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+Free models: no charge
+ernie · FREE     ▌  fn main() { println!("hello"); }
+ready            ▌  • Success, warning and error keep their meaning. Done.
+super · FREE     ▌
+ready            ▌ultra · complete
+ultra · FREE     ▌  Theme preview
+ready            ▌  Reply from ultra. Readable text and docs.
+lightning · FREE ▌  │ Quiet quotation
+ready            ▌  ```rust
+gemma · FREE     ▌  fn main() { println!("hello"); }
+ready            ▌  • Success, warning and error keep their meaning. Done.
+particle · FREE  ▌
+ready            ▌gemma_26b · complete
+flint · FREE     ▌  Theme preview
+ready            ▌  Reply from gemma_26b. Readable text and docs.
+nano · FREE      ▌  │ Quiet quotation
+ready            ▌  ```rust
+gemma_26b · FREE ▌  fn main() { println!("hello"); }
+ready            ▌  • Success, warning and error keep their meaning. Done.
+                 ▌
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

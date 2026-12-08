@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / New room
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mPlan confirmation[0m[38;2;255;255;255m[48;2;0;0;0m                                                            [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mWhat can I do here?[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Review Tournament mode before starting.                                      [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Members: member0, member1, member2, perplexity                               [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Expected cost: $0.3274; upper bound: $0.4911; remaining daily budget:        [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m $200.0000.                                                                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Cancel is preselected: Enter / Esc / n / q cancels; y approves.              [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Review the highlighted choice: the panel states what Enter selects. Press y  [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m to approve or n (or q) to cancel. Esc keeps your draft. Review participants, [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m work and estimated cost, plus the upper bound. Approval does not override    [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m the daily cap.                                                               [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mLocal keys[0m[38;2;255;255;255m[48;2;0;0;0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m y: Confirm plan                                                              [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m n: Cancel plan                                                               [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Esc: Back one step; press twice to stop a contest                            [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m /help: Open contextual help                                                  [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mIf this went wrong[0m[38;2;255;255;255m[48;2;0;0;0m                                                           [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Confirmed: The preview was approved. Follow progress; /stop stops active     [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157mTopics: Plan confirmation · / search · Tab index                            [38;2;255;255;255m [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157m1-18 of 28 · PgDn more                                                      [38;2;255;255;255m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━┛
+[0m[38;2;145;149;157m[48;2;0;0;0mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

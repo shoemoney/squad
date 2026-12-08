@@ -1,0 +1,30 @@
+[2m SQUAD   /   01a22a03-be26-7615-8bcb-38dda5972726
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $200.00
+[1m[38;2;224;130;90mmember0 · 0     [0m [38;2;25;195;154m│[1mmember2 · incomplete · failed
+[0;2midle W0 L0[0m       [38;2;25;195;154m│[39m  Error: PROVIDER_ERROR (HTTP 401): Synthetic fixture failure
+[1m[38;2;167;139;250mmember1 · 1     [0m [38;2;25;195;154m│[39m  The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in
+[2midle W0 L0[0m       [38;2;25;195;154m│[39m  your selected --env-file (default .env), or environment. To retry: F6, then ↑/
+[1m[38;2;25;195;154mmember2 · 2     [0m [38;2;25;195;154m│[39m  ↓ to this reply, then t.
+[2midle W0 L0[0m       [38;2;25;195;154m│[39m  — Output stopped: this reply did not finish.
+[1m[38;2;91;155;255mmember3 · 3     [0m [38;2;25;195;154m [39m
+[2midle W0 L0[0m       [38;2;230;233;239m│[1mmember4 · incomplete · failed
+member4 · 4     [0m [38;2;230;233;239m│[39m  Error: PROVIDER_ERROR (HTTP 401): Synthetic fixture failure
+[2midle W0 L0[0m       [38;2;230;233;239m│[39m  The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in
+[1m[38;2;255;79;163mmember5 · 5     [0m [38;2;230;233;239m│[39m  your selected --env-file (default .env), or environment. To retry: F6, then ↑/
+[2midle W0 L0[0m       [38;2;230;233;239m│[39m  ↓ to this reply, then t.
+                 [38;2;230;233;239m│[39m  — Output stopped: this reply did not finish.
+                 [38;2;230;233;239m [39m
+                 [38;2;255;79;163m│[1mmember5 · incomplete · failed
+[0m                 [38;2;255;79;163m│[39m  Error: PROVIDER_ERROR (HTTP 401): Synthetic fixture failure
+                 [38;2;255;79;163m│[39m  The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in
+                 [38;2;255;79;163m│[39m  your selected --env-file (default .env), or environment. To retry: F6, then ↑/
+                 [38;2;255;79;163m│[39m  ↓ to this reply, then t.
+                 [38;2;255;79;163m│[39m  — Output stopped: this reply did not finish.
+                 [38;2;255;79;163m [39m
+@member4 failed: PROVIDER_ERROR (HTTP 401): Synthetic fixture failure
+Next: The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in your selected
+--env-file (default .env), or environment.
+[38;2;255;210;63mEsc close
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

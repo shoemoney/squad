@@ -1,0 +1,334 @@
+{
+  "note": "Historical focused stages before final frozen R17. Last parent summary per binary only; temporary compile errors and earlier fixture mistakes are not counted as red evidence. Final frozen suites supersede these runtime counts.",
+  "receipts": [
+    {
+      "name": "saved-navigation-red",
+      "log": "/tmp/paid-r17-saved-navigation-red-final.log",
+      "exit_code": 101,
+      "results": [
+        {
+          "kind": "integration",
+          "target": "review_chain_recovery",
+          "status": "FAILED",
+          "passed": 2,
+          "failed": 6,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 181
+        }
+      ],
+      "failures": [
+        {
+          "section": [
+            "integration",
+            "review_chain_recovery"
+          ],
+          "test": "cancelled_readiness_clears_durable_followup_and_restores_result_choices",
+          "line": 6
+        },
+        {
+          "section": [
+            "integration",
+            "review_chain_recovery"
+          ],
+          "test": "free_saved_recipe_enter_only_navigates_120x36",
+          "line": 8
+        },
+        {
+          "section": [
+            "integration",
+            "review_chain_recovery"
+          ],
+          "test": "free_saved_recipe_enter_only_navigates_80x24",
+          "line": 9
+        },
+        {
+          "section": [
+            "integration",
+            "review_chain_recovery"
+          ],
+          "test": "paid_saved_recipe_enter_only_navigates_120x36",
+          "line": 10
+        },
+        {
+          "section": [
+            "integration",
+            "review_chain_recovery"
+          ],
+          "test": "paid_saved_recipe_enter_only_navigates_80x24",
+          "line": 12
+        },
+        {
+          "section": [
+            "integration",
+            "review_chain_recovery"
+          ],
+          "test": "saved_recovery_uses_shared_readiness_and_tracks_patch_reply",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "name": "expert-native-navigation-red",
+      "log": "/tmp/paid-r17-expert-navigation-red.log",
+      "exit_code": 101,
+      "results": [
+        {
+          "kind": "integration",
+          "target": "recovery_review_navigation",
+          "status": "FAILED",
+          "passed": 0,
+          "failed": 2,
+          "ignored": 0,
+          "filtered_out": 4,
+          "summary_line": 85
+        }
+      ],
+      "failures": [
+        {
+          "section": [
+            "integration",
+            "recovery_review_navigation"
+          ],
+          "test": "expert_direct_navigation_80x24",
+          "line": 6
+        },
+        {
+          "section": [
+            "integration",
+            "recovery_review_navigation"
+          ],
+          "test": "expert_direct_navigation_120x36",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "name": "attached-repair-navigation-red",
+      "log": "/tmp/paid-r17-attached-repair-red.log",
+      "exit_code": 101,
+      "results": [
+        {
+          "kind": "integration",
+          "target": "review_chain_recovery",
+          "status": "FAILED",
+          "passed": 0,
+          "failed": 2,
+          "ignored": 0,
+          "filtered_out": 8,
+          "summary_line": 89
+        }
+      ],
+      "failures": [
+        {
+          "section": [
+            "integration",
+            "review_chain_recovery"
+          ],
+          "test": "attached_repair_quote_does_not_turn_enter_navigation_into_approval_80x24",
+          "line": 6
+        },
+        {
+          "section": [
+            "integration",
+            "review_chain_recovery"
+          ],
+          "test": "attached_repair_quote_does_not_turn_enter_navigation_into_approval_120x36",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "name": "review-nine-red",
+      "log": "/tmp/paid-r17-review-nine-red.log",
+      "exit_code": 101,
+      "results": [
+        {
+          "kind": "integration",
+          "target": "paid_key_intent",
+          "status": "FAILED",
+          "passed": 28,
+          "failed": 4,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 185
+        },
+        {
+          "kind": "integration",
+          "target": "recovery_review_navigation",
+          "status": "FAILED",
+          "passed": 8,
+          "failed": 4,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 358
+        }
+      ],
+      "failures": [
+        {
+          "section": [
+            "integration",
+            "paid_key_intent"
+          ],
+          "test": "nonspending_recovery_over_native_quote_shift_enter_120x36",
+          "line": 23
+        },
+        {
+          "section": [
+            "integration",
+            "paid_key_intent"
+          ],
+          "test": "nonspending_recovery_over_native_quote_shift_enter_80x24",
+          "line": 24
+        },
+        {
+          "section": [
+            "integration",
+            "paid_key_intent"
+          ],
+          "test": "nonspending_recovery_over_saved_quote_shift_enter_120x36",
+          "line": 25
+        },
+        {
+          "section": [
+            "integration",
+            "paid_key_intent"
+          ],
+          "test": "nonspending_recovery_over_saved_quote_shift_enter_80x24",
+          "line": 26
+        },
+        {
+          "section": [
+            "integration",
+            "recovery_review_navigation"
+          ],
+          "test": "direct_navigation_has_one_selected_recommendation_80x24",
+          "line": 191
+        },
+        {
+          "section": [
+            "integration",
+            "recovery_review_navigation"
+          ],
+          "test": "direct_navigation_has_one_selected_recommendation_120x36",
+          "line": 192
+        },
+        {
+          "section": [
+            "integration",
+            "recovery_review_navigation"
+          ],
+          "test": "shared_navigation_has_one_selected_recommendation_80x24",
+          "line": 201
+        },
+        {
+          "section": [
+            "integration",
+            "recovery_review_navigation"
+          ],
+          "test": "shared_navigation_has_one_selected_recommendation_120x36",
+          "line": 202
+        }
+      ]
+    },
+    {
+      "name": "review-nine-green",
+      "log": "/tmp/paid-r17-review-nine-green.log",
+      "exit_code": 0,
+      "results": [
+        {
+          "kind": "integration",
+          "target": "paid_key_intent",
+          "status": "ok",
+          "passed": 32,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 39
+        },
+        {
+          "kind": "integration",
+          "target": "recovery_review_navigation",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 57
+        }
+      ],
+      "failures": []
+    },
+    {
+      "name": "enter-only-protected-red",
+      "log": "/tmp/paid-r17-enter-only-red.log",
+      "exit_code": 101,
+      "results": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "FAILED",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "filtered_out": 83,
+          "summary_line": 61
+        }
+      ],
+      "failures": [
+        {
+          "section": [
+            "integration",
+            "pty"
+          ],
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "line": 7
+        },
+        {
+          "section": [
+            "integration",
+            "pty"
+          ],
+          "test": "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "name": "enter-only-protected-green",
+      "log": "/tmp/paid-r17-enter-only-green-final.log",
+      "exit_code": 0,
+      "results": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 83,
+          "summary_line": 9
+        }
+      ],
+      "failures": []
+    },
+    {
+      "name": "resumed-protected-green",
+      "log": "/tmp/paid-r17-resumed-prd-green.log",
+      "exit_code": 0,
+      "results": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 83,
+          "summary_line": 7
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

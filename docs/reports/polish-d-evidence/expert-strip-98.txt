@@ -1,0 +1,24 @@
+🏆  Congratulations! Alice is your champion.                                                       
+0 findings remain · 0 fixed                                                                       
+Saved to queue.md                                                                                 
+Now what?                                                                                         
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD                                          
+>[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [v]Read [q]Room         
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad                          
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept                          
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  

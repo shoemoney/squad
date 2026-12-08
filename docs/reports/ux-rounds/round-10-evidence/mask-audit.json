@@ -1,0 +1,26 @@
+[
+  {
+    "case": "group2/120x36-dark-on-dark/setup-letters",
+    "exposed": false
+  },
+  {
+    "case": "group2/120x36-light-on-dark/setup-letters",
+    "exposed": false
+  },
+  {
+    "case": "group2/120x36-light-on-light/setup-letters",
+    "exposed": false
+  },
+  {
+    "case": "group2/80x24-dark-on-dark/setup-letters",
+    "exposed": false
+  },
+  {
+    "case": "group2/80x24-light-on-dark/setup-letters",
+    "exposed": false
+  },
+  {
+    "case": "group2/80x24-light-on-light/setup-letters",
+    "exposed": false
+  }
+]

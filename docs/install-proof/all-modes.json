@@ -1,0 +1,569 @@
+{
+  "provider": "loopback synthetic fixture",
+  "limits": "one round/generation for this smoke; human steps can pause",
+  "runs": [
+    {
+      "mode": "debate",
+      "message": "@member0 @member1 $debate Compare designs @judge",
+      "exit": 0,
+      "last_states": {
+        "debate.state": {
+          "state": "COMPLETED",
+          "terminalReason": null
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 6,
+          "knownCostUsd": 0.00027,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "tournament",
+      "message": "@all $tournament Propose a service",
+      "exit": 0,
+      "last_states": {
+        "tournament.state": {
+          "state": "COMPLETE",
+          "terminalReason": null
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 33,
+          "knownCostUsd": 0.001484999999999999,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "grill",
+      "message": "@all $grill Build a database service",
+      "exit": 0,
+      "last_states": {
+        "budget.state": {
+          "limitUsd": 200.0
+        },
+        "contest.state": {
+          "state": {
+            "addressed": [
+              "member0",
+              "member1",
+              "member2",
+              "member3",
+              "member4",
+              "member5",
+              "perplexity"
+            ],
+            "answers": [
+              {
+                "messageId": "01a23a2b-0718-7707-a425-c92f4aed4e3d",
+                "nick": "member0",
+                "text": "SOURCE_fixture/member0"
+              },
+              {
+                "messageId": "01a23a2b-0719-74fe-a393-2118a95dacb1",
+                "nick": "member1",
+                "text": "SOURCE_fixture/member1"
+              },
+              {
+                "messageId": "01a23a2b-071a-74ee-ad68-b15986a92f17",
+                "nick": "member2",
+                "text": "SOURCE_fixture/member2"
+              },
+              {
+                "messageId": "01a23a2b-071b-77c1-bd6b-baa23442c025",
+                "nick": "member3",
+                "text": "SOURCE_fixture/member3"
+              },
+              {
+                "messageId": "01a23a2b-071c-77dc-90c9-a642bb5711cb",
+                "nick": "member4",
+                "text": "SOURCE_fixture/member4"
+              },
+              {
+                "messageId": "01a23a2b-071c-77dc-90c9-a64408d21fe5",
+                "nick": "member5",
+                "text": "SOURCE_fixture/member5"
+              },
+              {
+                "messageId": "01a23a2b-071c-77dc-90c9-a646149f1fad",
+                "nick": "perplexity",
+                "text": "SOURCE_perplexity/sonar-pro-search\n\nSources\n- https://example.com/fixture-source"
+              }
+            ],
+            "contestId": "01a23a2b-0718-7707-a425-c92bad9b6c92",
+            "kind": "grill",
+            "questionMessageId": "01a23a2b-0716-7783-b949-9163a3d8aca0",
+            "requiredPicks": 1,
+            "state": "AWAITING_PICK",
+            "stateVersion": 2
+          }
+        }
+      },
+      "summary": [
+        {
+          "calls": 7,
+          "knownCostUsd": 0.000315,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "census",
+      "message": "@all $census Build a database service",
+      "exit": 0,
+      "last_states": {
+        "census.state": {
+          "status": "WAITING_FOR_PLAN",
+          "terminalReason": null
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 16,
+          "knownCostUsd": 0.00072,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "survey",
+      "message": "@all $survey Why test software?",
+      "exit": 0,
+      "last_states": {
+        "survey.state": {
+          "state": "COMPLETE",
+          "terminalReason": null
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 23,
+          "knownCostUsd": 0.001035,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "probe",
+      "message": "@all $probe Intermittent noise, fan ruled out, inspect indicator only",
+      "exit": 0,
+      "last_states": {
+        "probe.state": {
+          "state": "COMPLETE",
+          "terminalReason": null
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 10,
+          "knownCostUsd": 0.00045000000000000004,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "forge",
+      "message": "@all $forge Write a concise announcement -- Keep it direct",
+      "exit": 0,
+      "last_states": {
+        "forge.state": {
+          "state": "COMPLETE",
+          "terminalReason": "fusion_won"
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 17,
+          "knownCostUsd": 0.0007650000000000001,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "forecast",
+      "message": "@all $forecast Will the project launch by 2027-12-31?",
+      "exit": 0,
+      "last_states": {
+        "forecast.state": {
+          "state": "COMPLETE",
+          "terminalReason": "complete"
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 16,
+          "knownCostUsd": 0.00072,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "decide",
+      "message": "@all $decide Choose a database",
+      "exit": 0,
+      "last_states": {
+        "decide.state": {
+          "state": "COMPLETE",
+          "terminalReason": "complete"
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 24,
+          "knownCostUsd": 0.0010799999999999998,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "negotiate",
+      "message": "@all $negotiate Reliable delivery -- Supplier needs cash",
+      "exit": 0,
+      "last_states": {
+        "negotiate.state": {
+          "state": "COMPLETE",
+          "terminalReason": "rehearsed"
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 19,
+          "knownCostUsd": 0.0008550000000000001,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "blow_it_up",
+      "message": "@all $blow_it_up ```All requests are accepted without authentication.``` -- access abuse",
+      "exit": 0,
+      "last_states": {
+        "blow_it_up.state": {
+          "state": "COMPLETE",
+          "terminalReason": "reported"
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 15,
+          "knownCostUsd": 0.000675,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "negative_nancy",
+      "message": "@all $negative_nancy --rounds 1 All requests are accepted without authentication.",
+      "exit": 0,
+      "last_states": {
+        "negative_nancy.state": {
+          "state": "COMPLETE",
+          "terminalReason": "1 failure reason remains. Review the findings before using the revised plan."
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 15,
+          "knownCostUsd": 0.000675,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "readback",
+      "message": "@all $readback The service retains records. The operator deletes backups. The client retries requests.",
+      "exit": 1,
+      "last_states": {
+        "readback.state": {
+          "state": "DIFFING",
+          "terminalReason": null
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 8,
+          "knownCostUsd": 0.00036,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        },
+        {
+          "contestId": "01a23a2b-150e-751c-b738-69ae621e6774",
+          "pending": {
+            "answers": {},
+            "choices": [
+              [
+                "Retain for thirty days (1 members)",
+                "Retain forever (1 members)"
+              ],
+              [
+                "Delete daily (1 members)",
+                "Delete on request (1 members)"
+              ],
+              [
+                "Retry automatically (1 members)",
+                "Retry only on request (1 members)"
+              ]
+            ],
+            "contestId": "01a23a2b-150e-751c-b738-69ae621e6774",
+            "items": [
+              "The service retains records.\nFor how long?\na. Retain for thirty days (1 members)\nb. Retain forever (1 members)",
+              "The operator deletes backups.\nWhen?\na. Delete daily (1 members)\nb. Delete on request (1 members)",
+              "The client retries requests.\nWho initiates retries?\na. Retry automatically (1 members)\nb. Retry only on request (1 members)"
+            ],
+            "kind": "readback",
+            "outcomeLabels": [],
+            "prompt": "READ IT BACK \u2014 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open",
+            "stateVersion": 8,
+            "stepId": "01a23a2b-1614-75ce-b796-6fa18ae40f2b"
+          },
+          "schemaVersion": 1,
+          "type": "contest.awaiting_human"
+        }
+      ],
+      "interpretation": "Awaiting human input; exit 1 is a typed partial result"
+    },
+    {
+      "mode": "debug",
+      "message": "@all $debug DNS resolution fails",
+      "exit": 1,
+      "last_states": {
+        "debug.state": {
+          "state": "SELECTING",
+          "terminalReason": null
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 16,
+          "knownCostUsd": 0.00072,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        },
+        {
+          "contestId": "01a23a2b-1563-7213-bbfe-96a6d87e5c4a",
+          "pending": {
+            "answers": {},
+            "choices": [],
+            "contestId": "01a23a2b-1563-7213-bbfe-96a6d87e5c4a",
+            "items": [
+              "O1: DNS fails",
+              "O2: DNS works"
+            ],
+            "kind": "debug",
+            "outcomeLabels": [
+              "O1",
+              "O2"
+            ],
+            "prompt": "RUN THE TEST\nRead the resolver response\nEffort: minutes \u00b7 Safety: read only\n/answer O1 <what you saw>",
+            "stateVersion": 12,
+            "stepId": "01a23a2b-17b2-722b-b36c-15b73357996b"
+          },
+          "schemaVersion": 1,
+          "type": "contest.awaiting_human"
+        }
+      ],
+      "interpretation": "Awaiting human input; exit 1 is a typed partial result"
+    },
+    {
+      "mode": "bass_ackwards_prd",
+      "message": "@all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts",
+      "exit": 0,
+      "last_states": {
+        "bass_ackwards_prd.state": {
+          "state": "COMPLETE",
+          "terminalReason": "saved_with_findings"
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 32,
+          "knownCostUsd": 0.001439999999999999,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "crosscheck",
+      "message": "@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff.",
+      "exit": 0,
+      "last_states": {
+        "crosscheck.state": {
+          "status": "COMPLETE",
+          "terminalReason": null
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 18,
+          "knownCostUsd": 0.0008100000000000001,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "trace",
+      "message": "@all $trace Retention\n--\nRecords are retained for thirty days.",
+      "exit": 0,
+      "last_states": {
+        "trace.state": {
+          "state": "COMPLETE",
+          "terminalReason": "complete"
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 16,
+          "knownCostUsd": 0.00072,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "rank",
+      "message": "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons",
+      "exit": 0,
+      "last_states": {
+        "rank.state": {
+          "state": "COMPLETE",
+          "terminalReason": "ranked"
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 8,
+          "knownCostUsd": 0.00036,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    },
+    {
+      "mode": "tune",
+      "message": "$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers",
+      "exit": 0,
+      "last_states": {
+        "tune.state": {
+          "state": "COMPLETE",
+          "terminalReason": "tuned"
+        },
+        "budget.state": {
+          "limitUsd": 200.0
+        }
+      },
+      "summary": [
+        {
+          "calls": 32,
+          "knownCostUsd": 0.001439999999999999,
+          "schemaVersion": 1,
+          "type": "usage.total",
+          "unknownCostCalls": 0
+        }
+      ],
+      "interpretation": "Accepted; exit 0 can include an explicit selection or plan pause"
+    }
+  ]
+}

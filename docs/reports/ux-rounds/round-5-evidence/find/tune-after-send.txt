@@ -1,0 +1,42 @@
+perplexity · sonar-p
+$0.0  ▱ L0     $20 .0  · pending $0.00 · remaining $199.99
+n/a tok · n/a
+
+
+
+                      TU E
+                        Failed
+                        insufficient cases
+                        Run it again: edit and resubmit the contest command.
+                        Tune failed: insufficient_cases. The train champion was not verified; committed work remains exportable.
+                     │  Answer in one concise sentence
+                     │  /save · /export tune
+
+
+
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INthread 'tokio-rt-worker' (2091422) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/debate.rs:24:66:
+PROVIDER_ERROR                                                                                                                         led `
+Next: Rerun the)contest.  n      u
+                                   note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+Eschclose'tokio-rt-worker' (2091422) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/debate.rs:24:66:
+                                                                                                                                    called `
+Option::unwrap()` on a `None` value
+  thread 'tokio-rt-worker' (2091422) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/debate.rs:24:66:
+                                                                                                                                    called `
+Option::unwrap()` on a `None` value
+
+                                   thread 'tokio-rt-worker' (2091422) panicked at crates/squad-cli/examples/../../squad-agents/tests/support
+tune · Failed · Partial: Winning prompt: d6560302-5e39-4ff0-993f-2f33213581ab
+/save · /export tune · Escadismissption::unwrap()` on a `None` value
+  thread 'tokio-rt-worker' (2091422) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/debate.rs:24:66:
+                                                                                                                                    called `
+Option::unwrap()` on a `None` value
+  thread 'tokio-rt-worker' (2091422) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/debate.rs:24:66:
+                                                                                                                                    called `
+Option::unwrap()` on a `None` value
+

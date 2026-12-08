@@ -1,0 +1,30 @@
+[2m SQUAD   /   01a22b7f-be6c-7535-8a4e-d4161c973df0
+[0m$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+[1mmember0 · 0     [0m [2m╭[1;7m Start here [0;2m──────────────────────────────────────────────────────────────╮[0m
+[2midle W0 L0[0m       [2m│[0m [2mAsk everyone: [0m@all <question>                                            [2m│[0m
+[1mmember1 · 1     [0m [2m│[0m [2mAsk one: [0m@member0 …                                                      [2m│[0m
+[2midle W0 L0[0m       [2m│[0m [2mRun a contest: [0mtype $ to see 18 modes                                    [2m│[0m
+[1mmember10 · 10   [0m [2m│[0m [2mCtrl+P commands · F1 help · Ctrl+C quit[0m                                  [2m│[0m
+[2midle W0 L0[0m       [2m│[0m [2mTIP: [0m@all what's the most underrated Unix command?                       [2m│[0m
+[1mmember11 · 11   [0m [2m╰──────────────────────────────────────────────────────────────────────────╯[0m
+[2midle W0 L0[0m
+[1mmember2 · 2     [0m
+[2midle W0 L0[0m
+[1mmember3 · 3     [0m
+[2midle W0 L0[0m
+[1mmember4 · 4     [0m
+[2midle W0 L0[0m
+[1mmember5 · 5     [0m
+[2midle W0 L0[0m
+[1mmember6 · 6     [0m
+[2midle W0 L0[0m
+[1mmember7 · 7     [0m
+[2midle W0 L0[0m
++2 more · scroll
+Next: Write @all and a question, then press Enter.
+
+
+
+[1;7m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

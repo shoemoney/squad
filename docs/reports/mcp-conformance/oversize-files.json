@@ -1,0 +1,90 @@
+{
+  "server_commit": "ed9833bfe68b8bdcd8df803db7e06730bb0c5a4b",
+  "explicit_project_root": true,
+  "matrix": [
+    {
+      "client": "inspector",
+      "transport": "stdio",
+      "tools": [
+        "squad_negative_nancy",
+        "squad_blow_it_up",
+        "squad_tournament",
+        "squad_grill",
+        "squad_forge"
+      ],
+      "file_bytes": 1048577,
+      "expected_code": "MESSAGE_TOO_LARGE",
+      "status": "pass"
+    },
+    {
+      "client": "inspector",
+      "transport": "http",
+      "tools": [
+        "squad_negative_nancy",
+        "squad_blow_it_up",
+        "squad_tournament",
+        "squad_grill",
+        "squad_forge"
+      ],
+      "file_bytes": 1048577,
+      "expected_code": "MESSAGE_TOO_LARGE",
+      "status": "pass"
+    },
+    {
+      "client": "python",
+      "transport": "stdio",
+      "tools": [
+        "squad_negative_nancy",
+        "squad_blow_it_up",
+        "squad_tournament",
+        "squad_grill",
+        "squad_forge"
+      ],
+      "file_bytes": 1048577,
+      "expected_code": "MESSAGE_TOO_LARGE",
+      "status": "pass"
+    },
+    {
+      "client": "python",
+      "transport": "http",
+      "tools": [
+        "squad_negative_nancy",
+        "squad_blow_it_up",
+        "squad_tournament",
+        "squad_grill",
+        "squad_forge"
+      ],
+      "file_bytes": 1048577,
+      "expected_code": "MESSAGE_TOO_LARGE",
+      "status": "pass"
+    },
+    {
+      "client": "typescript",
+      "transport": "stdio",
+      "tools": [
+        "squad_negative_nancy",
+        "squad_blow_it_up",
+        "squad_tournament",
+        "squad_grill",
+        "squad_forge"
+      ],
+      "file_bytes": 1048577,
+      "expected_code": "MESSAGE_TOO_LARGE",
+      "status": "pass"
+    },
+    {
+      "client": "typescript",
+      "transport": "http",
+      "tools": [
+        "squad_negative_nancy",
+        "squad_blow_it_up",
+        "squad_tournament",
+        "squad_grill",
+        "squad_forge"
+      ],
+      "file_bytes": 1048577,
+      "expected_code": "MESSAGE_TOO_LARGE",
+      "status": "pass"
+    }
+  ]
+}

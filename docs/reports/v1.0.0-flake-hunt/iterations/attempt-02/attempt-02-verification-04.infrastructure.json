@@ -1,0 +1,12 @@
+{
+  "count_as_complete": false,
+  "interrupted_suite": true,
+  "interrupted_tests": [
+    "squad-cli::offline_fixture$help_example_prd",
+    "squad-tui::now_what_workflows$offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+    "squad-tui::help_coverage$every_starter_runs_to_completion_against_the_offline_fixture",
+    "squad-tui::m4_expansion$large_ledger_grid_map_tree_and_matrix_reports_navigate_and_render_visible_rows"
+  ],
+  "reason": "Stopped the owned verification batch after a receipt-day fixture oracle differed from its injected accounting day in Asia/Tokyo.",
+  "real_failures": []
+}

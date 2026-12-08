@@ -1,0 +1,202 @@
+﻿2026-12-02T09:34:07.3473673Z Current runner version: '2.338.2'
+2026-12-02T09:34:07.3498019Z ##[group]Runner Image Provisioner
+2026-12-02T09:34:07.3498889Z Hosted Compute Agent
+2026-12-02T09:34:07.3499525Z Version: 20261111.635
+2026-12-02T09:34:07.3500184Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-02T09:34:07.3501219Z Build Date: 2026-11-11T01:49:01Z
+2026-12-02T09:34:07.3501899Z Worker ID: {9af0c0b0-8d28-4e4c-b933-24ef6f6be6da}
+2026-12-02T09:34:07.3502593Z Region: us-east-1
+2026-12-02T09:34:07.3503144Z Cloud: AWS
+2026-12-02T09:34:07.3503646Z ##[endgroup]
+2026-12-02T09:34:07.3505154Z ##[group]Operating System
+2026-12-02T09:34:07.3505746Z Ubuntu
+2026-12-02T09:34:07.3506334Z 26.04.1
+2026-12-02T09:34:07.3506819Z LTS
+2026-12-02T09:34:07.3507353Z ##[endgroup]
+2026-12-02T09:34:07.3507922Z ##[group]Runner Image
+2026-12-02T09:34:07.3508493Z Image: ubuntu-26.04
+2026-12-02T09:34:07.3509062Z Version: 20261122.9.1
+2026-12-02T09:34:07.3510282Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-02T09:34:07.3512096Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-12-02T09:34:07.3513056Z ##[endgroup]
+2026-12-02T09:34:07.3514236Z ##[group]GITHUB_TOKEN Permissions
+2026-12-02T09:34:07.3516348Z Contents: write
+2026-12-02T09:34:07.3516896Z Metadata: read
+2026-12-02T09:34:07.3517805Z PullRequests: write
+2026-12-02T09:34:07.3518339Z ##[endgroup]
+2026-12-02T09:34:07.3520454Z Secret source: Actions
+2026-12-02T09:34:07.3521627Z Cache mode: write
+2026-12-02T09:34:07.3522513Z Prepare workflow directory
+2026-12-02T09:34:07.3855836Z Prepare all required actions
+2026-12-02T09:34:07.3907817Z Getting action download info
+2026-12-02T09:34:07.7320425Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-02T09:34:08.4856308Z Complete job name: compare
+2026-12-02T09:34:08.5483655Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-02T09:34:08.5484647Z with:
+2026-12-02T09:34:08.5485103Z   ref: main
+2026-12-02T09:34:08.5485555Z   repository: shoemoney/squad
+2026-12-02T09:34:08.5489084Z   token: ***
+2026-12-02T09:34:08.5489524Z   ssh-strict: true
+2026-12-02T09:34:08.5489969Z   ssh-user: git
+2026-12-02T09:34:08.5490405Z   persist-credentials: true
+2026-12-02T09:34:08.5491168Z   clean: true
+2026-12-02T09:34:08.5491625Z   sparse-checkout-cone-mode: true
+2026-12-02T09:34:08.5492186Z   fetch-depth: 1
+2026-12-02T09:34:08.5492635Z   fetch-tags: false
+2026-12-02T09:34:08.5493067Z   show-progress: true
+2026-12-02T09:34:08.5493555Z   lfs: false
+2026-12-02T09:34:08.5493977Z   submodules: false
+2026-12-02T09:34:08.5494422Z   set-safe-directory: true
+2026-12-02T09:34:08.5495064Z ##[endgroup]
+2026-12-02T09:34:11.7944115Z Syncing repository: shoemoney/squad
+2026-12-02T09:34:11.7945999Z ##[group]Getting Git version info
+2026-12-02T09:34:11.7946789Z Working directory is '/home/runner/work/squad/squad'
+2026-12-02T09:34:11.7947604Z [command]/usr/bin/git version
+2026-12-02T09:34:11.7948198Z git version 2.56.1
+2026-12-02T09:34:11.7961213Z ##[endgroup]
+2026-12-02T09:34:11.7972114Z Temporarily overriding HOME='/home/runner/work/_temp/c1e4df31-f8c4-41e5-b96f-4f304426e746' before making global git config changes
+2026-12-02T09:34:11.7973190Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-02T09:34:11.7975568Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/squad/squad
+2026-12-02T09:34:11.8058311Z Deleting the contents of '/home/runner/work/squad/squad'
+2026-12-02T09:34:11.8060606Z ##[group]Initializing the repository
+2026-12-02T09:34:11.8063870Z [command]/usr/bin/git init /home/runner/work/squad/squad
+2026-12-02T09:34:11.8601047Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-02T09:34:11.8601779Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-02T09:34:11.8602411Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-02T09:34:11.8603187Z hint: call:
+2026-12-02T09:34:11.8603479Z hint:
+2026-12-02T09:34:11.8603820Z hint: 	git config --global init.defaultBranch <name>
+2026-12-02T09:34:11.8604139Z hint:
+2026-12-02T09:34:11.8604502Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-02T09:34:11.8604975Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-02T09:34:11.8605359Z hint:
+2026-12-02T09:34:11.8605643Z hint: 	git branch -m <name>
+2026-12-02T09:34:11.8605914Z hint:
+2026-12-02T09:34:11.8606384Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-02T09:34:11.8627980Z Initialized empty Git repository in /home/runner/work/squad/squad/.git/
+2026-12-02T09:34:11.8634892Z [command]/usr/bin/git remote add origin https://github.com/shoemoney/squad
+2026-12-02T09:34:11.8701124Z ##[endgroup]
+2026-12-02T09:34:11.8701964Z ##[group]Disabling automatic garbage collection
+2026-12-02T09:34:11.8703740Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-02T09:34:11.8724020Z ##[endgroup]
+2026-12-02T09:34:11.8724731Z ##[group]Setting up auth
+2026-12-02T09:34:11.8728604Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-02T09:34:11.8749860Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-02T09:34:12.0448486Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-02T09:34:12.0472135Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-02T09:34:12.0650417Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-02T09:34:12.0678156Z ##[endgroup]
+2026-12-02T09:34:12.0678861Z ##[group]Fetching the repository
+2026-12-02T09:34:12.0687630Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/heads/main*:refs/remotes/origin/main* +refs/tags/main*:refs/tags/main*
+2026-12-02T09:34:15.9824419Z From https://github.com/shoemoney/squad
+2026-12-02T09:34:15.9825081Z  * [new branch]      main       -> origin/main
+2026-12-02T09:34:15.9826648Z ##[endgroup]
+2026-12-02T09:34:15.9827176Z ##[group]Determining the checkout info
+2026-12-02T09:34:15.9834019Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-02T09:34:15.9852401Z   origin/main
+2026-12-02T09:34:15.9855883Z ##[endgroup]
+2026-12-02T09:34:15.9859398Z [command]/usr/bin/git sparse-checkout disable
+2026-12-02T09:34:15.9918550Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-02T09:34:15.9929456Z ##[group]Checking out the ref
+2026-12-02T09:34:15.9932615Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-02T09:34:16.6264231Z Switched to a new branch 'main'
+2026-12-02T09:34:16.6274521Z branch 'main' set up to track 'origin/main'.
+2026-12-02T09:34:16.6289643Z ##[endgroup]
+2026-12-02T09:34:16.6353609Z [command]/usr/bin/git log -1 --format=%H
+2026-12-02T09:34:16.6371441Z 03bae31b656e99739c8a1f56713d913e9e52b543
+2026-12-02T09:34:16.6559062Z ##[group]Run python3 scripts/test-model-catalog.py
+2026-12-02T09:34:16.6559560Z [36;1mpython3 scripts/test-model-catalog.py[0m
+2026-12-02T09:34:16.8239457Z shell: /usr/bin/bash -e {0}
+2026-12-02T09:34:16.8239837Z ##[endgroup]
+2026-12-02T09:34:17.1360083Z ..Switched to a new branch 'automation/model-catalog'
+2026-12-02T09:34:17.1566889Z .....
+2026-12-02T09:34:17.1567357Z ----------------------------------------------------------------------
+2026-12-02T09:34:17.1567822Z Ran 7 tests in 0.158s
+2026-12-02T09:34:17.1568039Z 
+2026-12-02T09:34:17.1568151Z OK
+2026-12-02T09:34:17.1697307Z ##[group]Run bash scripts/propose-model-catalog.sh
+2026-12-02T09:34:17.1697823Z [36;1mbash scripts/propose-model-catalog.sh[0m
+2026-12-02T09:34:17.1726914Z shell: /usr/bin/bash -e {0}
+2026-12-02T09:34:17.1727228Z env:
+2026-12-02T09:34:17.1729505Z   GH_TOKEN: ***
+2026-12-02T09:34:17.1729783Z   GH_REPO: shoemoney/squad
+2026-12-02T09:34:17.1730062Z   DEFAULT_BRANCH: main
+2026-12-02T09:34:17.1730305Z ##[endgroup]
+2026-12-02T09:34:18.4924951Z --- a/catalog.json
+2026-12-02T09:34:18.4925586Z +++ b/catalog.json
+2026-12-02T09:34:18.4925906Z @@ -27,21 +27,10 @@
+2026-12-02T09:34:18.4926393Z        "order": 4,
+2026-12-02T09:34:18.4926675Z        "recommended_judge": false
+2026-12-02T09:34:18.4926961Z      },
+2026-12-02T09:34:18.4927189Z -    "particle-ai/particle-1:free": {
+2026-12-02T09:34:18.4927487Z -      "note": "general chat; lightly tested",
+2026-12-02T09:34:18.4927771Z -      "order": 5,
+2026-12-02T09:34:18.4928004Z -      "recommended_judge": false
+2026-12-02T09:34:18.4928421Z -    },
+2026-12-02T09:34:18.4928646Z      "recursive/flint-v1.0:free": {
+2026-12-02T09:34:18.4928926Z        "note": "built for coding",
+2026-12-02T09:34:18.4929155Z        "order": 6,
+2026-12-02T09:34:18.4929391Z        "recommended_judge": false
+2026-12-02T09:34:18.4929641Z -    },
+2026-12-02T09:34:18.4929892Z -    "google/lyria-3-pro-preview": {
+2026-12-02T09:34:18.4930148Z -      "hidden": true
+2026-12-02T09:34:18.4930346Z -    },
+2026-12-02T09:34:18.4930625Z -    "google/lyria-3-clip-preview": {
+2026-12-02T09:34:18.4931140Z -      "hidden": true
+2026-12-02T09:34:18.4931362Z      },
+2026-12-02T09:34:18.4931584Z      "liquid/lfm-3-1.7b:free": {
+2026-12-02T09:34:18.4931820Z        "hidden": true
+2026-12-02T09:34:18.4932038Z @@ -55,26 +44,8 @@
+2026-12-02T09:34:18.4932285Z      "google/gemma-4-26b-a4b-it:free": {
+2026-12-02T09:34:18.4932535Z        "note": "open model for chat"
+2026-12-02T09:34:18.4932819Z      },
+2026-12-02T09:34:18.4933033Z -    "anthropic/claude-opus-latest": {
+2026-12-02T09:34:18.4933309Z -      "note": "general reasoning"
+2026-12-02T09:34:18.4933555Z -    },
+2026-12-02T09:34:18.4933757Z -    "anthropic/claude-fable-latest": {
+2026-12-02T09:34:18.4934041Z -      "note": "built for coding"
+2026-12-02T09:34:18.4934291Z -    },
+2026-12-02T09:34:18.4934535Z -    "openai/gpt-sol-latest": {
+2026-12-02T09:34:18.4934845Z -      "note": "general chat and reasoning"
+2026-12-02T09:34:18.4935081Z -    },
+2026-12-02T09:34:18.4935301Z -    "google/gemini-4-neon": {
+2026-12-02T09:34:18.4935543Z -      "note": "reads images and text"
+2026-12-02T09:34:18.4935784Z -    },
+2026-12-02T09:34:18.4936006Z -    "x-ai/grok-latest": {
+2026-12-02T09:34:18.4936251Z -      "note": "general chat and reasoning"
+2026-12-02T09:34:18.4936508Z -    },
+2026-12-02T09:34:18.4936702Z -    "meta/muse-wonder": {
+2026-12-02T09:34:18.4936948Z -      "note": "open model, creative writing"
+2026-12-02T09:34:18.4937257Z -    },
+2026-12-02T09:34:18.4937466Z -    "perplexity/sonar-pro-search": {
+2026-12-02T09:34:18.4937728Z -      "note": "searches the web"
+2026-12-02T09:34:18.4937982Z +    "scaledown/toolcall:free": {
+2026-12-02T09:34:18.4938216Z +      "note": ""
+2026-12-02T09:34:18.4938452Z      }
+2026-12-02T09:34:18.4938637Z    }
+2026-12-02T09:34:18.4938825Z  }
+2026-12-02T09:34:18.5030578Z Switched to a new branch 'automation/model-catalog'
+2026-12-02T09:34:18.8196511Z [automation/model-catalog 5649b42] chore: 🔄 update free model catalog
+2026-12-02T09:34:18.8197120Z  2 files changed, 4 insertions(+), 62 deletions(-)
+2026-12-02T09:34:20.1497430Z remote: 
+2026-12-02T09:34:20.1497967Z remote: Create a pull request for 'automation/model-catalog' on GitHub by visiting:        
+2026-12-02T09:34:20.1498685Z remote:      https://github.com/shoemoney/squad/pull/new/automation/model-catalog        
+2026-12-02T09:34:20.1505630Z remote: 
+2026-12-02T09:34:20.1505953Z To https://github.com/shoemoney/squad
+2026-12-02T09:34:20.1506515Z  * [new branch]      HEAD -> automation/model-catalog
+2026-12-02T09:34:21.2686311Z pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+2026-12-02T09:34:21.2728944Z ##[error]Process completed with exit code 1.
+2026-12-02T09:34:21.2832427Z Post job cleanup.
+2026-12-02T09:34:21.3449806Z [command]/usr/bin/git version
+2026-12-02T09:34:21.3477600Z git version 2.56.1
+2026-12-02T09:34:21.3501074Z Temporarily overriding HOME='/home/runner/work/_temp/2764983a-6dd4-4213-b530-2b5fc75e05ca' before making global git config changes
+2026-12-02T09:34:21.3502017Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-02T09:34:21.3504471Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/squad/squad
+2026-12-02T09:34:21.3531264Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-02T09:34:21.3554376Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-02T09:34:21.3742993Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-02T09:34:21.3759158Z http.https://github.com/.extraheader
+2026-12-02T09:34:21.3765864Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-02T09:34:21.3789184Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-02T09:34:21.4074356Z Cleaning up orphan processes
+2026-12-02T09:34:21.4326521Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

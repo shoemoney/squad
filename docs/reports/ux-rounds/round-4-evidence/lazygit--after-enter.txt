@@ -1,0 +1,30 @@
+╭─[1]─Status─────────────────────╮╭─[0]─Unstaged changes───────────────────────────────────────────╮
+│Squad(docs-ux-round-4-01d0d16b89││                                                                │
+╰────────────────────────────────╯│                                                                │
+╭─[2]─Files - Worktrees - Submod─╮│                                                                │
+│▶ docs/reports/ux-rounds/round-4││                                                                │
+│                                ││                                                                │
+│                                ││                                                                │
+│                                ││                                                                │
+│                                ││                                                                │
+│                                ││                                                                │
+╰─────────────────────────1 of 1─╯│                                                                │
+╭─[3]─Local branches - Remotes -─╮│                                                                │
+│  * docs/ux-round-4             ▐│                                                                │
+│4m  main (worktree Squad) ✓     ││                                                                │
+│26m integration/v0… (worktree) ✓││                                                                │
+│5h  ux/r3-b-help (worktree) ✓   ││                                                                │
+│5h  ux/r3-e-compos… (worktree) ✓││                                                                │
+│5h  ux/r3-a-lifecy… (worktree) ✓││                                                                │
+╰────────────────────────1 of 64─╯│                                                                │
+╭─[4]─Commits - Reflog───────────╮│                                                                │
+│2529c89f JS ◎─╮ v0.5.0 merge: 🚀▐│                                                                │
+│006d4ac1 JS │ ○ fix(router): 🕰️ ││                                                                │
+│8dd2c2b1 JS │ ○ fix(palette): 🛡️││                                                                │
+│c235205b JS │ ○ test(tui): 🧪 co││                                                                │
+│306331c6 JS │ ○ test(tui): 🧪 dr││                                                                │
+╰───────────────────────1 of 300─╯╰────────────────────────────────────────────────────────────────╯
+╭─[5]─Stash──────────────────────╮╭─Command log────────────────────────────────────────────────────╮
+│                                ││an ambitious change!                                            │
+╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+Stage: <space> | Commit: c | Stash: s | Discard: d | Reset: D | …         Donate Ask Question 0.66.3

@@ -1,0 +1,95 @@
+   Compiling squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-protocol)
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.29s
+     Running tests/export.rs (/data/cache/targets/v080-rc1/debug/deps/export-74732e9f02c5f08e)
+
+running 10 tests
+test export_succeeds_without_credentials_or_models_so_it_can_never_call_the_provider ... ok
+test export_refuses_symlink_without_touching_target ... ok
+test new_export_is_private_and_existing_mode_is_preserved ... ok
+test late_unscored_scores_stay_with_their_round_in_the_exported_debate ... ok
+test output_file_contains_markdown_and_stdout_only_contains_path ... ok
+test every_scope_delegates_to_core_and_preserves_errors ... ok
+test offline_debate_uses_fixed_opening_round_final_and_verdict_banners ... ok
+test offline_export_reads_committed_content_while_room_is_locked ... ok
+test export_text_is_independent_of_width_banner_effects_and_colour_settings ... ok
+test four_mode_offline_exports_match_core_cover_partial_runs_and_exclude_secrets ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+
+     Running tests/pty.rs (/data/cache/targets/v080-rc1/debug/deps/pty-d63601be9725ec7a)
+
+running 32 tests
+test stdin_eof_from_start_exits ... ok
+test default_roster_upgrade_notice_stays_visible_before_any_provider_call ... ok
+test foreground_browser_opener_does_not_block_wizard_quit ... ok
+test missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving ... ok
+test startup_draws_before_catalog_and_ctrl_c_cancels_and_restores ... ok
+test master_close_during_startup_exits ... ok
+test wizard_all_failed_picker_has_retry_back_and_quit ... ok
+test wizard_rejected_key_retries_and_quit_leaves_no_config ... ok
+test startup_signals_discard_empty_new_sessions ... ok
+test too_small_terminal_shows_the_resize_message_and_recovers_on_resize ... ok
+test sigint_exits_130_after_restoring_the_terminal ... ok
+test at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal ... ok
+test setup_command_with_a_valid_key_opens_the_picker_then_the_room ... ok
+test wizard_paid_scan_needs_consent_and_defaults_to_free_seats ... ok
+test signal_mid_stream_restart_accounts_each_provider_call_once ... ok
+test a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden ... ok
+test guided_pty::guided_pty_back_escape_expert_and_saved_offer ... ok
+test no_color_renders_without_colour_and_colour_is_the_default ... ok
+test startup_reports_each_seat_before_the_last_probe_finishes ... ok
+test guided_pty::guided_pty_each_door_starts_a_real_offline_contest ... ok
+test session_switch_then_models_keeps_destination_and_scan_ledger ... ok
+test hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers ... ok
+test master_close_idle_and_overlay_exit_without_a_signal ... ok
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... ok
+test a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer ... ok
+test an_explicit_theme_or_no_color_never_asks_the_terminal_anything ... ok
+test signals_during_stream_leave_work_resumable ... ok
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... ok
+test terminating_signals_after_master_close_are_bounded ... ok
+test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back ... ok
+test startup_ping_recovery_cases_at_both_sizes ... ok
+test wizard_free_path_and_room_picker_work_at_both_sizes ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.84s
+
+     Running tests/export.rs (/data/cache/targets/v080-rc1/debug/deps/export-72ff1350652fd56a)
+
+running 10 tests
+test excludes_diagnostics_and_rejects_uncommitted_events ... ok
+test standalone_case_exports_only_public_question_sources_and_ruling ... ok
+test rejects_invalid_scopes_and_snapshots ... ok
+test typed_grill_export_retains_versions_and_attributed_appendix ... ok
+test both_entry_points_take_exactly_one_snapshot ... ok
+test room_supersession_and_private_records ... ok
+test survey_exports_committed_sources_both_ballots_all_bands_and_observed_switches ... ok
+test tournament_and_grill_public_projections ... ok
+test question_first_and_scope_isolation ... ok
+test debate_snapshot_and_late_round_identity ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/room_export.rs (/data/cache/targets/v080-rc1/debug/deps/room_export-b6e865eb51963a7d)
+
+running 2 tests
+test live_and_offline_export_share_the_snapshot_while_lock_is_held ... ok
+test four_mode_exports_are_identical_live_and_offline_with_partials_and_no_provider_calls ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/saved_followups.rs (/data/cache/targets/v080-rc1/debug/deps/saved_followups-cc99835f210a733a)
+
+running 4 tests
+test detailed_typed_report_remains_available_when_it_has_no_markdown_body ... ok
+test scripted_question_uses_only_explicit_task_fields ... ok
+test reports_include_fixed_surviving_and_accepted_rationales_without_other_history ... ok
+test references_bypass_no_typed_limit_and_project_only_the_requested_final_material ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

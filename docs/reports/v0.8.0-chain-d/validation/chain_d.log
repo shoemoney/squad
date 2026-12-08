@@ -1,0 +1,15 @@
+     Running tests/chain_d.rs (/data/cache/targets/chain-d/debug/deps/chain_d-63a9faaff7e56812)
+
+running 9 tests
+test fallback_notice_fits_and_retires_when_judging_settles ... ok
+test failures_name_their_phase_and_retire_on_the_next_step_live_and_restored ... ok
+test earlier_result_export_ids_are_available_in_f7_and_absent_from_compact_history ... ok
+test structured_reply_stream_and_completion_keep_machine_fields_in_f7 ... ok
+test prd_failure_explains_consensus_and_offers_the_selected_retry ... ok
+test rejected_nancy_ballot_is_plain_in_transcript_and_retained_in_details ... ok
+test unchallenged_vector_titles_are_visible_in_the_transcript ... ok
+test saved_nancy_and_prd_defaults_advance_even_with_open_findings ... ok
+test completed_chain_steps_are_not_preselected_again_but_failed_attempts_are_retryable ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+

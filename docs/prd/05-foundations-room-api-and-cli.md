@@ -275,17 +275,18 @@ pub enum EffectsMode {
 |---|---|---|
 | `OPENROUTER_API_KEY` | None | Required nonempty credential for generation and online model checks |
 | `SQUAD_ROUNDS` | `10` | Integer from 1 through 20; seeds `ROUNDS` only when no room value is stored |
-| `SQUAD_MODEL_<NICK>` | Six defaults below when none are set | One member per variable; valid unique nick and nonempty OpenRouter slug |
-| `SQUAD_MODEL_CLAUDE` | `~anthropic/claude-opus-latest` | Default `claude` selection |
-| `SQUAD_MODEL_FABLE` | `~anthropic/claude-fable-latest` | Default `fable` selection |
-| `SQUAD_MODEL_OPENAI` | `~openai/gpt-sol-latest` | Default `openai` selection |
+| `SQUAD_MODEL_<NICK>` | Seven defaults below when none are set | One member per variable; valid unique nick and nonempty OpenRouter slug |
+| `SQUAD_MODEL_CLAUDE` | `anthropic/claude-opus-5.5` | Default `claude` selection |
+| `SQUAD_MODEL_FABLE` | `anthropic/claude-fable-5.2` | Default `fable` selection |
+| `SQUAD_MODEL_OPENAI` | `openai/gpt-6.2-sol` | Default `openai` selection |
 | `SQUAD_MODEL_GEMINI` | `google/gemini-4-neon` | Default `gemini` selection |
-| `SQUAD_MODEL_GROK` | `~x-ai/grok-latest` | Default `grok` selection |
+| `SQUAD_MODEL_GROK` | `x-ai/grok-4.7` | Default `grok` selection |
 | `SQUAD_MODEL_MUSE` | `meta/muse-wonder` | Default `muse` selection |
-| `SQUAD_JUDGE_MODEL` | `~anthropic/claude-fable-latest` | Separate summoned judge model; never creates a member; default selection is independent of custom member selections |
+| `SQUAD_MODEL_PERPLEXITY` | `perplexity/sonar-pro-search` | Default `perplexity` selection |
+| `SQUAD_JUDGE_MODEL` | `baidu/ernie-5.5-flash-preview:free` | Separate summoned judge model; never creates a member; default selection is independent of custom member selections |
 | `SQUAD_USER_NAME` | `the user` | Nonempty text supplied to prompts; the human remains `me` in the interface |
 | `SQUAD_PERSONA_<NICK>` | Empty string | Persona for a configured member; appended after the shared room system prompt |
-| `SQUAD_DAILY_MAX_USD` | `150` | Positive finite number; the single daily spending max |
+| `SQUAD_DAILY_MAX_USD` | `150` | Nonnegative finite number; zero permits zero-price calls only |
 | `SQUAD_DEBATE_CONFIRM_USD` | `2` | Nonnegative finite number |
 | `SQUAD_ROOM_WORDS` | `500` | Positive integer prompt limit |
 | `SQUAD_TURN_WORDS` | `400` | Positive integer prompt limit |
@@ -305,7 +306,7 @@ pub enum EffectsMode {
 | `SQUAD_FX_DEBUG` | Unset | `1` shows the effects-grade tag |
 | `SQUAD_CENSUS_PASSES` | `2` | Optional integer from 1 through 5; seeds `CENSUS_PASSES` only when no room value is stored; omitted from `.env.example` |
 
-The six default members are used only when no `SQUAD_MODEL_*` variable exists. A partial custom roster does not inherit omitted members. An empty model variable is an error rather than a removal instruction.
+The seven default members are used only when no `SQUAD_MODEL_*` variable exists. A partial custom roster does not inherit omitted members. An empty model variable is an error rather than a removal instruction.
 
 Roster order follows the selected file. An environment override replaces the corresponding value without changing its position. Members supplied only through the process environment follow file members in lexicographic variable-name order.
 
@@ -350,7 +351,7 @@ Configuration failures occur before generation starts. Diagnostics identify vari
 | Unknown model selection | `Unknown OpenRouter model in {variable}: {slug}.` |
 | Persona for missing member | `{variable} refers to an unconfigured member: {nick}.` |
 | Empty user name | `SQUAD_USER_NAME must be nonempty.` |
-| Invalid daily max | `SQUAD_DAILY_MAX_USD must be a positive finite number.` |
+| Invalid daily max | `SQUAD_DAILY_MAX_USD must be a nonnegative finite number.` |
 | Invalid confirmation threshold | `SQUAD_DEBATE_CONFIRM_USD must be a nonnegative finite number.` |
 | Invalid configurable word limit | `{variable} must be a positive integer.` |
 | Invalid reasoning effort | `{variable} must be low, medium, or high.` |
@@ -382,7 +383,7 @@ OPENROUTER_API_KEY=
 # Debate length: rounds per $debate (1 to 20). Change per room at runtime with $ROUNDS=5 or /set ROUNDS 5.
 SQUAD_ROUNDS=10
 
-# Daily spending cap in US dollars. Squad stops sending new requests when today's spend reaches it.
+# Daily paid spending cap in US dollars. Zero-price calls remain available at zero.
 SQUAD_DAILY_MAX_USD=150
 
 # Grill length: rounds per $grill (1 to 10). Change per room at runtime with $GRILL_ROUNDS=2 or /set GRILL_ROUNDS 2.
@@ -390,17 +391,24 @@ SQUAD_GRILL_ROUNDS=2
 
 # The room. One line per member: SQUAD_MODEL_<NICK>=<OpenRouter model slug>.
 # The nick is the lowercase of <NICK> and is what you type after @.
-# Slugs starting with ~ are OpenRouter "latest" aliases and follow new releases automatically.
+# Defaults use concrete IDs. Explicit ~ aliases remain available for model discovery.
 # Add a line to add a member (up to 12), delete a line to remove one.
-SQUAD_MODEL_CLAUDE=~anthropic/claude-opus-latest
-SQUAD_MODEL_FABLE=~anthropic/claude-fable-latest
-SQUAD_MODEL_OPENAI=~openai/gpt-sol-latest
+SQUAD_MODEL_CLAUDE=anthropic/claude-opus-5.5
+SQUAD_MODEL_FABLE=anthropic/claude-fable-5.2
+SQUAD_MODEL_OPENAI=openai/gpt-6.2-sol
 SQUAD_MODEL_GEMINI=google/gemini-4-neon
-SQUAD_MODEL_GROK=~x-ai/grok-latest
+SQUAD_MODEL_GROK=x-ai/grok-4.7
 SQUAD_MODEL_MUSE=meta/muse-wonder
+SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search
 
-# The judge is summoned, never a room member. Uses Fable by default.
-SQUAD_JUDGE_MODEL=~anthropic/claude-fable-latest
+# The judge is summoned, never a room member. Uses the recommended free Ernie binding.
+SQUAD_JUDGE_MODEL=baidu/ernie-5.5-flash-preview:free
+
+# Startup reachability: on, off (skip), or force (ignore cached passes).
+SQUAD_PING=on
+# Successful checks are reused across sessions for 15 minutes. Failures are not cached.
+SQUAD_PING_CACHE_TTL_SECONDS=900
+SQUAD_PING_TIMEOUT_SECONDS=15
 ```
 
 Optional variables remain out of this example. Document them in the README and `squad doctor --env`.
@@ -785,9 +793,9 @@ For crosscheck, `--yes` does not accept residual risks. Those require the explic
 
 #### JSON lines output
 
-`--json` emits one JSON object per line on standard output. Diagnostics go to standard error. Each record has a string `type`.
+`--json` emits versioned JSON objects on standard output and no human progress or diagnostics on standard error. Errors use JSON error records. Each record has a string `type`. Damaged rows from `squad sessions --json` include a `diagnostic` with the session ID, store path, and labelled Restore (recommended) and Start fresh choices; healthy rows omit it. Listing retains exit 0 when an individual store is damaged.
 
-These are the complete record shapes. Shared payload types are referenced by name and retain their owning schemas:
+The send record shapes below use shared payload types by name and retain their owning schemas:
 
 | `type` | Required fields | Optional fields |
 |---|---|---|
@@ -795,7 +803,7 @@ These are the complete record shapes. Shared payload types are referenced by nam
 | `event` | `cursor: Cursor`, `event: CommittedEnvelope` | None |
 | `debate.preflight` | `requestId: EventId`, all fields of `DebatePreflight` at the top level | Only fields optional in `DebatePreflight` |
 | `debate.cancelled` | `requestId: EventId`, `debateId: EventId`, `planId: EventId` | None |
-| `command.result` | `requestId: EventId`, `result: {"command":"help","text":string} \| {"command":"who","state":RoomState}` | None |
+| `command.result` | `requestId: EventId`, `result: {"command":string,"text":string} \| {"command":"who","state":RoomState}` | None |
 | `export.ready` | `requestId: EventId`, `scope: "room" \| "debate" \| "tournament" \| "grill" \| "census" \| "crosscheck" \| "survey" \| "probe"`, `filename: string`, `path: string` | `id: EventId`, required for non-room scope |
 | `error` | `error: {"code": ErrorCode, "message": string, "retryable": boolean}` | `requestId: EventId` |
 | `tournament.preflight` | `requestId: EventId`, all fields of the shared tournament preflight payload at the top level | Only fields optional in that payload |
@@ -816,7 +824,7 @@ JSON mode prints completed durable content rather than ephemeral token deltas. I
 
 Emit preflight before acceptance when a contest is automatically admitted. A pending preflight is not an `ack`. Local results and pending cancellation do not receive a fabricated durable cursor.
 
-End of output and the process exit status indicate command completion. There is no additional completion record. Failure before request creation may omit `requestId`. Argument-syntax failures use standard error and exit code 2.
+End of output and the process exit status indicate command completion. There is no additional completion record. Failure before request creation may omit `requestId`. Argument-syntax failures use exit code 2: text diagnostics on standard error in text mode, or a JSON error record on standard output when `--json` is requested.
 
 #### `squad export`
 
@@ -930,8 +938,13 @@ These are the complete v1 slash forms accepted through the shared parser. Their 
 | Code | Meaning |
 |---|---|
 | `0` | Requested operation succeeded; a waiting send completed successfully, or a no-wait send obtained a successful submission result |
-| `1` | Configuration, startup, lock, provider, execution, confirmation, export, storage, or required diagnostic failure |
+| `1` | Operation failed or human intervention required |
 | `2` | Invalid command-line syntax or flag combination |
+| `3` | Configuration or credentials |
+| `4` | Storage or session failure |
+| `5` | Unavailable provider or runtime |
+| `6` | Budget refusal |
+| `7` | Daily free-request quota paused the operation; completed work is retained; JSON includes reset and resume information |
 | `130` | Interrupted with Ctrl+C after cleanup |
 
 A waiting send exits 1 if any addressed execution ends in terminal failure, even when other addressed replies succeed. Report the successful replies before exiting. Shared command errors retain their exact messages. A round recorded as unscored after exhausted `judge.round` attempts is not by itself a terminal execution failure.

@@ -1,0 +1,21 @@
+Source head: f06d1f702f10a5b3dae71efa8bf01f0c194a6f87
+Exit: 0
+
+CARGO_BUILD_JOBS=12 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=4 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+
+Debug symbols disabled; debug assertions enabled. Four test threads; twelve
+build jobs. No source edits during the gate. No concurrent workspace build.
+
+2234 unique tests passed, 0 failed, 7 ignored.
+347 successful summaries total 2235 passes: wal_connection_lifecycle runs
+concurrent_wal_open_and_close_completes in a child, then reports it again in
+the four-test parent summary.
+
+Existing ignored cases:
+test deterministic_first_delta_and_replay_measurements_six_and_twelve_workers ... ignored, manual release performance gate: run with --release --ignored --nocapture
+test six_and_twelve_agent_streaming_for_thirty_minutes ... ignored, manual 30-minute streaming RSS soak: run alone with --ignored --nocapture
+test pty_child ... ignored, PTY subprocess entry point, exercised by fake_room_terminal_input_and_restoration
+test five_hundred_displayed_messages_process_rss ... ignored, manual memory measurement: run this test alone with --ignored --nocapture
+test long_session_navigation_samples ... ignored, manual release measurement; run alone with --ignored --nocapture
+test long_session_search_samples ... ignored, manual release measurement; run alone with --ignored --nocapture
+test wrapping_paired_samples ... ignored, paired release comparison of the original and optimized wrapper

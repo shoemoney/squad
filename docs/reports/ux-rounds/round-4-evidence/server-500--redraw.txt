@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a03-f3ac-74f5-a775-c7362b76ad8a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0      │  ask another @member.
+idle W0 L0       │  — Output stopped: this reply did not finish.
+member1 · 1
+idle W0 L0       │member4 · incomplete · failed
+member2 · 2      │  Error: PROVIDER_ERROR (HTTP 500): Synthetic fixture failure
+idle W0 L0       │  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+member3 · 3      │  ask another @member.
+idle W0 L0       │  — Output stopped: this reply did not finish.
+member4 · 4
+idle W0 L0       │member5 · incomplete · failed
+member5 · 5      │  Error: PROVIDER_ERROR (HTTP 500): Synthetic fixture failure
+idle W0 L0       │  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+                 │  ask another @member.
+                 │  — Output stopped: this reply did not finish.
+
+                 │member3 · incomplete · failed
+                 │  Error: PROVIDER_ERROR (HTTP 500): Synthetic fixture failure
+                 │  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+                 │  ask another @member.
+                 │  — Output stopped: this reply did not finish.
+
+Suspend is unavailable · use Ctrl+C to quit
+Next: Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or ask another
+@member.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

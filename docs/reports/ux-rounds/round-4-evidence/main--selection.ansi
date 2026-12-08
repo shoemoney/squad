@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22a02-8fd6-75c1-8455-5eb2532aec6a
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0     [0m [38;2;224;130;90m│[39m## Report
+[2midle W1 L0[0m       [38;2;224;130;90m│[39m
+[1m[38;2;167;139;250mmember1 · 1     [0m [38;2;224;130;90m│[39mInvestigated the failure
+[2midle W0 L1[0m       [38;2;224;130;90m│[39m
+[1m[38;2;25;195;154mmember2 · 2     [0m [38;2;224;130;90m│[39mNext test: Check again
+[2midle W0 L0[0m       [38;2;224;130;90m│[39m
+[1m[38;2;91;155;255mmember3 · 3     [0m [38;2;224;130;90m│[39m## Suggested patch
+[2midle W0 L0[0m       [38;2;224;130;90m│[39m
+[1m[38;2;230;233;239mmember4 · 4     [0m [38;2;224;130;90m│[39mCorrect the DNS configuration
+[2midle W0 L0[0m       [38;2;224;130;90m│[39m
+[1m[38;2;255;79;163mmember5 · 5     [0m [38;2;224;130;90m│[39mAddresses DNS
+[2midle W0 L0[0m       [38;2;224;130;90m│[39m/save · /export debug · F7 details
+                 [38;2;224;130;90m [39m
+[1m[38;2;255;210;63mdebug · Complete · Next test: Check again[0m
+[38;2;255;210;63m/save · /export debug · F7 details · Esc dismiss[39m
+[ ] me · Compare designs @judge · ↑/↓ Move · Space Select · Enter Actions
+
+
+[38;2;255;210;63mEsc close
+[2m[39m─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+[0m> /settingsq
+[2mTRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

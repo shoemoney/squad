@@ -1,0 +1,24 @@
+
+
+  ┌Commands──────────────────────────────────────────────────────────────────┐
+  │Filter: Start $debate                                                     │
+  │> Start $debate …                                                inserts  │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │Head-to-head arguments followed by a judge. Review the preflight, then fol│
+  │Up / Down move · PgUp / PgDn page                                         │
+  │Enter run / insert · Esc close · 1 of 1                                   │
+  │                                                                          │
+  └──────────────────────────────────────────────────────────────────────────┘
+
+

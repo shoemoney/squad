@@ -126,7 +126,7 @@ impl Bubble {
                     buf[p].set_fg(if self.no_color {
                         Color::Reset
                     } else if animate && ahead {
-                        Color::White
+                        crate::theme::legacy::TEXT
                     } else {
                         self.hue
                     });

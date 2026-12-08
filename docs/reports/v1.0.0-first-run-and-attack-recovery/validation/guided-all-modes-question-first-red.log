@@ -1,0 +1,22 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.22s
+     Running tests/guided_menus.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/guided_menus-143d3c614ab0b087)
+
+running 1 test
+test every_supported_guided_mode_correlates_only_its_exact_initial_preflight ... FAILED
+
+failures:
+
+---- every_supported_guided_mode_correlates_only_its_exact_initial_preflight stdout ----
+
+thread 'every_supported_guided_mode_correlates_only_its_exact_initial_preflight' (267287) panicked at crates/squad-tui/tests/guided_menus.rs:1556:9:
+$debate must retain its exact guided review
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_supported_guided_mode_correlates_only_its_exact_initial_preflight
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test guided_menus`

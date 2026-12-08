@@ -1,0 +1,30 @@
+For: Run Negative Nancy
+Using: the patched plan, 14 words
+Likely $0.22; at most $0.51. Remaining today: $200.00.
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · Enter starts paid work · at most $0.51
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter continue · q/Esc Back · F1 help · Ctrl+C exit

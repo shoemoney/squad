@@ -55,7 +55,7 @@ pub fn announce(
                     HistoryRole::User,
                     Some("judge".into()),
                     serde_json::to_string(&score.content)?,
-                ),
+                )?,
             )?;
         }
         squad_store::history::project(
@@ -67,7 +67,7 @@ pub fn announce(
                 HistoryRole::User,
                 Some("judge".into()),
                 serde_json::to_string(verdict)?,
-            ),
+            )?,
         )?;
     }
     squad_store::history::project(
@@ -79,7 +79,7 @@ pub fn announce(
             HistoryRole::Assistant,
             Some("judge".into()),
             serde_json::to_string(verdict)?,
-        ),
+        )?,
     )?;
     let mut query = tx.prepare("SELECT nick,wins,losses,trophies FROM scores ORDER BY nick")?;
     let rows = query
@@ -116,7 +116,7 @@ pub fn announce(
         ),
     )?;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     state.state = DebateStatus::Completed;
     super::debates::save(tx, group, event.base.id, &state, Some(version))
 }

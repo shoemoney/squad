@@ -1,0 +1,35 @@
+
+running 30 tests
+test tournament_call_counts_and_unicode_redaction ... ok
+test tournament_daily_max_refuses_without_dispatch ... ok
+test tournament_daily_cap_interruption_fails_and_releases_unused_plan_reservation ... ok
+test peer_stop_releases_unstarted_votes ... ok
+test real_router_keeps_the_first_answer_when_reminder_provider_fails ... ok
+test duplicate_accepted_ranking_returns_receipt_without_second_trophy ... ok
+test tournament_confirm_cancel_and_busy_entrant_queue_are_durable ... ok
+test real_router_reminds_non_answers_without_lease_stall_and_counts_both_calls ... ok
+test real_router_refreshes_the_deadline_after_a_slow_first_answer ... ok
+test legacy_v050_judge_tournament_reopens_with_identical_events_and_export ... ok
+test entry_admission_bound_covers_the_question_in_history_and_current_task ... ok
+test peer_jury_keeps_eliminated_voters_and_delivers_private_critiques ... ok
+test real_router_keeps_the_first_answer_when_reminder_admission_is_refused ... ok
+test six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result ... ok
+test peer_restart_retains_completed_ballots_without_rebilling_and_stop_releases ... ok
+test judge_http_failure_carries_sanitized_provider_status_and_message ... ok
+test peer_below_quorum_is_labelled_as_judge_fallback ... ok
+test tournament_happy_path_is_blind_private_and_exactly_once ... ok
+test tournament_fable_competes_without_judge_substitution_and_oneshot_drives_successors ... ok
+test peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives ... ok
+test tournament_repairs_twice_then_accepts_without_replay ... ok
+test ballots_receive_complete_long_entries_and_end_with_strict_json_instructions ... ok
+test tournament_drains_earlier_work_holds_later_input_and_excludes_nonentrants ... ok
+test tournament_restart_during_answering_keeps_completed_slots ... ok
+test tournament_single_forfeit_is_last_with_nullable_score_and_critique ... ok
+test tournament_stop_fences_judge_releases_holds_and_clear_removes_trophies ... ok
+test tournament_restart_mid_judging_retains_entries_and_only_one_champion ... ok
+test tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence ... ok
+test peer_tied_judge_unavailable_uses_roster_and_records_rule ... ok
+test tournament_restart_during_replay_keeps_execution_identity_and_frozen_prompts ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.41s
+

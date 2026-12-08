@@ -1,0 +1,30 @@
+[2m SQUAD   /   01a22a05-0576-76ef-b2fe-52fc7eb447c8
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0     [0m [38;2;224;130;90m│[39m  [38;5;8m│ [39mThe service retains records.
+[2midle W0 L0[0m       [38;2;224;130;90m│[39m  Records expire or persist
+[1m[38;2;167;139;250mmember1 · 1     [0m [38;2;224;130;90m│[39m  • a. Retain for thirty days — @member0
+[2midle W0 L0[0m       [38;2;224;130;90m│[39m  • b. Retain forever — @member1
+[1m[38;2;25;195;154mmember2 · 2     [0m [38;2;224;130;90m│[39m  Chosen meaning: OPEN
+[2midle W0 L0[0m       [38;2;224;130;90m│[39m  [1m2. When?[0m
+[1m[38;2;91;155;255mmember3 · 3     [0m [38;2;224;130;90m│[39m  [38;5;8m│ [39mThe operator deletes backups.
+[2midle W0 L0[0m       [38;2;224;130;90m│[39m  Backup lifetime differs
+[1m[38;2;230;233;239mmember4 · 4     [0m [38;2;224;130;90m│[39m  • a. Delete daily — @member0
+[2midle W0 L0[0m       [38;2;224;130;90m│[39m  • b. Delete on request — @member1
+[1m[38;2;255;79;163mmember5 · 5     [0m [38;2;224;130;90m│[39m  Chosen meaning: OPEN
+[2midle W0 L0[0m       [38;2;224;130;90m│[39m  [1m3. Who initiates retries?[0m
+                 [38;2;224;130;90m│[39m  [38;5;8m│ [39mThe client retries requests.
+                 [38;2;224;130;90m│[39m  Duplicate side effects may be automatic or manually initiated
+                 [38;2;224;130;90m│[39m  • a. Retry automatically — @member0
+                 [38;2;224;130;90m│[39m  • b. Retry only on request — @member1
+                 [38;2;224;130;90m│[39m  Chosen meaning: OPEN
+                 [38;2;224;130;90m│[39m  /save · /export readback · F7 details
+                 [38;2;224;130;90m [39m
+[1m[38;2;255;210;63mreadback · Complete with open items · Final reading: Complete with 3 open items[0m
+[38;2;255;210;63m/save · /export readback · F7 details · Esc dismiss[39m
+$debate requires exactly two distinct debaters.
+Next: Use /help to find supported commands.
+
+[38;2;255;210;63mEsc close
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────
+[0m> $debate Compare designs?
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

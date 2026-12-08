@@ -1,10 +1,20 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
+#[path = "support/prd_ernie_finalize.rs"]
+mod prd_ernie_finalize;
+#[path = "support/prd_retained_quota.rs"]
+mod prd_retained_quota;
 use fake_openrouter::*;
+// Preserve mode_recovery's unregistered-test shim in nested support modules.
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
 use std::{collections::BTreeMap, time::Duration};
+use tokio as quota_test_runtime;
 use wiremock::{
     Mock, Request as HttpRequest, Respond, ResponseTemplate,
     matchers::{method, path},
@@ -17,6 +27,9 @@ struct Fixture {
 }
 impl Fixture {
     async fn new() -> Self {
+        Self::with_answers(Answers).await
+    }
+    async fn with_answers(answers: impl Respond + 'static) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let options = config::LoadOptions {
             env_file: None,
@@ -42,11 +55,11 @@ impl Fixture {
         config.budget.daily_max_usd = 200.;
         config.budget.debate_confirm_usd = 100.;
         let fake = FakeOpenRouter::start().await;
-        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
-            .respond_with(Answers)
+            .respond_with(answers)
             .mount(&fake.server)
             .await;
         Self {
@@ -69,42 +82,20 @@ impl Fixture {
         rusqlite::Connection::open(self.config.data_dir.join("squad.db")).unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(90), async {
-            while !check() {
-                self.assert_ledger();
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(90),
+            "bass_ackwards_prd_workflows.rs::wait committed progress",
+            check,
+            || self.assert_ledger(),
+            Duration::from_millis(20),
+        )
         .await
-        .unwrap_or_else(|_| {
+        .unwrap_or_else(|timeout| {
             let db = self.db();
             let mut q = db
                 .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -121,7 +112,7 @@ impl Fixture {
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
-            panic!("timeout: {rows:?}")
+            panic!("{timeout}; last observed work: {rows:?}")
         });
     }
 }
@@ -187,6 +178,27 @@ impl Respond for Answers {
             json!({"decisions":d["sourceIds"].as_array().unwrap().iter().map(|id|json!({"ref":id,"verdict":"reject","reason":"Already covered","appliedTo":[],"removes":[]})).collect::<Vec<_>>(),"edits":[]})
         };
         let scenario = d["endResult"].as_str().unwrap_or("");
+        if scenario.contains("CAPTURED_C_MERGE") && schema.get("milestones").is_some() {
+            let cases: Vec<Value> =
+                serde_json::from_str(include_str!("fixtures/prd-demo-c/merge-replies.json"))
+                    .unwrap();
+            let index = match body["model"].as_str().unwrap() {
+                "fixture/judge" => 0,
+                "fixture/member0" => 1,
+                "fixture/member1" => 2,
+                _ => 3,
+            };
+            let case = &cases[index];
+            return streaming(
+                case["reply"].as_str().unwrap(),
+                if case["finishReason"] == "length" {
+                    "length"
+                } else {
+                    "stop"
+                },
+            );
+        }
+
         if scenario.contains("ACCEPT_PATCH") && schema.get("decisions").is_some() {
             let refs = d["sourceIds"].as_array().unwrap();
             if d.get("comments").is_some() {
@@ -235,7 +247,9 @@ impl Respond for Answers {
             event(
                 json!({"id":GENERATION,"model":MODEL,"choices":[{"index":0,"delta":{"content":content},"finish_reason":if truncated {"length"} else {"stop"}}]})
             ),
-            event(json!({"choices":[],"usage":usage()}))
+            event(
+                json!({"choices":[],"usage":if scenario.contains("ERNIE_FREE_REPLAY") { let mut free = usage(); free["cost"] = json!(0); free } else { usage() }})
+            )
         ))
     }
 }
@@ -321,6 +335,9 @@ async fn default_six_members_save_one_file_blind_and_restart_without_calls() {
         .unwrap();
     assert!(exported.contains("PRD saved to"));
     assert!(exported.contains("This quote does not exist anywhere"));
+    assert!(exported.contains(
+        "The supplied quotation did not match the reviewed document; it is not anchored evidence."
+    ));
     room.shutdown().await.unwrap();
     let room = f.open(OpenMode::Interactive).await;
     assert_eq!(f.fake.captured_bodies().await.len(), 28);
@@ -372,7 +389,7 @@ impl Harness {
             .map(|a| a.model.clone())
             .chain(std::iter::once(f.config.judge.model.clone()))
             .collect::<Vec<_>>();
-        store.call(move|db|{for model in models{db.execute("INSERT OR IGNORE INTO catalog VALUES(?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]','2026-11-26T00:00:00Z')",[model])?;}Ok(())}).unwrap();
+        store.call(move|db|{for model in models{db.execute("INSERT OR IGNORE INTO catalog VALUES(?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"response_format\",\"structured_outputs\"]','2026-11-26T00:00:00Z')",[model])?;}Ok(())}).unwrap();
         let bindings = f
             .config
             .agents
@@ -451,6 +468,7 @@ impl Harness {
                             )))
                             .collect();
                         let input = UserMessageInput {
+                            tournament_entry_tokens: None,
                             message_id: MessageId::from_event(id),
                             text: raw.parse().unwrap(),
                             quote: None,
@@ -950,4 +968,1245 @@ async fn accepted_sparse_revision_and_final_addition_are_saved() {
     assert!(text.contains("Publish operations guide"));
     f.assert_ledger();
     room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn rejected_five_member_prd_then_smaller_saved_prd_reopens_without_pending_preflight() {
+    let f = Fixture::new().await;
+    let mut h = Harness::new(&f);
+    let config = h.config.clone();
+    let id = EventId::new();
+    let rejected = h
+        .store
+        .commit(
+            id,
+            "fixture-admission".into(),
+            "neutral-budget-refusal".into(),
+            move |tx, g| {
+                let raw =
+                    "@all $bass_ackwards_prd an offline queue with bounded admission".to_owned();
+                let bindings = config
+                    .agents
+                    .iter()
+                    .map(|a| {
+                        (
+                            a.nick.to_string(),
+                            ExecutorBinding {
+                                model: a.model.parse().unwrap(),
+                                effort: ReasoningEffort::Low,
+                            },
+                        )
+                    })
+                    .chain(std::iter::once((
+                        "judge".into(),
+                        ExecutorBinding {
+                            model: config.judge.model.parse().unwrap(),
+                            effort: ReasoningEffort::Low,
+                        },
+                    )))
+                    .collect();
+                let input = UserMessageInput {
+                    message_id: MessageId::from_event(id),
+                    text: raw.clone().parse().unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                };
+                let parsed = ParsedInput::BassAckwardsPrd {
+                    input: parser::ConversationalInput {
+                        raw,
+                        quote: vec![],
+                        variable_updates: vec![],
+                    },
+                    participants: config
+                        .agents
+                        .iter()
+                        .take(5)
+                        .map(|a| a.nick.clone())
+                        .collect(),
+                    end_result: "an offline queue with bounded admission".into(),
+                    today: None,
+                };
+                squad_core::router::bass_ackwards_prd::prepare(
+                    tx,
+                    g,
+                    id,
+                    &input,
+                    &parsed,
+                    &squad_core::router::NewModeAdmission {
+                        bindings: &bindings,
+                        config: Some(&config),
+                        daily_max: 0,
+                        confirmation_threshold: 0.,
+                        preconfirmed: false,
+                    },
+                )
+            },
+        )
+        .unwrap()
+        .result;
+    assert!(
+        matches!(rejected,RequestResult::Rejected {error,..} if error.code==ErrorCode::DAILY_MAX_REACHED)
+    );
+    let refused = h.state().contest_id;
+    h.config.agents.truncate(3);
+    assert!(matches!(
+        h.send("@all $bass_ackwards_prd an offline queue with bounded admission"),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    let state = h.state();
+    assert_eq!(state.state, BassAckwardsPrdStatus::Complete);
+    assert_ne!(state.contest_id, refused);
+    let saved = h
+        .store
+        .call(move |db| {
+            squad_store::bass_ackwards_prd::get::<
+                squad_protocol::bass_ackwards_prd::BassAckwardsPrdSaved,
+            >(db, state.contest_id, "saved")
+        })
+        .unwrap();
+    let document = std::fs::read_to_string(&saved.path).unwrap();
+    assert!(document.contains("## Dependency order"));
+    drop(h);
+    let reopened = squad_store::Store::open(f.config.data_dir.join("squad.db")).unwrap();
+    reopened.call(move|db| {
+        let roster=f.config.agents.iter().map(|a|a.nick.clone()).collect::<Vec<_>>();
+        let snapshot=squad_core::state::snapshot(db,&roster,&BTreeMap::new(),"2026-12-03",200_000_000)?;
+        assert!(snapshot.pending_preflights.is_empty());
+        assert!(snapshot.active_contest.is_none());
+        assert_eq!(squad_store::bass_ackwards_prd::state(db,refused)?.state,BassAckwardsPrdStatus::Failed);
+        let rejected:i64=db.query_row("SELECT COUNT(*) FROM events WHERE kind='contest.preflight.result' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.status')='rejected'",[refused.to_string()],|r|r.get(0))?;
+        assert_eq!(rejected,1);
+        Ok(())
+    }).unwrap();
+    assert_eq!(std::fs::read_to_string(saved.path).unwrap(), document);
+}
+
+#[tokio::test]
+async fn cancelled_prd_admission_retires_execution_intent_but_restores_exact_input() {
+    let mut fixture = Fixture::new().await;
+    fixture.config.ping.enabled = false;
+    fixture.config.budget.debate_confirm_usd = 0.;
+    let room = fixture.open(OpenMode::Interactive).await;
+    const COMMAND: &str = "@all $bass_ackwards_prd Preserve the exact original goal\n--\nKeep the existing service working";
+    let admission = request(&fixture.config, COMMAND);
+    let expected = match &admission {
+        Request::UserMessage { input, .. } => input.clone(),
+        other => panic!("unexpected admission: {other:?}"),
+    };
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = room.submit(admission).await
+    else {
+        panic!("paid PRD must await confirmation");
+    };
+    let cancelled = room
+        .submit(Request::ContestCancel {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(cancelled, RequestResult::Accepted { .. }),
+        "{cancelled:?}"
+    );
+    let drafts = room.cancelled_admission_inputs().await.unwrap();
+    assert_eq!(drafts.get(&plan.contest_id), Some(&expected));
+    let (pending, expiry): (Option<String>, Option<String>) = fixture
+        .db()
+        .query_row(
+            "SELECT pending_request_json,expires_at FROM contests WHERE contest_id=?",
+            [plan.contest_id.to_string()],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert!(
+        pending.is_none() && expiry.is_none(),
+        "cancelled draft archive must not remain executable pending intent"
+    );
+    assert!(fixture.fake.captured_bodies().await.is_empty());
+    fixture.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+
+#[test]
+fn startup_repairs_historical_prd_admissions_without_dispatch_or_mutating_history() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = squad_store::Store::open(dir.path().join("history.db")).unwrap();
+    let cancelled = ContestId::new();
+    let failed = ContestId::new();
+    let complete = ContestId::new();
+    let live = ContestId::new();
+    let unrelated = ContestId::new();
+    let unknown = ContestId::new();
+    let input = UserMessageInput {
+        message_id: MessageId::new(),
+        text: Text::new("Exact historical goal\n--\nKeep every source byte").unwrap(),
+        quote: None,
+        reply_to: None,
+        tournament_entry_tokens: None,
+    };
+    let expected = input.clone();
+    store.call(move |db| {
+        for (id, kind, state, reason, active) in [
+            (cancelled,"bass_ackwards_prd","STOPPED",Some("cancelled"),false),
+            (failed,"bass_ackwards_prd","FAILED",Some("budget_refused"),false),
+            (complete,"bass_ackwards_prd","COMPLETE",Some("saved"),false),
+            (live,"bass_ackwards_prd","PREFLIGHT",None,true),
+            (unrelated,"debate","STOPPED",Some("cancelled"),false),
+            (unknown,"bass_ackwards_prd","FUTURE_PRD_STATE",None,false),
+        ] {
+            let state = serde_json::json!({"contestId":id,"stateVersion":2,"state":state,"stepId":null,"round":0,"artifactEventIds":[],"terminalReason":reason});
+            db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json,expires_at) VALUES(?,?,(SELECT epoch FROM room_meta),2,?,?,?,?)",rusqlite::params![id.to_string(),kind,state.to_string(),active,serde_json::json!({"input":input,"preconfirmed":false,"max":200000000}).to_string(),"2027-01-01T00:00:00Z"])?;
+        }
+        Ok(())
+    }).unwrap();
+    let request_id = EventId::new();
+    store
+        .commit(
+            request_id,
+            "historical-test".into(),
+            "historical-test".into(),
+            move |tx, group| {
+                group.push(
+                    tx,
+                    ProducerEnvelope {
+                        base: EnvelopeBase {
+                            version: 1,
+                            id: EventId::new(),
+                            room_id: MainRoom::Main,
+                            correlation_id: request_id,
+                            causation_id: None,
+                            sender: Actor::System,
+                            recipients: vec![Recipient::Me],
+                            created_at: group.accepted_at,
+                        },
+                        content: EnvelopePayload::BassAckwardsPrdState(BassAckwardsPrdState {
+                            contest_id: failed,
+                            state_version: 2,
+                            state: BassAckwardsPrdStatus::Failed,
+                            step_id: None,
+                            round: 0,
+                            artifact_event_ids: vec![],
+                            terminal_reason: Some(Text::new("budget_refused").unwrap()),
+                        }),
+                    },
+                )?;
+                Ok(group.accepted(request_id))
+            },
+        )
+        .unwrap();
+    let original_event = store.call(|db| squad_store::events::at(db, 1)).unwrap();
+    let before = store
+        .call(|db| {
+            let mut q = db
+                .prepare("SELECT contest_id,state_json,active FROM contests ORDER BY contest_id")?;
+            Ok(q.query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, bool>(2)?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?)
+        })
+        .unwrap();
+    squad_core::router::recovery::recover_on_open_mode(
+        &store,
+        OpenMode::Interactive,
+        "2026-12-03T00:00:00Z".parse().unwrap(),
+    )
+    .unwrap();
+    store.call(move |db| {
+        for id in [cancelled,failed,complete] {
+            let (pending,expiry):(Option<String>,Option<String>)=db.query_row("SELECT pending_request_json,expires_at FROM contests WHERE contest_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?)))?;
+            assert!(pending.is_none() && expiry.is_none(),"historical retired PRD still has executable admission intent");
+        }
+        for id in [live,unrelated,unknown] {
+            let retained:bool=db.query_row("SELECT pending_request_json IS NOT NULL AND expires_at IS NOT NULL FROM contests WHERE contest_id=?",[id.to_string()],|r|r.get(0))?;
+            assert!(retained,"repair changed live, unrelated or unrecognized state");
+        }
+        let archived:UserMessageInput=squad_store::bass_ackwards_prd::get(db,cancelled,"cancelled_admission_input")?;
+        assert_eq!(archived,expected);
+        for id in [failed,complete] { assert!(squad_store::bass_ackwards_prd::optional::<serde_json::Value>(db,id,"cancelled_admission_input")?.is_none()); }
+        let mut q=db.prepare("SELECT contest_id,state_json,active FROM contests ORDER BY contest_id")?;
+        let after=q.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,bool>(2)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
+        assert_eq!(after,before,"repair must retain historical statuses and bodies");
+        assert_eq!(squad_store::events::at(db,1)?,original_event,"startup must preserve the exact immutable event prefix");
+        let events:i64=db.query_row("SELECT COUNT(*) FROM events",[],|r|r.get(0))?;
+        assert_eq!(events,1,"startup must not fabricate historical events");
+        for table in ["work","attempts","reservations"] {
+            let count:i64=db.query_row(&format!("SELECT COUNT(*) FROM {table}"),[],|r|r.get(0))?;
+            assert_eq!(count,0,"startup repair must not dispatch, bill, or fabricate history");
+        }
+        Ok(())
+    }).unwrap();
+}
+
+#[tokio::test]
+async fn captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_them() {
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    h.send("@all $bass_ackwards_prd CAPTURED_C_MERGE EMPTY_ROUNDS [Staged PRD: use existing bounded stages] public status page");
+    h.pump_until(Some(BassAckwardsPrdStatus::Merging)).await;
+    let contest = h.state().contest_id;
+    let trees: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "trees"))
+        .unwrap();
+    assert_eq!(trees.as_array().unwrap().len(), 3);
+    drop(h);
+    let h = Harness::new(&f);
+    assert_eq!(
+        h.state().state,
+        BassAckwardsPrdStatus::Merging,
+        "saved merge checkpoint survives restart"
+    );
+    h.pump().await;
+    assert_eq!(
+        h.state().state,
+        BassAckwardsPrdStatus::Complete,
+        "all successful earlier stages must survive exhausted merge judges"
+    );
+    let retained: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "trees"))
+        .unwrap();
+    assert_eq!(
+        retained, trees,
+        "judge recovery must never rebuild or replace successful trees"
+    );
+    let report: squad_protocol::bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("assembled without a judge merge"));
+    assert!(
+        report.markdown.contains("Public page")
+            && report.markdown.contains("Container deployment")
+            && report.markdown.contains("Source control")
+    );
+    let saved: squad_protocol::bass_ackwards_prd::BassAckwardsPrdSaved = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "saved"))
+        .unwrap();
+    assert!(!saved.path.contains("partial"));
+    assert_eq!(
+        std::fs::read_to_string(saved.path).unwrap(),
+        report.markdown
+    );
+    let requests = f.fake.captured_bodies().await;
+    let tree_calls = requests
+        .iter()
+        .filter(|request| {
+            request["response_format"]["json_schema"]["schema"]["properties"]
+                .get("nodes")
+                .is_some()
+        })
+        .count();
+    assert_eq!(
+        tree_calls, 3,
+        "only the three original successful tree calls may run"
+    );
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn captured_c_merge_requests_the_actual_frozen_word_and_token_limits() {
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    h.send("@all $bass_ackwards_prd CAPTURED_C_MERGE EMPTY_ROUNDS [Staged PRD: bounded stages] public status page");
+    h.pump().await;
+    let bodies = f.fake.captured_bodies().await;
+    let merges = bodies
+        .iter()
+        .filter(|body| {
+            body["response_format"]["json_schema"]["schema"]["properties"]
+                .get("milestones")
+                .is_some()
+        })
+        .collect::<Vec<_>>();
+    assert!(!merges.is_empty());
+    for request in merges {
+        let prompt = request["messages"][1]["content"].as_str().unwrap();
+        assert!(
+            prompt.contains("600 prose words") && prompt.contains("2048 visible tokens"),
+            "the admitted C merge was600words/2048tokens; a generic2400-word instruction must not override the frozen request limits"
+        );
+    }
+}
+
+#[tokio::test]
+async fn captured_c_changed_judge_reuses_admitted_material_and_trees_after_legacy_restart() {
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    let captured: Value =
+        serde_json::from_str(include_str!("fixtures/prd-demo-c/input-1.json")).unwrap();
+    let goal = format!(
+        "CAPTURED_C_MERGE EMPTY_ROUNDS {}",
+        captured["endResult"].as_str().unwrap()
+    );
+    h.send(&format!("@all $bass_ackwards_prd {goal}"));
+    h.pump_until(Some(BassAckwardsPrdStatus::Merging)).await;
+    let old = h.state().contest_id;
+    let original: squad_protocol::bass_ackwards_prd::BassAckwardsPrdSetup = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::setup(db, old))
+        .unwrap();
+    let trees: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, old, "trees"))
+        .unwrap();
+    // Restore the legacy failed-merge checkpoint that the released C session retained.
+    let id = EventId::new();
+    h.store
+        .commit(
+            id,
+            "fixture-legacy-checkpoint".into(),
+            id.to_string(),
+            move |tx, g| {
+                let mut state = squad_store::bass_ackwards_prd::state(tx, old)?;
+                let version = state.state_version;
+                state.state = BassAckwardsPrdStatus::Failed;
+                state.state_version += 1;
+                state.terminal_reason = Some(Text::new("judge_failed").unwrap());
+                squad_core::router::bass_ackwards_prd::save(tx, g, id, &state, Some(version))?;
+                Ok(g.accepted(id))
+            },
+        )
+        .unwrap();
+    let question:EventId=h.store.call(move|db|{
+        let raw:String=db.query_row("SELECT id FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1",[old.to_string()],|row|row.get(0))?;
+        Ok(raw.parse().unwrap())
+    }).unwrap();
+    drop(h);
+    f.config.judge.model = "fixture/member2".into();
+    let h = Harness::new(&f);
+    h.store
+        .call(|db| {
+            db.execute(
+                "UPDATE catalog SET context_length=65536 WHERE slug='fixture/member2'",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let source = SavedFollowup {
+        mode: FollowupMode::Prd,
+        question,
+        plan: None,
+        final_entries: vec![],
+        findings: vec![],
+        participants: f
+            .config
+            .agents
+            .iter()
+            .map(|agent| agent.nick.clone())
+            .collect(),
+        leader: None,
+        summary: true,
+        prd_staged: true,
+        prd_free_roster: false,
+    };
+    let before = f.fake.captured_bodies().await.len();
+    let quote = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupQuote {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(quote, RequestResult::Rejected { .. }),
+        "retained merge must be quoted against its old admitted source: {quote:?}"
+    );
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        before,
+        "quoting cannot rebuild trees or call a judge"
+    );
+    let started = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(started, RequestResult::Rejected { .. }),
+        "checked retained merge must start: {started:?}"
+    );
+    h.pump().await;
+    let current = h.state();
+    assert_ne!(current.contest_id, old);
+    assert_eq!(current.state, BassAckwardsPrdStatus::Complete);
+    let setup = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::setup(db, current.contest_id))
+        .unwrap();
+    assert_eq!(
+        setup.end_result, original.end_result,
+        "new judge context must never recompute an admitted summary"
+    );
+    assert_eq!(setup.today, original.today);
+    let retained: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, current.contest_id, "trees"))
+        .unwrap();
+    assert_eq!(retained, trees);
+    let rebuilt:i64=h.store.call(move|db|Ok(db.query_row("SELECT COUNT(*) FROM work WHERE contest_id=? AND kind IN ('bass_ackwards_prd.done','bass_ackwards_prd.freeze','bass_ackwards_prd.tree')",[current.contest_id.to_string()],|row|row.get(0))?)).unwrap();
+    assert_eq!(
+        rebuilt, 0,
+        "a retained merge admission never starts earlier successful stages"
+    );
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn retained_explicit_failed_free_judge_never_selects_paid_room_alternatives() {
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    h.send(
+        "@all $bass_ackwards_prd EMPTY_ROUNDS [Staged PRD: retained free-judge guard] status page",
+    );
+    h.pump_until(Some(BassAckwardsPrdStatus::Merging)).await;
+    let old = h.state().contest_id;
+    let trees: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, old, "trees"))
+        .unwrap();
+    let id = EventId::new();
+    h.store
+        .commit(
+            id,
+            "fixture-legacy-free-judge".into(),
+            id.to_string(),
+            move |tx, g| {
+                let mut state = squad_store::bass_ackwards_prd::state(tx, old)?;
+                let version = state.state_version;
+                state.state = BassAckwardsPrdStatus::Failed;
+                state.state_version += 1;
+                state.terminal_reason = Some(Text::new("judge_failed").unwrap());
+                // This durable inherited physical history also works without a UsageRecord.
+                squad_store::bass_ackwards_prd::put(
+                    tx,
+                    old,
+                    "merge_failed_models",
+                    &std::collections::BTreeSet::from(["fixture/freejudge".to_owned()]),
+                )?;
+                squad_core::router::bass_ackwards_prd::save(tx, g, id, &state, Some(version))?;
+                Ok(g.accepted(id))
+            },
+        )
+        .unwrap();
+    let question:EventId=h.store.call(move|db|{
+        let raw:String=db.query_row("SELECT id FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1",[old.to_string()],|row|row.get(0))?;
+        Ok(raw.parse().unwrap())
+    }).unwrap();
+    drop(h);
+    f.config.judge.model = "fixture/freejudge".into();
+    let h = Harness::new(&f);
+    h.store.call(|db|{db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}' WHERE slug='fixture/freejudge'",[])?;Ok(())}).unwrap();
+    let source = SavedFollowup {
+        mode: FollowupMode::Prd,
+        question,
+        plan: None,
+        final_entries: vec![],
+        findings: vec![],
+        participants: f
+            .config
+            .agents
+            .iter()
+            .map(|agent| agent.nick.clone())
+            .collect(),
+        leader: None,
+        summary: false,
+        prd_staged: false,
+        prd_free_roster: false,
+    };
+    let before = f.fake.captured_bodies().await.len();
+    let quote = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupQuote {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    let RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate,
+        approval: Some(_),
+    }) = quote
+    else {
+        panic!("expected a checked retained quote: {quote:?}")
+    };
+    assert_eq!(
+        estimate.reserved_usd, 0.,
+        "an explicit free judge cannot silently become a paid room member merely because the automatic free-overlay flag is false"
+    );
+    let started = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(started, RequestResult::Rejected { .. }),
+        "zero-cost retained assembly must remain available: {started:?}"
+    );
+    h.pump().await;
+    let current = h.state();
+    assert_eq!(current.state, BassAckwardsPrdStatus::Complete);
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        before,
+        "no fresh free judge exists, so the retained trees must assemble locally rather than call a paid member"
+    );
+    let retained: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, current.contest_id, "trees"))
+        .unwrap();
+    assert_eq!(retained, trees);
+    let report: squad_protocol::bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, current.contest_id, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("assembled without a judge merge"));
+    f.assert_ledger();
+}
+
+/// Loopback-only replay: the captured bad merge is rejected and its existing
+/// repair grant receives a scripted complete build. No provider is contacted.
+#[derive(Clone)]
+struct QualityReplay {
+    repair_succeeds: bool,
+    editorial_defect: bool,
+    native_defect: bool,
+    round_six_defect: bool,
+    fixed_review_defect: bool,
+}
+impl Respond for QualityReplay {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let text = body["messages"][1]["content"].as_str().unwrap();
+        let data = extract_data(text);
+        let schema = &body["response_format"]["json_schema"]["schema"]["properties"];
+        if schema.get("items").is_some() {
+            if !self.repair_succeeds {
+                let captured: Value = serde_json::from_str(include_str!(
+                    "fixtures/prd-quality/captured-task-tracker.json"
+                ))
+                .unwrap();
+                return streaming(&json!({"items":[
+                    {"localId":"a","test":captured["done"]["items"][0]["test"],"verifiedBy":"Captured restore check"},
+                    {"localId":"b","test":captured["done"]["items"][1]["test"],"verifiedBy":"Captured migration check"},
+                    {"localId":"c","test":captured["items"][1]["test"],"verifiedBy":"Captured export check"}
+                ]}).to_string(), "stop");
+            }
+            return streaming(&json!({"items":[
+                {"localId":"a","test":"Offline, add a task, edit its title, complete it, search its notes and restart; the exact task and status persist.","verifiedBy":"Browser offline acceptance test"},
+                {"localId":"b","test":"Export a backup, change tasks, restore it and compare every persisted field with the exported snapshot.","verifiedBy":"Backup round-trip equality test"},
+                {"localId":"c","test":"Inject write and restore failure; recovery retains prior records, rejects stale edits and clears migration backups only after commit.","verifiedBy":"Crash and quota fault tests"}
+            ]}).to_string(), "stop");
+        }
+        if schema.get("nodes").is_some() {
+            if !self.repair_succeeds {
+                let captured: Value = serde_json::from_str(include_str!(
+                    "fixtures/prd-quality/captured-task-tracker.json"
+                ))
+                .unwrap();
+                return streaming(&captured["trees"][0]["tree"].to_string(), "stop");
+            }
+            let mut tree = fixtures::tree();
+            tree["nodes"][0]["deliverable"] =
+                json!("Offline task workflow with add, edit, complete and search");
+            tree["nodes"][1]["deliverable"] =
+                json!("Export and restore validated backup snapshots");
+            tree["nodes"][2]["deliverable"] =
+                json!("Transactional Store interface with failure recovery and migration cleanup");
+            return streaming(&tree.to_string(), "stop");
+        }
+        if schema.get("milestones").is_none() {
+            return Answers.respond(request);
+        }
+        let f: Value = serde_json::from_str(include_str!(
+            "fixtures/prd-quality/captured-task-tracker.json"
+        ))
+        .unwrap();
+        let mut doc = f["document"].clone();
+        // Canonicalize captured identities to this replay's newly assigned sources.
+        let mut keys = BTreeMap::new();
+        for m in doc["milestones"].as_array().unwrap() {
+            for p in m["phases"].as_array().unwrap() {
+                for l in p["lineItems"].as_array().unwrap() {
+                    keys.insert(l["key"].as_str().unwrap().to_owned(), l["localId"].clone());
+                }
+            }
+        }
+        for m in doc["milestones"].as_array_mut().unwrap() {
+            m["key"] = Value::Null;
+            m["provenance"]["sourceLabels"] = data["sourceLabels"].clone();
+            for p in m["phases"].as_array_mut().unwrap() {
+                p["key"] = Value::Null;
+                for l in p["lineItems"].as_array_mut().unwrap() {
+                    l["key"] = Value::Null;
+                    l["sources"] = json!([data["sourceIds"][0]]);
+                    l["serves"] = json!(["D1"]);
+                    for dep in l["dependsOn"].as_array_mut().unwrap() {
+                        *dep = keys[dep.as_str().unwrap()].clone();
+                    }
+                }
+            }
+        }
+        if self.repair_succeeds
+            && (self.editorial_defect
+                || self.native_defect
+                || self.round_six_defect
+                || self.fixed_review_defect
+                || text.contains("Repair your prior response"))
+        {
+            doc = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/repaired-task-tracker.json"
+            ))
+            .unwrap();
+            for m in doc["milestones"].as_array_mut().unwrap() {
+                m["provenance"]["sourceLabels"] = data["sourceLabels"].clone();
+                for p in m["phases"].as_array_mut().unwrap() {
+                    for l in p["lineItems"].as_array_mut().unwrap() {
+                        l["sources"] = json!([data["sourceIds"][0]]);
+                        l["serves"] = json!(["D1", "D2", "D3"]);
+                    }
+                }
+            }
+        }
+        if self.editorial_defect && !text.contains("Repair your prior response") {
+            let line = &mut doc["milestones"][0]["phases"][0]["lineItems"][0];
+            let text = line["text"].as_str().unwrap().to_owned();
+            line["text"] = json!(format!(
+                "{text} Restore file limit is 16 MB. Implement one-step revert and clear the snapshot after use."
+            ));
+            line["risk"] = json!(
+                "Restore file limit is 5 MB. Snapshot rollback uses a two-slot last/prev ring."
+            );
+            doc["openQuestions"] = json!(["What is the restore file limit?"]);
+        }
+        if self.native_defect {
+            let f: Value = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/reported-native-consistency.json"
+            ))
+            .unwrap();
+            let lines = doc["milestones"][0]["phases"][0]["lineItems"]
+                .as_array_mut()
+                .unwrap();
+            let prior = lines[0]["text"].as_str().unwrap().to_owned();
+            lines[0]["text"] = json!(format!("{prior} {}", f["finalTask"].as_str().unwrap()));
+            lines[1]["text"] = f["registerTask"].clone();
+            lines[1]["dependsOn"] = json!([]);
+            lines[1]["precondition"] = json!("The original request is recorded.");
+            if text.contains("Repair your prior response") {
+                let register = lines[1]["localId"].as_str().unwrap().to_owned();
+                let consumer = lines[0]["localId"].as_str().unwrap().to_owned();
+                lines[1]["text"] =
+                    json!("Creates: unresolved-requirement register. Approve it before Task 1.");
+                lines[0]["dependsOn"] = json!([register]);
+                lines[0]["precondition"] = json!("Consumes: unresolved-requirement register.");
+                assert_ne!(register, consumer);
+                let prior = doc["overview"].as_str().unwrap();
+                doc["overview"] = json!(format!("{prior} {}", f["replacement"].as_str().unwrap()));
+            }
+        }
+        if self.native_defect {
+            let store = doc["milestones"][0]["phases"][0]["lineItems"][0]["localId"].clone();
+            let first = &mut doc["milestones"][0]["phases"][0]["lineItems"][0];
+            first["text"] = json!(
+                first["text"]
+                    .as_str()
+                    .unwrap()
+                    .replace(
+                        "Creates: offline shell;",
+                        "Creates: offline shell, Store interface;"
+                    )
+                    .replace("TypeScript PWA", "packaged TypeScript frontend")
+                    .replace("versioned shell cache", "bundled offline assets")
+            );
+            doc["overview"] = json!(doc["overview"].as_str().unwrap().replace(
+                "Use the patched IndexedDB/PWA plan as the baseline.",
+                "Use the patched native SQLite service plan as the baseline."
+            ));
+            if text.contains("Repair your prior response") {
+                for m in doc["milestones"].as_array_mut().unwrap() {
+                    for p in m["phases"].as_array_mut().unwrap() {
+                        for line in p["lineItems"].as_array_mut().unwrap() {
+                            if line["precondition"]
+                                .as_str()
+                                .unwrap()
+                                .contains("Store interface")
+                            {
+                                let deps = line["dependsOn"].as_array_mut().unwrap();
+                                if !deps.contains(&store) {
+                                    deps.push(store.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if self.fixed_review_defect {
+            let f: Value = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/reported-fixed-remedy-reconciliation.json"
+            ))
+            .unwrap();
+            let line = &mut doc["milestones"][0]["phases"][0]["lineItems"][0];
+            let prior = line["text"].as_str().unwrap();
+            line["text"] = json!(format!("{prior} {}", f["finalTask"].as_str().unwrap()));
+            if text.contains("Repair your prior response") {
+                let prior = doc["overview"].as_str().unwrap();
+                doc["overview"] =
+                    json!(format!("{prior} {}", f["reconciliation"].as_str().unwrap()));
+            }
+        }
+        if self.round_six_defect {
+            let gate: Value = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/reported-aggregate-prerequisites.json"
+            ))
+            .unwrap();
+            let risk: Value = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/reported-open-risk-state.json"
+            ))
+            .unwrap();
+            let base = doc["milestones"][0]["phases"][0]["lineItems"][1].clone();
+            let core = base["localId"].as_str().unwrap().to_owned();
+            let repaired = text.contains("Repair your prior response");
+            let mut lock = base.clone();
+            lock["localId"] = json!("required_lock");
+            lock["text"] = gate["fixes"][0].clone();
+            lock["precondition"] = json!("Consumes: Store interface.");
+            lock["dependsOn"] = json!([core]);
+            lock["risk"] = if repaired {
+                risk["pendingRisk"].clone()
+            } else {
+                risk["badRisk"].clone()
+            };
+            let mut race = base.clone();
+            race["localId"] = json!("preview_race");
+            race["text"] = gate["fixes"][1].clone();
+            race["precondition"] = json!("Consumes: Store interface.");
+            race["dependsOn"] = json!([core]);
+            race["risk"] = json!("Race mitigation requires implementation and a regression test.");
+            doc["milestones"][0]["phases"][0]["lineItems"]
+                .as_array_mut()
+                .unwrap()
+                .extend([lock, race]);
+            let mut unit = base.clone();
+            unit["localId"] = json!("unit_gate");
+            unit["text"] = if repaired {
+                gate["fixedGate"].clone()
+            } else {
+                gate["badGate"].clone()
+            };
+            unit["precondition"] = if repaired {
+                json!("Consumes: Store interface, mandatory lock hooks, race fix.")
+            } else {
+                json!("Consumes: Store interface.")
+            };
+            unit["dependsOn"] = if repaired {
+                json!([core, "required_lock", "preview_race"])
+            } else {
+                json!([core])
+            };
+            unit["risk"] = json!("Unit evidence is limited to its named producer results.");
+            let mut release = base;
+            release["localId"] = json!("release_gate");
+            release["text"] = gate["release"].clone();
+            release["precondition"] = json!("Consumes: unit evidence.");
+            release["dependsOn"] = json!(["unit_gate"]);
+            release["risk"] = json!("Release must wait for the named unit evidence.");
+            doc["milestones"][1]["phases"][0]["lineItems"]
+                .as_array_mut()
+                .unwrap()
+                .extend([unit, release]);
+        }
+        streaming(&doc.to_string(), "stop")
+    }
+}
+#[tokio::test]
+async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: false,
+        native_defect: false,
+        round_six_defect: false,
+        fixed_review_defect: false,
+    })
+    .await;
+    let captured: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/captured-task-tracker.json"
+    ))
+    .unwrap();
+    let h = Harness::new(&f);
+    let command = format!(
+        "@all $bass_ackwards_prd {}",
+        captured["setup"]["endResult"].as_str().unwrap()
+    );
+    let result = h.send(&command);
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    h.pump().await;
+    let db = f.db();
+    let doc: String = db
+        .query_row(
+            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='document'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let doc: Value = serde_json::from_str(&doc).unwrap();
+    assert_eq!(doc["title"], "Local-First Task Tracker v1");
+    let repairs: i64 = db.query_row("SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%Restore and Upgrade Gates%'", [], |r| r.get(0)).unwrap();
+    assert_eq!(repairs, 1);
+    let checks: String = db
+        .query_row(
+            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='checks'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let checks: Value = serde_json::from_str(&checks).unwrap();
+    assert_eq!(checks["covered"], true, "{checks}");
+    assert_eq!(checks["dependencies"], true, "{checks}");
+    let (cost_micros, unresolved) =
+        squad_core::router::bass_ackwards_prd::stage_accounting(&db, h.state().contest_id).unwrap();
+    let reported: i64 = db
+        .query_row(
+            "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(cost_micros, reported);
+    assert_eq!(unresolved, 0);
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.lines().any(|line| line == "Accounted cost for this PRD stage at save: $0.0013. Provider-reported: $0.0013. Conservative estimates awaiting receipts: $0.00. Source: settled attempt ledger; excludes earlier chain stages. Unresolved receipts: 0."));
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn captured_prd_quality_exhaustion_discloses_remaining_request_gaps() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: false,
+        editorial_defect: false,
+        native_defect: false,
+        round_six_defect: false,
+        fixed_review_defect: false,
+    })
+    .await;
+    let captured: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/captured-task-tracker.json"
+    ))
+    .unwrap();
+    let h = Harness::new(&f);
+    let result = h.send(&format!(
+        "@all $bass_ackwards_prd {}",
+        captured["setup"]["endResult"].as_str().unwrap()
+    ));
+    assert!(matches!(result, RequestResult::Accepted { .. }));
+    h.pump().await;
+    let state = h.state();
+    assert_eq!(state.state, BassAckwardsPrdStatus::Complete);
+    assert_eq!(
+        state.terminal_reason.as_ref().unwrap().as_str(),
+        "saved_with_findings"
+    );
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, state.contest_id, "report"))
+        .unwrap();
+    assert!(!report.checks.covered);
+    let coverage = report
+        .markdown
+        .lines()
+        .find(|line| line.starts_with("Coverage incomplete:"))
+        .expect("explicit residual coverage finding");
+    assert!(coverage.contains("offline"), "{coverage}");
+    assert!(!report.markdown.contains("PRD structure checks passed: 4/4"));
+    f.assert_ledger();
+}
+
+/// Round-five report descriptions, scripted locally; not the unavailable wick file.
+#[tokio::test]
+async fn captured_report_editorial_conflicts_use_existing_repair_path() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: true,
+        native_defect: false,
+        round_six_defect: false,
+        fixed_review_defect: false,
+    })
+    .await;
+    let captured: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/captured-task-tracker.json"
+    ))
+    .unwrap();
+    let h = Harness::new(&f);
+    assert!(matches!(
+        h.send(&format!(
+            "@all $bass_ackwards_prd {}",
+            captured["setup"]["endResult"].as_str().unwrap()
+        )),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let rejected: String = db
+        .query_row(
+            "SELECT rejected_output FROM mode_repairs WHERE rejected_output LIKE '%two-slot%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(rejected.contains("5 MB"));
+    assert!(rejected.contains("What is the restore file limit?"));
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    let current = report.markdown.split("## Appendix").next().unwrap();
+    assert!(!current.contains("two-slot"));
+    assert!(!current.contains("What is the restore file limit?"));
+    assert!(current.contains("## Risks addressed"));
+    assert!(report.markdown.contains("### Historical review evidence"));
+    assert!(report.markdown.contains("#### Previously marked addressed"));
+    assert_eq!(report.markdown.matches("## Risks addressed").count(), 1);
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn reported_native_remedies_and_prerequisite_prose_use_bounded_repair() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: false,
+        native_defect: true,
+        round_six_defect: false,
+        fixed_review_defect: false,
+    })
+    .await;
+    let cases: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/reported-native-consistency.json"
+    ))
+    .unwrap();
+    let mut goal = format!(
+        "Original question:\nDesign a local-first task tracker for one person. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Include concrete acceptance tests, failure recovery, and an implementation plan.\n\nCurrent best version:\n{}\n\nFinding ledger (fixed):",
+        format_args!(
+            "{} {}",
+            cases["finalTask"].as_str().unwrap(),
+            cases["registerTask"].as_str().unwrap()
+        )
+    );
+    for (i, handling) in cases["fixedRemedies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+    {
+        goal.push_str(&format!("\nSaved evidence {i}\n{}",json!({"status":"fixed","handling":handling,"detail":{"title":"Prior browser safeguard","exploit":"A previous revision could lose a consistent backup."}})));
+    }
+    let h = Harness::new(&f);
+    assert!(matches!(
+        h.send(&format!("@all $bass_ackwards_prd {goal}")),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let repaired: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%before affected work%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(repaired, 1);
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
+    assert!(
+        report
+            .markdown
+            .contains("superseded by single-owner SQLite")
+    );
+    let risks = report
+        .markdown
+        .split("## Risks addressed")
+        .nth(1)
+        .unwrap()
+        .split("## Appendix")
+        .next()
+        .unwrap();
+    assert!(!risks.contains("IndexedDB"));
+    assert!(!risks.contains("Web Worker"));
+    assert!(report.markdown.contains("#### Previously marked addressed"));
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn reported_aggregate_fixes_and_open_risk_state_use_existing_repair() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: false,
+        native_defect: false,
+        round_six_defect: true,
+        fixed_review_defect: false,
+    })
+    .await;
+    let risk: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/reported-open-risk-state.json"
+    ))
+    .unwrap();
+    let mut goal = String::from(
+        "Original question:\nDesign a local-first task tracker. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Include acceptance tests, failure recovery, and an implementation plan.\n\nCurrent best version:\nAn offline tracker with a mandatory write lock and a preview/confirmation race fix. Unit evidence for core storage and both safety fixes is required before release.\n\nFinding ledger (open):",
+    );
+    for (i, entry) in risk["history"].as_array().unwrap().iter().enumerate() {
+        goal.push_str(&format!("\nSaved evidence {i}\n{entry}"));
+    }
+    let h = Harness::new(&f);
+    assert!(matches!(
+        h.send(&format!("@all $bass_ackwards_prd {goal}")),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let repairs: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%core store and fixes%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(repairs, 1);
+    let raw: String = db
+        .query_row(
+            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='document'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let doc: bass_ackwards_prd::BassAckwardsPrdDocument = serde_json::from_str(&raw).unwrap();
+    let lines = doc.lines();
+    let unit = lines.iter().find(|l| l.local_id == "unit_gate").unwrap();
+    for id in ["required_lock", "preview_race"] {
+        let producer = lines.iter().find(|l| l.local_id == id).unwrap();
+        assert!(unit.depends_on.contains(&producer.key.clone().unwrap()));
+    }
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
+    let risks = report
+        .markdown
+        .split("## Risks still open")
+        .nth(1)
+        .unwrap()
+        .split("## Appendix")
+        .next()
+        .unwrap();
+    assert!(risks.contains("lock remains unimplemented"));
+    assert!(!risks.contains("lock is implemented"));
+    assert!(report.markdown.contains("#### Previously marked open"));
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn reported_fixed_limits_and_snapshot_remedies_use_existing_repair() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: false,
+        native_defect: false,
+        round_six_defect: false,
+        fixed_review_defect: true,
+    })
+    .await;
+    let cases: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/reported-fixed-remedy-reconciliation.json"
+    ))
+    .unwrap();
+    let mut goal = format!(
+        "Original question:\nDesign a local-first task tracker. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Include acceptance tests, failure recovery, and an implementation plan.\n\nCurrent best version:\n{}\n\nFinding ledger (fixed):",
+        cases["finalTask"].as_str().unwrap()
+    );
+    for (i, handling) in cases["remedies"].as_array().unwrap().iter().enumerate() {
+        goal.push_str(&format!("\nSaved evidence {i}\n{}",json!({"status":"fixed","handling":handling,"detail":{"title":"Prior restore safeguard","exploit":"Earlier restore behavior could lose recovery state."}})));
+    }
+    let h = Harness::new(&f);
+    assert!(matches!(
+        h.send(&format!("@all $bass_ackwards_prd {goal}")),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let repairs: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%one-step revert%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(repairs, 1);
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
+    let current = report.markdown.split("## Appendix").next().unwrap();
+    assert!(current.contains("5 MB is replaced by 16 MB"));
+    assert!(current.contains("snapshot ring is superseded"));
+    assert!(report.markdown.contains("#### Previously marked addressed"));
+    f.assert_ledger();
 }

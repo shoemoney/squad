@@ -1,0 +1,24 @@
+Full-screen UI unavailable: plain mode, TERM=dumb, or no interactive TTY. Squad
+needs an interactive terminal to open the room.
+Fix: open a terminal and run squad. For non-interactive use: squad send '@all <q
+uestion>', squad export room, or squad doctor. Use squad run plan for a saved PR
+D.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,30 @@
+
+
+
+
+
+  ┌Commands──────────────────────────────────────────────────────────────────────────────────────┐
+  │Filter: settings                                                                              │
+  │> Help: Settings (/set)                                                                 runs  │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │Current room values, valid ranges and scope. Use /set NAME VALUE to change the next contest.  │
+  │Up / Down move · PgUp / PgDn page                                                             │
+  │Enter run / insert · Esc close · 1 of 1                                                       │
+  │                                                                                              │
+  └──────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+

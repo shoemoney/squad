@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22b83-8cf8-733a-ba75-18ab7dd8ebe0
+[0m$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+[1mmember0 · 0         [0m │| ID | Cause | Status | Consistent results | Failed prediction |
+[2midle W0 L0[0m           │| --- | --- | --- | --- | --- |
+[2mn/a tok · n/a       [0m │| H1 | DNS failure | live | 1 |  |
+[1mmember1 · 1         [0m │[2m| H2 | Server unavailable | eliminated | 0 | round 1 predicted O2, observed O1 |[0m
+[2midle W0 L0[0m           │
+[2mn/a tok · n/a       [0m │## ROUND 1
+[1mmember2 · 2         [0m │
+[2midle W0 L0[0m           │RUN THE TEST: Read the resolver response
+[2mn/a tok · n/a       [0m │
+[1mmember3 · 3         [0m │- O1: DNS fails
+[2midle W0 L0[0m           │- O2: DNS works
+[2mn/a tok · n/a       [0m │
+[1mmember4 · 4         [0m │RESULT: O1
+[2midle W0 L0[0m           │
+[2mn/a tok · n/a       [0m │resolver returned no address
+[1mmember5 · 5         [0m │Not selected Proposer 2:test: Similar test
+[2midle W0 L0[0m           │Not selected Proposer 3:test: Similar test
+[2mn/a tok · n/a       [0m │Not selected Proposer 4:test: Similar test
+[1mperplexity · sonar-p[0m │Not selected Proposer 5:test: Similar test
+[2midle W0 L0[0m           │Not selected Proposer 6:test: Similar test
+[2mn/a tok · n/a       [0m │Not selected Proposer 7:test: Similar test
+                     │
+                     │## Report
+                     │
+                     │Investigated the failure
+                     │
+                     │Next test: Check again
+                     │
+                     │## Suggested patch
+                     │
+                     │Correct the DNS configuration
+                     │
+                     │Addresses DNS
+                     │/save · /export debug · F7 details
+
+[1mdebug · Complete · Next test: Check again[0m
+/save · /export debug · F7 details · Esc dismiss
+[1;7m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

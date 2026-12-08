@@ -1,0 +1,71 @@
+Next actions:
+  Exit [default, automatic]: return to the shell.
+  Help [--help]: /usr/bin/python3 scripts/ux-memory.py --help
+  Review [command]: /usr/bin/python3 -m json.tool /tmp/v080-additions/memory/summary.json
+  Repeat [command]: /usr/bin/python3 scripts/ux-memory.py /home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/release/squad /home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/release/examples/mock_openrouter /tmp/v080-additions/memory-repeat-1796137727606008439 --questions 90 --busy wait
+{
+  "startup": {
+    "first_mib": 38.9296875,
+    "last_mib": 38.9296875,
+    "max_mib": 38.9296875,
+    "slope_mib_min": 0.0,
+    "first_replies": 0,
+    "last_replies": 0
+  },
+  "active": {
+    "first_mib": 43.8515625,
+    "last_mib": 109.640625,
+    "max_mib": 109.640625,
+    "slope_mib_min": 13.678763727784085,
+    "first_replies": 0,
+    "last_replies": 1080
+  },
+  "settle": {
+    "first_mib": 109.640625,
+    "last_mib": 109.640625,
+    "max_mib": 109.640625,
+    "slope_mib_min": 0.0,
+    "first_replies": 1080,
+    "last_replies": 1080
+  },
+  "idle": {
+    "first_mib": 109.640625,
+    "last_mib": 109.640625,
+    "max_mib": 109.640625,
+    "slope_mib_min": 0.0,
+    "first_replies": 1080,
+    "last_replies": 1080
+  },
+  "paging": {
+    "first_mib": 109.64453125,
+    "last_mib": 109.64453125,
+    "max_mib": 109.64453125,
+    "slope_mib_min": 0.0,
+    "first_replies": 1080,
+    "last_replies": 1080
+  },
+  "search": {
+    "first_mib": 128.8359375,
+    "last_mib": 128.890625,
+    "max_mib": 128.890625,
+    "slope_mib_min": 0.2307555526672011,
+    "first_replies": 1080,
+    "last_replies": 1080
+  },
+  "resize": {
+    "first_mib": 130.83203125,
+    "last_mib": 130.9765625,
+    "max_mib": 130.9765625,
+    "slope_mib_min": 0.972581335444754,
+    "first_replies": 1080,
+    "last_replies": 1080
+  },
+  "final": {
+    "first_mib": 130.9765625,
+    "last_mib": 130.9765625,
+    "max_mib": 130.9765625,
+    "slope_mib_min": 0.0,
+    "first_replies": 1080,
+    "last_replies": 1080
+  }
+}

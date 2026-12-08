@@ -1,0 +1,3 @@
+from drive import *
+r=Room('slow',delay=2500);s=r.s;enter(s,'@member0 @member1 Why test software?');time.sleep(2.59);r.p.send_signal(signal.SIGSTOP);os.kill(r.pid(),signal.SIGINT);time.sleep(1);r.p.send_signal(signal.SIGCONT);tm('kill-session','-t',s);r.launch(resume=True);cap(s,'cancelled--advice');key(s,'F6','Up');time.sleep(.2);cap(s,'cancelled--selected');key(s,'t');time.sleep(.5);cap(s,'cancelled--retry-refused');key(s,'F6');key(s,'Up');time.sleep(.3);cap(s,'cancelled--history');r.close()
+r=Room('accounting-timeout');s=r.s;enter(s,'@member0 @member1 Why test software?');time.sleep(20);key(s,'F8');time.sleep(.3);cap(s,'accounting--budget');key(s,'Escape');key(s,'F1');time.sleep(.3);cap(s,'accounting--help');r.close()

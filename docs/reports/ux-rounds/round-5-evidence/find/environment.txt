@@ -1,0 +1,8 @@
+Review base: a71341157e03e607f5e414b2144ac48af3bfea3a
+Host: dev3
+Build: CARGO_BUILD_JOBS=4 cargo build -p squad-cli --bin squad --example mock_openrouter
+Memory before build: 28 GiB total, 24 GiB available, 6/7 GiB swap used.
+X11: DISPLAY=:1, X.Org 1.21.1.22, 2560x1440
+Private tmux server: r5-find
+Build succeeded: 357 crates compiled; dev profile unoptimized + debuginfo; 1m17s. No tests or release build run.
+Cleanup: private tmux server stopped; no provider process for this worktree remained. cargo clean removed 5,081 files, 6.6 GiB.

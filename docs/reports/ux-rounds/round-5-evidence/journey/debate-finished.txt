@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b7e-93c4-77fc-a154-00e6e9539eee
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │Follow-up to accepted verdict
+idle W1 L0       │Debate · tabs or spaces
+member1 · 1      │Ask a follow-up with @judge
+idle W0 L1       │[Follow up] · quotes this verdict to @judge only
+member10 · 10
+idle W0 L0       │╭────────────────────────────────────────────────────────────╮
+member11 · 11    ││VERDICT                                                     │
+idle W0 L0       ││Tie on score · judge picked @member0                        │
+member2 · 2      ││Weighted score                                              │
+idle W0 L0       ││member0 5.00 : 5.00 member1                                 │
+member3 · 3      ││Round tally 7 : 7 · Judge fixture/judge                     │
+idle W0 L0       ││Decision                                                    │
+member4 · 4      ││Tie breaker                                                 │
+idle W0 L0       ││Takeaway · What to steal from the loser                     │
+member5 · 5      ││F7 Expand scores & reasons · Follow up with @judge          │
+idle W0 L0       │╰────────────────────────────────────────────────────────────╯
++4 more · scroll
+debate · Complete · Tie on score · judge picked @member0
+/save · /export debate · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

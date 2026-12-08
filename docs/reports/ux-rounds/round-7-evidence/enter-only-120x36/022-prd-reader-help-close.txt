@@ -1,0 +1,36 @@
+ SQUAD / Design a synthetic bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │  Serves: D1
+ready                │  Phase M1.P1 — Build
+member1 · 1          │  • [ ] M1.P1.L1 — Deploy the public status page (owner: Developer; needs: Host available; after
+ready                │  : ; done: D1; risk: Host outage)
+28 tok · $0.000      │  M2 — Alerts
+member2 · 2          │  Goal: Notify operators
+ready                │  Serves: D2
+perplexity · 3       │  Phase M2.P1 — Notify
+ready                │  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator; needs: Page available; after: M1.P1.
+                     │  L1; done: D2; risk: Delivery failure)
+                     │  Risks addressed
+                     │  • Unauthenticated arbitrary requests: Any outsider submits requests. Raised by member0,
+                     │  member1, member2, perplexity. fixed: requests now require authorization.
+                     │  • Unauthenticated requests expose records: The supplied plan does not bound demand or prove
+                     │  its release checks under load. Raised by member0, member1, member2, perplexity. The full
+                     │  revision now requires an explicit release check.
+                     │  Risks still open
+                     │  • Capacity can still fail under bursts: The supplied plan does not bound demand or prove its
+                     │  release checks under load. Raised by member0, member1, member2, perplexity. Raised after
+                     │  revision; not yet handled.
+                     │  Checks have findings; see Appendix → Checks.
+                     │  Appendix
+                     │  Checks
+                     │  • Every line maps to DoD: true
+                     │  • Every DoD item served: false
+                     │  • No missing dependency: true
+                     │  • No dependency cycle: true
+                     │  • Uncovered DoD: D3
+                     │  PRD saved to status-page-01a2371…-3218e54c71bf-prd.md
+
+bass_ackwards_prd · Complete · Saved spec available
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export bass_ackwards_prd · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

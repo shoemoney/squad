@@ -1,0 +1,18 @@
+╶─[1]─Status───────╴╭─[0]─Unstaged changes─────────────────╮
+╭─[2]─[32mFiles [39m- Work─╮│                                      │
+│[1m[32m╭─Keybindings───────────────────────(Type to filter)─────╮[0m│
+│[1m[32m│[0m              [1m[32m─── Local[0m                                 [1m[32m▐[0m│
+│[1m[32m│[0m     [36m<ctrl+o>[39m Copy path to clipboard                    [1m[32m│[0m│
+│[1m[32m│[0m      [36m<space>[39m Stage                                     [1m[32m│[0m│
+│[1m[32m│[0m     [36m<ctrl+b>[39m Filter files by status                    [1m[32m│[0m│
+│[1m[32m│[0m            [36my[39m Copy to clipboard...                      [1m[32m│[0m│
+│[1m[32m│[0m            [36mc[39m Commit                                    [1m[32m│[0m│
+│[1m[32m╰───────────────────────────────────────────────14 of 66─╯[0m│
+│╭────────────────────────────────────────────────────────╮│
+││Stash all changes. For other variations of stashing, use││
+││the view stash options keybinding.                      ││
+╰╰────────────────────────────────────────────────────────╯╯
+╶─[3]─[32mLocal[39m1 of 64─╴╭─Command log──────────────────────────╮
+╶─[4]─[32mComm[39m1 of 300─╴│[32membarking on an ambitious change![39m     │
+╶─[5]─Stash─0 of 0─╴╰──────────────────────────────────────╯
+[34mExecute: <enter> | …[39m              [4m[35mDonate[0m [4m[33mAsk Question[0m 0.66.3

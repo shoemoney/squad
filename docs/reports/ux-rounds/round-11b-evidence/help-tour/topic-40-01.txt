@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Discard unsaved draft?                                                                           ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Keep editing is selected. Enter, Esc or n closes this choice and retains your text. In the room, ┃
+          ┃ only y discards the unsaved draft and quits Squad. During setup, the labelled q option discards  ┃
+          ┃ setup; y has no effect. F1 or ? opens help without choosing either action; close help to return  ┃
+          ┃ to the same choice. Saved results remain on disk.                                                ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Keep editing (default)                                                                    ┃
+          ┃ Esc: Keep editing                                                                                ┃
+          ┃ n: Keep editing                                                                                  ┃
+          ┃ y: Room draft: discard and quit (setup uses q)                                                   ┃
+          ┃ F1: Help and return                                                                              ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Opening help never approves discarding a draft.                                                  ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Discard unsaved draft? · / search · Tab index                                            ┃
+          ┃ 1-17 of 17 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

@@ -137,10 +137,14 @@ fn long_error_wraps_above_permanent_keys_at_80_columns() {
     let mut a = app();
     a.session.last_error=Some("Invalid request: choose a supported contest mode and provide all required arguments. Try: @all $survey Which approach should we choose for the next release?".into());
     let s = screen(&mut a);
-    assert!(s.contains("Try:"));
+    assert!(s.contains("F7"));
+    key(&mut a, KeyCode::F(7));
+    let details = a.transient.as_deref().expect("F7 opens full recovery");
+    assert!(
+        details.contains("Try:") && details.contains("required") && details.contains("arguments")
+    );
     assert!(s.contains("Esc close"));
     assert!(s.lines().last().unwrap().contains("F1 help · Ctrl+C quit"));
-    assert!(s.contains("required") && s.contains("arguments"));
 }
 #[test]
 fn empty_room_teaches_live_roster_and_clear_and_resume() {
@@ -149,7 +153,7 @@ fn empty_room_teaches_live_roster_and_clear_and_resume() {
     let s = screen(&mut a);
     assert!(s.contains("Ask one: @alice"));
     assert!(s.contains("@all your question"));
-    assert!(s.contains("type $ to see 18 modes"));
+    assert!(s.contains("type $ to see 19 modes"));
     feed(
         &mut a,
         EnvelopePayload::RoomCleared(RoomCleared {
@@ -181,8 +185,15 @@ fn empty_room_teaches_live_roster_and_clear_and_resume() {
     );
     a.session.restore(a.session.snapshot.clone());
     let resumed = screen(&mut a);
-    assert!(resumed.contains("SQUAD   /"));
-    assert!(resumed.contains("Resumed session fixture-id · 1 messages"));
+    assert!(resumed.contains("SQUAD / New room · Resumed: 1 message"));
+    assert!(!resumed.contains("fixture-id"));
+    key(&mut a, KeyCode::F(7));
+    assert!(
+        a.transient
+            .as_deref()
+            .unwrap()
+            .contains("Session: fixture-id")
+    );
 }
 
 use squad_tui::session::{RoomError, RoomFeed, RoomFuture, RoomPort, RoomSnapshot};
@@ -550,7 +561,7 @@ fn recipient_validation_has_an_addressing_hint() {
     let mut a = app();
     a.input
         .apply(squad_tui::widgets::input::EditorAction::Insert(
-            "hello?".into(),
+            "@nobody hello?".into(),
         ))
         .unwrap();
     a.refresh_preview();
@@ -558,6 +569,42 @@ fn recipient_validation_has_an_addressing_hint() {
     let hint = squad_tui::help::next_action_line(squad_tui::help::dead_end(&a).unwrap());
     assert!(hint.contains("Add @all or a member name"));
     assert!(!hint.contains("retry"));
+}
+
+#[test]
+fn plain_question_without_a_recipient_goes_to_all_as_the_placeholder_promises() {
+    let mut a = app();
+    a.session.snapshot.context.roster = vec![MemberNick::new("alice").unwrap()];
+    a.input
+        .apply(squad_tui::widgets::input::EditorAction::Insert(
+            "hello?".into(),
+        ))
+        .unwrap();
+    a.refresh_preview();
+    assert!(a.preview.is_ok(), "{:?}", a.preview.as_ref().err());
+    a.submit();
+    let Some(Request::UserMessage { input, .. }) = &a.pending else {
+        panic!("no request was queued: {:?}", a.notice);
+    };
+    assert_eq!(input.text.as_str(), "@all hello?");
+    assert!(a.notice.is_none(), "{:?}", a.notice);
+}
+
+#[test]
+fn slash_commands_and_unknown_recipients_are_not_rewritten_to_all() {
+    let mut a = app();
+    for text in ["/nonsense", "@nobody hello?"] {
+        a.input
+            .apply(squad_tui::widgets::input::EditorAction::SelectAll)
+            .unwrap();
+        a.input
+            .apply(squad_tui::widgets::input::EditorAction::Insert(text.into()))
+            .unwrap();
+        a.refresh_preview();
+        if let Ok(valid) = &a.preview {
+            assert!(!valid.parsed.raw().starts_with("@all "), "{text}");
+        }
+    }
 }
 
 #[test]
@@ -591,4 +638,52 @@ fn ctrl_u_clears_to_start_of_current_line_and_is_in_help() {
             .iter()
             .any(|(k, _)| *k == "Ctrl+U")
     );
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn leftover_export_file_is_private() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("private.md");
+    squad_tui::actions::export_file(
+        &Stub("markdown".into()),
+        squad_tui::actions::ExportJob {
+            request_id: squad_protocol::EventId::new(),
+            scope: ExportScope::Room,
+            id: None,
+            path: path.clone(),
+        },
+    )
+    .await;
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+}
+
+#[test]
+fn double_escape_stops_ordinary_reply_while_rate_limited_with_a_notice() {
+    let mut a = app();
+    feed(
+        &mut a,
+        EnvelopePayload::Presence(Presence {
+            nick: MemberNick::new("alice").unwrap(),
+            status: PresenceStatus::Thinking,
+            work_id: Some(WorkId::new()),
+            queue_depth: 0,
+            error_code: None,
+            observed_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+        }),
+    );
+    a.notice = Some("Provider asked us to wait.".into());
+    key(&mut a, KeyCode::Esc);
+    assert!(a.notice.is_none());
+    assert!(a.pending.is_none());
+    key(&mut a, KeyCode::Esc);
+    assert!(matches!(
+        a.pending,
+        Some(Request::Stop { target: None, .. })
+    ));
+    assert_eq!(a.notice.as_deref(), Some("Stopping reply…"));
 }

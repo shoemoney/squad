@@ -1,0 +1,133 @@
+{
+  "branch": "fix/v0.9.0-chain-e",
+  "source_head": "58b0e1243f18a5c2ad506cac437ef525b3842fae",
+  "full_gate_head": "5f14f97e",
+  "full_gate_runs": 1,
+  "full_gate_exit_code": 101,
+  "full_gate": {
+    "fmt": 0,
+    "clippy": 0,
+    "passed": 2938,
+    "failed": 7,
+    "ignored": 16
+  },
+  "final_focused_distinct_tests": 177,
+  "final_focused_failed": 0,
+  "focused_checks_first": [
+    {
+      "name": "fmt",
+      "exit_code": 0,
+      "seconds": 2.77
+    },
+    {
+      "name": "clippy",
+      "exit_code": 0,
+      "seconds": 14.08
+    },
+    {
+      "name": "cutoff-unit",
+      "exit_code": 0,
+      "seconds": 3.51
+    },
+    {
+      "name": "native-fixtures",
+      "exit_code": 101,
+      "seconds": 181.75
+    },
+    {
+      "name": "tui-regressions",
+      "exit_code": 101,
+      "seconds": 21.91
+    },
+    {
+      "name": "enter-only-pty",
+      "exit_code": 101,
+      "seconds": 41.16
+    }
+  ],
+  "focused_checks_final": [
+    {
+      "name": "fmt",
+      "exit_code": 0,
+      "seconds": 2.73
+    },
+    {
+      "name": "clippy",
+      "exit_code": 0,
+      "seconds": 6.52
+    },
+    {
+      "name": "native-chain",
+      "exit_code": 0,
+      "seconds": 46.26
+    },
+    {
+      "name": "tui-affected",
+      "exit_code": 0,
+      "seconds": 14.23
+    },
+    {
+      "name": "chaos-zero-budget",
+      "exit_code": 0,
+      "seconds": 14.68
+    }
+  ],
+  "logs": [
+    {
+      "file": "full-gate.log.gz",
+      "sha256_uncompressed": "760c8aeeb209ec6571244ff407c984dca643895cbb37b897d07ecde88b7c93f4",
+      "result_suites": 396,
+      "passed": 2938,
+      "failed": 7,
+      "ignored": 16
+    },
+    {
+      "file": "focused-first.log.gz",
+      "sha256_uncompressed": "ade5570e4d98e8d04de8f9b6602034f9ee2a040736d466c181311fbcf84803c5",
+      "result_suites": 9,
+      "passed": 155,
+      "failed": 4,
+      "ignored": 0
+    },
+    {
+      "file": "focused-final.log.gz",
+      "sha256_uncompressed": "51f939fed431b1d920b37cdca8dde160f3ffc26bec98ebecee5a0a026987c971",
+      "result_suites": 7,
+      "passed": 80,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "file": "baseline-tui.log.gz",
+      "sha256_uncompressed": "fed8ae45e9485bb7cab846e763ce0356223253bf0b16aa701d757d9ec685cae4",
+      "result_suites": 2,
+      "passed": 6,
+      "failed": 2,
+      "ignored": 0
+    }
+  ],
+  "offline_only": true,
+  "chaos_daily_max_usd": 0,
+  "cleanup": {
+    "path": "/data/cache/targets/chain-e",
+    "bytes_before_removal": 41734024380,
+    "active_owned_processes": [],
+    "exists_after_removal": false
+  },
+  "wiki": {
+    "branch": "docs/squad-v090-chain-e",
+    "head": "84ba1cfe",
+    "isolated_lint": {
+      "pages": 403,
+      "errors": 0,
+      "warnings": 0
+    },
+    "canonical_lint": {
+      "pages": 404,
+      "errors": 0,
+      "warnings": 0
+    },
+    "canonical_existing_conflict_preserved": true,
+    "isolated_checkout_removed": true
+  }
+}

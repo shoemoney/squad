@@ -1,0 +1,87 @@
+{
+  "method": "OCR every original raster panel. At most 35 words (alphanumeric tokens, including scores and shortcut letters). Stable reading time = max(2.5, words/3), with at most one second extra; 0.4-second eases excluded. Named payoff begins at full card size before 60%; clip never exceeds its round-six length plus 1.5 seconds.",
+  "checks": [
+    {
+      "clip": "guided-start",
+      "moment": "setup-choices",
+      "words": 5,
+      "required_seconds": 2.5,
+      "maximum_seconds": 3.5,
+      "stable_seconds": 2.5,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "question-participants",
+      "words": 12,
+      "required_seconds": 4.0,
+      "maximum_seconds": 5.0,
+      "stable_seconds": 4.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "scores",
+      "words": 10,
+      "required_seconds": 3.333,
+      "maximum_seconds": 4.333,
+      "stable_seconds": 3.4,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "first-result",
+      "words": 20,
+      "required_seconds": 6.667,
+      "maximum_seconds": 7.667,
+      "stable_seconds": 6.7,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    }
+  ],
+  "payoffs": [
+    {
+      "clip": "guided-start",
+      "payoff": {
+        "name": "scores",
+        "description": "scores",
+        "begins": 8.5
+      },
+      "duration": 19.4,
+      "deadline_seconds": 11.64,
+      "round_5_limit": 19.5,
+      "pass_": true
+    }
+  ],
+  "key_strip_samples": [
+    {
+      "clip": "guided-start",
+      "moment": "setup-choices",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "question-participants",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "scores",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "first-result",
+      "whole_strip_in_full_size_hold": true
+    }
+  ],
+  "failures": [],
+  "pass": true
+}

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b81-3589-72fc-b2dc-66959cd14ffb
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │FORGE
+idle W0 L0           │  Complete
+n/a tok · n/a        │  fusion won
+member1 · 1          │  Save the result: /save
+idle W0 L0           │  Fusion by @member1 beat the best draft.
+n/a tok · n/a        │  Fused deliverable with the best opening.
+member2 · 2          │  /save · /export forge · F7 details
+idle W0 L0
+n/a tok · n/a
+member3 · 3
+idle W0 L0
+n/a tok · n/a
+member4 · 4
+idle W0 L0
+n/a tok · n/a
+member5 · 5
+idle W0 L0
+n/a tok · n/a
+perplexity · sonar-p
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+forge · Complete · Deliverable: @member1
+/save · /export forge · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,24 @@
+staged-prd-smaller-1.md
+  Risks still open
+  • Capacity can still fail under bursts: Review before release. Raised after
+    revision; not yet handled.
+  Validation checks
+  Checks
+  • Every line maps to DoD: true
+  • Every DoD item served: false
+  • No missing dependency: true
+  • No dependency cycle: true
+  • Uncovered DoD: Done item 3
+  Provenance
+  • Foundation: nano — From member tree
+  • Alerts: nano — From member tree
+  Run details
+  How this was produced
+  • Members: nano, super, ultra
+  • Cost: $0.0003
+  • Date: 2026-12-03
+  • Session: not recorded
+  • Contest ID: 01a23a6c-5ba1-76a9-9ee0-ea074df0e27a
+  • Complete transcript and evidence: in the original room, run /export
+    bass_ackwards_prd 01a23a6c-5ba1-76a9-9ee0-ea074df0e27a.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

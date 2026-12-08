@@ -3,40 +3,40 @@ source: crates/squad-tui/tests/banners.rs
 expression: "paint(&every_banner(), mode, width, &palette)"
 ---
 ── Opening · Label · 1 rows
-                                                        OPENING
+Opening
 ── Round(2) · Label · 1 rows
-                                                        ROUND 2
+Round 2
 ── FinalRound · Label · 1 rows
-                                                      FINAL ROUND
+Final round
 ── Verdict · Label · 1 rows
-                                                        VERDICT
+Verdict
 ── Tournament · Label · 1 rows
-                                                       TOURNAMENT
+Tournament
 ── TournamentRound { round: 1, remaining: 8 } · Label · 1 rows
-                                                   ROUND 1 · 8 REMAIN
+Round 1 · 8 remain
 ── TournamentRound { round: 3, remaining: 2 } · Label · 1 rows
-                                                         FINAL
+Final
 ── Final · Label · 1 rows
-                                                         FINAL
+Final
 ── Champion · Label · 1 rows
-                                                        CHAMPION
+Champion
 ── Grill · Label · 1 rows
-                                                         GRILL
+Grill
 ── GrillRound(2) · Label · 1 rows
-                                                     GRILL ROUND 2
+Grill round 2
 ── FinalPlan · Label · 1 rows
-                                                       FINAL PLAN
+Final plan
 ── Survived · Label · 1 rows
-                                                        SURVIVED
+Survived
 ── ChooseDebate · Label · 1 rows
-                                                CHOOSE YOUR DEBATE BROS
+Choose your debate bros
 ── ChooseGrill · Label · 1 rows
-                                                CHOOSE WHO GETS GRILLED
+Choose who gets grilled
 ── Census · Label · 1 rows
-                                                         CENSUS
+Census
 ── Crosscheck · Label · 1 rows
-                                                       CROSSCHECK
+Crosscheck
 ── Survey · Label · 1 rows
-                                                         SURVEY
+Survey
 ── Probe · Label · 1 rows
-                                                         PROBE
+Probe

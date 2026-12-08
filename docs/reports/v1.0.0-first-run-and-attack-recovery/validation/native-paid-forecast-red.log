@@ -1,0 +1,62 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests/pty.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/pty-55a56b308ca5848f)
+
+running 1 test
+test guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd ... FAILED
+
+failures:
+
+---- guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd stdout ----
+
+thread 'guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd' (3866765) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd' (3866770) panicked at crates/squad-cli/tests/pty.rs:253:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; whole paid chain forecast before tournament spend; screen was:
+🏆 Congratulations! Member3 is your champion.                                   
+member3 won the tournament after 3 elimination rounds (3 accepted rankings,     
+including replays). Champion's final answer: chaos preferred plan: use bounded  
+queues, authenticated requests and measurable recovery checks. judge did not    
+contribute; see participation details.                                          
+Saved to no-consensus-design-1.md                                               
+Now what?                                                                       
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD                        
+                                                                                
+> [b] 💣 Blow it up · quote at start                                            
+  [n] !  Negative Nancy · quote at start                                        
+  [p] ✎  Patch the holes · unavailable                                          
+  [q] →  Back to the room · free                                                
+  More actions · Enter expands · Tab folds                                      
+                                                                                
+    Everyone attacks the plan; keep the holes that survive                      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd ... FAILED
+
+failures:
+
+failures:
+    guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 60 filtered out; finished in 31.09s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 60 filtered out; finished in 31.14s
+
+error: test failed, to rerun pass `-p squad-cli --test pty`

@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Crosscheck mode                                                                                  ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Audit a plan for gaps and risks. Choose it to find gaps in an existing plan; choose Census to    ┃
+          ┃ revise through passes. Review findings and their supporting evidence.                            ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $crosscheck Launch one region first                                                         ┃
+          ┃ --                                                                                               ┃
+          ┃ Recover safely from outages: Start (use your configured roster)                                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export crosscheck: Export latest contest transcript and evidence for this mode                  ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Paste the plan first, then -- on its own line, then the goal and constraints. Without the        ┃
+          ┃ separator, the whole input is treated as a plan and the goal is inferred. Review the resulting   ┃
+          ┃ gaps and supporting evidence.                                                                    ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $2.516–$2.542 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ Topics: Crosscheck mode · / search · Tab index                                                   ┃
+          ┃ 1-30 of 36 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

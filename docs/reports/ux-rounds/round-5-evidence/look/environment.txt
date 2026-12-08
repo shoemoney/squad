@@ -1,0 +1,18 @@
+Review date: 2026-11-30
+Host: dev2, DISPLAY=:1 (2560x1440 X11)
+Head: a71341157e03e607f5e414b2144ac48af3bfea3a
+Branch: docs/ux-round-5-look
+Before build: free -g: total 30, used 11, available 18 GiB; swap 7/7 used.
+Build: CARGO_BUILD_JOBS=4 cargo build -p squad-cli --bin squad --example mock_openrouter
+Result: success, 1m08s, debug profile. No full suite/release build.
+Terminal: xterm, DejaVu Sans Mono 11 pt except explicitly enlarged 18 pt run.
+Private tmux server: squad-look-r5; status bar off. No shared tmux modified.
+Only offline-room.sh --run fixture rooms; no real provider or .env read.
+Reference tools found: lazygit, hx, k9s. btop not on PATH.
+Setup during review: sudo -n apt-get install -y btop python3-pyatspi (also installed libatk-adaptor).
+Orca: private dbus-run-session with DISPLAY=:1 passed before session creation; GNOME Terminal attached to review-only tmux room. Speech server initialized; pyatspi recorded terminal text and object structure. No audio listening evaluation.
+Primary matrix q-*: 4 themes x 3 sizes; tmux keys, actual xterm screenshot and pane size per state. Native special-key injection was separately sampled; Ctrl+P succeeded, F1 did not open help. Do not interpret unsuccessful native injection as a confirmed product keybinding defect.
+Font coverage: xterm DejaVu Sans Mono shows missing CJK/Hangul glyph boxes. No fallback font installation in this review.
+Cleanup: private tmux server stopped; review fixture/provider processes ended; review-only xterm/GNOME/Orca sessions ended. Other reviewers' processes were left alone.
+cargo clean: Removed 5081 files, 6.6 GiB total.
+Validation: all report links resolve; 48 primary q-* matrix states each have nonempty PNG/text/ANSI and exact expected 80x24, 100x30 or 140x42 pane dimensions.

@@ -1,0 +1,27 @@
+{
+  "before": {
+    "sourceCommit": "21608a721",
+    "resultSha256": "e81cead7e78569572a28fc434b175636ec66ee6739ee6439bf8fe1fc97ce40a2",
+    "status": "FAIL",
+    "observations": [
+      {
+        "feature": "data-session-delete-confirmation",
+        "diagnostic": "unchanged assertion; observe raw output versus simulated screen",
+        "uuidInRawOutput": true,
+        "uuidInSimulatedScreen": false,
+        "longestRawLineBytes": 234
+      }
+    ]
+  },
+  "after": {
+    "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
+    "derivedFrom": "results-mcp-data.json",
+    "statuses": {
+      "data-session-delete-confirmation": "PASS",
+      "data-session-delete-file-policy": "PASS",
+      "data-session-delete-confirmation-clean": "PASS"
+    }
+  },
+  "promptFunctionAstUnchanged": true,
+  "fix": "Terminal reader supports deferred wrap, scrolling and soft-wrapped logical text; no UUID or deletion assertion changed"
+}

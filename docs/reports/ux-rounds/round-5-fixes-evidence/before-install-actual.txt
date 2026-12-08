@@ -1,0 +1,19 @@
+Installing squad v0.5.0 for x86_64-unknown-linux-gnu
+Checksum verified.
+Installed squad 0.5.0 to /tmp/r5-install-6xssdk1p/bin/squad
+
+/tmp/r5-install-6xssdk1p/bin is not on your PATH. Add this line to /tmp/r5-install-6xssdk1p/home/.bashrc, then open a new terminal:
+
+  export PATH="/tmp/r5-install-6xssdk1p/bin:$PATH"
+
+Or run the installer again with SQUAD_MODIFY_PATH=1 and it will add it for you.
+Note: another squad is on your PATH at /home/shoemoney/.local/bin/squad (squad 0.5.0).
+Typing 'squad' runs that one until /tmp/r5-install-6xssdk1p/bin is on your PATH ahead of it.
+
+Next:
+  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in
+     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.
+  2. Run: squad doctor     (it checks your setup and says what to fix)
+  3. Run: squad            (opens the room)
+
+To remove it later, run this installer again with --uninstall.

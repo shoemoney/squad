@@ -1,0 +1,1 @@
+$ /bin/bash /repo/.release-sandboxes/squad-release-5ssw18ma/source-tui/scripts/e2e/run-tui.sh --output /proofs/exit/tui --workers 2

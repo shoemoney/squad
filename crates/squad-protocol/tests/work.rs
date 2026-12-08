@@ -56,7 +56,10 @@ fn ceilings_rounds_and_optional_replay_are_validated() {
     let mut work = ordinary();
     work.max_output_tokens = Some(2048);
     assert!(work.validate().is_ok());
-    work.max_output_tokens = Some(2049);
+    // A Patch is an ordinary reply sized to the plan it rewrites, up to its own cap.
+    work.max_output_tokens = Some(constants::PATCH_MAX_VISIBLE_TOKENS);
+    assert!(work.validate().is_ok());
+    work.max_output_tokens = Some(constants::PATCH_MAX_VISIBLE_TOKENS + 1);
     assert!(work.validate().is_err());
     work.max_output_tokens = None;
     work.replay = Some(2);
@@ -100,4 +103,22 @@ fn work_identity_and_sql_relationship_constraints_are_checked_before_commit() {
         MessageId::from_event(ID.parse().unwrap()),
         ID.parse().unwrap()
     );
+}
+
+#[test]
+fn fresh_followups_are_bound_to_the_member_request_and_contest() {
+    let mut work = ordinary();
+    work.context_id = ContextId(format!("followup:{}:a", work.trigger_event_id));
+    assert!(work.validate().is_ok());
+    work.trigger_event_id = EventId::new();
+    assert!(work.validate().is_err());
+    let contest = ContestId::new();
+    work.contest_id = Some(contest);
+    work.context_id = ContextId(format!("contest:{contest}:followup:a"));
+    assert!(work.validate().is_ok());
+    work.context_id = ContextId(format!("contest:{contest}:followup:b"));
+    assert!(work.validate().is_err());
+    work.context_id = ContextId(format!("contest:{contest}:followup:a"));
+    work.contest_id = Some(ContestId::new());
+    assert!(work.validate().is_err());
 }

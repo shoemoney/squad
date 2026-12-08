@@ -1,5 +1,11 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -14,6 +20,7 @@ struct Fixture {
     _dir: tempfile::TempDir,
     config: SquadConfig,
     fake: FakeOpenRouter,
+    paused: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 impl Fixture {
     async fn scenario(count: usize, scenario: Scenario) -> Self {
@@ -38,15 +45,18 @@ impl Fixture {
                 reasoning_effort: None,
             })
             .collect();
+        config.ping.enabled = false;
         config.judge.model = "fixture/judge".into();
         config.budget.daily_max_usd = 20.;
         config.budget.debate_confirm_usd = 0.;
         let fake = FakeOpenRouter::start().await;
-        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
+        let paused = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
             .respond_with(Answers {
+                paused: paused.clone(),
                 scenario,
                 calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
                 executions: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
@@ -57,6 +67,7 @@ impl Fixture {
             _dir: dir,
             config,
             fake,
+            paused,
         }
     }
     async fn open(&self, mode: OpenMode) -> RoomHandle {
@@ -70,8 +81,47 @@ impl Fixture {
         .unwrap()
     }
     async fn admit(&self, room: &RoomHandle, named: bool) -> RequestResult {
-        self.admit_with_confirmation(room, named, true).await
+        let prepared = self.admit_with_confirmation(room, named, false).await;
+        self.confirm_tune_if_needed(room, prepared).await
     }
+
+    async fn confirm_tune_if_needed(
+        &self,
+        room: &RoomHandle,
+        prepared: RequestResult,
+    ) -> RequestResult {
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(quote),
+            ..
+        } = prepared
+        else {
+            return prepared;
+        };
+        assert_eq!(quote.kind, ContestKind::Tune);
+        assert!(quote.estimate.estimated_usd > self.config.budget.debate_confirm_usd);
+        let work: i64 = self
+            .db()
+            .query_row(
+                "SELECT COUNT(*) FROM work WHERE contest_id=?",
+                [quote.contest_id.to_string()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let posts = self.fake.captured_bodies().await;
+        assert_eq!(work, 0);
+        assert!(!posts.iter().any(|body| {
+            body["messages"]
+                .to_string()
+                .contains("Build a blind test proposal")
+        }));
+        room.submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: quote.contest_id,
+            plan_id: quote.plan_id,
+        })
+        .await
+    }
+
     async fn admit_with_confirmation(
         &self,
         room: &RoomHandle,
@@ -105,42 +155,20 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(15), async {
-            while !check() {
-                self.assert_ledger();
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(15),
+            "tune_workflows.rs::wait committed progress",
+            check,
+            || self.assert_ledger(),
+            Duration::from_millis(20),
+        )
         .await
-        .unwrap_or_else(|_| {
+        .unwrap_or_else(|timeout| {
             let db = self.db();
             let mut q = db
                 .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -157,7 +185,7 @@ impl Fixture {
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
-            panic!("timeout: {rows:?}")
+            panic!("{timeout}; last observed work: {rows:?}")
         });
     }
 }
@@ -179,7 +207,7 @@ fn request(config: &SquadConfig, text: &str) -> squad_protocol::Request {
     .unwrap()
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Scenario {
     Happy,
     Perfect,
@@ -201,6 +229,7 @@ enum Scenario {
 }
 #[derive(Clone)]
 struct Answers {
+    paused: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     scenario: Scenario,
     calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     executions: std::sync::Arc<std::sync::atomic::AtomicUsize>,
@@ -245,7 +274,8 @@ impl Respond for Answers {
                     || (self.scenario == Scenario::OneBaselineMissing && execution < 2)
                     || (self.scenario == Scenario::Incomplete && mutation)
                 {
-                    return ResponseTemplate::new(500);
+                    return ResponseTemplate::new(500)
+                        .set_body_json(serde_json::json!({"usage":{"cost":0}}));
                 }
                 let improved = body["messages"][0]["content"]
                     .as_str()
@@ -259,6 +289,8 @@ impl Respond for Answers {
                 return if matches!(self.scenario, Scenario::Pause("execute"))
                     || (self.scenario == Scenario::Pause("holdout_execute") && execution >= 12)
                 {
+                    self.paused
+                        .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                     response.set_delay(Duration::from_millis(300))
                 } else {
                     response
@@ -330,6 +362,8 @@ impl Respond for Answers {
                     .unwrap()
                     .starts_with('H'))
         {
+            self.paused
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             response.set_delay(Duration::from_millis(300))
         } else if self.scenario == Scenario::Slow && stage == "cases" {
             response.set_delay(Duration::from_secs(2))
@@ -451,7 +485,7 @@ async fn early_ends_and_failures_are_explicit() {
     ] {
         let (f, room, id) = run(scenario).await;
         let run = squad_store::tune::load(&f.db(), id).unwrap();
-        assert_eq!(run.report.as_ref().unwrap().reason, reason);
+        assert_eq!(run.report.as_ref().unwrap().reason, reason, "{scenario:?}");
         if scenario == Scenario::HoldoutMissing {
             let report = squad_core::export::tune::report(&run);
             for c in &run.suite.as_ref().unwrap().holdout {
@@ -481,6 +515,8 @@ async fn invalid_notes_repair_once_and_skipped_member_keeps_quorum() {
         } else {
             assert_eq!(run.proposals.len(), 5);
             assert_eq!(run.skipped.len(), 1);
+            let exported = room.export(ExportScope::Tune, Some(id)).await.unwrap();
+            assert!(exported.contains("Skipped member @member0 at tune.cases"));
             assert!(
                 squad_core::export::tune::report(&run)
                     .contains("Skipped member @member0 at tune.cases")
@@ -514,8 +550,10 @@ async fn named_executor_is_removed_and_stop_fences_work() {
     let held = room
         .submit(request(&f.config, "@member1 follow up after tune"))
         .await;
-    assert!(matches!(held, RequestResult::Accepted { .. }));
-    assert!(f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind='reply' AND held_by_contest_id=? AND runnable=0)",[id.clone()],|r|r.get::<_,bool>(0)).unwrap());
+    assert!(matches!(held, RequestResult::Rejected { error, .. }
+        if error.code == ErrorCode::DEBATE_BUSY
+            && error.recovery.as_ref().is_some_and(|r| r.details["deferredRecipients"] == true)));
+    assert!(!f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind='reply' AND held_by_contest_id=? AND runnable=0)",[id.clone()],|r|r.get::<_,bool>(0)).unwrap());
     let _ = room.submit(request(&f.config, "/stop")).await;
     f.wait(|| {
         f.db()
@@ -529,8 +567,183 @@ async fn named_executor_is_removed_and_stop_fences_work() {
             .state,
         TuneStatus::Stopped
     );
+    let resumed = room
+        .submit(request(&f.config, "@member1 follow up after tune"))
+        .await;
+    assert!(
+        matches!(resumed, RequestResult::Accepted { .. }),
+        "{resumed:?}"
+    );
     room.shutdown().await.unwrap();
     f.assert_ledger();
+}
+
+// Test-only graceful shutdown/reopen control, not a native hard kill.
+fn restart_contract_rows(config: &SquadConfig, sql: &str) -> Vec<String> {
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let mut q = db.prepare(sql).unwrap();
+    let width = q.column_count();
+    q.query_map([], |r| {
+        Ok((0..width)
+            .map(|i| match r.get_ref(i).unwrap() {
+                rusqlite::types::ValueRef::Text(v) => String::from_utf8_lossy(v).into_owned(),
+                v => format!("{v:?}"),
+            })
+            .collect::<Vec<_>>()
+            .join("|"))
+    })
+    .unwrap()
+    .collect::<Result<Vec<_>, _>>()
+    .unwrap()
+}
+async fn stop_reopened_unknown(
+    config: &SquadConfig,
+    room: &RoomHandle,
+    attempts: &[String],
+    work: &[String],
+) -> bool {
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let mut q=db.prepare("SELECT work_id,error_json FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1 ORDER BY work_id").unwrap();
+    let unknown = q
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert!(
+        !unknown.is_empty(),
+        "server-accepted request with a withheld result must reopen as unknown"
+    );
+    assert_eq!(
+        restart_contract_rows(
+            config,
+            "SELECT work_id,attempt,started_at,model FROM attempts ORDER BY work_id,attempt"
+        ),
+        attempts,
+        "reopen must not admit another physical attempt"
+    );
+    assert_eq!(
+        restart_contract_rows(config, "SELECT work_id FROM work ORDER BY work_id"),
+        work,
+        "reopen must not allocate a replacement"
+    );
+    for (id, raw) in &unknown {
+        let error: ErrorPayload = serde_json::from_str(raw).unwrap();
+        assert_eq!(
+            error.code,
+            ErrorCode::WORK_CANCELLED,
+            "preserve the shutdown cause"
+        );
+        let menu = error
+            .recovery
+            .expect("unknown result needs labelled choices");
+        assert_eq!(menu.details["automaticResubmission"], false);
+        assert!(
+            menu.options
+                .iter()
+                .any(|o| o.selected && o.label.contains("recommended") && !o.key.is_empty())
+        );
+        assert!(
+            menu.options
+                .iter()
+                .any(|o| o.action == RecoveryAction::Submit && o.draft.as_deref() == Some("/stop"))
+        );
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?", [id], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            1,
+            "first interrupted request is sent once"
+        );
+        assert!(
+            !unknown_exposure::unresolved_holds(&db, id).is_empty(),
+            "unknown provider cost remains counted"
+        );
+        assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.code')='WORK_CANCELLED' AND json_extract(payload,'$.recovery.details.resultUnknown')=1)",[id],|r|r.get::<_,bool>(0)).unwrap(),"publish original cause and recovery to the person");
+    }
+    let holds: Vec<_> = unknown
+        .iter()
+        .map(|(id, _)| (id.clone(), unknown_exposure::unresolved_holds(&db, id)))
+        .collect();
+    let pending = restart_contract_rows(
+        config,
+        "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1 ORDER BY work_id,attempt",
+    );
+    drop(q);
+    drop(db);
+    let result = room
+        .submit(Request::Stop {
+            request_id: EventId::new(),
+            target: None,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    assert!(
+        db.query_row(
+            "SELECT active=0 AND lower(json_extract(state_json,'$.state'))='stopped' FROM contests",
+            [],
+            |r| r.get::<_, bool>(0)
+        )
+        .unwrap()
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE status IN('queued','running') AND runnable=1",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0,
+        "release unused plan pool only"
+    );
+    for (id, raw) in unknown {
+        assert_eq!(
+            db.query_row("SELECT error_json FROM work WHERE work_id=?", [id], |r| {
+                r.get::<_, String>(0)
+            })
+            .unwrap(),
+            raw,
+            "Stop retains original uncertainty"
+        );
+    }
+    for (id, expected) in holds {
+        assert_eq!(
+            unknown_exposure::unresolved_holds(&db, &id),
+            expected,
+            "Stop retains exact unknown wire identity, day and amount"
+        );
+    }
+    assert_eq!(
+        restart_contract_rows(
+            config,
+            "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1 ORDER BY work_id,attempt"
+        ),
+        pending
+    );
+    assert_eq!(
+        restart_contract_rows(
+            config,
+            "SELECT work_id,attempt,started_at,model FROM attempts ORDER BY work_id,attempt"
+        ),
+        attempts
+    );
+    assert_eq!(
+        restart_contract_rows(config, "SELECT work_id FROM work ORDER BY work_id"),
+        work
+    );
+    true
 }
 
 #[tokio::test]
@@ -572,14 +785,35 @@ async fn restart_keeps_seed_suite_and_accepted_execution_pairs() {
             .unwrap()
             .collect::<Result<_, _>>()
             .unwrap();
+        // Phase/Running alone does not prove the provider accepted a request.
+        f.wait(|| f.paused.load(std::sync::atomic::Ordering::SeqCst) > 0)
+            .await;
         room.shutdown().await.unwrap();
+        let calls_before = f.fake.captured_bodies().await.len();
+        let attempts_before = restart_contract_rows(
+            &f.config,
+            "SELECT work_id,attempt,started_at,model FROM attempts ORDER BY work_id,attempt",
+        );
+        let work_before =
+            restart_contract_rows(&f.config, "SELECT work_id FROM work ORDER BY work_id");
         let room = f.open(OpenMode::Interactive).await;
-        f.wait(|| {
-            f.db()
-                .query_row("SELECT active=0 FROM contests", [], |r| r.get::<_, bool>(0))
-                .unwrap_or(false)
-        })
-        .await;
+        let stopped_unknown =
+            stop_reopened_unknown(&f.config, &room, &attempts_before, &work_before).await;
+        if stopped_unknown {
+            assert_eq!(
+                f.fake.captured_bodies().await.len(),
+                calls_before,
+                "reopen and Stop send no replacement request"
+            );
+        }
+        if !stopped_unknown {
+            f.wait(|| {
+                f.db()
+                    .query_row("SELECT active=0 FROM contests", [], |r| r.get::<_, bool>(0))
+                    .unwrap_or(false)
+            })
+            .await;
+        }
         let after = squad_store::tune::load(&f.db(), id).unwrap();
         assert_eq!(before.setup, after.setup);
         for sheet in &before.sheets {
@@ -672,15 +906,68 @@ async fn stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservati
         assert!(!f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind LIKE 'tune.%' AND status IN ('queued','running'))", [], |r| r.get::<_, bool>(0)).unwrap());
         // A cancelled in-flight call may still be billed. Keep unknown-attempt
         // holds, but release every unstarted reservation and conserve the ledger.
-        assert!(
-            !f.db()
-                .query_row(
-                    "SELECT EXISTS(SELECT 1 FROM reservations WHERE unresolved=0)",
-                    [],
-                    |r| r.get::<_, bool>(0)
-                )
-                .unwrap()
-        );
+        let invalid: i64 = f.db().query_row(
+            "SELECT COUNT(*) FROM reservations r WHERE r.unresolved=0 AND (
+                r.amount_micros<>0 OR r.work_id IS NULL OR r.attempt IS NULL
+                OR NOT (EXISTS(SELECT 1 FROM admission_starts s
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt
+                     AND s.state='settled')
+                 OR EXISTS(SELECT 1 FROM admission_starts s JOIN attempts a
+                   ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt
+                     AND s.state IN ('sending','unknown') AND s.amount_micros>0
+                     AND a.unresolved=1 AND a.settled_cost_micros IS NULL)
+                 OR (NOT EXISTS(SELECT 1 FROM admission_starts s
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt)
+                  AND EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id
+                   WHERE w.work_id=r.work_id AND a.attempt=r.attempt AND w.status='cancelled'
+                     AND w.provider_may_have_started=0 AND a.provider_request_id IS NULL
+                     AND a.unresolved=0 AND COALESCE(json_extract(w.scheduling_meta,'$.resultUnknown'),0)=0))))",
+            [], |row| row.get(0),
+        ).unwrap();
+        if invalid != 0 {
+            let rows: String = f.db().query_row(
+                "SELECT json_group_array(json_array(w.kind,w.status,w.provider_may_have_started,r.attempt,r.amount_micros,r.unresolved,a.outcome,a.unresolved,a.provider_request_id IS NULL,
+                  json_extract(w.scheduling_meta,'$.resultUnknown'),
+                  (SELECT json_group_array(json_array(s.state,s.amount_micros)) FROM admission_starts s
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt)))
+                 FROM reservations r LEFT JOIN work w USING(work_id)
+                 LEFT JOIN attempts a ON a.work_id=r.work_id AND a.attempt=r.attempt
+                 WHERE r.unresolved=0", [], |row| row.get(0),
+            ).unwrap();
+            panic!("{phase}: {invalid} invalid terminal reservation rows; {rows}");
+        }
+        let events = room.page_events(None, 500).await.unwrap();
+        let cancelled: Vec<String> = f
+            .db()
+            .prepare(
+                "SELECT w.work_id FROM work w JOIN reservations r ON r.work_id=w.work_id
+             WHERE w.status='cancelled' AND r.amount_micros=0 AND r.unresolved=0 AND NOT EXISTS(
+               SELECT 1 FROM admission_starts s WHERE s.generation_work_id=w.work_id)",
+            )
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        for work in cancelled {
+            let work_id: WorkId = work.parse().unwrap();
+            assert!(events.iter().any(|e| matches!(&e.content, EnvelopePayload::WorkState(state)
+                if state.work_id == work_id && state.status == WorkStatus::Cancelled && state.error.is_none())));
+            for event in &events {
+                if let EnvelopePayload::UsageRecord(record) = &event.content
+                    && record.work_id == work_id
+                {
+                    assert_eq!(record.outcome, UsageOutcome::Cancelled, "{record:?}");
+                    assert_eq!(billing::reported_cost_usd(record), Some(0.0), "{record:?}");
+                    assert!(record.provider_request_id.is_none(), "{record:?}");
+                    assert!(
+                        !record.provider_metadata.contains_key("resultUnknown"),
+                        "{record:?}"
+                    );
+                }
+            }
+        }
         f.assert_ledger();
         room.shutdown().await.unwrap();
     }
@@ -995,4 +1282,118 @@ async fn waiting_for_prior_member_work_survives_restart_and_can_stop() {
         f.assert_ledger();
         room.shutdown().await.unwrap();
     }
+}
+
+/// A OneShot contest deliberately receives no wake. Prove the real queued state
+/// is reported by a failing child, without making the normal suite fail.
+#[tokio::test]
+async fn stalled_contest_deadline_diagnostic() {
+    const CHILD: &str = "SQUAD_STALLED_CONTEST_PROOF";
+    if std::env::var_os(CHILD).is_some() {
+        let mut f = Fixture::scenario(3, Scenario::Happy).await;
+        f.config.budget.debate_confirm_usd = 100.;
+        let room = f.open(OpenMode::OneShot).await;
+        let result = room.submit_commit_only(request(&f.config, "$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers")).await;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+        squad_test_support::wait_until(
+            Duration::from_millis(100),
+            "deliberately stalled tune contest to complete",
+            || {
+                let rows = f
+                    .db()
+                    .prepare("SELECT kind,status FROM work")
+                    .unwrap()
+                    .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+                    .unwrap()
+                    .collect::<Result<Vec<_>, _>>()
+                    .unwrap();
+                let complete = f.count("tune.report") > 0;
+                (complete, rows)
+            },
+        )
+        .await;
+        panic!("stalled contest unexpectedly completed");
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "stalled_contest_deadline_diagnostic",
+            "--nocapture",
+        ])
+        .env(CHILD, "1")
+        .env(squad_test_support::MULTIPLIER_ENV, "1")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let diagnostic = String::from_utf8_lossy(&output.stderr);
+    for expected in [
+        "timed out",
+        "deliberately stalled tune contest",
+        "SQUAD_TEST_TIMEOUT_MULTIPLIER=1",
+        "queued",
+    ] {
+        assert!(
+            diagnostic.contains(expected),
+            "missing {expected}: {diagnostic}"
+        );
+    }
+    println!("Expected stalled-contest failure:\n{diagnostic}");
+}
+#[tokio::test]
+async fn structured_capable_tune_candidate_prices_and_sends_plain_wire_request() {
+    let f = Fixture::scenario(6, Scenario::Happy).await;
+    let room = f.open(OpenMode::Interactive).await;
+    let admitted = f.admit(&room, false).await;
+    assert!(
+        matches!(admitted, RequestResult::Accepted { .. }),
+        "{admitted:?}"
+    );
+    let db = f.db();
+    let status = || {
+        db.query_row(
+            "SELECT w.status FROM work w
+             WHERE w.kind='tune.execute' AND w.status IN ('completed','failed')
+             ORDER BY w.rowid LIMIT 1",
+            [],
+            |row| row.get::<_, String>(0),
+        )
+    };
+    committed_progress::wait(
+        &db,
+        Duration::from_secs(15),
+        "first Tune candidate receipt",
+        || status().is_ok(),
+        || {},
+        Duration::from_millis(20),
+    )
+    .await
+    .unwrap();
+    assert_eq!(status().unwrap(), "completed");
+    let priced: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id
+                      WHERE w.kind='tune.execute' AND w.status='completed' AND s.amount_micros>0
+                        AND s.state='settled')",
+        [],
+        |row| row.get(0),
+    ).unwrap();
+    assert!(priced);
+    let bodies = f.fake.captured_bodies().await;
+    let candidates = bodies
+        .iter()
+        .filter(|body| {
+            body["messages"][0]["content"]
+                .as_str()
+                .is_some_and(|text| text.starts_with("PROMPT"))
+        })
+        .collect::<Vec<_>>();
+    assert!(!candidates.is_empty());
+    assert!(
+        candidates
+            .iter()
+            .all(|body| body.get("response_format").is_none())
+    );
+    room.shutdown().await.unwrap();
 }

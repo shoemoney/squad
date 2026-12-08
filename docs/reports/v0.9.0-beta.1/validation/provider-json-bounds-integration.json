@@ -1,0 +1,16 @@
+{
+  "source": "a2b4c41c57a797659734eab1aab842c906ee04a0",
+  "merge": "1e0c561f",
+  "focused_passed": 111,
+  "failed": 0,
+  "exit": 0,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "test_runner_threads": 8,
+  "timeout_multiplier": null,
+  "coverage": [
+    "32 agent unit tests including16MiB/malformed JSON bounds",
+    "66 core unit tests including single-seat failover",
+    "13 CLI doctor tests"
+  ],
+  "interrupted_gate": "894d6693 exact gate interrupted-2 to integrate this late completed batch before final validation; not a pass."
+}

@@ -1,0 +1,24 @@
+grill · Complete
+The final plan was revised through 6 attributed questions. Review the answers
+before using it.
+Saved to build-a-database-ser-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+> [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [p] ✎  Patch the holes · unavailable
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

@@ -1,0 +1,30 @@
+PRD saved: design-a-public-stat-1-prd.md
+18 findings remain · 19 fixed. Review before using the plan.
+Now what?
+Tournament → Blow it up → Patch → Negative Nancy → [PRD]
+
+> [v] ▤  Read the PRD · free
+  [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

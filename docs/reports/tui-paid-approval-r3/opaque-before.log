@@ -1,0 +1,89 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.84s
+     Running tests/stale_preflight.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/stale_preflight-8993c86745540940)
+
+running 4 tests
+test opaque_unchanged_80x24 ... ok
+test opaque_terminal_80x24 ... FAILED
+test opaque_unchanged_120x36 ... ok
+test opaque_terminal_120x36 ... FAILED
+
+failures:
+
+---- opaque_terminal_80x24 stdout ----
+
+thread 'opaque_terminal_80x24' (3512804) panicked at crates/squad-tui/tests/stale_preflight.rs:523:9:
+an older ack cannot survive a changed terminal owner summary:  SQUAD / New room                                                               
+Free · paid requests disabled · request limits apply                            
+No members · /models to choose                                                  
+ TUNE                                                                           
+┌ Preflight ───────────────────────────────────────────────────────────────────┐
+│ Cost           3 calls · estimate $0.234560 · reserve $0.750000 ·            │
+│                session remaining $10.000000                                  │
+│ Session limit  Applies to this session only; resets each local calendar      │
+│                day. New sessions have separate ledgers.                      │
+│ Members        alpha vs beta vs gamma                                        │
+│ Mode           tune                                                          │
+│ Search         Search fees: Sonar Pro Search per request; unbounded fees     │
+│                refused.                                                      │
+│ Breakdown      3 members · null member calls · null executor calls ·         │
+│                null judge calls                                              │
+│                                                                              │
+│                                                                              │
+│ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+                                                                                
+                                                                                
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…                                                           
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands       
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- opaque_terminal_120x36 stdout ----
+
+thread 'opaque_terminal_120x36' (3512803) panicked at crates/squad-tui/tests/stale_preflight.rs:523:9:
+an older ack cannot survive a changed terminal owner summary:  SQUAD / New room                                                                                                       
+Free · paid requests disabled · request limits apply                                                                    
+                      TUNE                                                                                              
+                        Complete                                                                                        
+                        finished                                                                                        
+                        Save the result: /save                                                                          
+                        /save · /export tune                                                                            
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+          ┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────┐          
+          │ Cost           3 calls · estimate $0.234560 · reserve $0.750000 · session remaining $10.000000   │          
+          │ Session limit  Applies to this session only; resets each local calendar day. New sessions have   │          
+          │                separate ledgers.                                                                 │          
+          │ Members        alpha vs beta vs gamma                                                            │          
+          │ Mode           tune                                                                              │          
+          │ Search         Search fees: Sonar Pro Search per request; unbounded fees refused.                │          
+          │ Breakdown      3 members · null member calls · null executor calls · null judge calls            │          
+          │                                                                                                  │          
+          │                                                                                                  │          
+          │ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                                             │          
+          └──────────────────────────────────────────────────────────────────────────────────────────────────┘          
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…                                                                                                   
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands                                               
+
+
+failures:
+    opaque_terminal_120x36
+    opaque_terminal_80x24
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p squad-tui --test stale_preflight`

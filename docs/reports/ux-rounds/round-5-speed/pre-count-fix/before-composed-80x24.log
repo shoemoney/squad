@@ -1,0 +1,24 @@
+run=1 date=2026-11-30T02:34:54-06:00 host=dev2
+cargo_rustc_processes=1
+ 02:34:54 up 11 days,  6:19,  1 user,  load average: 2.34, 6.14, 6.81
+command=env COMPOSED_SECS=7 /var/tmp/squad-r5-speed/before-composed 
+80x24 startup_ms=492.928
+80x24: rss_elapsed_s=0 VmHWM:	  175876 kB, VmRSS:	  175052 kB
+80x24: resize_count=1 resize_call_p95_ms=0.101 resize_frame_p95_ms=117.496 resize_frame_max_ms=117.496 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=70.990 frame_max_ms=117.496
+80x24: elapsed=7.000s frames=414 deltas=3372 draw_p95_ms=0.521 draw_p99_ms=0.591 key_p95_ms=15.970 cpu_one_core_pct=3.714 VmHWM:	  182892 kB, VmRSS:	  182892 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=0.537 reducer_plus_draw_p99_ms=0.628 load_start=2.34 6.14 6.81 3/2343 3006563 load_end=2.15 6.04 6.78 1/2321 3007191
+exit_code=0
+run=2 date=2026-11-30T02:35:01-06:00 host=dev2
+cargo_rustc_processes=1
+ 02:35:01 up 11 days,  6:19,  1 user,  load average: 2.15, 6.04, 6.78
+command=env COMPOSED_SECS=7 /var/tmp/squad-r5-speed/before-composed 
+80x24 startup_ms=525.074
+80x24: rss_elapsed_s=0 VmHWM:	  176840 kB, VmRSS:	  174972 kB
+80x24: resize_count=1 resize_call_p95_ms=0.133 resize_frame_p95_ms=116.788 resize_frame_max_ms=116.788 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=70.966 frame_max_ms=116.788
+80x24: elapsed=7.000s frames=414 deltas=3372 draw_p95_ms=0.548 draw_p99_ms=0.629 key_p95_ms=15.568 cpu_one_core_pct=3.571 VmHWM:	  183976 kB, VmRSS:	  183976 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=0.581 reducer_plus_draw_p99_ms=0.659 load_start=2.15 6.04 6.78 3/2321 3007236 load_end=1.90 5.85 6.71 1/2319 3007694
+exit_code=0
+run=3 date=2026-11-30T02:35:09-06:00 host=dev2
+cargo_rustc_processes=0

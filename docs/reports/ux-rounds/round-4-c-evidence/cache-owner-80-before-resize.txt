@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a3e-b7b2-72db-bd93-afde893000de
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  • Readiness (higher: F5; lower: F1)
+idle W0 L0       │  Update if you see
+member1 · 1      │  • Public beta — up, by 2027-06-30
+idle W0 L0       │  Shared assumptions
+member2 · 2      │  Models share training data and blind spots.
+idle W0 L0       │  • The project continues
+member3 · 3      │  Weak evidence
+idle W0 L0       │  • No verified reference class
+member4 · 4      │  /save · /export forecast 01a22a3e-bcdd-73d9-a8d0-
+idle W0 L0       │  ce38086e4d2b · F7 details
+member5 · 5
+idle W0 L0       │FORECAST
+                 │  Stopped
+                 │  The contest ended before all work finished.
+                 │  Run it again: edit and resubmit the contest command.
+                 │  /export forecast · F7 details
+
+forecast · Stopped · No accepted result produced
+/export forecast · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

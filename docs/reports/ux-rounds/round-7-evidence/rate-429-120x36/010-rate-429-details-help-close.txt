@@ -1,0 +1,36 @@
+ SQUAD / Design a synthetic bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+                     ┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                     ┃   Status details                                                                                ┃
+                     ┃   Session: 01a2371f-3f18-731d-abfd-0d315dbc6f02                                                 ┃
+                     ┃   Model · contest call failed: its answer could not be used for this step. F7 details.          ┃
+                     ┃   member0 · recorded call limits: Each attempt: up to 600 s total; first visible output         ┃
+                     ┃   within 600 s. Before any response: stop after 90 s of silence. After a response: stop after   ┃
+                     ┃   30 s without provider activity. Model cooldown can add up to 180 s per attempt.               ┃
+                     ┃   member1 · recorded call limits: Each attempt: up to 600 s total; first visible output         ┃
+                     ┃   within 600 s. Before any response: stop after 90 s of silence. After a response: stop after   ┃
+                     ┃   30 s without provider activity. Model cooldown can add up to 180 s per attempt.               ┃
+                     ┃   member2 · recorded call limits: Each attempt: up to 600 s total; first visible output         ┃
+                     ┃   within 600 s. Before any response: stop after 90 s of silence. After a response: stop after   ┃
+                     ┃   30 s without provider activity. Model cooldown can add up to 180 s per attempt.               ┃
+                     ┃   perplexity · recorded call limits: Each attempt: up to 600 s total; first visible output      ┃
+                     ┃   within 600 s. Before any response: stop after 90 s of silence. After a response: stop after   ┃
+                     ┃   30 s without provider activity. Model cooldown can add up to 180 s per attempt.               ┃
+                     ┃   judge · recorded call limits: Each attempt: up to 120 s total; first visible output within    ┃
+                     ┃   120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s     ┃
+                     ┃   without provider activity.                                                                    ┃
+                     ┃   member0 · recorded call limits: Each attempt: up to 600 s total; first visible output         ┃
+                     ┃   within 600 s. Before any response: stop after 90 s of silence. After a response: stop after   ┃
+                     ┃   30 s without provider activity. Model cooldown can add up to 180 s per attempt.               ┃
+                     ┃   member1 · recorded call limits: Each attempt: up to 600 s total; first visible output         ┃
+                     ┃   within 600 s. Before any response: stop after 90 s of silence. After a response: stop after   ┃
+                     ┃   30 s without provider activity. Model cooldown can add up to 180 s per attempt.               ┃
+                     ┃   member2 · recorded call limits: Each attempt: up to 600 s total; first visible output         ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+tournament · Failed · No champion selected
+/export tournament · F7 details · Esc dismiss
+  Model · contest call failed: its answer could not be used for this step. F7 details.Next: Rerun the contest. · F7
+  details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

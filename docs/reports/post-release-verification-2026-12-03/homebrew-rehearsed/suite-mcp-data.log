@@ -1,0 +1,4 @@
+$ /bin/bash /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-v0gl9glg/source-mcp-data/scripts/e2e/run-mcp-data.sh
+data-e2e-prerequisites                                            FAIL AssertionError: offline fixture missing: build squad-cli --example mock_openrouter or set SQUAD_E2E_FIXTURE (mcp_data.py:59)
+JSON: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-evidence/homebrew-rehearsed/mcp-data-raw.json
+Feature counts: {"FAIL": 1, "GAP": 0, "NOT_APPLICABLE": 0, "PASS": 0, "XFAIL": 0}

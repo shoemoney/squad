@@ -1,0 +1,24 @@
+impact-for-effort-1.md · in this session's folder
+  Rank: impact for effort
+  Result
+  3 items ranked; the top item is Fix data loss.
+  Full result
+  Order
+  1. Fix data loss (score 0.953960428; 5–1)
+  clear gap (72.2% implied win chance)
+  2. Improve search (score -0.000000014; 3–3)
+  clear gap (72.2% implied win chance)
+  3. Add icons (score -0.953960457; 1–5)
+  Why the top items
+  • Fix data loss: Supported by the pairwise comparisons
+  • Improve search: Supported by the pairwise comparisons
+  • Add icons: Supported by the pairwise comparisons
+  Caveats: Close gaps are uncertain
+  Participation
+  Judgments returned: 9/9
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0001
+  • Date: 2026-12-02
+  • Session: not recorded
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

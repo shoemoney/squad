@@ -1,5 +1,11 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -14,6 +20,7 @@ struct Fixture {
     _dir: tempfile::TempDir,
     config: SquadConfig,
     fake: FakeOpenRouter,
+    paused: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 impl Fixture {
     async fn new() -> Self {
@@ -41,15 +48,18 @@ impl Fixture {
                 reasoning_effort: None,
             })
             .collect();
+        config.ping.enabled = false;
         config.judge.model = "fixture/judge".into();
         config.budget.daily_max_usd = 20.;
         config.budget.debate_confirm_usd = 100.;
         let fake = FakeOpenRouter::start().await;
         let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
+        let paused = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
             .respond_with(Answers {
+                paused: paused.clone(),
                 scenario,
                 report_calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             })
@@ -59,6 +69,7 @@ impl Fixture {
             _dir: dir,
             config,
             fake,
+            paused,
         }
     }
     async fn open(&self, mode: OpenMode) -> RoomHandle {
@@ -82,42 +93,20 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(15), async {
-            while !check() {
-                self.assert_ledger();
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(15),
+            "probe_workflows.rs::wait committed progress",
+            check,
+            || self.assert_ledger(),
+            Duration::from_millis(20),
+        )
         .await
-        .unwrap_or_else(|_| {
+        .unwrap_or_else(|timeout| {
             let db = self.db();
             let mut q = db
                 .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -134,7 +123,7 @@ impl Fixture {
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
-            panic!("timeout: {rows:?}")
+            panic!("{timeout}; last observed work: {rows:?}")
         });
     }
 }
@@ -171,6 +160,7 @@ enum Scenario {
 }
 #[derive(Clone)]
 struct Answers {
+    paused: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     scenario: Scenario,
     report_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
@@ -200,8 +190,9 @@ impl Respond for Answers {
                 Scenario::MemberFailure | Scenario::SkippedSlowReport
             ) && body["model"] == "fixture/member0")
         {
-            return ResponseTemplate::new(500)
-                .set_body_json(serde_json::json!({"error":{"message":"upstream exploded"}}));
+            return ResponseTemplate::new(500).set_body_json(
+                serde_json::json!({"error":{"message":"upstream exploded"},"usage":{"cost":0}}),
+            );
         }
         if stage == "report" {
             let count = self
@@ -267,6 +258,8 @@ impl Respond for Answers {
                 && stage == "propose"
                 && body["model"] == "fixture/member0")
         {
+            self.paused
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             response.set_delay(Duration::from_secs(2))
         } else {
             response
@@ -365,7 +358,19 @@ async fn six_members_ten_calls_and_locked_visibility() {
     assert!(export.contains("Prediction matrix"));
     assert!(export.contains("Inseparable"));
     assert!(export.contains("Procedure"));
-    assert!(!export.contains("fixture/member"));
+    let (human, metadata) = export
+        .split_once("\n### Document metadata\n\n```json\n")
+        .unwrap();
+    assert!(!human.contains("fixture/member"));
+    let metadata = metadata.trim().strip_suffix("```").unwrap().trim();
+    let metadata: squad_core::export::result::ResultMeta = serde_json::from_str(metadata).unwrap();
+    let saved = squad_core::export::result::render(&export, ContestKind::Probe, &metadata);
+    let mut document = saved.splitn(3, '\n');
+    assert!(document.next().unwrap().starts_with("# "));
+    let provenance = document.next().unwrap();
+    assert!(squad_core::export::advice::Provenance::parse_header(provenance).is_some());
+    assert!(provenance.contains("fixture/member"));
+    assert!(!document.next().unwrap().contains("fixture/member"));
     let captured = f.fake.server.received_requests().await.unwrap();
     let requests = captured
         .iter()
@@ -542,7 +547,11 @@ async fn member_failure_is_skipped_and_insufficient_evidence_terminates() {
         if matches!(scenario, Scenario::AllFail) {
             assert_eq!(status(&f), "FAILED");
             assert_eq!(f.count("probe.report"), 0);
-            assert_provider_failure(&f.db(), 500, Some("upstream exploded"));
+            assert_provider_failure(
+                &f.db(),
+                500,
+                "The upstream provider failed while processing this request.",
+            );
         } else {
             assert_eq!(status(&f), "COMPLETE");
             let count:i64=f.db().query_row("SELECT COUNT(*) FROM probe_roles WHERE initial_event_seq IS NULL AND role<>'sitting_out'",[],|r|r.get(0)).unwrap();
@@ -713,6 +722,171 @@ async fn stop_fences_late_results_and_clear_removes_probe_records() {
     }
 }
 
+// Test-only graceful shutdown/reopen control, not a native hard kill.
+fn restart_contract_rows(config: &SquadConfig, sql: &str) -> Vec<String> {
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let mut q = db.prepare(sql).unwrap();
+    let width = q.column_count();
+    q.query_map([], |r| {
+        Ok((0..width)
+            .map(|i| match r.get_ref(i).unwrap() {
+                rusqlite::types::ValueRef::Text(v) => String::from_utf8_lossy(v).into_owned(),
+                v => format!("{v:?}"),
+            })
+            .collect::<Vec<_>>()
+            .join("|"))
+    })
+    .unwrap()
+    .collect::<Result<Vec<_>, _>>()
+    .unwrap()
+}
+async fn stop_reopened_unknown(
+    config: &SquadConfig,
+    room: &RoomHandle,
+    attempts: &[String],
+    work: &[String],
+) -> bool {
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let mut q=db.prepare("SELECT work_id,error_json FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1 ORDER BY work_id").unwrap();
+    let unknown = q
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert!(
+        !unknown.is_empty(),
+        "server-accepted request with a withheld result must reopen as unknown"
+    );
+    assert_eq!(
+        restart_contract_rows(
+            config,
+            "SELECT work_id,attempt,started_at,model FROM attempts ORDER BY work_id,attempt"
+        ),
+        attempts,
+        "reopen must not admit another physical attempt"
+    );
+    assert_eq!(
+        restart_contract_rows(config, "SELECT work_id FROM work ORDER BY work_id"),
+        work,
+        "reopen must not allocate a replacement"
+    );
+    for (id, raw) in &unknown {
+        let error: ErrorPayload = serde_json::from_str(raw).unwrap();
+        assert_eq!(
+            error.code,
+            ErrorCode::WORK_CANCELLED,
+            "preserve the shutdown cause"
+        );
+        let menu = error
+            .recovery
+            .expect("unknown result needs labelled choices");
+        assert_eq!(menu.details["automaticResubmission"], false);
+        assert!(
+            menu.options
+                .iter()
+                .any(|o| o.selected && o.label.contains("recommended") && !o.key.is_empty())
+        );
+        assert!(
+            menu.options
+                .iter()
+                .any(|o| o.action == RecoveryAction::Submit && o.draft.as_deref() == Some("/stop"))
+        );
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?", [id], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            1,
+            "first interrupted request is sent once"
+        );
+        assert!(
+            !unknown_exposure::unresolved_holds(&db, id).is_empty(),
+            "unknown provider cost remains counted"
+        );
+        assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.code')='WORK_CANCELLED' AND json_extract(payload,'$.recovery.details.resultUnknown')=1)",[id],|r|r.get::<_,bool>(0)).unwrap(),"publish original cause and recovery to the person");
+    }
+    let funded = |db: &rusqlite::Connection| {
+        unknown
+            .iter()
+            .map(|(id, _)| unknown_exposure::unresolved_holds(db, id))
+            .collect::<Vec<_>>()
+    };
+    let holds = funded(&db);
+    let pending = restart_contract_rows(
+        config,
+        "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1 ORDER BY work_id,attempt",
+    );
+    drop(q);
+    drop(db);
+    let result = room
+        .submit(Request::Stop {
+            request_id: EventId::new(),
+            target: None,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    assert!(
+        db.query_row(
+            "SELECT active=0 AND lower(json_extract(state_json,'$.state'))='stopped' FROM contests",
+            [],
+            |r| r.get::<_, bool>(0)
+        )
+        .unwrap()
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE status IN('queued','running') AND runnable=1",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0,
+        "release unused plan pool only"
+    );
+    for (id, raw) in &unknown {
+        assert_eq!(
+            db.query_row("SELECT error_json FROM work WHERE work_id=?", [id], |r| {
+                r.get::<_, String>(0)
+            })
+            .unwrap(),
+            *raw,
+            "Stop retains original uncertainty"
+        );
+    }
+    assert_eq!(funded(&db), holds, "Stop retains unknown holds");
+    assert_eq!(
+        restart_contract_rows(
+            config,
+            "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1 ORDER BY work_id,attempt"
+        ),
+        pending
+    );
+    assert_eq!(
+        restart_contract_rows(
+            config,
+            "SELECT work_id,attempt,started_at,model FROM attempts ORDER BY work_id,attempt"
+        ),
+        attempts
+    );
+    assert_eq!(
+        restart_contract_rows(config, "SELECT work_id FROM work ORDER BY work_id"),
+        work
+    );
+    true
+}
+
 #[tokio::test]
 async fn restart_at_assignment_artifact_and_both_barriers_keeps_accepted_calls() {
     for scenario in [
@@ -762,9 +936,30 @@ async fn restart_at_assignment_artifact_and_both_barriers_keeps_accepted_calls()
             .unwrap();
         drop(q);
         drop(db);
+        // Phase/Running alone does not prove the provider accepted a request.
+        f.wait(|| f.paused.load(std::sync::atomic::Ordering::SeqCst) > 0)
+            .await;
         room.shutdown().await.unwrap();
+        let calls_before = f.fake.captured_bodies().await.len();
+        let attempts_before = restart_contract_rows(
+            &f.config,
+            "SELECT work_id,attempt,started_at,model FROM attempts ORDER BY work_id,attempt",
+        );
+        let work_before =
+            restart_contract_rows(&f.config, "SELECT work_id FROM work ORDER BY work_id");
         let room = f.open(OpenMode::Interactive).await;
-        f.wait(|| terminal(&f)).await;
+        let stopped_unknown =
+            stop_reopened_unknown(&f.config, &room, &attempts_before, &work_before).await;
+        if stopped_unknown {
+            assert_eq!(
+                f.fake.captured_bodies().await.len(),
+                calls_before,
+                "reopen and Stop send no replacement request"
+            );
+        }
+        if !stopped_unknown {
+            f.wait(|| terminal(&f)).await;
+        }
         let db = f.db();
         let restored: String = db
             .query_row(
@@ -782,21 +977,30 @@ async fn restart_at_assignment_artifact_and_both_barriers_keeps_accepted_calls()
                 .unwrap();
             assert_eq!(calls, 1, "accepted work called again");
         }
-        assert_eq!(status(&f), "COMPLETE");
         assert_eq!(
-            f.count("probe.explanation") + f.count("probe.check"),
-            if matches!(scenario, Scenario::SkippedSlowReport) {
-                5
+            status(&f),
+            if stopped_unknown {
+                "STOPPED"
             } else {
-                6
+                "COMPLETE"
             }
         );
-        if matches!(scenario, Scenario::SkippedSlowReport) {
-            let state: String = db
-                .query_row("SELECT state_json FROM contests", [], |r| r.get(0))
-                .unwrap();
-            let state: ProbeState = serde_json::from_str(&state).unwrap();
-            assert!(state.skipped_members.contains(&nick("member0")));
+        if !stopped_unknown {
+            assert_eq!(
+                f.count("probe.explanation") + f.count("probe.check"),
+                if matches!(scenario, Scenario::SkippedSlowReport) {
+                    5
+                } else {
+                    6
+                }
+            );
+            if matches!(scenario, Scenario::SkippedSlowReport) {
+                let state: String = db
+                    .query_row("SELECT state_json FROM contests", [], |r| r.get(0))
+                    .unwrap();
+                let state: ProbeState = serde_json::from_str(&state).unwrap();
+                assert!(state.skipped_members.contains(&nick("member0")));
+            }
         }
         f.assert_ledger();
         room.shutdown().await.unwrap();
@@ -831,11 +1035,16 @@ async fn daily_max_refuses_before_dispatch() {
     };
     let text = error.text.as_str();
     assert!(
-        text.starts_with("Daily max of $") && text.contains(" reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow. (Spent $0.000000 today; this request needs up to $"),
+        text.starts_with("This step may cost up to $")
+            && text.contains("$0.000001 is left of this session limit of $0.000001"),
         "{text}"
     );
     assert!(
-        text.contains("today; this request needs up to $") && text.contains("reserved"),
+        text.contains("limit") && text.contains("SQUAD_DAILY_MAX_USD"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Applies to this session only; resets each local calendar day. New sessions have separate ledgers."),
         "{text}"
     );
     assert_eq!(calls, 0);
@@ -1129,7 +1338,7 @@ fn blind_tokens_cover_short_model_families_and_complete_providers() {
     );
 }
 
-fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: Option<&str>) {
+fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: &str) {
     let rows: Vec<String> = db
         .prepare("SELECT error_json FROM work WHERE json_extract(error_json,'$.providerStatus')=?")
         .unwrap()
@@ -1146,8 +1355,8 @@ fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: Opti
             !raw.contains("Bearer") && !raw.contains("fake-key"),
             "{raw}"
         );
-        if let Some(message) = message {
-            assert!(raw.contains(message), "{raw}");
-        }
+        let error: squad_protocol::ErrorPayload = serde_json::from_str(raw).unwrap();
+        assert_eq!(error.public_cause().unwrap().sentence(), message);
+        assert!(!raw.contains("upstream exploded"), "{raw}");
     }
 }

@@ -1,0 +1,24 @@
+ SQUAD / New room                                                               
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00                      
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────╮
+│ You seem to know your way around. Switch to expert mode?                     │
+│ Menus become one-line shortcuts. Ctrl+G brings guidance back.                │
+│                                                                              │
+│   1. [y] Use expert shortcuts                                                │
+│ > 2. [n] Keep guidance                                                       │
+│   3. [d] don't ask again                                                     │
+│                                                                              │
+│     Keep labelled menus and suggested steps                                  │
+│ ↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt           │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…                                                           
+                                                                                

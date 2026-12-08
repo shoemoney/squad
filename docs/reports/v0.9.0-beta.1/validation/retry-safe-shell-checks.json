@@ -1,0 +1,18 @@
+{
+  "doctor": {
+    "exit_code": 0,
+    "source": "78f03e93a60e8495d0a53dc1770069d80fcbe3f1"
+  },
+  "setup": {
+    "exit_code": 0,
+    "source": "78f03e93a60e8495d0a53dc1770069d80fcbe3f1"
+  },
+  "homebrew": {
+    "exit_code": 0,
+    "source": "78f03e93a60e8495d0a53dc1770069d80fcbe3f1"
+  },
+  "shellcheck": {
+    "exit_code": 0,
+    "source": "78f03e93a60e8495d0a53dc1770069d80fcbe3f1"
+  }
+}

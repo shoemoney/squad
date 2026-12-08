@@ -2,22 +2,26 @@ use super::super::{HelpContext, HelpTopic};
 #[allow(non_upper_case_globals)]
 pub static Participants: HelpTopic = HelpTopic {
     id: "participants",
-    title: "Participant details",
-    summary: "F8 shows model identity, presence, queue and accounting details. Up and Down choose a member. Budget: spent is known daily cost; pending is reserved money for admitted work, including unsettled calls. Remaining is the limit minus spent and reserve. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may still retain a reservation while accounting is unknown.",
+    title: "Cost",
+    summary: "FREE models cost $0. Paid prices depend on the model, input, output and retries. Contest cost previews show likely and maximum cost. The session limit is this session’s spending budget, not your whole OpenRouter account. F8 shows model identity, presence, queue and reported session usage for each member. Missing usage or cost is named, not counted as zero; these session subtotals are not per-run prices. Esc / q / F8 close; Up and Down choose a member. Spent is known cost for this session on the current local day; pending is reserved money for unfinished or unsettled calls. Remaining is the limit minus spent and pending. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may retain a reservation until its cost is known.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Participants),
         super::super::bindings::hint(super::super::bindings::Action::Up),
         super::super::bindings::hint(super::super::bindings::Action::Down),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &[
+        "F8 also shows model identity, presence, queue and per-member usage. Up and Down choose a member; Esc / q / F8 close.",
+        "Set SQUAD_DAILY_MAX_USD before starting Squad; 0 allows free models only. The default is $150 per local day in each session. Other tools using your OpenRouter key are not counted here.",
+        "Set SQUAD_CONFIRM_USD for ordinary questions, retries and regenerations. The default is $2. Quotes above it require approval. The daily spending limit still applies.",
+    ],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
 pub static Debug: HelpTopic = HelpTopic {
     id: "debug-panel",
-    title: "Debug panel",
-    summary: "F12 shows diagnostic state and full identities. draws counts rendered frames; feed_items counts received feed events; max_feed_batch is the largest event batch. Error codes and provider status help diagnose failures. Toggle F12 or Esc to return to the room.",
+    title: "Diagnostics",
+    summary: "F12 shows diagnostic state and full identities. draws counts rendered frames; feed_items counts received feed events; max_feed_batch is the largest event batch. Error codes and provider status help diagnose failures. Esc / q / F12 close and return to the room.",
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Debug,
     )],
@@ -29,7 +33,7 @@ pub static Debug: HelpTopic = HelpTopic {
 pub static Grid: HelpTopic = HelpTopic {
     id: "grid",
     title: "Crosscheck grid",
-    summary: "F5 collapses or expands cells in the latest crosscheck grid. Page through the shared transcript.",
+    summary: "F5 collapses or expands cells in the latest crosscheck grid. On a completed grid it collapses the ledger to a summary or restores all cells. Page through the shared transcript.",
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Grid,
     )],
@@ -113,7 +117,7 @@ pub static Case: HelpTopic = HelpTopic {
     ],
     commands: &[
         ("/save", "Save selected result"),
-        ("/export", "Export Markdown report"),
+        ("/export room", "Export transcript and evidence"),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
     see_also: &[HelpContext::Reports],
@@ -130,7 +134,10 @@ pub static CensusReport: HelpTopic = HelpTopic {
     ],
     commands: &[
         ("/save", "Save selected result"),
-        ("/export", "Export Markdown report"),
+        (
+            "/export census",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
     see_also: &[HelpContext::Reports],
@@ -147,7 +154,10 @@ pub static CrosscheckReport: HelpTopic = HelpTopic {
     ],
     commands: &[
         ("/save", "Save selected result"),
-        ("/export", "Export Markdown report"),
+        (
+            "/export crosscheck",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
     see_also: &[HelpContext::Reports],
@@ -164,7 +174,10 @@ pub static SurveyReport: HelpTopic = HelpTopic {
     ],
     commands: &[
         ("/save", "Save selected result"),
-        ("/export", "Export Markdown report"),
+        (
+            "/export survey",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
     see_also: &[HelpContext::Reports],
@@ -181,7 +194,10 @@ pub static ProbeReport: HelpTopic = HelpTopic {
     ],
     commands: &[
         ("/save", "Save selected result"),
-        ("/export", "Export Markdown report"),
+        (
+            "/export probe",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
     see_also: &[HelpContext::Reports],

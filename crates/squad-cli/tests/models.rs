@@ -19,9 +19,10 @@ fn cache_order_and_concrete_judge_are_read_without_room_lock() {
     let _lock = squad_store::room_lock::RoomLock::acquire(&temp.path().join("main.lock")).unwrap();
     let output = squad_cli::models::run(temp.path(), None).unwrap();
     insta::assert_snapshot!(output, @"
-    alpha (member): p/alpha -> p/alpha-20261101
-    beta (member): p/beta -> p/beta-20261101
-    judge (judge): p/judge -> p/judge-20261101
+    MODEL READINESS (7-day contest check)
+    alpha (member): p/alpha -> p/alpha-20261101 free=false readiness=not checked
+    beta (member): p/beta -> p/beta-20261101 free=false readiness=not checked
+    judge (judge): p/judge -> p/judge-20261101 free=false readiness=not checked
     ");
 }
 
@@ -31,7 +32,7 @@ fn missing_cache_does_not_create_a_database_or_runtime_lock() {
     assert!(
         squad_cli::models::run(temp.path(), None)
             .unwrap()
-            .contains("Open the room")
+            .contains("squad catalog shows what is available")
     );
     assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 0);
 }

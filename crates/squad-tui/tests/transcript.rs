@@ -150,6 +150,7 @@ fn human_display_name_preserves_neutral_colour_and_resolved_quotes() {
     use squad_protocol::{Text, UserMessage, UserMessageInput};
     let user = UserMessage {
         input: UserMessageInput {
+            tournament_entry_tokens: None,
             message_id: id(44),
             text: Text::new("question").unwrap(),
             quote: None,

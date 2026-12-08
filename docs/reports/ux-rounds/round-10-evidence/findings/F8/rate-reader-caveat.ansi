@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0mdesign-a-bounded-que-1.md
+  [1;4mTournament: Design a bounded queue[0m[38;2;255;255;255m[48;2;0;0;0m
+  member0 was rate limited; that reply did not contribute to the result.
+  member1 won the tournament after 3 elimination rounds (3 accepted
+  rankings, including replays). Champion's final answer: Deploy a public
+  status page with a bounded request queue, outage alerts and p…
+  [1mFull result[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1mChampion:[0m[38;2;255;255;255m[48;2;0;0;0m member1 · trophies 1
+  [1;3mFinal placements[0m[38;2;255;255;255m[48;2;0;0;0m
+  1. member1
+  2. member2
+  3. perplexity
+  4. member0
+  [1;3mChampion's final answer[0m[38;2;255;255;255m[48;2;0;0;0m
+  Deploy a public status page with a bounded request queue, outage alerts and
+  persistent history. Verify recovery with a simulated outage before launch.
+  [1mSupporting evidence[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1mAccepted ranking · round 1 · replay 0[0m[38;2;255;255;255m[48;2;0;0;0m
+  1. member2 · 8/10 · Strong proposal; add measurable validation.
+  2. perplexity · 8/10 · Strong proposal; add measurable validation.
+  3. member1 · 8/10 · Strong proposal; add measurable validation.
+  4. member0 · ELIMINATED
+  [1mAccepted ranking · round 2 · replay 0[0m[38;2;255;255;255m[48;2;0;0;0m
+56% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

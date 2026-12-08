@@ -193,7 +193,7 @@ async fn result_work_history_and_actual_cost_commit_once() {
     let RequestResult::Internal(InternalResult::Claimed(grant)) = claimed.result else {
         panic!("claim")
     };
-    router
+    let started = router
         .process(
             Request::Internal(InternalRequest::Executor(ExecutorRequest::StartAttempt {
                 input_tokens: None,
@@ -204,6 +204,13 @@ async fn result_work_history_and_actual_cost_commit_once() {
             Some(owner.clone()),
         )
         .unwrap();
+    let RequestResult::Internal(InternalResult::Started(started)) = started.result else {
+        panic!("start");
+    };
+    assert_eq!(
+        started.price_ceiling,
+        Some(serde_json::json!({"prompt":0.0,"completion":0.0,"request":0}))
+    );
     let reply = Completion {
         completed: CompletedGeneration {
             generation: GenerationIdentity {
@@ -289,7 +296,7 @@ async fn clear_fences_readers_and_preserves_monotonic_allocations() {
 #[tokio::test]
 async fn bus_publishes_only_after_commit_and_wakeups_coalesce() {
     let (store, router) = fixture();
-    let bus = InProcessBus::start(router);
+    let bus = InProcessBus::start(router).unwrap();
     let mut feed = bus.subscribe();
     let key = ExecutorKey::Member(nick("alice"));
     let mut mailbox = bus.register(key.clone());
@@ -448,7 +455,8 @@ async fn repairs_are_case_bound_and_step_contexts_exclude_ordinary_history() {
                     HistoryRole::User,
                     None,
                     "case secret".into(),
-                ),
+                )
+                .unwrap(),
             )?
             .unwrap();
             let work = Work {
@@ -541,7 +549,7 @@ async fn repairs_are_case_bound_and_step_contexts_exclude_ordinary_history() {
 #[tokio::test]
 async fn ingress_saturation_cannot_lose_durable_work() {
     let (store, router) = fixture();
-    let bus = InProcessBus::start(router);
+    let bus = InProcessBus::start(router).unwrap();
     let mut tasks = Vec::new();
     // A capacity-one full mailbox stays full throughout this capacity-256 ingress burst.
     let _mailbox = bus.register(ExecutorKey::Member(nick("alice")));
@@ -605,7 +613,8 @@ async fn held_delivery_preserves_source_order_identity_and_deduplicates() {
                     HistoryRole::User,
                     None,
                     id.to_string(),
-                );
+                )
+                .unwrap();
                 squad_store::history::defer(&tx, contest, &projection)?;
             }
             assert!(
@@ -765,7 +774,7 @@ async fn deliberate_quote_sharing_exposes_only_frozen_selected_content() {
 async fn failed_sql_commit_has_no_receipt_feed_or_durable_acceptance() {
     let (store, router) = fixture();
     store.call(|db| {db.execute_batch("CREATE TRIGGER reject_work BEFORE INSERT ON work BEGIN SELECT RAISE(ABORT,'fixture rollback'); END;")?;Ok(())}).unwrap();
-    let bus = InProcessBus::start(router);
+    let bus = InProcessBus::start(router).unwrap();
     let mut feed = bus.subscribe();
     let result = bus.send(message("@alice rollback", EventId::new())).await;
     assert!(matches!(result, RequestResult::Rejected { .. }));
@@ -797,7 +806,7 @@ impl PromptRenderer for NoRender {
 #[tokio::test]
 async fn runtime_constructs_only_the_requested_executor_capabilities() {
     let (store, router) = fixture();
-    let bus = InProcessBus::start(router);
+    let bus = InProcessBus::start(router).unwrap();
     accepted(&bus.send(message("@alice hi", EventId::new())).await);
     for executor in [
         ExecutorKey::Member(nick("alice")),
@@ -949,4 +958,126 @@ fn teaching_settings_show_current_values_acknowledge_changes_and_share_help() {
     assert!(
         matches!(result.result, RequestResult::Internal(InternalResult::Text { text }) if text == parser::command_help())
     );
+}
+
+#[tokio::test]
+async fn repeated_start_keeps_funded_price_and_hold_after_catalog_change() {
+    for corrupt_review in [false, true] {
+        let (store, mut router) = fixture();
+        store
+            .call(|db| {
+                db.execute(
+                    "UPDATE catalog SET pricing_json=? WHERE slug='test/model'",
+                    [
+                        serde_json::json!({"prompt":"0.00000002","completion":"0.00000020"})
+                            .to_string(),
+                    ],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        router
+            .process(message("@alice price binding", EventId::new()), None)
+            .unwrap();
+        let work = first_work(store.clone(), "alice").await;
+        let owner = ExecutorKey::Member(nick("alice"));
+        let claimed = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Claim {
+                    work_id: work.work_id,
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap();
+        let RequestResult::Internal(InternalResult::Claimed(grant)) = claimed.result else {
+            panic!("claim")
+        };
+        let start = |router: &mut Router, input_tokens| {
+            router
+                .process(
+                    Request::Internal(InternalRequest::Executor(ExecutorRequest::StartAttempt {
+                        work_id: work.work_id,
+                        attempt: 1,
+                        fence: grant.fence,
+                        input_tokens,
+                    })),
+                    Some(owner.clone()),
+                )
+                .unwrap()
+        };
+        let RequestResult::Internal(InternalResult::Started(first)) =
+            start(&mut router, Some(2655)).result
+        else {
+            panic!("start")
+        };
+        assert_eq!(
+            first.price_ceiling,
+            Some(serde_json::json!({"prompt":0.02,"completion":0.20,"request":0}))
+        );
+        let reserved = || {
+            store
+                .call(|db| {
+                    Ok(db.query_row(
+                        "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
+                        [],
+                        |row| row.get::<_, i64>(0),
+                    )?)
+                })
+                .unwrap()
+        };
+        let held = reserved();
+        assert!(held > 0);
+        store
+            .call(|db| {
+                db.execute(
+                    "UPDATE catalog SET pricing_json=? WHERE slug='test/model'",
+                    [
+                        serde_json::json!({"prompt":"0.00000030","completion":"0.00000120"})
+                            .to_string(),
+                    ],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        let RequestResult::Internal(InternalResult::Started(repeated)) =
+            start(&mut router, Some(2655)).result
+        else {
+            panic!("repeated start")
+        };
+        assert_eq!(repeated.price_ceiling, first.price_ceiling);
+        assert_eq!(
+            repeated.work.max_output_tokens,
+            first.work.max_output_tokens
+        );
+        assert_eq!(reserved(), held);
+        if corrupt_review {
+            store.call(|db| { db.execute("UPDATE work SET scheduling_meta=json_remove(scheduling_meta,'$.attemptPriceCeilings')",[])?; Ok(()) }).unwrap();
+        }
+        let refused = start(&mut router, Some(if corrupt_review { 2655 } else { 2656 }));
+        assert!(matches!(
+            refused.result,
+            RequestResult::Rejected {
+                error: ErrorPayload {
+                    code: ErrorCode::COST_UNKNOWN,
+                    ..
+                },
+                ..
+            }
+        ));
+        let (attempts, spent) = store
+            .call(|db| {
+                Ok((
+                    db.query_row("SELECT COUNT(*) FROM attempts", [], |row| {
+                        row.get::<_, i64>(0)
+                    })?,
+                    db.query_row(
+                        "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily",
+                        [],
+                        |row| row.get::<_, i64>(0),
+                    )?,
+                ))
+            })
+            .unwrap();
+        assert_eq!((attempts, spent), (1, 0));
+    }
 }

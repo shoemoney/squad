@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+[1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;138;86;0mErrors and recovery[0m                                                          [1m[38;2;138;86;0m┃
+┃[0m Choose a computed smaller-roster or shorter-plan option when offered;        [1m[38;2;138;86;0m┃
+┃[0m /models changes the models. Esc cancels and keeps your draft.                [1m[38;2;138;86;0m┃
+┃[0m Contest requests exceed these model contexts (conservative UTF-8 byte bound, [1m[38;2;138;86;0m┃
+┃[0m not a tokenizer count):                                                      [1m[38;2;138;86;0m┃
+┃[0m ernie / reply (baidu/ernie-5.5-flash-preview:free): context 100000; needs up [1m[38;2;138;86;0m┃
+┃[0m to 520984 including output and safety; over by 420984.                       [1m[38;2;138;86;0m┃
+┃[0m flint / reply (recursive/flint-v1.0:free): context 100000; needs up to       [1m[38;2;138;86;0m┃
+┃[0m 520984 including output and safety; over by 420984.                          [1m[38;2;138;86;0m┃
+┃[0m gemma / reply (google/gemma-4-31b-it:free): context 100000; needs up to      [1m[38;2;138;86;0m┃
+┃[0m 520984 including output and safety; over by 420984.                          [1m[38;2;138;86;0m┃
+┃[0m gemma_26b / reply (google/gemma-4-26b-a4b-it:free): context 100000; needs up [1m[38;2;138;86;0m┃
+┃[0m to 520984 including output and safety; over by 420984.                       [1m[38;2;138;86;0m┃
+┃[0m judge / judge.tournament (baidu/ernie-5.5-flash-preview:free): context       [1m[38;2;138;86;0m┃
+┃[0m 100000; needs up to 337870 including output and safety; over by 237870.      [1m[38;2;138;86;0m┃
+┃[0m lightning / reply (nvidia/nemotron-3.5-lightning:free): context 100000;      [1m[38;2;138;86;0m┃
+┃[0m needs up to 520984 including output and safety; over by 420984.              [1m[38;2;138;86;0m┃
+┃[0m nano / reply (nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free): context   [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Errors and recovery · / search · Tab index                          [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m1-18 of 50 · PgDn more                                                      [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0m[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

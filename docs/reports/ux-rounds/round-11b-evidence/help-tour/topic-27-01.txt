@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Probe matrix and decision tree                                                                   ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Compare hypothesis predictions in the matrix and follow the decision tree. F7 toggles the        ┃
+          ┃ matrix; scroll to inspect tree branches.                                                         ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export probe: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Ctrl+F searches loaded report text; End returns to live activity.                                ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help reports: Reports                                                                           ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Probe matrix and decision tree · / search · Tab index                                    ┃
+          ┃ 1-14 of 14 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

@@ -49,13 +49,11 @@ impl Respond for Answers {
         if last.contains("AUDIT_STOP") {
             self.stops.fetch_add(1, Ordering::SeqCst);
         }
-        let delayed = last.contains("AUDIT_STOP")
-            || (hangup && self.hangups.fetch_add(1, Ordering::SeqCst) == 0);
-        let text = if hangup {
-            "AUDIT_RECOVERED".to_owned()
-        } else {
-            format!("AUDIT_ANSWER_{call} independent proposal")
-        };
+        if hangup {
+            self.hangups.fetch_add(1, Ordering::SeqCst);
+        }
+        let delayed = hangup || last.contains("AUDIT_STOP");
+        let text = format!("AUDIT_ANSWER_{call} independent proposal");
         let stream = fake_openrouter::stream_body(&text, "stop").replace(
             &format!("\"model\":\"{MODEL}\""),
             &format!("\"model\":\"{model}\""),
@@ -74,21 +72,35 @@ fn scalar(root: &Path, sql: &str) -> i64 {
         .query_row(sql, [], |row| row.get(0))
         .unwrap()
 }
-fn submit(pty: &Pty, text: &str) {
+pub(super) fn submit(pty: &Pty, channel: &Path, text: &str) {
+    // The draft clears optimistically; a durable database event can also
+    // precede the TUI response. Use structural review telemetry to synchronize
+    // the acknowledgement, without exposing input material in the channel.
+    pty.wait_for("previous request acknowledged", |_| {
+        review_latest(channel)["awaiting_ack"] == false
+    });
     pty.send(b"\x01\x7f");
     pty.send(text.as_bytes());
-    pty.wait_for("the complete draft", |screen| screen.contains(text));
-    // A trailing space closes recipient/command completion before submission.
-    pty.send(b" \r");
-    pty.wait_for("draft consumed or confirmation", |screen| {
-        !screen
+    pty.wait_for("the complete composer draft", |screen| {
+        screen
             .lines()
             .any(|line| line.starts_with('>') && line.contains(text))
-            || screen.contains("Confirm")
+            && review_latest(channel)["input_length"] == text.chars().count()
+    });
+    // A trailing space closes recipient/command completion before submission.
+    pty.send(b" \r");
+    pty.wait_for("submission acknowledged or export dialog opened", |_| {
+        let state = review_latest(channel);
+        state["awaiting_ack"] == false
+            && (state["input_length"] == 0
+                || state["export_open"] == true
+                || state["id"] == "cost.confirmation")
     });
 }
 fn resize(pty: &Pty, cols: u16, rows: u16) {
     pty.master
+        .as_ref()
+        .unwrap()
         .resize(PtySize {
             rows,
             cols,
@@ -111,7 +123,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     }
     let server = FakeOpenRouter::start().await;
     server.catalog(serde_json::json!({"data":[
-        {"id":MODEL,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}},
+        {"id":MODEL,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}},
         {"id":"fixture/plain-v1","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":[],"pricing":{"prompt":"0.000001","completion":"0.000002"}}
     ]})).await;
     let stops = Arc::new(AtomicUsize::new(0));
@@ -126,7 +138,9 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         .mount(&server.server)
         .await;
     let root = tempfile::tempdir().unwrap();
+    let channel = root.path().join("canonical-review.jsonl");
     let extra = [
+        ("SQUAD_REVIEW_STATE", channel.to_str().unwrap()),
         ("SQUAD_MODEL_A", "fixture/plain-v1"),
         ("SQUAD_MODEL_B", "fixture/plain-v1"),
         ("SQUAD_ROUNDS", "1"),
@@ -135,11 +149,15 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     ];
     let mut pty = Pty::spawn(root.path(), Some(&server), &extra);
     pty.wait_for("startup", ready_screen);
-    submit(&pty, "@all $debate AUDIT_CANONICAL_QUESTION @judge");
+    submit(
+        &pty,
+        &channel,
+        "@all $debate AUDIT_CANONICAL_QUESTION @judge",
+    );
     pty.wait_for("question-first pick", |screen| {
         screen.contains("CHOOSE") || screen.contains("Pick exactly")
     });
-    submit(&pty, "@a @b");
+    submit(&pty, &channel, "@a @b");
     pty.wait_for("cost preview", |screen| {
         screen.contains("Confirm") || screen.contains("confirm")
     });
@@ -154,15 +172,34 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         scalar(root.path(), "SELECT COUNT(*) FROM contests WHERE active=1") == 0
     });
 
+    // Durable completion precedes delivery to the TUI. Dismiss the rendered
+    // follow-up before testing composer shortcuts, so it cannot appear later
+    // and consume the recall key after the settings acknowledgement closes.
+    pty.wait_for("canonical follow-up rendered", |screen| {
+        screen.contains("Now what?")
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("canonical follow-up dismissed", |screen| {
+        !screen.contains("Now what?")
+            && (screen.contains("What are you here to do?") || screen.contains("─ Input ·"))
+    });
+    if pty.contents().contains("What are you here to do?") {
+        pty.send(b"\x1b");
+    }
+    pty.wait_for("composer available after the follow-up", |screen| {
+        !screen.contains("What are you here to do?") && screen.contains("─ Input ·")
+    });
+
     // Commands and recipient recall reach the parser through real terminal input.
-    submit(&pty, "/set ROUNDS 2");
+    submit(&pty, &channel, "/set ROUNDS 2");
+    pty.wait_for("settings acknowledgement", |screen| {
+        screen.contains("ROUNDS: 1 → 2 · applies to the next contest")
+    });
     assert_eq!(
         scalar(root.path(), "SELECT value FROM vars WHERE name='ROUNDS'"),
         2
     );
-    pty.wait_for("settings acknowledgement", |screen| {
-        screen.contains("ROUNDS: 1 → 2 · applies to the next contest")
-    });
+
     pty.send(b"\x1b");
     pty.wait_for("settings acknowledgement dismissed", |screen| {
         !screen.contains("ROUNDS: 1 → 2 · applies to the next contest")
@@ -205,7 +242,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     });
     resize(&pty, 100, 40);
     pty.wait_for("restored viewport", ready_screen);
-    submit(&pty, "@a AUDIT_ORDINARY");
+    submit(&pty, &channel, "@a AUDIT_ORDINARY");
     pty.wait_for("ordinary answer", |_| {
         scalar(
             root.path(),
@@ -214,18 +251,51 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     });
     let latest: String = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db")).unwrap()
         .query_row("SELECT json_extract(payload,'$.content') FROM events WHERE kind='message.final' ORDER BY seq DESC LIMIT 1", [], |row| row.get(0)).unwrap();
-    pty.wait_for("ordinary reply rendered", |screen| screen.contains(&latest));
-    // F6, Up focuses the newest reply; Space selects it; Enter opens then quotes.
-    pty.send(b"\x1b[17~\x1b[A \r");
+    pty.wait_for("ordinary reply rendered complete", |screen| {
+        let lines = screen.lines().collect::<Vec<_>>();
+        lines.iter().enumerate().any(|(index, header)| {
+            header.contains("a · complete")
+                && lines
+                    .iter()
+                    .skip(index + 1)
+                    .take(4)
+                    .any(|line| line.contains("Models: fixture/plain-v1"))
+                && lines
+                    .iter()
+                    .skip(index + 1)
+                    .take(4)
+                    .any(|line| line.contains(&latest))
+        })
+    });
+    // F6 preserves a previous selection or leaves it for navigation. Clamp
+    // forward to the completed member reply, rather than assuming an offset
+    // from the earlier search. Exercise queued navigation before quoting.
+    // Every eligible focus record comes from a durable event. Use the event
+    // count as an upper bound so new case/report cards cannot shorten the clamp.
+    let records = scalar(root.path(), "SELECT COUNT(*) FROM events");
+    let mut focus_latest = b"\x1b[17~".to_vec();
+    for _ in 0..records {
+        focus_latest.extend_from_slice(b"\x1b[B");
+    }
+    pty.send(&focus_latest);
+    pty.wait_for("ordinary member reply focused before quoting", |screen| {
+        screen
+            .lines()
+            .any(|line| line.contains(&latest) && line.contains("r Regen"))
+    });
+    // Space selects the verified member reply; Enter opens then quotes.
+    pty.send(b" \r");
     pty.wait_for("quote action menu", |screen| {
         screen.contains("Actions") && screen.contains("Quote")
     });
     pty.send(b"\r");
     pty.wait_for("attached quote", |screen| {
-        screen.contains("Quoted 1") || screen.contains("quotes 1")
+        screen.contains("Quoted 1") || screen.contains("1 quoted reply")
     });
-    pty.send(b"\x1b[17~");
-    submit(&pty, "@b AUDIT_QUOTED");
+    pty.wait_for("quote focuses composer", |screen| {
+        screen.contains("INPUT ·") && screen.contains("type your follow-up")
+    });
+    submit(&pty, &channel, "@b AUDIT_QUOTED");
     pty.wait_for("quoted answer", |_| {
         scalar(
             root.path(),
@@ -251,10 +321,20 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     // priority over the feed, so two Downs can clamp at the user message if the
     // reply has not been reduced yet. A completed rendered row proves delivery.
     pty.wait_for("quoted reply rendered complete", |screen| {
-        screen
-            .lines()
-            .zip(screen.lines().skip(1))
-            .any(|(header, body)| header.contains("b · complete") && body.contains(&quoted_reply))
+        let lines = screen.lines().collect::<Vec<_>>();
+        lines.iter().enumerate().any(|(index, header)| {
+            header.contains("b · complete")
+                && lines
+                    .iter()
+                    .skip(index + 1)
+                    .take(4)
+                    .any(|line| line.contains("Models: fixture/plain-v1"))
+                && lines
+                    .iter()
+                    .skip(index + 1)
+                    .take(4)
+                    .any(|line| line.contains(&quoted_reply))
+        })
     });
     pty.send(b"\x1b[17~\x1b[B\x1b[B");
     pty.wait_for("quoted member reply focused", |screen| {
@@ -282,11 +362,11 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         ) >= 7
     });
     pty.send(b"\x1b[17~");
-    submit(&pty, "@a AUDIT_STOP");
+    submit(&pty, &channel, "@a AUDIT_STOP");
     pty.wait_for("generation before stop", |_| {
         stops.load(Ordering::SeqCst) >= 1
     });
-    submit(&pty, "/stop");
+    submit(&pty, &channel, "/stop");
     pty.wait_for("stopped work", |_| {
         scalar(
             root.path(),
@@ -294,29 +374,72 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         ) >= 1
     });
 
-    submit(&pty, "/export room");
+    submit(&pty, &channel, "/export room");
     pty.wait_for("export path", |screen| screen.contains("squad-export.md"));
     pty.send(b"\r");
-    pty.wait_for("export flushed", |screen| {
-        screen.contains("Exported to") && root.path().join("squad-export.md").is_file()
+    pty.wait_for("export flushed", |_| {
+        root.path().join("squad-export.md").is_file()
+            && review_latest(&channel)["awaiting_ack"] == false
     });
     let export = std::fs::read_to_string(root.path().join("squad-export.md")).unwrap();
     assert!(export.contains("AUDIT_CANONICAL_QUESTION") && export.contains("AUDIT_VERDICT"));
     assert!(!export.contains("PRIVATE REASONING") && !export.contains("fixture-key"));
 
-    submit(&pty, "@b AUDIT_HANGUP");
+    submit(&pty, &channel, "@b AUDIT_HANGUP");
     pty.wait_for("in-flight work at hangup", |_| {
         hangups.load(Ordering::SeqCst) >= 1
     });
+    let total_posts = || async {
+        server
+            .server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .filter(|request| {
+                request.method == "POST" && request.url.path() == "/api/v1/chat/completions"
+            })
+            .count()
+    };
+    let posts_at_hangup = total_posts().await;
+    let unknown_before_hangup = cancelled_unknown_usage(root.path());
     pty.signal("HUP");
-    pty.wait_exit();
+    assert_eq!(pty.wait_exit().exit_code(), 129);
+    assert_eq!(
+        cancelled_unknown_usage(root.path()),
+        unknown_before_hangup + 1
+    );
     drop(pty);
     assert!(integrity_ok(root.path()));
     let mut recovered = Pty::spawn(root.path(), Some(&server), &extra);
-    recovered.wait_for("recovered work", |screen| {
-        screen.contains("AUDIT_RECOVERED")
+    recovered.wait_for("interrupted work and its recovery choices", |screen| {
+        screen.contains("AUDIT_HANGUP")
+            && screen.contains("Cost unknown")
+            && screen.contains("may remain billable")
+            && screen.contains("Output stopped")
     });
+    assert!(!recovered.contents().contains("Now what?"));
+    recovered.wait_for("recovered work committed and idle", |screen| {
+        scalar(
+            root.path(),
+            "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+        ) == 0
+            && screen.contains("Ctrl+C quit")
+            && !screen.contains("Ctrl+C stop")
+    });
+    assert_eq!(
+        total_posts().await,
+        posts_at_hangup,
+        "no POSTs while reopening"
+    );
     recovered.send(b"\x03");
     assert_eq!(recovered.wait_exit().exit_code(), 0);
     assert_restored(&recovered);
+    assert_eq!(hangups.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        total_posts().await,
+        posts_at_hangup,
+        "no new generation POSTs after hangup through recovery and shutdown"
+    );
+    assert!(integrity_ok(root.path()));
 }

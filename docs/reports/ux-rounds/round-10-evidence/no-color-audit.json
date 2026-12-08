@@ -1,0 +1,32 @@
+[
+  {
+    "case": "group5/120x36-dark-on-dark/no-color",
+    "explicit_color_sequences": [],
+    "hostile_end_seen": true
+  },
+  {
+    "case": "group5/120x36-light-on-dark/no-color",
+    "explicit_color_sequences": [],
+    "hostile_end_seen": true
+  },
+  {
+    "case": "group5/120x36-light-on-light/no-color",
+    "explicit_color_sequences": [],
+    "hostile_end_seen": true
+  },
+  {
+    "case": "group5/80x24-dark-on-dark/no-color",
+    "explicit_color_sequences": [],
+    "hostile_end_seen": true
+  },
+  {
+    "case": "group5/80x24-light-on-dark/no-color",
+    "explicit_color_sequences": [],
+    "hostile_end_seen": true
+  },
+  {
+    "case": "group5/80x24-light-on-light/no-color",
+    "explicit_color_sequences": [],
+    "hostile_end_seen": true
+  }
+]

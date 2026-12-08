@@ -1,0 +1,1 @@
+Missing cargo. Install the recording prerequisites in docs/demo.md, then retry; nothing was recorded.

@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1.md
+               Crosscheck: Keep jobs in a bounded queue.
+               105 gaps ruled on the grid; the audit was clean.
+               Read the result and its supporting evidence below.
+               Full result
+               Ruling
+               Finding                                             │ Count
+               gap: Missing handling → fix: Add a concrete control │   105
+               Additions
+               • kind: rejected: Already represented
+               • kind: rejected: Already represented
+               Audit
+               Missing inventories: —
+               Failed reviewers: —
+               Failed auditors: —
+               Cap omissions: 0
+               Clean audit: true
+               Bounded stop: false. COMPLETE means script execution finished. This is not proof of
+               completeness.
+               Supporting evidence
+               Coverage ledger
+               • Reference 3 · "decision_rights" case 0, "dependencies" case 0 · acceptance none
+               • Reference 3 · gap: Missing handling
+               Proposed fix: Add a concrete control
+               • Reference 4 · "decision_rights" case 0, "dependencies" case 1 · acceptance none
+               • Reference 4 · gap: Missing handling
+               Proposed fix: Add a concrete control
+               • Reference 5 · "decision_rights" case 0, "dependencies" case 2 · acceptance none
+               • Reference 5 · gap: Missing handling
+               Proposed fix: Add a concrete control
+               • Reference 6 · "decision_rights" case 0, "phases" case 0 · acceptance none
+               • Reference 6 · gap: Missing handling
+               Proposed fix: Add a concrete control
+               • Reference 7 · "decision_rights" case 0, "phases" case 1 · acceptance none
+               • Reference 7 · gap: Missing handling
+9% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

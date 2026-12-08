@@ -1,0 +1,27 @@
+{
+  "base": "2380d62ae0ca20a129ecfc1f054eaf928ab8a4ff",
+  "detached_checkout": "/tmp/squad-prd-quality-base-2380",
+  "build_jobs": 6,
+  "test_threads": 6,
+  "timeout_multiplier": 1,
+  "cases": [
+    {
+      "test": "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+      "command": "cargo test -p squad-tui --test now_what_workflows offline_each_menu_option_chains_saves_and_uses_fresh_provider_context -- --exact",
+      "passed": 0,
+      "failed": 1,
+      "exit_code": 101,
+      "failure": "unchanged 45s menu follow-up terminal guard at now_what_workflows.rs:197",
+      "log": "base2380-offline.log.gz"
+    },
+    {
+      "test": "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+      "command": "cargo test -p squad-tui --test now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts -- --exact",
+      "passed": 0,
+      "failed": 1,
+      "exit_code": 101,
+      "failure": "unchanged 45s menu follow-up terminal guard at now_what_workflows.rs:197",
+      "log": "base2380-large.log.gz"
+    }
+  ]
+}

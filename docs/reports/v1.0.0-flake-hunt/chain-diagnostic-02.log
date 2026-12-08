@@ -1,0 +1,66 @@
+────────────
+ Nextest run ID 9d61b54b-7024-4361-bb86-0b9a487d74ea with nextest profile: ci
+    Starting 56 tests across 2 binaries (15 tests and 405 binaries skipped)
+        PASS [   0.006s] ( 1/56) squad-cli::pty guided_offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.006s] ( 2/56) squad-cli::pty onramp_provider::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.006s] ( 3/56) squad-cli::pty onramp_provider::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   0.007s] ( 4/56) squad-cli::pty guided_offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   1.418s] ( 5/56) squad-cli::pty sigint_exits_130_after_restoring_the_terminal
+        PASS [   1.555s] ( 6/56) squad-cli::pty help_coverage_live_setup_topics_and_origin_roundtrip
+        PASS [   0.066s] ( 7/56) squad-cli::pty stdin_eof_from_start_exits
+        PASS [   2.178s] ( 8/56) squad-cli::pty help_setup_key_and_picker_restore_exact_input_and_selection
+        PASS [   0.006s] ( 9/56) squad-cli::pty guided_offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   0.096s] (10/56) squad-cli::pty default_roster_upgrade_notice_stays_visible_before_any_provider_call
+        PASS [   2.378s] (11/56) squad-cli::pty startup_picker_back_returns_to_recovery_instead_of_exiting
+        PASS [   0.222s] (12/56) squad-cli::pty foreground_browser_opener_does_not_block_wizard_quit
+        PASS [   2.594s] (13/56) squad-cli::pty signal_mid_stream_restart_accounts_each_provider_call_once
+        PASS [   1.232s] (14/56) squad-cli::pty key_validation_finishes_inside_help_without_dismissing_the_answer
+        PASS [   2.763s] (15/56) squad-cli::pty startup_reports_each_seat_before_the_last_probe_finishes
+        PASS [   3.029s] (16/56) squad-cli::pty wizard_paid_scan_needs_consent_and_defaults_to_free_seats
+        PASS [   3.088s] (17/56) squad-cli::pty no_color_renders_without_colour_and_colour_is_the_default
+        PASS [   3.123s] (18/56) squad-cli::pty master_close_idle_and_overlay_exit_without_a_signal
+        PASS [   3.769s] (19/56) squad-cli::pty session_switch_then_models_keeps_destination_and_scan_ledger
+        PASS [   1.465s] (20/56) squad-cli::pty setup_command_with_a_valid_key_opens_the_picker_then_the_room
+        PASS [   0.270s] (21/56) squad-cli::pty master_close_during_startup_exits
+        PASS [   2.626s] (22/56) squad-cli::pty guided_pty::guided_pty_back_escape_expert_and_saved_offer
+        PASS [   4.353s] (23/56) squad-cli::pty canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+        PASS [   4.802s] (24/56) squad-cli::pty help_coverage_live_results_and_reader_roundtrip
+        PASS [   2.221s] (25/56) squad-cli::pty hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers
+        PASS [   0.775s] (26/56) squad-cli::pty keyboard_contract_setup_root_routes_and_terminal_restoration
+        PASS [   2.679s] (27/56) squad-cli::pty a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden
+        PASS [   1.498s] (28/56) squad-cli::pty at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal
+        PASS [   0.010s] (29/56) squad-cli::pty onramp_provider::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.595s] (30/56) squad-cli::pty wizard_all_failed_picker_has_retry_back_and_quit
+        PASS [   1.425s] (31/56) squad-cli::pty keyboard_contract_interrupt_retains_completed_sibling_output
+        PASS [   0.761s] (32/56) squad-cli::pty wizard_rejected_key_retries_and_quit_leaves_no_config
+        PASS [   1.425s] (33/56) squad-cli::pty too_small_terminal_shows_the_resize_message_and_recovers_on_resize
+        PASS [   1.532s] (34/56) squad-cli::pty c_locale_tui_draws_only_ascii_glyphs
+        PASS [   4.503s] (35/56) squad-cli::pty signals_during_stream_leave_work_resumable
+        PASS [   0.395s] (36/56) squad-cli::pty startup_draws_before_catalog_and_ctrl_c_cancels_and_restores
+        PASS [   5.359s] (37/56) squad-cli::pty an_explicit_theme_or_no_color_never_asks_the_terminal_anything
+        PASS [   6.411s] (38/56) squad-cli::pty guided_pty::keyboard_contract_root_exits_restore_terminal
+        PASS [   0.023s] (39/56) squad-cli::pty dumb_terminal_refuses_fullscreen_before_configuration
+        PASS [   0.271s] (40/56) squad-cli::pty missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving
+        PASS [   3.870s] (41/56) squad-cli::pty a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer
+        PASS [  10.864s] (42/56) squad-cli::pty guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume
+        PASS [   3.492s] (43/56) squad-cli::pty guided_pty::guided_pty_each_door_starts_a_real_offline_contest
+        PASS [   1.268s] (44/56) squad-cli::pty startup_signals_discard_empty_new_sessions
+        PASS [   8.577s] (45/56) squad-cli::pty terminating_signals_after_master_close_are_bounded
+        PASS [   5.617s] (46/56) squad-cli::pty help_coverage_live_topics_and_origin_roundtrip
+        PASS [  13.137s] (47/56) squad-cli::pty guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop
+        PASS [   6.624s] (48/56) squad-cli::pty guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves
+        PASS [  11.416s] (49/56) squad-cli::pty startup_ping_recovery_cases_at_both_sizes
+        PASS [  13.036s] (50/56) squad-cli::pty guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back
+        PASS [  22.467s] (51/56) squad-cli::pty guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+        PASS [  16.938s] (52/56) squad-cli::pty wizard_free_path_and_room_picker_work_at_both_sizes
+        PASS [  20.295s] (53/56) squad-cli::pty guided_pty::enter_only_chaos_chain_is_the_v090_release_bar
+        PASS [  25.453s] (54/56) squad-cli::pty guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+        SLOW [> 60.000s] (─────) squad-tui::now_what_workflows standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup
+        SLOW [> 60.000s] (─────) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        SLOW [>120.000s] (─────) squad-tui::now_what_workflows standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup
+        SLOW [>120.000s] (─────) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        PASS [ 135.435s] (55/56) squad-tui::now_what_workflows standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup
+        SLOW [>180.000s] (─────) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        PASS [ 190.282s] (56/56) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+────────────
+     Summary [ 195.728s] 56 tests run: 56 passed (2 slow), 15 skipped

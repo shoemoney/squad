@@ -11,6 +11,14 @@ pub struct SearchDocument {
     pub durable: bool,
     pub collapsed: bool,
 }
+/// A borrowed durable source for callers that already own the loaded text.
+#[derive(Clone, Copy, Debug)]
+pub struct SearchDocumentRef<'a> {
+    pub id: MessageId,
+    pub source: &'a str,
+    pub durable: bool,
+    pub collapsed: bool,
+}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SearchMatch {
     pub id: MessageId,
@@ -18,9 +26,20 @@ pub struct SearchMatch {
     pub graphemes: Range<usize>,
     pub reveal: bool,
 }
+/// Source preparation is independent of the query and terminal width.
+#[derive(Clone, Debug, Default)]
+pub struct SearchIndex(std::collections::BTreeMap<MessageId, PreparedDocument>);
+#[derive(Clone, Debug)]
+struct PreparedDocument {
+    raw: String,
+    source: String,
+    boundaries: Vec<usize>,
+}
 #[derive(Clone, Debug, Default)]
 pub struct SearchState {
     pub query: String,
+    #[doc(hidden)]
+    pub index: SearchIndex,
     pub matches: Vec<SearchMatch>,
     pub current: Option<usize>,
     pub older_unsearched: bool,
@@ -34,18 +53,61 @@ impl SearchState {
         older_unsearched: bool,
         before: Option<Cursor>,
     ) {
+        let borrowed: Vec<_> = documents
+            .iter()
+            .map(|doc| SearchDocumentRef {
+                id: doc.id,
+                source: &doc.source,
+                durable: doc.durable,
+                collapsed: doc.collapsed,
+            })
+            .collect();
+        self.refresh_borrowed(&borrowed, older_unsearched, before);
+    }
+    pub fn refresh_borrowed(
+        &mut self,
+        documents: &[SearchDocumentRef<'_>],
+        older_unsearched: bool,
+        before: Option<Cursor>,
+    ) {
         let previous = self.current.and_then(|i| self.matches.get(i)).cloned();
         self.matches.clear();
         self.older_unsearched = older_unsearched;
         self.before = before;
+        let retained: std::collections::BTreeSet<_> = documents
+            .iter()
+            .filter(|doc| doc.durable)
+            .map(|doc| doc.id)
+            .collect();
+        self.index.0.retain(|id, _| retained.contains(id));
         if !self.query.is_empty() {
             for doc in documents.iter().filter(|doc| doc.durable) {
-                let source = sanitize(&doc.source);
-                let boundaries: Vec<usize> = source
-                    .grapheme_indices(true)
-                    .map(|(i, _)| i)
-                    .chain(std::iter::once(source.len()))
-                    .collect();
+                let raw = doc.source;
+                let prepared = self
+                    .index
+                    .0
+                    .entry(doc.id)
+                    .or_insert_with(|| PreparedDocument {
+                        raw: String::new(),
+                        source: String::new(),
+                        boundaries: vec![0],
+                    });
+                if prepared.raw != raw {
+                    let source = sanitize(raw);
+                    let boundaries = source
+                        .grapheme_indices(true)
+                        .map(|(i, _)| i)
+                        .chain(std::iter::once(source.len()))
+                        .collect();
+                    *prepared = PreparedDocument {
+                        raw: raw.to_owned(),
+                        source,
+                        boundaries,
+                    };
+                }
+                let PreparedDocument {
+                    source, boundaries, ..
+                } = prepared;
                 for (start, matched) in source.match_indices(&self.query) {
                     let end = start + matched.len();
                     self.matches.push(SearchMatch {

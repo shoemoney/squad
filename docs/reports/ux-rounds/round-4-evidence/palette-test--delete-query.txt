@@ -1,0 +1,30 @@
+
+
+
+
+
+  ┌Commands──────────────────────────────────────────────────────────────────────────────────────┐
+  │Filter: delete                                                                                │
+  │> Delete previous word                                                            runs Ctrl+W │
+  │  Delete to end of line                                                           runs Ctrl+K │
+  │  Delete previous character; edit the filter inside help                       runs Backspace │
+  │  Delete next character                                                           runs Delete │
+  │  Extend selection left                                                       runs Shift+Left │
+  │  Focus composer or transcript; select clicked reply (SQUAD_MOUSE=off disable runs Left click │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │Delete previous word                                                                          │
+  │Up / Down move · PgUp / PgDn page                                                             │
+  │Enter run / insert · Esc close · 1 of 6                                                       │
+  │                                                                                              │
+  └──────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+

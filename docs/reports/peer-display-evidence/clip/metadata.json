@@ -1,0 +1,47 @@
+[
+  {
+    "path": "docs/media/full/tournament-peers.mp4",
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "width": 1200,
+        "height": 844
+      }
+    ],
+    "format": {
+      "duration": "70.720000",
+      "size": "4239203"
+    }
+  },
+  {
+    "path": "docs/media/full/tournament-peers.gif",
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "width": 1200,
+        "height": 844
+      }
+    ],
+    "format": {
+      "duration": "70.750000",
+      "size": "9248143"
+    }
+  },
+  {
+    "path": "docs/media/tournament-peers.gif",
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "width": 960,
+        "height": 675
+      }
+    ],
+    "format": {
+      "duration": "70.760000",
+      "size": "4741965"
+    }
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "checked_at_utc": "2026-12-04T02:10:37Z",
+  "scope": "concurrent point samples, not clean-build peaks",
+  "hueb": {
+    "target": "/Users/squad-ci/target/squad",
+    "target_gib": 34.95,
+    "workspace_gib": 1.48,
+    "free_gib": 93.57,
+    "observed_enospc_utc": "2026-12-04T01:01:06Z"
+  },
+  "reek": {
+    "target": "/Users/shoemoney/actions-runner-squad/_work/squad/squad/target",
+    "target_gib": 0.881,
+    "workspace_including_target_gib": 2.082,
+    "free_gib": 9.881,
+    "other_active_worker_targets_gib": 241.5
+  },
+  "policy": {
+    "minimum_free_gib": 60,
+    "mac_ci_target_budget_gib": 60,
+    "provisional": true,
+    "cleanup_active_targets": false,
+    "next_measurement": "before/after disk evidence in first three post-landing trunk runs"
+  }
+}

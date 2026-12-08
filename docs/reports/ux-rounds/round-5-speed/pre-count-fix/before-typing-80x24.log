@@ -1,0 +1,35 @@
+run=1 date=2026-11-30T02:12:49-06:00 host=dev2
+cargo_rustc_processes=2
+ 02:12:49 up 11 days,  5:57,  1 user,  load average: 4.13, 4.27, 3.52
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=2821869 viewport=80x24 mode=typing
+typing samples=100 p99_upper_bound_ms=20.421 max_ms=21.227
+exit_code=0
+run=2 date=2026-11-30T02:12:56-06:00 host=dev2
+cargo_rustc_processes=2
+ 02:12:56 up 11 days,  5:57,  1 user,  load average: 4.04, 4.25, 3.52
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=2824009 viewport=80x24 mode=typing
+typing samples=100 p99_upper_bound_ms=20.211 max_ms=20.692
+exit_code=0
+run=3 date=2026-11-30T02:13:03-06:00 host=dev2
+cargo_rustc_processes=2
+ 02:13:03 up 11 days,  5:57,  1 user,  load average: 3.50, 4.12, 3.49
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=2826434 viewport=80x24 mode=typing
+typing samples=100 p99_upper_bound_ms=21.576 max_ms=21.654
+exit_code=0
+run=4 date=2026-11-30T02:13:10-06:00 host=dev2
+cargo_rustc_processes=10
+ 02:13:10 up 11 days,  5:58,  1 user,  load average: 3.46, 4.10, 3.48
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=2829224 viewport=80x24 mode=typing
+typing samples=100 p99_upper_bound_ms=21.209 max_ms=21.268
+exit_code=0
+run=5 date=2026-11-30T02:13:17-06:00 host=dev2
+cargo_rustc_processes=12
+ 02:13:17 up 11 days,  5:58,  1 user,  load average: 4.22, 4.25, 3.53
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=2833472 viewport=80x24 mode=typing
+typing samples=100 p99_upper_bound_ms=20.697 max_ms=20.746
+exit_code=0

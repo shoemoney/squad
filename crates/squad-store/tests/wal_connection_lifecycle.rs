@@ -6,8 +6,9 @@ fn concurrent_wal_open_and_close_completes() {
     const CHILD: &str = "SQUAD_WAL_LIFECYCLE_CHILD";
     if std::env::var_os(CHILD).is_some() {
         // 3.51.0/1 invert the global VFS and inode mutexes in findReusableFd
-        // and unixIsSharingShmNode. Keep the fixed bundled engine selected.
-        assert!(rusqlite::version_number() >= 3_051_002);
+        // and unixIsSharingShmNode. SQLite <3.54 also leaks uninitialized page
+        // cache memory for crafted DB/WAL pairs (RUSTSEC-2026-0459).
+        assert!(rusqlite::version_number() >= 3_054_000);
         let dir = tempfile::tempdir().unwrap();
         let path = Arc::new(dir.path().join("lifecycle.db"));
         let db = squad_store::open(path.as_ref()).unwrap();
@@ -45,7 +46,10 @@ fn concurrent_wal_open_and_close_completes() {
         .env(CHILD, "1")
         .spawn()
         .unwrap();
-    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    let deadline = squad_test_support::Deadline::new(
+        Duration::from_secs(20),
+        "wal_connection_lifecycle.rs completion",
+    );
     loop {
         if let Some(status) = child.try_wait().unwrap() {
             assert!(
@@ -54,10 +58,10 @@ fn concurrent_wal_open_and_close_completes() {
             );
             break;
         }
-        if std::time::Instant::now() >= deadline {
+        if deadline.expired() {
             child.kill().unwrap();
             child.wait().unwrap();
-            panic!("concurrent WAL open/close deadlocked");
+            panic!("{}; state: WAL subprocess still running", deadline.error());
         }
         std::thread::sleep(Duration::from_millis(10));
     }

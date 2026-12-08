@@ -10,6 +10,7 @@ use crate::{
     router::{Router, envelope},
 };
 use rusqlite::OptionalExtension;
+use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitOutcome};
 use std::collections::BTreeMap;
@@ -58,12 +59,20 @@ impl ContestRouter for Router {
     }
 }
 fn policy(code: ErrorCode) -> StoreError {
-    StoreError::Domain(code, "Contest policy rejected the move")
+    StoreError::Domain(
+        code,
+        if code == ErrorCode::MODEL_UNAVAILABLE {
+            super::judge::NO_ELIGIBLE_JUDGE
+        } else {
+            "Contest policy rejected the move"
+        },
+    )
 }
 fn carrier(payload: EnvelopePayload) -> ProducerEnvelope {
     envelope(EventId::new(), Actor::System, vec![Recipient::Me], payload)
 }
 struct Snapshot {
+    fresh: bool,
     state: DebateState,
     plan: Option<DebatePlan>,
     prior: Option<DebateState>,
@@ -83,7 +92,7 @@ impl Router {
             let plan=raw.map(|s|serde_json::from_str(&s)).transpose()?;
             let mut q=db.prepare("SELECT event_seq FROM contest_events WHERE contest_id=? ORDER BY event_seq")?;
             let events=q.query_map([id.to_string()],|r|r.get::<_,i64>(0))?.map(|r|squad_store::events::at(db,r?)).collect::<Result<Vec<_>>>()?;
-            let mut q=db.prepare("SELECT work_id,completed_event_seq FROM work WHERE debate_id=? ORDER BY rowid")?;
+            let mut q=db.prepare("SELECT work_id,completed_event_seq FROM work WHERE debate_id=? AND json_type(scheduling_meta,'$.replacedBy') IS NULL ORDER BY rowid")?;
             let ids=q.query_map([id.to_string()],|r|Ok((r.get::<_,String>(0)?,r.get::<_,Option<i64>>(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
             let mut work=Vec::new();
             for (id,seq) in ids {
@@ -95,16 +104,44 @@ impl Router {
                 let phase=if record.status==WorkStatus::Cancelled {AttemptPhase::Cancelled}else if let Some(seq)=seq { let e=squad_store::events::at(db,seq)?; if matches!(e.content,EnvelopePayload::DebateTurn(_)|EnvelopePayload::DebateRoundScore(_)|EnvelopePayload::Verdict(_)){AttemptPhase::Accepted(e.base.id)}else{AttemptPhase::Exhausted} }else{match record.status {WorkStatus::Queued=>AttemptPhase::Queued,WorkStatus::Running=>AttemptPhase::Running,WorkStatus::Cancelled=>AttemptPhase::Cancelled,_=>AttemptPhase::Exhausted}};
                 work.push(AttemptState{work:item,deadline:record.deadline,phase,repair_used:false});
             }
-            let committed=events.iter().filter_map(|e|if let EnvelopePayload::ContestReport(r)=&e.content {r.data.get("round").and_then(|v|v.as_u64()).map(|r|r as u32)}else{None}).filter(|r|*r>0).collect();
+            let mut committed = Vec::new();
+            for event in &events {
+                if let EnvelopePayload::ContestReport(report) = &event.content
+                    && report.data.get("round").is_some()
+                {
+                    let round = validation::u32_field(&report.data, "round", None).map_err(|_| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved debate round report is invalid"))?;
+                    if round > 0 { committed.push(round); }
+                }
+            }
             let scores=squad_store::round_scores::retained(db,id)?;
             let mut earlier=[false;2];
             for (i,n) in state.debaters.iter().enumerate(){earlier[i]=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get(0))?;}
-            Ok(Snapshot{state,plan,prior,events,work,committed,scores,earlier})
+            Ok(Snapshot{fresh:crate::router::fresh::enabled(db,id)?,state,plan,prior,events,work,committed,scores,earlier})
         })
     }
     /// Called on the serialized router thread after every committed input and at
     /// interactive startup. No public Internal ingress is used by the engine.
     pub fn drive_contests(&mut self) -> Result<Vec<CommitOutcome>> {
+        // Lost results pause only future work in their own contest. Existing
+        // executors still submit authenticated peer results and accounting.
+        let blocked=self.store.call(|db|Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM contest_private_maps m JOIN contests c ON c.contest_id=m.contest_id WHERE m.scope_key='resultUnknown' AND c.active=1)",[],|r|r.get::<_,bool>(0))?))?;
+        if !blocked {
+            return self.drive_unpaused_contests();
+        }
+        let allowed=self.store.call(|db| {
+            let mut q=db.prepare("SELECT contest_id FROM contests c WHERE active=1 AND NOT EXISTS(SELECT 1 FROM contest_private_maps m WHERE m.contest_id=c.contest_id AND m.scope_key='resultUnknown')")?;
+            q.query_map([],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?.into_iter().map(|raw|raw.parse().map_err(|_|StoreError::Unavailable)).collect::<Result<std::collections::BTreeSet<ContestId>>>()
+        })?;
+        let previous_scope = self.engine_scope.take();
+        self.engine_scope = Some(match &previous_scope {
+            Some(scope) => allowed.intersection(scope).copied().collect(),
+            None => allowed,
+        });
+        let result = self.drive_unpaused_contests();
+        self.engine_scope = previous_scope;
+        result
+    }
+    fn drive_unpaused_contests(&mut self) -> Result<Vec<CommitOutcome>> {
         if self.engine_config.is_none() {
             return Ok(vec![]);
         }
@@ -112,7 +149,12 @@ impl Router {
             let mut q=db.prepare("SELECT contest_id FROM contests WHERE active=1 AND kind='debate' AND json_type(state_json,'$.debaters')='array'")?;
             Ok(q.query_map([],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?)
         })?;
-        let mut outcomes = self.drive_tournaments()?;
+        let mut outcomes = crate::router::quota_limits::maintain(self, chrono::Utc::now())?;
+        outcomes.extend(super::watchdog::suspend_quota_deadlines(
+            self,
+            chrono::Utc::now(),
+        )?);
+        outcomes.extend(self.drive_tournaments()?);
         outcomes.extend(self.drive_grills()?);
         outcomes.extend(self.drive_census()?);
         outcomes.extend(self.drive_surveys()?);
@@ -137,6 +179,9 @@ impl Router {
         }
         if squad_protocol::blow_it_up::ENABLED {
             outcomes.extend(super::blow_it_up::drive(self)?);
+        }
+        if squad_protocol::negative_nancy::ENABLED {
+            outcomes.extend(super::negative_nancy::drive(self)?);
         }
         if squad_protocol::readback::ENABLED {
             outcomes.extend(super::readback::drive(self)?);
@@ -178,21 +223,21 @@ impl Router {
             )?);
         }
         outcomes.extend(self.drive_crosschecks()?);
+        // Owning recovery gets first use of its admitted retries. The shared
+        // invariant then catches work that no mode-specific path settled.
+        outcomes.extend(super::watchdog::sweep(self, chrono::Utc::now())?);
         Ok(outcomes)
     }
     fn fail_engine(&self, mut state: DebateState, failure: StoreError) -> Result<CommitOutcome> {
         let id = EventId::new();
-        let code = if let StoreError::Domain(code, _) = failure {
-            code
-        } else {
-            ErrorCode::INTERNAL_ERROR
-        };
+        let code = failure.domain_code().unwrap_or(ErrorCode::INTERNAL_ERROR);
         self.store.commit(
             id,
             "contest-engine".into(),
             squad_store::commit::digest(&(state.debate_id, state.state_version, code))?,
             move |tx, group| {
                 let version = state.state_version;
+                let pre_start = state.state == DebateStatus::Preparing;
                 let prior:Option<String>=tx.query_row("SELECT json_extract(pending_request_json,'$.priorState') FROM contests WHERE contest_id=?",[state.debate_id.to_string()],|r|r.get(0))?;
                 if state.state==DebateStatus::Preparing && let Some(prior)=prior {
                     state=serde_json::from_str(&prior)?;
@@ -201,7 +246,14 @@ impl Router {
                     state.terminal_reason=Some(format!("{code:?}"));
                 }
                 state.state_version=version+1;
-                let mut error = crate::router::error(code, "Contest could not advance");
+                let mut error = match failure {
+                    StoreError::Refusal(error) => *error,
+                    other => crate::router::error(code, other.to_string()),
+                };
+                if pre_start && let Some(recovery) = error.recovery.as_mut() {
+                    if !recovery.details.is_object() { recovery.details = serde_json::json!({}); }
+                    recovery.details["preStart"] = true.into();
+                }
                 error.debate_id = Some(state.debate_id);
                 error.contest_id = Some(state.debate_id);
                 group.push(tx, carrier(EnvelopePayload::Error(error.clone())))?;
@@ -488,21 +540,26 @@ impl Router {
             let judge_requested=state.judge_requested || prior.is_some();
             let freeze_model=|nick:&str|->Result<FrozenModel>{
                 let binding=bindings.get(nick).ok_or(policy(ErrorCode::MODEL_UNAVAILABLE))?;
-                let (length,pricing):(i64,String)=db.query_row("SELECT context_length,pricing_json FROM catalog WHERE slug=?",[binding.model.as_str()],|r|Ok((r.get(0)?,r.get(1)?)))?;
+                let (length,pricing,supported):(i64,String,String)=db.query_row("SELECT context_length,pricing_json,supported_params_json FROM catalog WHERE slug=?",[binding.model.as_str()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
                 let pricing:serde_json::Value=serde_json::from_str(&pricing)?;
-                let price=|key:&str| pricing[key].as_str().and_then(|v|v.parse::<f64>().ok()).or_else(||pricing[key].as_f64()).unwrap_or(0.0)*1e6;
-                Ok(FrozenModel{nick:MemberNick::new(nick).ok(),resolved_slug:binding.model.to_string(),context_tokens:length as u64,input_usd_per_million:price("prompt"),output_usd_per_million:price("completion"),reasoning_tokens:match binding.effort{ReasoningEffort::Low=>constants::REASONING_LOW_TOKENS,ReasoningEffort::Medium=>constants::REASONING_MEDIUM_TOKENS,ReasoningEffort::High=>constants::REASONING_HIGH_TOKENS},reasoning_effort:Some(binding.effort)})
+                let prices=squad_store::accounting::CatalogPrices::for_model(binding.model.as_str(), &pricing, &serde_json::from_str::<Vec<String>>(&supported)?)?;
+                Ok(FrozenModel{nick:MemberNick::new(nick).ok(),resolved_slug:binding.model.to_string(),context_tokens:length as u64,fixed_usd_per_call:prices.fixed,input_usd_per_million:prices.prompt*1e6,output_usd_per_million:prices.completion*1e6,reasoning_tokens:match binding.effort{ReasoningEffort::Low=>constants::REASONING_LOW_TOKENS,ReasoningEffort::Medium=>constants::REASONING_MEDIUM_TOKENS,ReasoningEffort::High=>constants::REASONING_HIGH_TOKENS},reasoning_effort:Some(binding.effort)})
             };
             let members=[freeze_model(state.debaters[0].as_str())?,freeze_model(state.debaters[1].as_str())?];
             let (judge,warning)=if judge_requested {
-                let default=freeze_model("judge")?;
                 let fallbacks=config.judge.conflict_fallbacks.iter().filter_map(|n|freeze_model(n.as_str()).ok()).collect::<Vec<_>>();
+                let default=freeze_model("judge").ok().or_else(||fallbacks.first().cloned()).ok_or(policy(ErrorCode::MODEL_UNAVAILABLE))?;
                 let (j,w)=super::judge::select_model(&default,&fallbacks,&members).map_err(policy)?;(Some(j),w)
             }else{(None,None)};
+            let fees = members.iter().chain(judge.iter()).filter(|model| model.fixed_usd_per_call > 0.0)
+                .map(|model| format!("{} {}/call", model.nick.as_ref().map_or("judge", |nick| nick.as_str()), human_money::usd(model.fixed_usd_per_call, Rounding::Up))).collect::<Vec<_>>();
+            let warning = if fees.is_empty() { warning } else {
+                Some(format!("{}Request/search fees: {}. Sonar Pro Search includes internal searches in its per-request fee; unbounded search fees are refused.", warning.map_or(String::new(), |w| format!("{w} ")), fees.join(", ")))
+            };
             let hashes = pack.composition_hashes().map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
             let mut plan=DebatePlan{preflight:DebatePreflight{judge_only:prior.is_some(),debate_id:id,plan_id:PlanId::new(),expires_at:chrono::Utc::now(),estimate:DebateEstimate{estimated_usd:0.,reserved_usd:0.,remaining_usd:0.,model_calls:0},judge_model:judge.as_ref().map(|j|j.resolved_slug.clone()),warning:warning.map(Text::new).transpose().map_err(|_|StoreError::Unavailable)?,confirmation_required:false,debaters:state.debaters.clone(),rounds:state.total_rounds,judge_requested,opening_round_required:sources.solutions.is_none()},sources,members,judge,prompts:FrozenPrompts{pack_version:pack.version().into(),composition_hashes:hashes,turn_words:config.prompts.limits.turn_words,final_turn_words:config.prompts.limits.final_turn_words},script_version:"debate-v1".into(),calls:vec![],prior_terminal:prior};
             let mut bounds=[0;2];
-            for (i,n) in state.debaters.iter().enumerate(){let size:i64=db.query_row("SELECT COALESCE(SUM(length(content)),0) FROM history WHERE context_id=?",[n.as_str()],|r|r.get(0))?;bounds[i]=size as u64+plan.sources.topic.len() as u64+plan.sources.instruction.len() as u64+4096;}
+            for (i, _) in state.debaters.iter().enumerate() { bounds[i] = member_context_bound(db, &pack, &config, &plan, i)?; }
             let judge_bound=plan.sources.topic.len() as u64+8192;
             preflight::freeze(&mut plan,preflight::ContextBounds{members:bounds,judge:judge_bound},f64::MAX,config.budget.debate_confirm_usd,chrono::Utc::now()).map_err(policy)?;
             let tx=db.transaction()?;
@@ -590,7 +647,7 @@ impl Router {
                     HistoryRole::User,
                     None,
                     serde_json::to_string(&bundle)?,
-                ),
+                )?,
             )?;
             tx.commit()?;
             Ok(())
@@ -598,11 +655,19 @@ impl Router {
     }
     fn engine_barrier(&mut self, s: &Snapshot) -> Result<CommitOutcome> {
         let turns = turns(s, s.state.round)?;
-        let projections = if s.state.round == 0 {
+        let mut projections = if s.state.round == 0 {
             vec![]
         } else {
             rounds::barrier_projections(&s.state, &turns).map_err(policy)?
         };
+        if s.fresh {
+            for p in &mut projections {
+                if let Ok(nick) = p.context_id.0.parse::<MemberNick>() {
+                    p.context_id =
+                        ContextId(format!("contest:{}:followup:{nick}", s.state.debate_id));
+                }
+            }
+        }
         let state = s.state.clone();
         // Persist barrier allocation, deliveries and state advance in one commit.
         let id = EventId::new();
@@ -671,6 +736,130 @@ fn retained_setup(s: &Snapshot) -> Result<DebateSetup> {
         })
         .ok_or(StoreError::Unavailable)
 }
+/// Bound the actual member message shape; preflight separately adds solution
+/// text and prior turn artifacts. Saved approved plans are never rewritten here.
+fn member_context_bound(
+    db: &rusqlite::Connection,
+    pack: &PromptPack,
+    config: &SquadConfig,
+    plan: &DebatePlan,
+    index: usize,
+) -> Result<u64> {
+    use squad_agents::openrouter::ChatMessage;
+    if !(u32::from(constants::MIN_ROUNDS)..=u32::from(constants::MAX_ROUNDS))
+        .contains(&plan.preflight.rounds)
+    {
+        return Err(policy(ErrorCode::INVALID_COMMAND));
+    }
+    let nick = &plan.preflight.debaters[index];
+    let member = config
+        .agents
+        .iter()
+        .find(|member| &member.nick == nick)
+        .ok_or(policy(ErrorCode::CONFIG_INVALID))?;
+    let model = &plan.members[index].resolved_slug;
+    let system = crate::runtime::render_member_system(pack, config, member, model)
+        .map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
+    let mut messages = vec![ChatMessage {
+        role: "system".into(),
+        name: None,
+        content: system,
+    }];
+    // Use the same trusted attribution as member_messages, including the notice
+    // prefix. Rust string lengths count UTF-8 bytes, unlike SQLite length(TEXT).
+    let history = squad_store::history::read(
+        db,
+        &ContextId(nick.to_string()),
+        HistoryPosition::new(i64::MAX).map_err(|_| StoreError::Unavailable)?,
+    )?;
+    for entry in history {
+        let (name, notice) = match entry.meta {
+            HistoryMetadata::Attributed {
+                author: Actor::Me, ..
+            } => (Some("me".into()), false),
+            HistoryMetadata::Attributed {
+                author: Actor::Member(author),
+                ..
+            } => (Some(author.to_string()), false),
+            HistoryMetadata::Attributed { .. } => (Some("squad".into()), true),
+            HistoryMetadata::Anonymous { .. } => (None, false),
+        };
+        messages.push(ChatMessage {
+            role: "user".into(),
+            name,
+            content: if notice {
+                format!("[squad notice]\n{}", entry.content)
+            } else {
+                entry.content
+            },
+        });
+    }
+    let mut project = |content: String| {
+        messages.push(ChatMessage {
+            role: "user".into(),
+            name: Some("squad".into()),
+            content: format!("[squad notice]\n{content}"),
+        })
+    };
+    if plan.preflight.opening_round_required {
+        project(serde_json::to_string(&DebateOpening {
+            debate_id: plan.preflight.debate_id,
+            debaters: plan.preflight.debaters.clone(),
+            topic_message_id: plan.sources.topic_message_id,
+            topic_text: Text::new(plan.sources.topic.clone())
+                .map_err(|_| policy(ErrorCode::INVALID_COMMAND))?,
+            instruction: plan.sources.instruction.clone(),
+            rounds: plan.preflight.rounds,
+            round: 0,
+        })?);
+    }
+    // Opening solutions are not known yet. Their identities have the same UUID
+    // width. Their future text uses preflight's prior-turn planning estimates;
+    // larger actual requests still require a fresh quote before dispatch.
+    let solutions = plan
+        .sources
+        .solutions
+        .clone()
+        .unwrap_or_else(|| {
+            [0, 1].map(|i| DebateSolution {
+                nick: plan.preflight.debaters[i].clone(),
+                message_id: plan.sources.topic_message_id,
+                text: String::new(),
+            })
+        })
+        .map(|mut solution| {
+            solution.text.clear();
+            solution
+        });
+    project(serde_json::to_string(&setup(plan, solutions))?);
+    let mut instruction_bound = 0;
+    for round in 0..=plan.preflight.rounds {
+        let opponent = &plan.preflight.debaters[1 - index];
+        let values = BTreeMap::from([
+            ("debate_id".into(), plan.preflight.debate_id.to_string()),
+            ("opponent".into(), opponent.to_string()),
+            ("round".into(), round.to_string()), ("rounds".into(), plan.preflight.rounds.to_string()),
+            ("turn_word_limit".into(), if round > 0 && round == plan.preflight.rounds {
+                plan.prompts.final_turn_words
+            } else { plan.prompts.turn_words }.to_string()),
+            ("round_data_json".into(), serde_json::json!({"debate_id": plan.preflight.debate_id,
+                "round": round, "rounds": plan.preflight.rounds, "self": nick,
+                "opponent": opponent, "closing_required": round > 0 && round == plan.preflight.rounds}).to_string()),
+        ]);
+        let id = crate::prompts::inputs::debate_composition(round, plan.preflight.rounds)
+            .map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
+        let content =
+            crate::runtime::render_member_instruction(pack, config, member, model, id, &values)
+                .map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
+        instruction_bound =
+            instruction_bound.max(squad_agents::context::estimate(&[ChatMessage {
+                role: "user".into(),
+                name: Some("squad".into()),
+                content,
+            }]));
+    }
+    Ok(squad_agents::context::estimate(&messages).saturating_add(instruction_bound))
+}
 fn setup(p: &DebatePlan, solutions: [DebateSolution; 2]) -> DebateSetup {
     DebateSetup {
         debate_id: p.preflight.debate_id,
@@ -688,7 +877,13 @@ fn turns(s: &Snapshot, round: u32) -> Result<[CommittedEnvelope; 2]> {
 }
 fn engine_work(s: &Snapshot, target: Target, kind: WorkKind, round: Option<u32>) -> Result<Work> {
     let context = match &target {
-        Target::Member(n) => ContextId(n.to_string()),
+        Target::Member(n) => {
+            if s.fresh {
+                ContextId(format!("contest:{}:followup:{n}", s.state.debate_id))
+            } else {
+                ContextId(n.to_string())
+            }
+        }
         Target::Judge => cases::context(s.state.case_id.ok_or(StoreError::Unavailable)?),
     };
     Ok(Work {

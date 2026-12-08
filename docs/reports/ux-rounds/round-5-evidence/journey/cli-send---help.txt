@@ -1,0 +1,26 @@
+Open the room headless and submit one message through RoomHandle
+
+Usage: squad send [OPTIONS] <message>
+
+Arguments:
+  <message>  Message with recipients, for example @all hello
+
+Options:
+      --quote <seq>            Resolve committed event sequences to quote references; accept at most 12
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --yes                    Preconfirm the contest plan derived from this submission
+      --data-dir <path>        Override the effective data directory
+      --json                   Write JSON lines with schemaVersion 1 (ack, event, preflight, usage.total, error); never prompt
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --verbose                Print raw accounting updates instead of coalesced call summaries
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-wait                Exit after durable commit, print the accepted cursor, and leave accepted work for the next interactive open
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad send '@all hello'
+  squad -r <session-id> send '@all hello' --json
+
+exit=0

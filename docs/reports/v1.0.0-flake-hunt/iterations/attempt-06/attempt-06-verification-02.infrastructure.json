@@ -1,0 +1,15 @@
+{
+  "count_as_complete": false,
+  "reason": "Operator interruption after the new cap fixture exposed an omitted known seed in its generic ledger checker",
+  "interrupted_tests": [
+    "squad-core::contest_storage$a_start_parsed_before_another_claim_is_refused_by_the_router_for_every_new_kind",
+    "squad-core::contest_watchdog$every_work_kind_settles_when_abandoned_exhausted_or_expired",
+    "squad-core::mode_recovery$readback_recovers_at_every_boundary_and_human_step",
+    "squad-core::no_panics$malformed_exports_and_unicode_never_panic",
+    "squad-core::room_feed$new_mode_events_and_lag_recovery_preserve_identities_and_order",
+    "squad-core::squad_core$router::failover::coverage::every_isolated_single_seat_preserves_material_and_replaces_each_failure_class",
+    "squad-tui::now_what$visible_result_menu_hints_execute_in_every_terminal_state_and_mode",
+    "squad-tui::now_what_workflows$failed_nancy_retry_recovers_the_committed_admission_without_pending_ui_state",
+    "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts"
+  ]
+}

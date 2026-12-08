@@ -80,6 +80,9 @@ pub struct ResolvedQuote {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct UserMessageInput {
+    /// Optional tournament entry ceiling. Admission validates and freezes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tournament_entry_tokens: Option<u32>,
     pub message_id: MessageId,
     pub text: Text,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -179,10 +182,16 @@ pub enum EnvelopePayload {
     NegotiatePreflight(ContestPreflight),
     #[serde(rename = "blow_it_up.setup")]
     BlowItUpSetup(ContestSetup),
+    #[serde(rename = "negative_nancy.setup")]
+    NegativeNancySetup(ContestSetup),
     #[serde(rename = "blow_it_up.state")]
     BlowItUpState(BlowItUpState),
+    #[serde(rename = "negative_nancy.state")]
+    NegativeNancyState(NegativeNancyState),
     #[serde(rename = "blow_it_up.preflight")]
     BlowItUpPreflight(ContestPreflight),
+    #[serde(rename = "negative_nancy.preflight")]
+    NegativeNancyPreflight(ContestPreflight),
     #[serde(rename = "readback.setup")]
     ReadbackSetup(ContestSetup),
     #[serde(rename = "readback.state")]
@@ -442,10 +451,44 @@ pub struct RetryAction {
     pub work_id: WorkId,
 }
 
+/// Machine-readable choices for a request refused before generation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+pub struct RecoveryDecision {
+    pub options: Vec<RecoveryOption>,
+    pub details: serde_json::Value,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RecoveryOption {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry_tokens: Option<u32>,
+    pub key: String,
+    pub label: String,
+    pub selected: bool,
+    pub action: RecoveryAction,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draft: Option<String>,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum RecoveryAction {
+    RaiseLimit,
+    Submit,
+    Edit,
+    Models,
+    Cancel,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(from = "ErrorPayloadWire", into = "ErrorPayloadWire")]
+#[schemars(with = "ErrorPayloadWire")]
 pub struct ErrorPayload {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<RecoveryDecision>,
     pub code: ErrorCode,
+    /// Compatibility diagnostic; use public_cause() for source-owned facts.
+    /// Provider/model/validator details are not public merely because they are Text.
     pub text: Text,
     pub retryable: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -465,9 +508,101 @@ pub struct ErrorPayload {
     /// Sanitized upstream HTTP status for provider failures; never headers or credentials.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_status: Option<u16>,
-    /// Sanitized, bounded upstream error message for provider failures.
+    /// Legacy diagnostic/control hint. Bodies and rejected text remain private;
+    /// only typed public causes or explicitly validated quota facts are public.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_message: Option<String>,
+}
+
+// The optional wire field lives beside the diagnostic while source metadata is
+// carried by Text internally. Existing Rust payload literals and old string-only
+// records remain compatible; no protected producer must change in this patch.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+struct ErrorPayloadWire {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    recovery: Option<RecoveryDecision>,
+    code: ErrorCode,
+    text: Text,
+    retryable: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    related_event_id: Option<EventId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    work_id: Option<WorkId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    debate_id: Option<DebateId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    case_id: Option<CaseId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    earliest_cursor: Option<Cursor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    retry_action: Option<RetryAction>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    contest_id: Option<ContestId>,
+    /// Sanitized upstream HTTP status for provider failures; never headers or credentials.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provider_status: Option<u16>,
+    /// Sanitized, bounded upstream error message for provider failures.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provider_message: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    public_cause: Option<PublicCause>,
+}
+
+impl From<ErrorPayload> for ErrorPayloadWire {
+    fn from(error: ErrorPayload) -> Self {
+        let public_cause = error.public_cause().cloned();
+        Self {
+            recovery: error.recovery,
+            code: error.code,
+            text: error.text,
+            retryable: error.retryable,
+            related_event_id: error.related_event_id,
+            work_id: error.work_id,
+            debate_id: error.debate_id,
+            case_id: error.case_id,
+            earliest_cursor: error.earliest_cursor,
+            retry_action: error.retry_action,
+            contest_id: error.contest_id,
+            provider_status: error.provider_status,
+            provider_message: error.provider_message,
+            public_cause,
+        }
+    }
+}
+impl From<ErrorPayloadWire> for ErrorPayload {
+    fn from(wire: ErrorPayloadWire) -> Self {
+        let text = match wire.public_cause {
+            Some(cause) => wire.text.with_public_cause(cause),
+            None => wire.text,
+        };
+        Self {
+            recovery: wire.recovery,
+            code: wire.code,
+            text,
+            retryable: wire.retryable,
+            related_event_id: wire.related_event_id,
+            work_id: wire.work_id,
+            debate_id: wire.debate_id,
+            case_id: wire.case_id,
+            earliest_cursor: wire.earliest_cursor,
+            retry_action: wire.retry_action,
+            contest_id: wire.contest_id,
+            provider_status: wire.provider_status,
+            provider_message: wire.provider_message,
+        }
+    }
+}
+impl ErrorPayload {
+    pub fn public_cause(&self) -> Option<&PublicCause> {
+        self.text
+            .public_cause()
+            .filter(|cause| !cause.proves_request_not_sent() || self.provider_status.is_none())
+    }
+    pub fn with_public_cause(mut self, cause: PublicCause) -> Self {
+        self.text = self.text.with_public_cause(cause);
+        self
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -534,6 +669,10 @@ pub enum UsageOutcome {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct UsageRecord {
+    /// Provider extension fields (including citations/search results), kept out
+    /// of structured contest answers but retained in the durable usage event.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub provider_metadata: std::collections::BTreeMap<String, serde_json::Value>,
     pub work_id: WorkId,
     pub attempt: u32,
     pub target: Target,
@@ -812,9 +951,12 @@ fn validate_envelope(
             ensure(
                 base.sender == Actor::System
                     && human_only
-                    && s.entrants.len() >= 3
+                    && s.entrants.len() >= 2
                     && unique(&s.entrants)
-                    && s.total_rounds == s.entrants.len() as u32 - 1
+                    && Some(s.total_rounds)
+                        == u32::try_from(s.entrants.len())
+                            .ok()
+                            .and_then(|n| n.checked_sub(1))
                     && !s.prompt.trim().is_empty(),
                 "invalid tournament setup",
             )?;
@@ -826,8 +968,16 @@ fn validate_envelope(
                     && p.base.kind == ContestKind::Tournament
                     && p.base.participants.len() >= 3
                     && unique(&p.base.participants)
-                    && p.total_rounds == p.base.participants.len() as u32 - 1
-                    && p.replays == 1
+                    && Some(p.total_rounds)
+                        == u32::try_from(p.base.participants.len())
+                            .ok()
+                            .and_then(|n| n.checked_sub(1))
+                    && p.replays
+                        == if p.base.settings["jury"] == "peers" {
+                            0
+                        } else {
+                            1
+                        }
                     && p.entry_attempts == 2
                     && p.judge_attempts == 3,
                 "invalid tournament preflight",
@@ -1374,13 +1524,25 @@ fn validate_envelope(
             preflight.estimate.validate()?;
         }
         EnvelopePayload::BlowItUpState(state) => state.validate()?,
+        EnvelopePayload::NegativeNancyState(state) => state.validate()?,
         EnvelopePayload::BlowItUpSetup(setup) => ensure(
             setup.kind == ContestKind::BlowItUp && setup.settings.is_object(),
+            "mode setup mismatch",
+        )?,
+        EnvelopePayload::NegativeNancySetup(setup) => ensure(
+            setup.kind == ContestKind::NegativeNancy && setup.settings.is_object(),
             "mode setup mismatch",
         )?,
         EnvelopePayload::BlowItUpPreflight(preflight) => {
             ensure(
                 preflight.kind == ContestKind::BlowItUp,
+                "mode preflight mismatch",
+            )?;
+            preflight.estimate.validate()?;
+        }
+        EnvelopePayload::NegativeNancyPreflight(preflight) => {
+            ensure(
+                preflight.kind == ContestKind::NegativeNancy,
                 "mode preflight mismatch",
             )?;
             preflight.estimate.validate()?;
@@ -1441,6 +1603,7 @@ fn validate_envelope(
             ContestState::Decide(state) => state.validate()?,
             ContestState::Negotiate(state) => state.validate()?,
             ContestState::BlowItUp(state) => state.validate()?,
+            ContestState::NegativeNancy(state) => state.validate()?,
             ContestState::Readback(state) => state.validate()?,
             ContestState::Debugging(state) => state.validate()?,
             ContestState::Trace(state) => state.validate()?,
@@ -1477,6 +1640,7 @@ fn validate_envelope(
                 ContestTransition::Decide(_) => ContestKind::Decide,
                 ContestTransition::Negotiate(_) => ContestKind::Negotiate,
                 ContestTransition::BlowItUp(_) => ContestKind::BlowItUp,
+                ContestTransition::NegativeNancy(_) => ContestKind::NegativeNancy,
                 ContestTransition::Readback(_) => ContestKind::Readback,
                 ContestTransition::Debugging(_) => ContestKind::Debugging,
                 ContestTransition::Trace(_) => ContestKind::Trace,
@@ -1581,6 +1745,7 @@ fn validate_envelope(
                                 | "decide"
                                 | "negotiate"
                                 | "blow_it_up"
+                                | "negative_nancy"
                                 | "readback"
                                 | "debug"
                                 | "trace"
@@ -1717,9 +1882,17 @@ impl UsageRecord {
     pub fn validate(&self) -> crate::validation::ValidationResult {
         use crate::validation::ensure;
         ensure(self.attempt > 0, "accounting attempt must be positive")?;
+        // `model` is the id the request was priced and reserved under, which may be a
+        // listed "~" alias; the concrete served model is `response_model`.
         ensure(
-            self.model.as_str().contains('/') && !self.model.as_str().starts_with('~'),
-            "accounting requires concrete model",
+            self.model.as_str().contains('/'),
+            "accounting requires a provider/model id",
+        )?;
+        ensure(
+            self.response_model
+                .as_ref()
+                .is_none_or(|served| !served.as_str().starts_with('~')),
+            "accounting requires the concrete served model",
         )?;
         ensure(
             self.ended_at.is_none_or(|end| end >= self.started_at),

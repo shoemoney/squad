@@ -1,0 +1,42 @@
+Blow it up tested the plan
+1 finding remains · 0 fixed. Review before using the plan.
+Saved to design-an-offline-sh-1-blown-up.md
+Now what?
+Tournament → [Blow it up] → Patch → Negative Nancy → PRD
+[n]ancy >[p]atch [g]rill [f]orge [r]Blow it up again [a]sk [w]rite PRD [v]Read the result [q]Back to the room
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

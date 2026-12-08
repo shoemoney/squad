@@ -1,0 +1,42 @@
+ Model check needs attention
+
+ ✗ member0: rate limited (not a broken model); wait and retry, or use another model
+ ✓ member1: ok (54 ms)
+ ✓ member2: ok (35 ms)
+ ✓ member3: ok (35 ms)
+ ✓ member4: ok (35 ms)
+ ✓ member5: ok (35 ms)
+ ✓ perplexity: ok (34 ms)
+ ✓ judge: ok (31 ms)
+
+ c Continue without failed members (rate limits may be temporary)
+ r Retry check · q Quit · ? Help
+ To change models or keys after quitting: squad setup
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

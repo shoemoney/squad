@@ -5,6 +5,8 @@
 //! strings is covered in squad-tui.)
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -81,42 +83,21 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(15), async {
-            while !check() {
-                self.assert_ledger();
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        squad_test_support::timeout(
+            Duration::from_secs(15),
+            "privacy_injection.rs::wait",
+            async {
+                while !check() {
+                    self.assert_ledger();
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+            },
+        )
         .await
-        .unwrap_or_else(|_| {
+        .unwrap_or_else(|timeout| {
             let db = self.db();
             let mut q = db
                 .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -133,7 +114,7 @@ impl Fixture {
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
-            panic!("timeout: {rows:?}")
+            panic!("{timeout}; last observed work: {rows:?}")
         });
     }
 }
@@ -237,7 +218,7 @@ async fn run(hostile: bool) -> Run {
     let result = room
         .submit(request(
             &f.config,
-            "@member0 @member1 @member2 $tournament Design a bridge",
+            "@member0 @member1 @member2 @judge $tournament Design a bridge",
         ))
         .await;
     assert!(
@@ -248,7 +229,7 @@ async fn run(hostile: bool) -> Run {
     let db = f.db();
     let kinds = {
         let mut q = db
-            .prepare("SELECT kind, CASE WHEN kind IN ('budget.state','usage.record','work.state') THEN 0 ELSE COUNT(*) END FROM events GROUP BY kind")
+            .prepare("SELECT kind, CASE WHEN kind IN ('budget.state','usage.record','work.state') THEN 0 ELSE COUNT(*) END FROM events WHERE kind != 'contest.report' OR json_type(payload, '$.data.tournamentEntryChunk') IS NULL GROUP BY kind")
             .unwrap();
         q.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
             .unwrap()
@@ -265,7 +246,19 @@ async fn run(hostile: bool) -> Run {
             .collect::<Result<Vec<_>, _>>()
             .unwrap()
     };
-    let events = room.page_events(None, 500).await.unwrap();
+    // Chunked stream evidence scales with the published answer length.
+    // Compare final event routing across every page and count all semantic
+    // reports, work claims and attempts independently of transport chunks.
+    let mut cursor = None;
+    let mut events = Vec::new();
+    loop {
+        let page = room.events_after(cursor, 500).await.unwrap();
+        if page.is_empty() {
+            break;
+        }
+        cursor = page.last().map(|event| event.commit.seq);
+        events.extend(page);
+    }
     let entry_routing: Vec<(String, String)> = events
         .iter()
         .filter(|e| matches!(e.content, EnvelopePayload::TournamentEntry(_)))

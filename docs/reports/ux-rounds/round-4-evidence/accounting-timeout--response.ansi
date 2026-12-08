@@ -1,0 +1,30 @@
+[2m SQUAD   /   01a22a04-cd00-77f1-a295-897664c6cf8b
+[0m~$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $11.47 · remaining $188.52 · 6 unknown
+[1m[38;2;224;130;90mmember0 · 0     [0m │[1mme · complete
+[38;2;224;130;90mlive [0;2mW0 L0[0m       │  Why test software?
+[1m[38;2;167;139;250mmember1 · 1     [0m
+[1m[38;2;167;139;250mlive [0;2mW0 L0[0m       [38;2;224;130;90m│[1mmember0 · streaming
+[38;2;25;195;154mmember2 · 2     [0m [38;2;224;130;90m▌[39m  SOURCE_fixture/member0
+[1m[38;2;25;195;154mlive [0;2mW0 L0[0m       [38;2;224;130;90m [39m
+[1m[38;2;91;155;255mmember3 · 3     [0m [38;2;167;139;250m│[1mmember1 · streaming
+[38;2;91;155;255mlive [0;2mW0 L0[0m       [38;2;167;139;250m▌[39m  SOURCE_fixture/member1
+[1m[38;2;230;233;239mmember4 · 4     [0m [38;2;167;139;250m [39m
+[1m[38;2;230;233;239mlive [0;2mW0 L0[0m       [38;2;25;195;154m│[1mmember2 · streaming
+[38;2;255;79;163mmember5 · 5     [0m [38;2;25;195;154m▌[39m  SOURCE_fixture/member2
+[1m[38;2;255;79;163mlive [0;2mW0 L0[0m       [38;2;25;195;154m [39m
+                 [38;2;91;155;255m│[1mmember3 · streaming
+[0m                 [38;2;91;155;255m▌[39m  SOURCE_fixture/member3
+                 [38;2;91;155;255m [39m
+                 [38;2;230;233;239m│[1mmember4 · streaming
+[0m                 [38;2;230;233;239m▌[39m  SOURCE_fixture/member4
+                 [38;2;230;233;239m [39m
+                 [38;2;255;79;163m│[1mmember5 · streaming
+[0m                 [38;2;255;79;163m▌[39m  SOURCE_fixture/member5
+                 [38;2;255;79;163m [39m
+Next: Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting
+settles later; Esc dismisses this notice.
+
+[38;2;255;210;63mEsc stop
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -50,12 +50,16 @@ pub fn lines(s: &ForgeState) -> Vec<String> {
     ]
 }
 pub fn render(v: &View) -> Vec<String> {
-    let mut out = v.state.as_ref().map(lines).unwrap_or_default();
-    for divider in ["DRAFTS", "RANKING", "FUSION", "VERDICT"] {
-        out.push(divider.into());
+    let mut out = v
+        .state
+        .as_ref()
+        .map(lines)
+        .unwrap_or_else(|| vec!["FORGE".into()]);
+    for divider in ["DRAFTS", "BALLOTS", "FUSION", "VERDICT"] {
+        let start = out.len();
         let kind = match divider {
             "DRAFTS" => "forge.draft",
-            "RANKING" => "forge.rank",
+            "BALLOTS" => "forge.rank",
             "FUSION" => "forge.fuse",
             _ => "forge.report",
         };
@@ -73,7 +77,9 @@ pub fn render(v: &View) -> Vec<String> {
                 if let Some(b) = &a.body
                     && let Ok(r) = validation::decode::<forge::ForgeReport>(b)
                 {
-                    out.push(squad_core::export::forge::verdict_line(&r));
+                    if r.verdict.is_some() {
+                        out.push(squad_core::export::forge::verdict_line(&r));
+                    }
                     out.extend(r.body.lines().map(str::to_owned));
                 }
             } else {
@@ -83,6 +89,12 @@ pub fn render(v: &View) -> Vec<String> {
                 ));
             }
         }
+        if out.len() > start {
+            out.insert(start, divider.into());
+        }
+    }
+    if out.len() == 1 {
+        out.push("Waiting for committed state".into());
     }
     out
 }

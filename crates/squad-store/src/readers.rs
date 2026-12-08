@@ -61,7 +61,7 @@ impl ScopedReaders {
         self.store
             .call(move |db| {
                 let current: i64 = db.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
-                if epoch as i64 != current {
+                if crate::error::sqlite_integer(epoch)? != current {
                     return Ok(Err(ReaderError::StaleWork));
                 }
                 Ok(job(db, &owner))
@@ -72,6 +72,36 @@ impl ScopedReaders {
 fn map_error(_: StoreError) -> ReaderError {
     ReaderError::StoreUnavailable {
         message: "Store unavailable".into(),
+    }
+}
+
+/// Physical recovery executions share the original logical elimination stage.
+struct TournamentRounds {
+    contest: ContestId,
+    rounds: std::collections::BTreeMap<u32, u32>,
+}
+impl TournamentRounds {
+    fn load(db: &rusqlite::Connection, contest: ContestId) -> Result<Self, ReaderError> {
+        let raw: Option<String> = db.query_row(
+            "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery.rounds'",
+            [contest.to_string()], |row| row.get(0),
+        ).optional().map_err(|error| map_error(error.into()))?;
+        let rounds: std::collections::BTreeMap<u32, u32> = raw
+            .map(|raw| serde_json::from_str(&raw))
+            .transpose()
+            .map_err(|_| ReaderError::Forbidden)?
+            .unwrap_or_default();
+        if rounds
+            .iter()
+            .any(|(physical, logical)| *physical == 0 || *logical == 0)
+        {
+            return Err(ReaderError::Forbidden);
+        }
+        Ok(Self { contest, rounds })
+    }
+    fn follows(&self, contest: ContestId, source: u32, target: u32) -> bool {
+        let logical = |round| self.rounds.get(&round).copied().unwrap_or(round);
+        self.contest == contest && logical(source).checked_add(1) == Some(logical(target))
     }
 }
 fn owned(
@@ -97,9 +127,17 @@ fn owned(
         work.validate_assignment(owner, &assignment)
             .map_err(|_| ReaderError::Forbidden)?;
     }
-    crate::work::record(db, id)
+    let record = crate::work::record(db, id)
         .map_err(map_error)?
-        .ok_or(ReaderError::NotFound)
+        .ok_or(ReaderError::NotFound)?;
+    if let Some(work) = &record.executable {
+        work.validate().map_err(|_| ReaderError::StoreUnavailable {
+            message:
+                "Saved executable work is incomplete; return to the room and retry with a new run"
+                    .into(),
+        })?;
+    }
+    Ok(record)
 }
 impl HistoryReader for ScopedReaders {
     fn for_work(&self, id: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>> {
@@ -156,6 +194,19 @@ impl HistoryReader for ScopedReaders {
                     }
                 }
                 if work.kind == WorkKind::Reply && work.round.is_some() {
+                    // New admissions freeze ordinary history before waiting for
+                    // busy entrants. Legacy plans retain their original scope.
+                    let frozen: Option<i64> = db.query_row(
+                        "SELECT json_extract(map_json,'$.through') FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.history'",
+                        [work.contest_id.ok_or(ReaderError::Forbidden)?.to_string()], |r| r.get(0),
+                    ).optional().map_err(|e| map_error(e.into()))?;
+                    let frozen = match frozen {
+                        Some(p) if p >= 0 => p,
+                        Some(_) => return Err(ReaderError::Forbidden),
+                        None => i64::MAX,
+                    };
+                    let rounds = TournamentRounds::load(db, work.contest_id.ok_or(ReaderError::Forbidden)?)?;
+                    let round = work.round.ok_or(ReaderError::Forbidden)?;
                     history.retain(|entry| {
                         let HistoryMetadata::Attributed {
                             origin_event_id,
@@ -163,18 +214,17 @@ impl HistoryReader for ScopedReaders {
                             ..
                         } = &entry.meta
                         else {
-                            return true;
+                            return entry.position.get() <= frozen;
                         };
                         if !projection_key.as_str().starts_with("tournament.") {
-                            return true;
+                            return entry.position.get() <= frozen;
                         }
                         let Ok(Some(source)) = crate::events::by_id(db, *origin_event_id) else {
                             return false;
                         };
                         match source.content {
                             EnvelopePayload::TournamentResult(r) => {
-                                Some(r.contest_id) == work.contest_id
-                                    && Some(r.round + 1) == work.round
+                                rounds.follows(r.contest_id, r.round, round)
                             }
                             EnvelopePayload::TournamentEntry(e) => {
                                 Some(e.contest_id) == work.contest_id
@@ -186,12 +236,40 @@ impl HistoryReader for ScopedReaders {
                         }
                     });
                 }
+                let fallback: bool = db.query_row("SELECT json_extract(scheduling_meta,'$.failedModels') IS NOT NULL FROM work WHERE work_id=?", [id.to_string()], |r|r.get(0)).map_err(|e|map_error(e.into()))?;
+                if fallback && work.kind.new_mode_kind().is_some() {
+                    let (_, binding) = crate::work::template(db, id).map_err(map_error)?.ok_or(ReaderError::NotFound)?;
+                    let (length, output, supported, prices): (u32, Option<u32>, String, String) = db.query_row("SELECT context_length,max_output,supported_params_json,pricing_json FROM catalog WHERE slug=?", [binding.model.as_str()], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(|e|map_error(e.into()))?;
+                    let supported: Vec<String> = serde_json::from_str(&supported).map_err(|_|ReaderError::NotRunnable)?;
+                    if let Some(entry) = history.last_mut() {
+                        let mut frozen: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&entry.content).map_err(|_|ReaderError::StoreUnavailable { message: "Saved fallback projection must be one JSON object".into() })?;
+                        let data: Option<String> = db.query_row("SELECT json_extract(scheduling_meta,'$.fallbackData') FROM work WHERE work_id=?",[id.to_string()],|r|r.get(0)).map_err(|e|map_error(e.into()))?;
+                        if let Some(data) = data { frozen.insert("data".into(), serde_json::from_str(&data).map_err(|_|ReaderError::NotRunnable)?); }
+                        frozen.insert("contextLength".into(), length.into());
+                        frozen.insert("outputLimit".into(), output.unwrap_or(length).into());
+                        frozen.insert("supportsReasoning".into(), supported.iter().any(|p|p=="reasoning").into());
+                        if frozen.get("model").is_some() {
+                            frozen.insert("model".into(), serde_json::json!({"id":binding.model,"context_length":length,"output_limit":output.unwrap_or(length),"supported_parameters":supported,"reasoning_efforts":[],"pricing":serde_json::from_str::<serde_json::Value>(&prices).map_err(|_|ReaderError::NotRunnable)?}));
+                        }
+                        entry.content = serde_json::to_string(&frozen).map_err(|_|ReaderError::NotRunnable)?;
+                    }
+                }
                 Ok(history)
             })
         })
     }
 }
 impl WorkReader for ScopedReaders {
+    fn patch_validation(&self, id: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {
+        Box::pin(async move {
+            self.read(move |db, owner| {
+            owned(db, owner, id)?;
+            let raw: Option<String> = db.query_row("SELECT json_extract(scheduling_meta,'$.patchValidation') FROM work WHERE work_id=?", [id.to_string()], |r|r.get(0)).map_err(|_|ReaderError::NotFound)?;
+            raw.map(|raw| serde_json::from_str(&raw).map_err(|_|ReaderError::NotRunnable)).transpose()
+        })
+        })
+    }
+
     fn prompt_values_for_work(
         &self,
         id: WorkId,
@@ -203,13 +281,13 @@ impl WorkReader for ScopedReaders {
             let work = record.executable.ok_or(ReaderError::NotRunnable)?;
             if work.kind.census_composition().is_some() {
                 let (fence,epoch):(i64,i64)=db.query_row("SELECT lease_fence,epoch FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|ReaderError::StaleWork)?;
-                crate::work::check_fence(db,id,owner,work.attempt,fence as u64,epoch as u64,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
+                crate::work::check_fence(db,id,owner,work.attempt,u64::try_from(fence).map_err(|_| ReaderError::StaleWork)?,u64::try_from(epoch).map_err(|_| ReaderError::StaleWork)?,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
                 return crate::census::input(db,id).map_err(map_error);
             }
             let mut values = std::collections::BTreeMap::new();
             if work.kind.grill_composition().is_some(){
                 let (fence,epoch):(i64,i64)=db.query_row("SELECT lease_fence,epoch FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|ReaderError::StaleWork)?;
-                crate::work::check_fence(db,id,owner,work.attempt,fence as u64,epoch as u64,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
+                crate::work::check_fence(db,id,owner,work.attempt,u64::try_from(fence).map_err(|_| ReaderError::StaleWork)?,u64::try_from(epoch).map_err(|_| ReaderError::StaleWork)?,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
                 let contest=work.contest_id.ok_or(ReaderError::Forbidden)?;
                 let state=crate::grill::state(db,contest).map_err(map_error)?;
                 if state.state.is_terminal(){return Err(ReaderError::StaleWork);}
@@ -267,10 +345,15 @@ impl WorkReader for ScopedReaders {
                 let frozen:serde_json::Value=serde_json::from_str(&raw).map_err(|_|ReaderError::Forbidden)?;
                 values.insert("tournament_frozen_system".into(),frozen["systems"][work.target.to_string()].as_str().ok_or(ReaderError::Forbidden)?.into());
                 values.insert("tournament_frozen_instruction".into(),frozen["instructions"][round.to_string()].as_str().ok_or(ReaderError::Forbidden)?.into());
+                // A paid rejection is durable even if the process stops between
+                // authorizing its smaller second attempt and sending it.
+                let compact:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='usage.record' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.attempt')<? AND json_extract(payload,'$.providerMetadata.provider_error.sizeRejected')=1)",rusqlite::params![work.work_id.to_string(),work.attempt],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
+                if compact { values.insert("tournament_feedback_cap".into(), "256".into()); }
+
             }
             if work.kind==WorkKind::JudgeTournament {
                 crate::tournaments::validate_execution(db,&work).map_err(map_error)?;
-                let raw:String=db.query_row("SELECT state_json FROM tournament_rounds WHERE contest_id=? AND round=? AND replay=? AND judge_work_id=?",rusqlite::params![work.contest_id.unwrap().to_string(),work.round,work.replay,work.work_id.to_string()],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
+                let raw:String=db.query_row("SELECT state_json FROM tournament_rounds WHERE contest_id=? AND round=? AND replay=? AND judge_work_id=?",rusqlite::params![work.contest_id.ok_or(ReaderError::Forbidden)?.to_string(),work.round,work.replay,work.work_id.to_string()],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
                 values.insert("tournament_frozen_judge".into(),raw);
             }
             if let Some(debate) = work.debate_id {
@@ -342,5 +425,113 @@ impl WorkReader for ScopedReaders {
                 crate::judge_repairs::get(db, id, attempt, *case).map_err(map_error)
             })
         })
+    }
+}
+
+#[cfg(test)]
+mod tournament_recovery_round_tests {
+    use super::*;
+    use rusqlite::params;
+
+    fn saved(map: Option<serde_json::Value>, foreign: bool) -> (Store, ContestId, ContestId) {
+        let store = Store::open(":memory:").unwrap();
+        let contest = ContestId::new();
+        let other = ContestId::new();
+        let id = EventId::new();
+        store.commit(id, "fixture".into(), id.to_string(), move |tx, group| {
+            for contest in [contest, other] {
+                tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'tournament',1,1,'{}',0)", [contest.to_string()])?;
+            }
+            if let Some(map) = map {
+                tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'tournament.recovery.rounds',?)", params![if foreign { other } else { contest }.to_string(), map.to_string()])?;
+            }
+            group.push(tx, ProducerEnvelope {
+                base: EnvelopeBase { version: 1, id, room_id: MainRoom::Main, correlation_id: id, causation_id: None, sender: Actor::System, recipients: vec![Recipient::Me], created_at: group.accepted_at },
+                content: EnvelopePayload::SystemNotice(SystemNotice { code: Text::new("FIXTURE").unwrap(), text: Text::new("Saved round mapping").unwrap(), work_id: None, debate_id: None, case_id: None, contest_id: Some(contest) }),
+            })?;
+            Ok(group.accepted(id))
+        }).unwrap();
+        (store, contest, other)
+    }
+
+    #[test]
+    fn no_map_preserves_old_round_feedback_scope() {
+        let (store, contest, other) = saved(None, false);
+        store
+            .call(move |db| {
+                let rounds = TournamentRounds::load(db, contest).unwrap();
+                assert!(rounds.follows(contest, 1, 2));
+                assert!(!rounds.follows(contest, 1, 3));
+                assert!(!rounds.follows(other, 1, 2));
+                Ok(())
+            })
+            .unwrap();
+    }
+    #[test]
+    fn one_recovery_jump_retains_original_prior_feedback() {
+        let (store, contest, _) = saved(Some(serde_json::json!({"3":2})), false);
+        store
+            .call(move |db| {
+                let rounds = TournamentRounds::load(db, contest).unwrap();
+                assert!(rounds.follows(contest, 1, 3));
+                assert!(!rounds.follows(contest, 2, 3));
+                Ok(())
+            })
+            .unwrap();
+    }
+    #[test]
+    fn two_recovery_jumps_retain_recovered_prior_feedback() {
+        let (store, contest, _) = saved(Some(serde_json::json!({"3":1,"4":2,"5":2})), false);
+        store
+            .call(move |db| {
+                let rounds = TournamentRounds::load(db, contest).unwrap();
+                assert!(rounds.follows(contest, 3, 5));
+                assert!(!rounds.follows(contest, 4, 5));
+                Ok(())
+            })
+            .unwrap();
+    }
+    #[test]
+    fn another_contests_mapping_cannot_expand_feedback_scope() {
+        let (store, contest, other) = saved(Some(serde_json::json!({"3":2})), true);
+        store
+            .call(move |db| {
+                let rounds = TournamentRounds::load(db, contest).unwrap();
+                assert!(!rounds.follows(contest, 1, 3));
+                assert!(!rounds.follows(other, 1, 3));
+                assert!(rounds.follows(contest, 1, 2));
+                Ok(())
+            })
+            .unwrap();
+    }
+}
+
+#[cfg(test)]
+mod damaged_dispatch_tests {
+    use super::*;
+    #[test]
+    fn recovery_can_inspect_damaged_work_but_dispatch_returns_a_useful_error() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE work(work_id TEXT,scheduling_meta TEXT,status TEXT,attempt INTEGER,runnable INTEGER,history_through INTEGER,lease_until TEXT,execution_deadline TEXT,error_json TEXT)").unwrap();
+        let id = WorkId::new();
+        let nick: MemberNick = "a".parse().unwrap();
+        // Missing inReplyToMessageId is structurally readable but never executable.
+        let meta = serde_json::json!({"work":{
+            "workId":id,"messageId":MessageId::new(),"kind":"reply","target":nick,
+            "contextId":"a","triggerEventId":EventId::new(),"historyThrough":"1","attempt":1
+        },"binding":{"model":"fixture/model","effort":"low"}});
+        db.execute(
+            "INSERT INTO work VALUES (?,?,'running',1,1,1,NULL,NULL,NULL)",
+            rusqlite::params![id.to_string(), meta.to_string()],
+        )
+        .unwrap();
+        assert!(
+            crate::work::record(&db, id).unwrap().is_some(),
+            "watchdog cleanup must retain access"
+        );
+        let error = owned(&db, &ExecutorKey::Member(nick), id).unwrap_err();
+        assert!(
+            matches!(error,ReaderError::StoreUnavailable{message} if message.contains("Saved executable work"))
+        );
     }
 }

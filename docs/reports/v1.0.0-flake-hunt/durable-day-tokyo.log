@@ -1,0 +1,38 @@
+────────────
+ Nextest run ID e2e6fa2f-79f4-4d7f-bfc3-9091bf58f7b4 with nextest profile: ci
+    Starting 33 tests across 4 binaries (403 binaries skipped)
+        PASS [   0.385s] ( 1/33) squad-core::agents_accounting wrong_epoch_invalid_cost_and_missing_start_cannot_mutate_ledger
+        PASS [   0.402s] ( 2/33) squad-core::dispatch_reservations ordinary_text_dispatch_ignores_optional_search_prices_and_reserves_request_fee
+        PASS [   0.447s] ( 3/33) squad-core::dispatch_reservations competing_dispatches_cannot_spend_the_same_daily_capacity
+        PASS [   0.468s] ( 4/33) squad-core::agents_worker dispatch_rechecks_outstanding_reservations_against_current_limit
+        PASS [   0.484s] ( 5/33) squad-core::agents_accounting missing_plan_reservation_rejects_dispatch_without_leaving_running_work
+        PASS [   0.550s] ( 6/33) squad-core::dispatch_reservations unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap
+        PASS [   0.575s] ( 7/33) squad-core::dispatch_reservations success_settles_once_and_releases_unused_retry
+        PASS [   0.584s] ( 8/33) squad-core::agents_accounting cancelled_receipt_reconciles_after_clear_without_restarting_provider_work
+        PASS [   0.634s] ( 9/33) squad-core::agents_integration final_verdict_uses_frozen_case_bundle_and_its_own_provider_charge
+        PASS [   0.649s] (10/33) squad-core::agents_accounting local_day_rollover_shared_totals_and_raised_limit_use_the_configured_message
+        PASS [   0.666s] (11/33) squad-core::agents_worker daily_limit_refuses_queued_calls_and_dispatched_calls_finish
+        PASS [   0.708s] (12/33) squad-core::agents_worker one_shot_is_explicit_and_ignores_dormant_fifo
+        PASS [   0.774s] (13/33) squad-core::dispatch_reservations reservation_is_sized_from_the_assembled_prompt_not_the_context_window
+        PASS [   0.831s] (14/33) squad-core::dispatch_reservations calls_with_a_generation_id_stay_reserved_until_the_cost_is_known
+        PASS [   0.404s] (15/33) squad-core::dispatch_reservations unfinished_calls_are_not_released_by_a_pending_snapshot
+        PASS [   0.511s] (16/33) squad-core::dispatch_reservations unavailable_prices_refuse_dispatch_and_known_free_prices_are_allowed
+        PASS [   0.494s] (17/33) squad-core::agents_accounting canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive_plan_release
+        PASS [   0.523s] (18/33) squad-core::agents_worker cancellation_and_acceptance_are_serialized_and_old_attempts_rejected
+        PASS [   0.403s] (19/33) squad-core::dispatch_reservations rollover_moves_only_unused_capacity_and_preserves_unknown_started_share
+        PASS [   0.560s] (20/33) squad-core::agents_integration credentials_and_reasoning_are_absent_from_feed_database_and_enabled_logs
+        PASS [   1.201s] (21/33) squad-core::dispatch_reservations a_larger_prompt_reserves_more_and_is_capped_by_the_context_budget
+        PASS [   0.600s] (22/33) squad-core::agents_accounting atomic_pending_to_actual_and_corrections_are_idempotent_after_cancel_and_clear
+        PASS [   0.411s] (23/33) squad-core::dispatch_reservations cap_refuses_all_permitted_attempts_atomically_before_provider_start
+        PASS [   0.485s] (24/33) squad-core::agents_worker recovered_work_keeps_its_concrete_binding_after_alias_resolution_changes
+        PASS [   0.834s] (25/33) squad-core::dispatch_reservations calls_that_never_received_a_generation_id_release_their_share_at_once
+        PASS [   0.873s] (26/33) squad-core::dispatch_reservations terminal_failure_releases_unused_reserve_and_publishes_balance
+        PASS [   0.726s] (27/33) squad-core::agents_worker restart_consumes_interrupted_attempt_rejects_stale_grant_and_never_duplicates_replies
+        PASS [   1.355s] (28/33) squad-core::dispatch_reservations failure_stop_and_restart_release_only_unused_calls
+        PASS [   1.113s] (29/33) squad-core::agents_integration actual_inflight_stream_finishes_after_other_call_reaches_daily_max
+        PASS [   1.182s] (30/33) squad-core::agents_worker ordinary_retry_uses_a_new_started_attempt_and_discards_partial_text
+        PASS [   1.635s] (31/33) squad-core::dispatch_reservations fixed_fees_reserve_each_attempt_and_missing_search_price_refuses_start
+        PASS [   4.699s] (32/33) squad-core::agents_worker full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work
+        PASS [   6.774s] (33/33) squad-core::agents_integration six_and_twelve_members_stream_independently_without_foreign_history
+────────────
+     Summary [   6.790s] 33 tests run: 33 passed, 0 skipped

@@ -9,6 +9,8 @@ const KEY: &str = "sk-test-not-a-real-key";
 fn invoke(root: &Path, args: &[&str], environment: &[(&str, &str)]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .envs(environment.iter().copied())
         .current_dir(root)
@@ -47,22 +49,24 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     let roster: Vec<_> = text
         .lines()
         .filter(|line| line.starts_with("  "))
-        .take(6)
+        .take(7)
         .collect();
     assert_eq!(
         roster,
         [
-            "  claude: ~anthropic/claude-opus-latest",
-            "  fable: ~anthropic/claude-fable-latest",
-            "  openai: ~openai/gpt-sol-latest",
+            "  claude: anthropic/claude-opus-5.5",
+            "  fable: anthropic/claude-fable-5.2",
+            "  openai: openai/gpt-6.2-sol",
             "  gemini: google/gemini-4-neon",
-            "  grok: ~x-ai/grok-latest",
+            "  grok: x-ai/grok-4.7",
             "  muse: meta/muse-wonder",
+            "  perplexity: perplexity/sonar-pro-search",
         ]
     );
-    assert!(text.contains(&format!("Configuration: PASS - {}", env_file.display())));
-    assert!(text.contains("rounds: 10; grill rounds: 2; daily max USD: 150; judge model: ~anthropic/claude-fable-latest"));
-    assert!(text.contains("Credential presence: present"));
+    assert!(text.contains("Configuration: PASS"));
+    assert!(text.lines().any(|line| line == "  rounds: 10; grill rounds: 2; daily max USD: $150.00; judge model: baidu/ernie-5.5-flash-preview:free"));
+    assert!(text.contains("SQUAD_DAILY_MAX_USD: effective 150;"));
+    assert!(text.contains("Credential presence: PASS - present"));
     for variable in [
         "SQUAD_PERSONA_<NICK>",
         "SQUAD_REASONING_EFFORT_<NICK>",
@@ -76,6 +80,18 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     let log = root.join("data/logs/squad.jsonl");
     assert!(!fs::read_to_string(&log).unwrap().is_empty());
     assert_secret_absent(&output, &log);
+    let machine = invoke(root, &["--json", "doctor", "--env"], &[]);
+    assert_eq!(machine.status.code(), Some(0));
+    let record: serde_json::Value = serde_json::from_slice(&machine.stdout).unwrap();
+    assert_eq!(record["type"], "command.result");
+    assert_eq!(record["command"], "doctor");
+    assert!(
+        record["text"]
+            .as_str()
+            .unwrap()
+            .contains("SQUAD_DAILY_MAX_USD: effective 150;")
+    );
+    assert_secret_absent(&machine, &log);
 
     fs::write(
         &env_file,
@@ -84,22 +100,20 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     .unwrap();
     let output = invoke(root, &["doctor"], &[]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).lines().any(|line| line
-        == "Configuration: FAIL - SQUAD_MODEL_CLAUDE must contain an OpenRouter model slug."));
+    assert!(stdout(&output).contains(
+        "Configuration: FAIL - A configured model must contain a known OpenRouter model slug."
+    ));
     assert!(stdout(&output).contains("Terminal capabilities:"));
     assert_secret_absent(&output, &log);
     let output = invoke(root, &["models"], &[]);
-    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.status.code(), Some(3));
     let stderr = std::str::from_utf8(&output.stderr).unwrap();
     assert_eq!(
         stderr.lines().next(),
-        Some("SQUAD_MODEL_CLAUDE must contain an OpenRouter model slug.")
+        Some("A configured model must contain a known OpenRouter model slug.")
     );
     assert!(
-        stderr
-            .lines()
-            .nth(1)
-            .is_some_and(|l| l.starts_with("Fix: remove SQUAD_MODEL_CLAUDE")),
+        stderr.lines().any(|l| l.starts_with("1. Recommended")),
         "{stderr}"
     );
     assert_secret_absent(&output, &log);
@@ -111,11 +125,9 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     .unwrap();
     let output = invoke(root, &["doctor"], &[]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).lines().any(|line| line
-        == format!(
-            "Configuration: FAIL - Invalid environment file: {}, line 2.",
-            env_file.display()
-        )));
+    assert!(stdout(&output).contains(
+        "Invalid environment file syntax. Repair the selected file or choose --env-file /dev/null."
+    ));
     assert_secret_absent(&output, &log);
 }
 
@@ -166,17 +178,39 @@ fn file_selection_environment_precedence_and_relative_paths_reach_binary() {
     );
     assert_eq!(output.status.code(), Some(0));
     let text = stdout(&output);
-    assert!(
-        text.contains(
-            "  zeta: ~vendor/override-latest\n  alpha: vendor/alpha\n  beta: vendor/beta\n"
-        )
-    );
-    assert!(
-        text.contains("rounds: 7; grill rounds: 3; daily max USD: 12.5; judge model: vendor/judge")
-    );
+    for expected in [
+        "  zeta: [opaque model argument withheld]",
+        "  alpha: vendor/alpha",
+        "  beta: vendor/beta",
+    ] {
+        assert!(text.contains(expected), "{text}");
+    }
+    assert!(text.lines().any(|line| line
+        == "  rounds: 7; grill rounds: 3; daily max USD: $12.50; judge model: vendor/judge"));
+    assert!(text.contains("SQUAD_DAILY_MAX_USD: effective 12.5;"));
     let log = selected.join("file-data/logs/squad.jsonl");
     assert_eq!(fs::read_to_string(&log).unwrap(), "");
     assert_secret_absent(&output, &log);
+    let machine = invoke(
+        root,
+        &["--json", "doctor", "--env-file", "selected/custom.env"],
+        &[
+            ("SQUAD_ROUNDS", "7"),
+            ("SQUAD_MODEL_ZETA", "~vendor/override-latest"),
+            ("SQUAD_MODEL_BETA", "vendor/beta"),
+        ],
+    );
+    assert_eq!(machine.status.code(), Some(0));
+    let record: serde_json::Value = serde_json::from_slice(&machine.stdout).unwrap();
+    assert_eq!(record["type"], "command.result");
+    assert_eq!(record["command"], "doctor");
+    assert!(
+        record["text"]
+            .as_str()
+            .unwrap()
+            .contains("SQUAD_DAILY_MAX_USD: effective 12.5;")
+    );
+    assert_secret_absent(&machine, &log);
 
     let output = invoke(
         root,
@@ -209,7 +243,7 @@ fn file_selection_environment_precedence_and_relative_paths_reach_binary() {
 
     let output = invoke(root, &args, &[("OPENROUTER_API_KEY", "")]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).contains("Credential presence: missing"));
+    assert!(stdout(&output).contains("Credential presence: FAIL - missing"));
     let output = invoke(root, &args, &[("SQUAD_LOG_LEVEL", "invalid")]);
     assert_eq!(output.status.code(), Some(1));
     assert!(stdout(&output).contains(

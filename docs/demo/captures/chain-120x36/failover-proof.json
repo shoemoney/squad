@@ -1,0 +1,50 @@
+{
+  "failed_targets": [
+    "judge",
+    "member0",
+    "member1",
+    "member2",
+    "member3"
+  ],
+  "replacement_notices": [
+    {
+      "caseId": "01a23a40-d9a4-7078-a8bd-eb4bc85d0315",
+      "code": "MODEL_FAILOVER",
+      "contestId": "01a23a40-d7fb-77e5-9975-b6e1d963aef9",
+      "text": "judge is rate-limited. member0 is answering instead.",
+      "workId": "01a23a40-d9a5-7088-a41c-3418632cac5b"
+    },
+    {
+      "caseId": "01a23a40-e741-754f-8dd7-c8106cb72c99",
+      "code": "MODEL_FAILOVER",
+      "contestId": "01a23a40-d7fb-77e5-9975-b6e1d963aef9",
+      "text": "judge is rate-limited. member3 is answering instead.",
+      "workId": "01a23a40-e741-754f-8dd7-c813f3cf0eb2"
+    },
+    {
+      "caseId": "01a23a40-f643-70de-9bfc-dff5fa63961a",
+      "code": "MODEL_FAILOVER",
+      "contestId": "01a23a40-d7fb-77e5-9975-b6e1d963aef9",
+      "text": "judge is rate-limited. member3 is answering instead.",
+      "workId": "01a23a40-f643-70de-9bfc-dff8a3d3fe7f"
+    },
+    {
+      "code": "MODEL_FAILOVER",
+      "text": "member3 could not answer. member2 is patching instead.",
+      "workId": "01a23a41-13c6-76b7-af59-e8be016c43c0"
+    },
+    {
+      "code": "MODEL_FAILOVER",
+      "contestId": "01a23a41-1a2c-732d-b56f-d52a77d0fc5c",
+      "text": "member2 could not answer. member3 is answering instead.",
+      "workId": "01a23a41-1f36-71d8-aee9-05b669423a14"
+    },
+    {
+      "code": "MODEL_FAILOVER",
+      "contestId": "01a23a41-2dab-77a8-b6ad-f40464eaacaf",
+      "text": "member1 could not answer. member3 is answering instead.",
+      "workId": "01a23a41-319e-7086-b78d-6af3cb5d09ab"
+    }
+  ],
+  "enter_only": true
+}

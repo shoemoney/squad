@@ -35,10 +35,7 @@ impl WorkExecutor for CrosscheckExecutor {
                     return Err(ReaderError::NotRunnable);
                 }
             };
-            let data = serde_json::from_str::<serde_json::Value>(
-                squad_protocol::validation::strip_code_fence(&output.content),
-            )
-            .ok();
+            let data = complete_json(&output).ok();
             let mut reason = String::from("Response does not match the assigned crosscheck task");
             let valid = match &data {
                 None => {
@@ -67,7 +64,10 @@ impl WorkExecutor for CrosscheckExecutor {
             if !valid {
                 let mut error = ErrorPayload {
                     code: ErrorCode::JUDGE_INVALID_MODE_OUTPUT,
-                    text: Text::new("Crosscheck response failed validation").expect("literal"),
+                    text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                        format: squad_protocol::OutputFormat::Crosscheck,
+                        cut_off: false,
+                    }),
                     retryable: false,
                     related_event_id: Some(grant.work.trigger_event_id),
                     work_id: Some(grant.work.work_id),
@@ -77,6 +77,7 @@ impl WorkExecutor for CrosscheckExecutor {
                     retry_action: None,
                     contest_id: grant.work.contest_id,
                     provider_status: None,
+                    recovery: None,
                     provider_message: None,
                 };
                 let repair = (grant.work.kind.is_crosscheck_judge() && grant.work.attempt == 1)
@@ -102,6 +103,8 @@ impl WorkExecutor for CrosscheckExecutor {
                         .await,
                 );
             }
+            // valid was false for None; that branch returned a failure above.
+            // composition is a fixed nonempty string for every material variant.
             acknowledged(
                 context
                     .submit

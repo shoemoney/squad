@@ -1,5 +1,83 @@
 # M6 performance measurements
 
+## v0.5.0 real-terminal soak on dev2 — 2026-11-29
+
+Source `5f3079ce1a24bba6646385a7a6d709322d75a919` (v0.5.0 plus the offline-fixture and
+recovery-test changes of this round; no product code differs). Host: dev2, Linux x86_64,
+kernel 7.0.0-43-generic, AMD Ryzen 9 8945HX (32 logical CPUs, 30 GiB RAM), Rust 1.99.1,
+**optimized** `cargo build --release` of `squad` and `mock_openrouter`, built once and
+separately before any timing. tmux 3.6, pidstat 12.7.7. This is a shared development host,
+not the four-core/8-GB reference machine. No live provider and no credential: the offline
+`soak` scenario serves 2.9 KB Markdown replies from a loopback fixture.
+
+Repeat with `scripts/ux-soak.sh` (waits for a quiet box, never builds). The run: a
+twelve-member room at 140x42 with full effects; every 20 seconds one `@all` question, so
+twelve substantial replies each; every third question a six-page PageUp/PageDown/End
+excursion; every fourth a Ctrl+F search for an older marker; every sixth a resize cycle
+through 80x24, 200x60, 120x36 and back; at the 15-minute mark Ctrl+C and `squad -r`.
+Thirty minutes, 90 questions, **1,080 completed replies, zero failed work**, 21/21
+searches found their marker, 30/30 page excursions moved the view, 75/75 resizes redrew,
+resume restored all 598 messages and showed them at once (0.27 s to the first frame).
+
+### Run 3 (the reported run): quiet box
+
+Start load 1.70 / 2.06 / 4.84. Other workers on the box were compiling and running tests
+for part of the window (load at each question: minimum 0.89, maximum 6.77; zero
+cargo/rustc processes at 58 of 90 questions, two to six at 32), so treat latency as an
+upper bound for an idle machine. Memory at the end: 16 GiB available.
+
+| Latency probe (type one character, wait until its cell is drawn) | n | p50 ms | p95 ms | p99 ms | max ms |
+|---|---:|---:|---:|---:|---:|
+| baseline: a pane running `cat` (tmux's own floor) | 100 | 4.56 | 5.58 | 5.66 | 5.68 |
+| TUI idle | 90 | 4.62 | 5.90 | 9.35 | 9.35 |
+| TUI busy: probe 0.3 s after an `@all`, twelve replies streaming | 90 | 7.18 | 20.19 | 23.75 | 23.75 |
+
+No probe exceeded 250 ms. Each figure includes `tmux send-keys` plus polling
+`capture-pane`, so subtract about 5 ms for the TUI's own share. The existing
+`composed_streams` harness reports key p95 and draw p95/p99 from a headless TestBackend
+and has no per-key p99, so these probes are the only end-to-end input-to-frame figures
+and are not comparable with its numbers.
+
+| Process | Samples (5 s) | CPU mean / p95 / max % of one core | RSS first → max KiB | RSS trend |
+|---|---:|---:|---:|---|
+| squad, before resume (0–15 min, 0 → 598 messages) | 180 | 1.23 / 5.0 / 10.8 | 42,552 → 163,928 | +8.7 MB per minute |
+| squad, after `-r` (15–30 min, 598 → 1,080 messages) | 181 | 2.37 / 9.6 / 18.8 | 135,428 → 295,656 | +8.6 MB per minute |
+| mock provider | 361 | 0.04 / 0.2 / 0.4 | 4,756 → 17,824 | +0.4 MB per minute |
+
+**RSS did not plateau.** It grows with the number of messages held, about 0.2 to 0.27 MB
+per 2.9 KB reply, and was still climbing at the end (the last pidstat sample reads 0
+because the process had exited). A resumed process starts below where the old one
+stopped (135 MB against 164 MB at 598 messages) and then climbs at the same rate, so
+this looks like per-message render/layout state rather than time-driven leakage, but a
+30-minute run cannot distinguish "linear in history" from a leak. At 1,080 messages the
+process held about 296 MB, well under the 512 MiB limit the memory audit uses. Needs an
+owner: a longer run, or a per-message accounting of the TUI's caches.
+
+### Run 1: overlapped with heavy outside load (kept, not reported as the result)
+
+The same 30 minutes, started at load 2.3, with other workers' builds raising the 1-minute
+load to 40–88 between roughly 540 s and 800 s (up to 11 cargo/rustc processes). Busy-probe
+latency p95 / p99 was 41.65 / 1,868.59 ms with two stalls above 250 ms (914 ms at 608 s,
+1,869 ms at 630 s), and the resize check at question 30 saw a frame without the room
+header at all four sizes. Every stall falls inside the load window; the same code on a
+quiet box has no stall (run 3). CPU, RSS and message totals matched run 3 (1,080 replies,
+the same RSS slope). Raw data: [run-1-loaded](reports/ux-rounds/round-4-soak/run-1-loaded/).
+
+### Run 2: the app process vanished at 525 s (unexplained)
+
+On a quiet box (load 2.8) the squad process disappeared during an idle wait at 525 s
+(26 questions in). The driver was not sending keys at that moment, the kernel log has no
+OOM kill after 19:55, and pidstat's last sample, one second earlier, showed it alive at
+0.2 % CPU. The driver did not yet keep the pane's exit status or the app log, so the cause
+is unknown: a crash, or another session on this shared host signalling a process named
+`squad`. It was not reproduced in run 3 (or a 3-minute and a 2-minute smoke run). The
+driver now records `pane_dead_status` and signal, saves the last screen and keeps the app
+log tail. Raw data: [run-2-app-vanished-at-525s](reports/ux-rounds/round-4-soak/run-2-app-vanished-at-525s/).
+
+Raw measurements, per-run environment (including the busiest processes at start and end),
+pidstat series, the combined `timeline.tsv`, probe samples, selected screens and the
+summary JSON are under [round-4-soak](reports/ux-rounds/round-4-soak/).
+
 ## v0.2.0 integration check on dev2 — 2026-11-26
 
 Source `7753b71ff5928188e5b07d3643f9fdd847b52c4c` integrates dirty-card rendering

@@ -1,0 +1,332 @@
+{
+  "inputs": {
+    "scope": "Worker completion receipts, not parent-reproduced workspace gates",
+    "environment": "d7de7d74-b315-44f5-9aa0-95980b687e78",
+    "session": {
+      "source": "6c073cf96",
+      "thread": "mcp:a994c20e-06ba-459e-a795-c01d3fff7dec",
+      "message_positions": [
+        791,
+        810,
+        816
+      ],
+      "format": "passed",
+      "clippy": "passed",
+      "full_gate_exit": 0,
+      "release_journeys": [
+        "session-rename",
+        "session-delete"
+      ]
+    },
+    "property": {
+      "source": "1badf85c6",
+      "thread": "mcp:5df95de0-1c0a-43a5-8568-e6fef5456dc8",
+      "message_positions": [
+        863,
+        865
+      ],
+      "format": "passed",
+      "clippy": "passed",
+      "passed": 4538,
+      "failed": 0,
+      "ignored": 15
+    },
+    "parent_property": {
+      "source": "8b93204",
+      "passed": 1234,
+      "failed": 0,
+      "ignored": 0,
+      "targets": 16,
+      "original_case_defaults": {
+        "parser": 256,
+        "unicode_layout": 128
+      }
+    }
+  },
+  "property_focus": {
+    "source": "8b93204b590ccdf25d8b699b3b1a1de79230831e",
+    "started_utc": "2026-12-03T22:43:01.828360+00:00",
+    "commands": [
+      [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-protocol",
+        "--lib",
+        "--test",
+        "no_panics",
+        "--test",
+        "property_artifacts",
+        "--test",
+        "property_boundaries",
+        "--test",
+        "property_semantics"
+      ],
+      [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-agents",
+        "--lib"
+      ],
+      [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-cli",
+        "--lib",
+        "--test",
+        "property_arguments"
+      ],
+      [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-core",
+        "--test",
+        "property_exports",
+        "--test",
+        "result_readability"
+      ],
+      [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-store",
+        "--test",
+        "property_events"
+      ],
+      [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-tui",
+        "--test",
+        "property_markdown",
+        "--test",
+        "property_theme",
+        "--test",
+        "text_safety",
+        "--test",
+        "markdown",
+        "--test",
+        "e2e_inventory"
+      ]
+    ],
+    "case_policy": "Existing parser256/Unicode128; new generated checks32; no PROPTEST_CASES override",
+    "results": [
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "-p",
+          "squad-protocol",
+          "--lib",
+          "--test",
+          "no_panics",
+          "--test",
+          "property_artifacts",
+          "--test",
+          "property_boundaries",
+          "--test",
+          "property_semantics"
+        ],
+        "exit_code": 0,
+        "log": "v1-property-focus-1.log"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "-p",
+          "squad-agents",
+          "--lib"
+        ],
+        "exit_code": 0,
+        "log": "v1-property-focus-2.log"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "-p",
+          "squad-cli",
+          "--lib",
+          "--test",
+          "property_arguments"
+        ],
+        "exit_code": 0,
+        "log": "v1-property-focus-3.log"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "-p",
+          "squad-core",
+          "--test",
+          "property_exports",
+          "--test",
+          "result_readability"
+        ],
+        "exit_code": 0,
+        "log": "v1-property-focus-4.log"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "-p",
+          "squad-store",
+          "--test",
+          "property_events"
+        ],
+        "exit_code": 0,
+        "log": "v1-property-focus-5.log"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "-p",
+          "squad-tui",
+          "--test",
+          "property_markdown",
+          "--test",
+          "property_theme",
+          "--test",
+          "text_safety",
+          "--test",
+          "markdown",
+          "--test",
+          "e2e_inventory"
+        ],
+        "exit_code": 0,
+        "log": "v1-property-focus-6.log"
+      }
+    ],
+    "finished_utc": "2026-12-03T22:45:25.961927+00:00",
+    "counts": {
+      "passed": 1234,
+      "failed": 0,
+      "ignored": 0,
+      "targets": 16
+    }
+  },
+  "session_pre_repair": {
+    "source": "44564927802a593e9d78f491be962112219d0909",
+    "phase": "before production repair",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "squad-cli",
+      "--test",
+      "session_lifecycle",
+      "containment::"
+    ],
+    "exit_code": 101,
+    "passed": 0,
+    "failed": 7,
+    "log_sha256": "e6342603958723ec04d53449118ee59b724e959a56508387daebc3f55c282e03",
+    "log_mtime_utc": "2026-12-03T22:49:45.920238+00:00"
+  },
+  "session_focus": {
+    "source": "e9b6029c73c3cc91b9dfe61c1660805d9ddc0356",
+    "started_utc": "2026-12-03T23:14:14.922374+00:00",
+    "results": [
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "-p",
+          "squad-cli",
+          "--test",
+          "session_lifecycle",
+          "--test",
+          "sessions",
+          "--test",
+          "cli_surface",
+          "--test",
+          "ux_r5_install"
+        ],
+        "exit_code": 0,
+        "log": "v1-session-focus-1.log"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "-p",
+          "squad-store",
+          "--test",
+          "mode_migrations",
+          "--test",
+          "guided_nancy_migration"
+        ],
+        "exit_code": 0,
+        "log": "v1-session-focus-2.log"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "-p",
+          "squad-tui",
+          "--test",
+          "session_lifecycle",
+          "--test",
+          "dead_end",
+          "--test",
+          "help_coverage",
+          "--test",
+          "e2e_inventory",
+          "--test",
+          "now_what"
+        ],
+        "exit_code": 0,
+        "log": "v1-session-focus-3.log"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "-p",
+          "squad-cli",
+          "--test",
+          "pty",
+          "session_picker_rename_delete_at_both_terminal_sizes",
+          "--",
+          "--exact"
+        ],
+        "exit_code": 0,
+        "log": "v1-session-focus-4.log"
+      }
+    ],
+    "finished_utc": "2026-12-03T23:15:41.928919+00:00",
+    "counts": {
+      "passed": 232,
+      "failed": 0,
+      "ignored": 0,
+      "targets": 12
+    }
+  },
+  "scope": "Worker full gates and parent focused checks are distinct. The integrated exact workspace gate follows this receipt commit. No real provider calls."
+}

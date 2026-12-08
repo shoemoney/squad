@@ -1,0 +1,42 @@
+   Compiling squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-protocol)
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.40s
+     Running tests/mcp.rs (/data/cache/targets/v080-rc1/debug/deps/mcp-34609dcfaf7339e8)
+
+running 17 tests
+Squad MCP HTTP listening on 127.0.0.1:42165/mcp
+Squad MCP HTTP listening on 127.0.0.1:46277/mcp
+test modes_no_key_refusal_has_next_calls_without_provider_io ... ok
+test modes_http_generates_private_token_once_and_reuses_it ... ok
+test modes_unpriced_aliases_are_refused_before_any_resolution_probe ... ok
+test modes_context_fit_refusal_keeps_exact_counts_and_options ... ok
+test modes_read_only_roster_does_not_spend_on_configured_startup_pings ... ok
+test modes_file_text_redacts_provider_credential_before_prompting ... ok
+test modes_material_cannot_change_members_rounds_or_commands ... ok
+test modes_tasks_extension_completes_and_cancels ... ok
+test modes_http_tasks_are_bound_to_the_creating_session ... ok
+test modes_http_nancy_progress_and_chain ... ok
+test modes_free_default_needs_no_paid_authorization ... ok
+test modes_failed_contest_labels_result_and_report_with_terminal_reason ... ok
+test modes_stdio_nancy_progress_report_chain_and_refusals ... ok
+test modes_cancelled_request_releases_unstarted_reservations ... ok
+test modes_max_usd_covers_all_rounds_and_repairs_before_dispatch ... ok
+test modes_other_fronts_use_existing_engines ... ok
+test modes_grill_preserves_native_ten_round_limit ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 2.71s
+
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.75s
+     Running unittests src/lib.rs (/data/cache/targets/v080-rc1/debug/deps/squad_cli-d756d7f755ca4ddd)
+
+running 2 tests
+test mcp::tasks::tests::running_task_limit_refuses_before_starting_more_work ... ok
+test mcp::tasks::tests::tasks_are_private_and_finished_retention_is_bounded_by_count_and_age ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.01s
+

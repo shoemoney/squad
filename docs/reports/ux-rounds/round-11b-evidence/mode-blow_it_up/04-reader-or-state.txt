@@ -1,0 +1,36 @@
+all-requests-are-1.md
+               Blow it up: All requests are accepted without authentication. -- access abuse
+               1 retained consolidated finding: 1 survived; the worst is high / likely
+               · Unauthenticated arbitrary requests · risk score 9 points.
+               Full result
+               What survived
+               Usable answers: 4/4 attackers (quorum 2); 4/4 rebuttals. Missing replies did not vote.
+               high / likely · Unauthenticated arbitrary requests · risk score 9 points
+               Any outsider submits requests.
+               Blast radius: All stored data
+               Mitigation: Authenticate and authorize each request.
+               Rebuttal: survived. Residual: Credentials may still be abused.
+               Blind finders: 4
+               Killed appendix · 0 vectors
+               Status: complete
+               Supporting evidence
+               Target snapshot
+               All requests are accepted without authentication. -- access abuse
+               Scope:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Result · 100% · End of document
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

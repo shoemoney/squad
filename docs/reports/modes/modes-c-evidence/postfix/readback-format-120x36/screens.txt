@@ -1,0 +1,3040 @@
+
+===== 0001-start.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0002-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.0s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Loading model catalog                                                                                                ┃
+┃                                                                                                                      ┃
+┃   [ ] member0             · waiting for an answer                                                                    ┃
+┃   [ ] member1             · waiting for an answer                                                                    ┃
+┃   [ ] member2             · waiting for an answer                                                                    ┃
+┃   [ ] perplexity          · waiting for an answer                                                                    ┃
+┃   [ ] judge               · waiting for an answer                                                                    ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0003-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  1 of 5 · 0.3s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (26 ms)                                                                         ┃
+┃   [ ] member1        PAID · waiting for an answer                                                                    ┃
+┃   [ ] member2        PAID · waiting for an answer                                                                    ┃
+┃   [ ] perplexity     PAID · waiting for an answer                                                                    ┃
+┃   [ ] judge          PAID · waiting for an answer                                                                    ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0004-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.4s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (26 ms)                                                                         ┃
+┃   [ ] member1        PAID ✓ answered (65 ms)                                                                         ┃
+┃   [ ] member2        PAID ✓ answered (73 ms)                                                                         ┃
+┃   [ ] perplexity     PAID ✓ answered (73 ms)                                                                         ┃
+┃   [ ] judge          PAID ✓ answered (29 ms)                                                                         ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0005-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0006-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0007-break-category.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│   1. [p] Build a plan                                                                                                │
+│ > 2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Test, attack or improve what already exists                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0008-break-menu.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│ > 1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Attack a plan and rank its holes                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0009-modes.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│ > 1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Attack a plan and rank its holes                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0010-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│ > 2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Attack, rewrite, then attack again                                                                               │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0011-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│ > 3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Cross-examine one model's plan                                                                                   │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0012-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│ > 4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Narrow a failure with tests you run                                                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0013-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│ > 5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Check claims against source text                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0014-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│ > 6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Investigate evidence and hypotheses                                                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0015-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│ > 7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Audit a plan for gaps and risks                                                                                  │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0016-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│   1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│ > 8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Find ambiguity in a specification                                                                                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0017-mode-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ readback · priced when you start                                                                                     │
+│ Paste the spec to clarify, or file:<path>.                                                                           │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0018-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ readback · priced when you start                                                                                     │
+│ Paste the spec to clarify, or file:<path>.                                                                           │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0019-input-help.txt =====
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Readback mode                                                                                    ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Enter material for Readback mode.                                                                ┃
+          ┃ Paste the spec to clarify, or file:<path>.                                                       ┃
+          ┃ Ctrl+J: insert a newline, or paste multiple lines.                                               ┃
+          ┃ Choose the participants after entering the material. The next preview checks the format and      ┃
+          ┃ cost.                                                                                            ┃
+          ┃ Enter: review participants next. Esc: return to mode selection with your material kept. Close    ┃
+          ┃ help first to edit; opening help never submits.                                                  ┃
+          ┃ If the format is refused, keep the draft and correct the named missing section.                  ┃
+          ┃ Find ambiguous readings and propose repairs. Choose it to expose ambiguous wording; choose Trace ┃
+          ┃ to check quotations against sources. Answer the requested reading or use /continue to leave      ┃
+          ┃ entries open.                                                                                    ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Continue to participants                                                                  ┃
+          ┃ Ctrl+J: Insert a newline                                                                         ┃
+          ┃ Esc: Return to mode selection                                                                    ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Command-prompt examples below include the mode command. In this guided step, enter only the      ┃
+          ┃ material described above.                                                                        ┃
+          ┃ @all $readback The service retains records.: Start (use your configured roster)                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export readback: Export latest contest transcript and evidence for this mode                    ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Paste the specification to review. The squad compares independent readings; choose readings with ┃
+          ┃ 1a 2b, or type /answer 1: followed by your intended meaning. It rewrites the specification and   ┃
+          ┃ reads it back again.                                                                             ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Topics: Readback mode · / search · Tab index                                                     ┃
+          ┃ 1-30 of 45 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+===== 0020-close-help.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ readback · priced when you start                                                                                     │
+│ Paste the spec to clarify, or file:<path>.                                                                           │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0021-material.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ readback · priced when you start                                                                                     │
+│ Paste the spec to clarify, or file:<path>.                                                                           │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> The service retains records. The operator deletes backups. The client retries requests.
+
+
+===== 0022-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in readback? · priced when you start                                                                  │
+│ > Enter: everyone (all) · or type model numbers below                                                                │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity                                                  │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0023-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in readback? · priced when you start                                                                  │
+│ > Enter: everyone (all) · or type model numbers below                                                                │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity                                                  │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0024-start-work.txt =====
+ SQUAD / The service retains records. The operator
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.08 · remaining $198.91 · 4 unknown
+member0 · 0           CONTEST
+thinking                READBACK
+member1 · 1             ROUND 1 · READINGS
+thinking
+member2 · 2
+thinking
+perplexity · 3
+thinking
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0025-result.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.99 · remaining $199.00
+member0 · 0           CONTEST
+thinking                READBACK
+member1 · 1             ROUND 1 · READINGS
+thinking
+member2 · 2
+thinking
+perplexity · 3
+thinking
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+perplexity: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0026-result.txt =====
+ SQUAD / The service retains records. The operator
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.99 · remaining $199.00 · 1 unknown
+member0 · 0           CONTEST
+thinking                READBACK
+member1 · 1             ROUND 1 · READINGS
+ready
+member2 · 2
+thinking
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0027-result.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.97 · remaining $199.02
+member0 · 0           CONTEST
+ready                   READBACK
+member1 · 1             ROUND 1 · diffing
+ready
+member2 · 2
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0028-result.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.91 · remaining $199.08
+member0 · 0           READBACK
+ready                   READBACK
+member1 · 1             READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open
+ready                   0 of 3 answered
+member2 · 2             1. The service retains records.
+ready                   For how long?
+perplexity · 3          a. Retain for thirty days (1 members)
+ready                   b. Retain forever (1 members)
+                        2. The operator deletes backups.
+                        When?
+                        a. Delete daily (1 members)
+                        b. Delete on request (1 members)
+                        3. The client retries requests.
+                        Who initiates retries?
+                        a. Retry automatically (1 members)
+                        b. Retry only on request (1 members)
+                        1b 2a or /answer 3: your own reading
+
+
+
+
+
+
+
+
+
+
+
+
+readback · waiting for you · READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries…
+/answer 1: <your reading> · /continue leaves items open · F1 help
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0029-clear-command-draft.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.91 · remaining $199.08
+member0 · 0           READBACK
+ready                   READBACK
+member1 · 1             READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open
+ready                   0 of 3 answered
+member2 · 2             1. The service retains records.
+ready                   For how long?
+perplexity · 3          a. Retain for thirty days (1 members)
+ready                   b. Retain forever (1 members)
+                        2. The operator deletes backups.
+                        When?
+                        a. Delete daily (1 members)
+                        b. Delete on request (1 members)
+                        3. The client retries requests.
+                        Who initiates retries?
+                        a. Retry automatically (1 members)
+                        b. Retry only on request (1 members)
+                        1b 2a or /answer 3: your own reading
+
+
+
+
+
+
+
+
+
+
+
+
+readback · waiting for you · READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries…
+/answer 1: <your reading> · /continue leaves items open · F1 help
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0030-command.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.91 · remaining $199.08
+member0 · 0           READBACK
+ready                   READBACK
+member1 · 1             READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open
+ready                   0 of 3 answered
+member2 · 2             1. The service retains records.
+ready                   For how long?
+perplexity · 3          a. Retain for thirty days (1 members)
+ready                   b. Retain forever (1 members)
+                        2. The operator deletes backups.
+                        When?
+                        a. Delete daily (1 members)
+                        b. Delete on request (1 members)
+                        3. The client retries requests.
+                        Who initiates retries?
+                        a. Retry automatically (1 members)
+                        b. Retry only on request (1 members)
+                        1b 2a or /answer 3: your own reading
+
+
+
+
+
+
+
+
+
+
+
+
+readback · waiting for you · READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries…
+/answer 1: <your reading> · /continue leaves items open · F1 help
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> 1a 2a 3a
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0031-command-submit.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.85 · remaining $199.14
+member0 · 0           CONTEST
+ready                   READBACK
+member1 · 1             ROUND 1 · rewriting
+ready
+member2 · 2
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0032-result.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.85 · remaining $199.14
+member0 · 0           CONTEST
+thinking                READBACK
+member1 · 1             ROUND 2 · READINGS
+thinking                REWRITE · ROUND 1
+member2 · 2             Before: The operator deletes backups.
+thinking                After: The operator deletes backups daily.
+perplexity · 3          Before: The service retains records.
+thinking                After: The service retains records for thirty days.
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0033-result.txt =====
+ SQUAD / The service retains records. The operator
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.85 · remaining $199.14 · 4 unknown
+member0 · 0           CONTEST
+thinking                READBACK
+member1 · 1             ROUND 2 · READINGS
+thinking                REWRITE · ROUND 1
+member2 · 2             Before: The operator deletes backups.
+thinking                After: The operator deletes backups daily.
+perplexity · 3          Before: The service retains records.
+thinking                After: The service retains records for thirty days.
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0034-result.txt =====
+ SQUAD / The service retains records. The operator
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.78 · remaining $199.21 · 1 unknown
+member0 · 0           CONTEST
+thinking                READBACK
+member1 · 1             ROUND 2 · READINGS
+thinking                REWRITE · ROUND 1
+member2 · 2             Before: The operator deletes backups.
+thinking                After: The operator deletes backups daily.
+perplexity · 3          Before: The service retains records.
+thinking                After: The service retains records for thirty days.
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0035-result.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.75 · remaining $199.24
+member0 · 0           CONTEST
+thinking                READBACK
+member1 · 1             ROUND 2 · READINGS
+thinking                REWRITE · ROUND 1
+member2 · 2             Before: The operator deletes backups.
+thinking                After: The operator deletes backups daily.
+perplexity · 3          Before: The service retains records.
+thinking                After: The service retains records for thirty days.
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0036-result.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.75 · remaining $199.24
+member0 · 0           CONTEST
+ready                   READBACK
+member1 · 1             ROUND 2 · READINGS
+ready                   REWRITE · ROUND 1
+member2 · 2             Before: The operator deletes backups.
+ready                   After: The operator deletes backups daily.
+perplexity · 3          Before: The service retains records.
+ready                   After: The service retains records for thirty days.
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0037-result.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.73 · remaining $199.26
+member0 · 0           CONTEST
+thinking                READBACK
+member1 · 1             ROUND 2 · READINGS
+ready                   REWRITE · ROUND 1
+member2 · 2             Before: The operator deletes backups.
+ready                   After: The operator deletes backups daily.
+perplexity · 3          Before: The service retains records.
+ready                   After: The service retains records for thirty days.
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0038-result.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.73 · remaining $199.26
+member0 · 0           CONTEST
+ready                   READBACK
+member1 · 1             ROUND 2 · diffing
+ready                   REWRITE · ROUND 1
+member2 · 2             Before: The operator deletes backups.
+ready                   After: The operator deletes backups daily.
+perplexity · 3          Before: The service retains records.
+ready                   After: The service retains records for thirty days.
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0039-result.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.67 · remaining $199.32
+member0 · 0           CONTEST
+ready                   READBACK
+member1 · 1             ROUND 2 · diffing
+ready                   REWRITE · ROUND 1
+member2 · 2             Before: The operator deletes backups.
+ready                   After: The operator deletes backups daily.
+perplexity · 3          Before: The service retains records.
+ready                   After: The service retains records for thirty days.
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0040-result.txt =====
+readback · Complete
+0 findings remain · 0 fixed
+Saving result
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+  1. [b] 💣 Blow it up · unavailable
+  2. [n] !  Negative Nancy · unavailable
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · unavailable
+  5. [f] ⚒  Forge it · unavailable
+  6. [r] ↻  Rematch · unavailable
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · unavailable
+> 9. [q] →  Back to the room · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0041-result.txt =====
+readback · Complete
+0 findings remain · 0 fixed
+Saved to the-service-retains-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0042-result.txt =====
+readback · Complete
+0 findings remain · 0 fixed
+Saved to the-service-retains-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0043-result-menu.txt =====
+readback · Complete
+0 findings remain · 0 fixed
+Saved to the-service-retains-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0044-result-default.txt =====
+Using: The saved author's final plan, 583 words
+Likely $0.43; at most $1.27. Remaining today: $200.00.
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · at most $1.27
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: cancel / quit
+
+===== 0045-back-from-default.txt =====
+readback · Complete
+0 findings remain · 0 fixed
+Saved to the-service-retains-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0046-result-help.txt =====
+readback · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ exits.                                                                                           ┃
+          ┃ readback · Complete                                                                              ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ Saved to the-service-retains-1.md                                                                ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ > Enter / b: Blow it up · quote at start                                                         ┃
+          ┃   n: Negative Nancy · quote at start                                                             ┃
+          ┃   p: Patch the holes · priced when you start · Unavailable: No surviving findings yet. Run an    ┃
+          ┃ attack, write the PRD, or leave.                                                                 ┃
+          ┃   g: Grill the plan · priced when you start                                                      ┃
+          ┃   f: Forge it · quote at start                                                                   ┃
+          ┃   r: Rematch · priced when you start                                                             ┃
+          ┃   a: Ask the champion · priced when you start · Unavailable: No champion is available. Use       ┃
+          ┃ @member at the prompt, write the PRD, or leave.                                                  ┃
+          ┃   w: Write the PRD (build spec) · quote at start                                                 ┃
+          ┃   v: Read the result · free                                                                      ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ The contest has ended. Review its result and choose an offered follow-up, save recovery when     ┃
+          ┃ offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it.     ┃
+          ┃ Unavailable options explain why and how to repair them. Esc goes back.                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Topics: Choose the next step · / search · Tab index                                              ┃
+          ┃ 1-30 of 57 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0047-help-search.txt =====
+readback · Complete
+          ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ exits.                                                                                           ┃
+          ┃ readback · Complete                                                                              ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ Saved to the-service-retains-1.md                                                                ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ > Enter / b: Blow it up · quote at start                                                         ┃
+          ┃   n: Negative Nancy · quote at start                                                             ┃
+          ┃   p: Patch the holes · priced when you start · Unavailable: No surviving findings yet. Run an    ┃
+          ┃ attack, write the PRD, or leave.                                                                 ┃
+          ┃   g: Grill the plan · priced when you start                                                      ┃
+          ┃   f: Forge it · quote at start                                                                   ┃
+          ┃   r: Rematch · priced when you start                                                             ┃
+          ┃   a: Ask the champion · priced when you start · Unavailable: No champion is available. Use       ┃
+          ┃ @member at the prompt, write the PRD, or leave.                                                  ┃
+          ┃   w: Write the PRD (build spec) · quote at start                                                 ┃
+          ┃   v: Read the result · free                                                                      ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ The contest has ended. Review its result and choose an offered follow-up, save recovery when     ┃
+          ┃ offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it.     ┃
+          ┃ Unavailable options explain why and how to repair them. Esc goes back.                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ What can I do here? · Tab reader · 1/73 · / filter:                                              ┃
+          ┃ > What can I do here?                                                                            ┃
+          ┃   Guided menus and expert mode                                                                   ┃
+          ┃   Choose a task                                                                                  ┃
+          ┃   Choose how to build                                                                            ┃
+          ┃   Choose how to review                                                                           ┃
+          ┃ 1-25 of 57 · PgDn more                                                                           ┃
+          ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0048-help-mode-query.txt =====
+readback · Complete
+          ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ exits.                                                                                           ┃
+          ┃ readback · Complete                                                                              ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ Saved to the-service-retains-1.md                                                                ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ > Enter / b: Blow it up · quote at start                                                         ┃
+          ┃   n: Negative Nancy · quote at start                                                             ┃
+          ┃   p: Patch the holes · priced when you start · Unavailable: No surviving findings yet. Run an    ┃
+          ┃ attack, write the PRD, or leave.                                                                 ┃
+          ┃   g: Grill the plan · priced when you start                                                      ┃
+          ┃   f: Forge it · quote at start                                                                   ┃
+          ┃   r: Rematch · priced when you start                                                             ┃
+          ┃   a: Ask the champion · priced when you start · Unavailable: No champion is available. Use       ┃
+          ┃ @member at the prompt, write the PRD, or leave.                                                  ┃
+          ┃   w: Write the PRD (build spec) · quote at start                                                 ┃
+          ┃   v: Read the result · free                                                                      ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ The contest has ended. Review its result and choose an offered follow-up, save recovery when     ┃
+          ┃ offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it.     ┃
+          ┃ Unavailable options explain why and how to repair them. Esc goes back.                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ What can I do here? · Tab reader · 1/3 · / filter: readback                                      ┃
+          ┃ > Readback mode                                                                                  ┃
+          ┃   Commands                                                                                       ┃
+          ┃   Settings (/set)                                                                                ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ 1-25 of 57 · PgDn more                                                                           ┃
+          ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0049-mode-help.txt =====
+readback · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Readback mode                                                                                    ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Latest result: Readback mode · Complete                                                          ┃
+          ┃ The contest finished; review or save the result.                                                 ┃
+          ┃ The planned work finished. Review the result before saving it or choosing another task.          ┃
+          ┃ /save · /export readback · F7 details                                                            ┃
+          ┃ /help readback: mode reference                                                                   ┃
+          ┃ See also: /help participants · budget and pending reserves                                       ┃
+          ┃ Find ambiguous readings and propose repairs. Choose it to expose ambiguous wording; choose Trace ┃
+          ┃ to check quotations against sources. Answer the requested reading or use /continue to leave      ┃
+          ┃ entries open.                                                                                    ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $readback The service retains records.: Start (use your configured roster)                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export readback: Export latest contest transcript and evidence for this mode                    ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Paste the specification to review. The squad compares independent readings; choose readings with ┃
+          ┃ 1a 2b, or type /answer 1: followed by your intended meaning. It rewrites the specification and   ┃
+          ┃ reads it back again.                                                                             ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.420513 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ Topics: Readback mode · / search · Tab index                                                     ┃
+          ┃ 1-30 of 41 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0050-mode-help-page.txt =====
+readback · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ entries open.                                                                                    ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $readback The service retains records.: Start (use your configured roster)                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export readback: Export latest contest transcript and evidence for this mode                    ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Paste the specification to review. The squad compares independent readings; choose readings with ┃
+          ┃ 1a 2b, or type /answer 1: followed by your intended meaning. It rewrites the specification and   ┃
+          ┃ reads it back again.                                                                             ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.420513 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ Topics: Readback mode · / search · Tab index                                                     ┃
+          ┃ 11-40 of 41 · PgDn more                                                                          ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0051-mode-help-page.txt =====
+readback · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $readback The service retains records.: Start (use your configured roster)                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export readback: Export latest contest transcript and evidence for this mode                    ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Paste the specification to review. The squad compares independent readings; choose readings with ┃
+          ┃ 1a 2b, or type /answer 1: followed by your intended meaning. It rewrites the specification and   ┃
+          ┃ reads it back again.                                                                             ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.420513 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Readback mode · / search · Tab index                                                     ┃
+          ┃ 12-41 of 41 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0052-mode-help-page.txt =====
+readback · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $readback The service retains records.: Start (use your configured roster)                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export readback: Export latest contest transcript and evidence for this mode                    ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Paste the specification to review. The squad compares independent readings; choose readings with ┃
+          ┃ 1a 2b, or type /answer 1: followed by your intended meaning. It rewrites the specification and   ┃
+          ┃ reads it back again.                                                                             ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.420513 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Readback mode · / search · Tab index                                                     ┃
+          ┃ 12-41 of 41 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0053-mode-help-page.txt =====
+readback · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $readback The service retains records.: Start (use your configured roster)                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export readback: Export latest contest transcript and evidence for this mode                    ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Paste the specification to review. The squad compares independent readings; choose readings with ┃
+          ┃ 1a 2b, or type /answer 1: followed by your intended meaning. It rewrites the specification and   ┃
+          ┃ reads it back again.                                                                             ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.420513 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Readback mode · / search · Tab index                                                     ┃
+          ┃ 12-41 of 41 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0054-close-result-help.txt =====
+readback · Complete
+0 findings remain · 0 fixed
+Saved to the-service-retains-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0055-read-result.txt =====
+the-service-retains-1.md · in this session's folder
+  Readback: The service retains records. The operator deletes backups. The client retries requests.
+  Result
+  The service retains records for thirty days. The operator deletes backups daily. The client retries requests
+  automatically.
+  Full result
+  READBACK
+  Result: converged
+  Final spec
+  The service retains records for thirty days. The operator deletes backups daily. The client retries requests
+  automatically.
+  Convergence
+  Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+  1 │ 1 │ 3 │ 3 │ 3 │ 0 │ 0
+  2 │ 2 │ 3 │ 0 │ 0 │ 0 │ 0
+  Round 1
+  Spec version 1
+  The service retains records. The operator deletes backups. The client retries requests.
+  Reader 1 · @perplexity
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  Reader 2 · @member2
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  Reader 3 · @member1
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  1. For how long?
+  │ The service retains records.
+  Records expire or persist
+  • a. Retain for thirty days — @perplexity
+  • b. Retain forever — @member2
+  Chosen meaning: Retain for thirty days
+  Before: The service retains records.
+  After: The service retains records for thirty days.
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0056-read-page.txt =====
+the-service-retains-1.md · in this session's folder
+  The service retains records. The operator deletes backups. The client retries requests.
+  Reader 1 · @perplexity
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  Reader 2 · @member2
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  Reader 3 · @member1
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  1. For how long?
+  │ The service retains records.
+  Records expire or persist
+  • a. Retain for thirty days — @perplexity
+  • b. Retain forever — @member2
+  Chosen meaning: Retain for thirty days
+  Before: The service retains records.
+  After: The service retains records for thirty days.
+  2. When?
+  │ The operator deletes backups.
+  Backup lifetime differs
+  • a. Delete daily — @perplexity
+  • b. Delete on request — @member2
+  Chosen meaning: Delete daily
+  Before: The operator deletes backups.
+  After: The operator deletes backups daily.
+  3. Who initiates retries?
+  │ The client retries requests.
+  Duplicate side effects may be automatic or manually initiated
+  • a. Retry automatically — @perplexity
+  • b. Retry only on request — @member2
+  Chosen meaning: Retry automatically
+  Before: The client retries requests.
+  After: The client retries requests automatically.
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0057-read-page.txt =====
+the-service-retains-1.md · in this session's folder
+  Before: The service retains records.
+  After: The service retains records for thirty days.
+  2. When?
+  │ The operator deletes backups.
+  Backup lifetime differs
+  • a. Delete daily — @perplexity
+  • b. Delete on request — @member2
+  Chosen meaning: Delete daily
+  Before: The operator deletes backups.
+  After: The operator deletes backups daily.
+  3. Who initiates retries?
+  │ The client retries requests.
+  Duplicate side effects may be automatic or manually initiated
+  • a. Retry automatically — @perplexity
+  • b. Retry only on request — @member2
+  Chosen meaning: Retry automatically
+  Before: The client retries requests.
+  After: The client retries requests automatically.
+  Skipped interpretation: @member0
+  Round 2
+  Spec version 2
+  The service retains records for thirty days. The operator deletes backups daily. The client retries requests
+  automatically.
+  Reader 1 · @perplexity
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records for thirty days.)
+  Reader 2 · @member2
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records for thirty days.)
+  Reader 3 · @member1
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records for thirty days.)
+  Skipped interpretation: @member0
+  Human raw answers
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0058-read-page.txt =====
+the-service-retains-1.md · in this session's folder
+  Before: The client retries requests.
+  After: The client retries requests automatically.
+  Skipped interpretation: @member0
+  Round 2
+  Spec version 2
+  The service retains records for thirty days. The operator deletes backups daily. The client retries requests
+  automatically.
+  Reader 1 · @perplexity
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records for thirty days.)
+  Reader 2 · @member2
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records for thirty days.)
+  Reader 3 · @member1
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records for thirty days.)
+  Skipped interpretation: @member0
+  Human raw answers
+  • 1a 2a 3a
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a2389a-50c4-70da-9c3a-7f361ca5273c
+  • Complete transcript and evidence: in the original room, run /export readback 01a2389a-50c4-70da-9c3a-7f361ca5273c.
+  </details>
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0059-read-page.txt =====
+the-service-retains-1.md · in this session's folder
+  Skipped interpretation: @member0
+  Human raw answers
+  • 1a 2a 3a
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a2389a-50c4-70da-9c3a-7f361ca5273c
+  • Complete transcript and evidence: in the original room, run /export readback 01a2389a-50c4-70da-9c3a-7f361ca5273c.
+  </details>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0060-read-page.txt =====
+the-service-retains-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0061-read-page.txt =====
+the-service-retains-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0062-close-reader.txt =====
+readback · Complete
+0 findings remain · 0 fixed
+Saved to the-service-retains-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+  1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+> 9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0063-command-from-room.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0064-clear-command-draft.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0065-command.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Convergence
+ready                   Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+member1 · 1             1 │ 1 │ 3 │ 3 │ 3 │ 0 │ 0
+ready                   2 │ 2 │ 3 │ 0 │ 0 │ 0 │ 0
+member2 · 2             Round 1
+ready                   1. For how long?
+perplexity · 3          │ The service retains records.
+ready                   Records expire or persist
+                        • a. Retain for thirty days — @perplexity
+                        • b. Retain forever — @member2
+                        Chosen meaning: Retain for thirty days
+                        Before: The service retains records.
+                        After: The service retains records for thirty days.
+                        2. When?
+                        │ The operator deletes backups.
+                        Backup lifetime differs
+                        • a. Delete daily — @perplexity
+                        • b. Delete on request — @member2
+                        Chosen meaning: Delete daily
+                        Before: The operator deletes backups.
+                        After: The operator deletes backups daily.
+                        3. Who initiates retries?
+                        │ The client retries requests.
+                        Duplicate side effects may be automatic or manually initiated
+                        • a. Retry automatically — @perplexity
+                        • b. Retry only on request — @member2
+                        Chosen meaning: Retry automatically
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+  /save  [path]
+readback · Complete · Final reading: 0 open items
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> /save
+/save · /export readback · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0066-command-submit.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+ready                   1 │ 1 │ 3 │ 3 │ 3 │ 0 │ 0
+member1 · 1             2 │ 2 │ 3 │ 0 │ 0 │ 0 │ 0
+ready                   Round 1
+member2 · 2             1. For how long?
+ready                   │ The service retains records.
+perplexity · 3          Records expire or persist
+ready                   • a. Retain for thirty days — @perplexity
+                        • b. Retain forever — @member2
+                        Chosen meaning: Retain for thirty days
+                        Before: The service retains records.
+                        After: The service retains records for thirty days.
+                        2. When?
+                        │ The operator deletes backups.
+                        Backup lifetime differs
+                        • a. Delete daily — @perplexity
+                        • b. Delete on request — @member2
+                        Chosen meaning: Delete daily
+                        Before: The operator deletes backups.
+                        After: The operator deletes backups daily.
+                        3. Who initiates retries?
+                        │ The client retries requests.
+                        Duplicate side effects may be automatic or manually initiated
+                        • a. Retry automatically — @perplexity
+                        • b. Retry only on request — @member2
+                        Chosen meaning: Retry automatically
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+readback · Complete · Final reading: 0 open items
+Saved Readback result (139 lines) → the-service-retains-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export readback · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0067-saved.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+ready                   1 │ 1 │ 3 │ 3 │ 3 │ 0 │ 0
+member1 · 1             2 │ 2 │ 3 │ 0 │ 0 │ 0 │ 0
+ready                   Round 1
+member2 · 2             1. For how long?
+ready                   │ The service retains records.
+perplexity · 3          Records expire or persist
+ready                   • a. Retain for thirty days — @perplexity
+                        • b. Retain forever — @member2
+                        Chosen meaning: Retain for thirty days
+                        Before: The service retains records.
+                        After: The service retains records for thirty days.
+                        2. When?
+                        │ The operator deletes backups.
+                        Backup lifetime differs
+                        • a. Delete daily — @perplexity
+                        • b. Delete on request — @member2
+                        Chosen meaning: Delete daily
+                        Before: The operator deletes backups.
+                        After: The operator deletes backups daily.
+                        3. Who initiates retries?
+                        │ The client retries requests.
+                        Duplicate side effects may be automatic or manually initiated
+                        • a. Retry automatically — @perplexity
+                        • b. Retry only on request — @member2
+                        Chosen meaning: Retry automatically
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+readback · Complete · Final reading: 0 open items
+Saved Readback result (139 lines) → the-service-retains-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export readback · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0068-clear-command-draft.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+ready                   1 │ 1 │ 3 │ 3 │ 3 │ 0 │ 0
+member1 · 1             2 │ 2 │ 3 │ 0 │ 0 │ 0 │ 0
+ready                   Round 1
+member2 · 2             1. For how long?
+ready                   │ The service retains records.
+perplexity · 3          Records expire or persist
+ready                   • a. Retain for thirty days — @perplexity
+                        • b. Retain forever — @member2
+                        Chosen meaning: Retain for thirty days
+                        Before: The service retains records.
+                        After: The service retains records for thirty days.
+                        2. When?
+                        │ The operator deletes backups.
+                        Backup lifetime differs
+                        • a. Delete daily — @perplexity
+                        • b. Delete on request — @member2
+                        Chosen meaning: Delete daily
+                        Before: The operator deletes backups.
+                        After: The operator deletes backups daily.
+                        3. Who initiates retries?
+                        │ The client retries requests.
+                        Duplicate side effects may be automatic or manually initiated
+                        • a. Retry automatically — @perplexity
+                        • b. Retry only on request — @member2
+                        Chosen meaning: Retry automatically
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+readback · Complete · Final reading: 0 open items
+Saved Readback result (139 lines) → the-service-retains-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export readback · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0069-command.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+ready                   1 │ 1 │ 3 │ 3 │ 3 │ 0 │ 0
+member1 · 1             2 │ 2 │ 3 │ 0 │ 0 │ 0 │ 0
+ready                   Round 1
+member2 · 2             1. For how long?
+ready                   │ The service retains records.
+perplexity · 3          Records expire or persist
+ready                   • a. Retain for thirty days — @perplexity
+                        • b. Retain forever — @member2
+                        Chosen meaning: Retain for thirty days
+                        Before: The service retains records.
+                        After: The service retains records for thirty days.
+                        2. When?
+                        │ The operator deletes backups.
+                        Backup lifetime differs
+                        • a. Delete daily — @perplexity
+                        • b. Delete on request — @member2
+                        Chosen meaning: Delete daily
+                        Before: The operator deletes backups.
+                        After: The operator deletes backups daily.
+                        3. Who initiates retries?
+                        │ The client retries requests.
+                        Duplicate side effects may be automatic or manually initiated
+                        • a. Retry automatically — @perplexity
+                        • b. Retry only on request — @member2
+                        Chosen meaning: Retry automatically
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+readback · Complete · Final reading: 0 open items
+Saved Readback result (139 lines) → the-service-retains-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> /export readback
+/save · /export readback · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0070-command-submit.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+                     ┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                     ┃ Save Markdown export                                                                            ┃
+                     ┃                                                                                                 ┃
+                     ┃ Enter a destination path below. Existing files are preserved.                                   ┃
+                     ┃ Enter Save · Esc Cancel                                                                         ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+readback · Complete · Final reading: 0 open items
+Saved Readback result (139 lines) → the-service-retains-2.md
+> squad-export.md
+
+/save · /export readback · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0071-export-save.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+ready                   1 │ 1 │ 3 │ 3 │ 3 │ 0 │ 0
+member1 · 1             2 │ 2 │ 3 │ 0 │ 0 │ 0 │ 0
+ready                   Round 1
+member2 · 2             1. For how long?
+ready                   │ The service retains records.
+perplexity · 3          Records expire or persist
+ready                   • a. Retain for thirty days — @perplexity
+                        • b. Retain forever — @member2
+                        Chosen meaning: Retain for thirty days
+                        Before: The service retains records.
+                        After: The service retains records for thirty days.
+                        2. When?
+                        │ The operator deletes backups.
+                        Backup lifetime differs
+                        • a. Delete daily — @perplexity
+                        • b. Delete on request — @member2
+                        Chosen meaning: Delete daily
+                        Before: The operator deletes backups.
+                        After: The operator deletes backups daily.
+                        3. Who initiates retries?
+                        │ The client retries requests.
+                        Duplicate side effects may be automatic or manually initiated
+                        • a. Retry automatically — @perplexity
+                        • b. Retry only on request — @member2
+                        Chosen meaning: Retry automatically
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+readback · Complete · Final reading: 0 open items
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export readback · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0072-exported.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+ready                   1 │ 1 │ 3 │ 3 │ 3 │ 0 │ 0
+member1 · 1             2 │ 2 │ 3 │ 0 │ 0 │ 0 │ 0
+ready                   Round 1
+member2 · 2             1. For how long?
+ready                   │ The service retains records.
+perplexity · 3          Records expire or persist
+ready                   • a. Retain for thirty days — @perplexity
+                        • b. Retain forever — @member2
+                        Chosen meaning: Retain for thirty days
+                        Before: The service retains records.
+                        After: The service retains records for thirty days.
+                        2. When?
+                        │ The operator deletes backups.
+                        Backup lifetime differs
+                        • a. Delete daily — @perplexity
+                        • b. Delete on request — @member2
+                        Chosen meaning: Delete daily
+                        Before: The operator deletes backups.
+                        After: The operator deletes backups daily.
+                        3. Who initiates retries?
+                        │ The client retries requests.
+                        Duplicate side effects may be automatic or manually initiated
+                        • a. Retry automatically — @perplexity
+                        • b. Retry only on request — @member2
+                        Chosen meaning: Retry automatically
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+readback · Complete · Final reading: 0 open items
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export readback · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0073-dismiss.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Convergence
+ready                   Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+member1 · 1             1 │ 1 │ 3 │ 3 │ 3 │ 0 │ 0
+ready                   2 │ 2 │ 3 │ 0 │ 0 │ 0 │ 0
+member2 · 2             Round 1
+ready                   1. For how long?
+perplexity · 3          │ The service retains records.
+ready                   Records expire or persist
+                        • a. Retain for thirty days — @perplexity
+                        • b. Retain forever — @member2
+                        Chosen meaning: Retain for thirty days
+                        Before: The service retains records.
+                        After: The service retains records for thirty days.
+                        2. When?
+                        │ The operator deletes backups.
+                        Backup lifetime differs
+                        • a. Delete daily — @perplexity
+                        • b. Delete on request — @member2
+                        Chosen meaning: Delete daily
+                        Before: The operator deletes backups.
+                        After: The operator deletes backups daily.
+                        3. Who initiates retries?
+                        │ The client retries requests.
+                        Duplicate side effects may be automatic or manually initiated
+                        • a. Retry automatically — @perplexity
+                        • b. Retry only on request — @member2
+                        Chosen meaning: Retry automatically
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+readback · Complete · Final reading: 0 open items
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export readback · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0074-quit-idle.txt =====
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Convergence
+ready                   Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+member1 · 1             1 │ 1 │ 3 │ 3 │ 3 │ 0 │ 0
+ready                   2 │ 2 │ 3 │ 0 │ 0 │ 0 │ 0
+member2 · 2             Round 1
+ready                   1. For how long?
+perplexity · 3          │ The service retains records.
+ready                   Records expire or persist
+                        • a. Retain for thirty days — @perplexity
+                        • b. Retain forever — @member2
+                        Chosen meaning: Retain for thirty days
+                        Before: The service retains records.
+                        After: The service retains records for thirty days.
+                        2. When?
+                        │ The operator deletes backups.
+                        Backup lifetime differs
+                        • a. Delete daily — @perplexity
+                        • b. Delete on request — @member2
+                        Chosen meaning: Delete daily
+                        Before: The operator deletes backups.
+                        After: The operator deletes backups daily.
+                        3. Who initiates retries?
+                        │ The client retries requests.
+                        Duplicate side effects may be automatic or manually initiated
+                        • a. Retry automatically — @perplexity
+                        • b. Retry only on request — @member2
+                        Chosen meaning: Retry automatically
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+
+readback · Complete · Final reading: 0 open items
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export readback · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0075-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 15:12:55 2026)
+
+===== 0076-resumed.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0077-resumed.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.1s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member1        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member2        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] perplexity     PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] judge          PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0078-resumed.txt =====
+Resumed: Step finished; choose the next step.
+readback · Complete
+0 findings remain · 0 fixed
+Saved to the-service-retains-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0079-resumed.txt =====
+Resumed: Step finished; choose the next step.
+readback · Complete
+0 findings remain · 0 fixed
+Saved to the-service-retains-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0080-resume-session.txt =====
+Resumed: Step finished; choose the next step.
+readback · Complete
+0 findings remain · 0 fixed
+Saved to the-service-retains-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept

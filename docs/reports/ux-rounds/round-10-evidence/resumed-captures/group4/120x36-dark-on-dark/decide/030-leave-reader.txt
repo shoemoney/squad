@@ -1,0 +1,36 @@
+ SQUAD / Build or buy a status page
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│     You provide: a goal or question, then choose models.                                                             │
+│     You get: a plan you can test, improve and save as a PRD.                                                         │
+│     Cost: priced when you start.                                                                                     │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt                                                 │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+                        Buy    │         5.00
+                        SCORES (* contested: score range ≥ 4)
+                        Criterion   │ Build │ Buy
+                        Cost        │  8.00 │ 5.00
+                        Reliability │  8.00 │ 5.00
+                        WHAT FLIPS IT
+                        Removed criterion │ Ranking
+                        Cost              │ Build (8.00 points) > Buy (5.00 points)
+                        Reliability       │ Build (8.00 points) > Buy (5.00 points)
+                        Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
+                        Evidence gaps
+                        • Validate cost estimates
+                        /save · /export decide · F7 details
+
+decide · Complete · Winner: Build
+/save · /export decide · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

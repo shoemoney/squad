@@ -1,0 +1,24 @@
+design-a-synthetic-b-1.md
+  [1mTournament: Design a synthetic bounded offline queue[0m
+  [1mResult[0m
+  member0 won the tournament after 3 elimination rounds (3 accepted rankings,
+  including replays). Champion's final answer: SOURCE_fixture/member0
+  [1mFull result[0m
+  [1mChampion:[0m member0 · trophies 1
+  [1mFinal placements[0m
+  1. member0
+  2. member1
+  3. perplexity
+  4. member2
+  [1mChampion's final answer[0m
+  SOURCE_fixture/member0
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, perplexity
+  • [1mPlanned elimination rounds:[0m 3; replays do not add an elimination round.
+  • [1mCost:[0m $0.0011
+  • [1mDate:[0m 2026-12-02
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

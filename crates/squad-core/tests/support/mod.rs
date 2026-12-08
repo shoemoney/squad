@@ -20,7 +20,23 @@ pub struct Fixture {
     pub snapshot: ResolutionSnapshot,
 }
 impl Fixture {
+    pub fn use_paid_prices(&self) {
+        self.store
+            .call(|db| {
+                let price = r#"{"prompt":"0.000000000001","completion":"0.000000000001"}"#;
+                db.execute("UPDATE catalog SET pricing_json=?", [price])?;
+                db.execute("UPDATE models SET pricing_json=?", [price])?;
+                Ok(())
+            })
+            .unwrap();
+    }
     pub async fn new(count: usize, max: i64) -> Self {
+        Self::build(count, max, None).await
+    }
+    pub async fn with_accounting_day(count: usize, max: i64, day: chrono::NaiveDate) -> Self {
+        Self::build(count, max, Some(day)).await
+    }
+    async fn build(count: usize, max: i64, day: Option<chrono::NaiveDate>) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "SENTINEL-PRIVATE-KEY".into())]);
         let options = config::LoadOptions {
@@ -44,11 +60,16 @@ impl Fixture {
             id: MODEL.into(),
             context_length: 131072,
             output_limit: 65536,
-            supported_parameters: vec!["reasoning".into()],
+            supported_parameters: vec![
+                "reasoning".into(),
+                "response_format".into(),
+                "structured_outputs".into(),
+            ],
             reasoning_efforts: vec!["low".into(), "high".into()],
             pricing: serde_json::json!({"prompt":"0", "completion":"0"}),
         };
         let pinned = |name: String| PinnedModel {
+            free: false,
             nick: name,
             configured: MODEL.into(),
             model: Some(model.clone()),
@@ -90,19 +111,27 @@ impl Fixture {
             },
         );
         let store = Store::open(dir.path().join("room.sqlite")).unwrap();
-        store.call(|db| {
-            db.execute("INSERT INTO catalog VALUES (?,131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[\"reasoning\"]','2026-11-25T00:00:00Z')", [MODEL])?;
-            Ok(())
-        }).unwrap();
-        let bus = InProcessBus::start(
-            Router::new(
-                store.clone(),
-                config.agents.iter().map(|a| a.nick.clone()).collect(),
-                bindings,
-                max,
-            )
-            .unwrap(),
-        );
+        let supported_parameters = serde_json::to_string(&model.supported_parameters).unwrap();
+        store
+            .call(move |db| {
+                db.execute(
+                    "INSERT INTO catalog VALUES (?,131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}',?,'2026-11-25T00:00:00Z')",
+                    rusqlite::params![MODEL, supported_parameters],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        let mut router = Router::new(
+            store.clone(),
+            config.agents.iter().map(|a| a.nick.clone()).collect(),
+            bindings,
+            max,
+        )
+        .unwrap();
+        if let Some(day) = day {
+            router = router.with_accounting_day(day);
+        }
+        let bus = InProcessBus::start(router).unwrap();
         let fake = FakeOpenRouter::start().await;
         Self {
             dir,
@@ -171,7 +200,7 @@ impl Fixture {
             .unwrap()
     }
     pub async fn until(&self, condition: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(10), async {
+        squad_test_support::timeout(Duration::from_secs(10), "mod.rs::until", async {
             while !condition() {
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
@@ -250,6 +279,7 @@ impl Fixture {
                     group,
                     id,
                     UserMessageInput {
+                        tournament_entry_tokens: None,
                         message_id: MessageId::from_event(id),
                         text: Text::new("@judge decide").unwrap(),
                         quote: Some(vec![quote]),

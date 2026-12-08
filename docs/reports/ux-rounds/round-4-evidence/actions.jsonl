@@ -1,0 +1,885 @@
+{"t": 1796001140.6043396, "action": "launch", "target": "main", "scenario": "happy", "size": "80x24", "presentation": {}, "command": "tmux attach -t squad-offline-2066912"}
+{"t": 1796001142.1113014, "action": "capture", "target": "main", "label": "initial"}
+{"t": 1796001142.1171508, "action": "capture", "target": "main", "label": "first-run"}
+{"t": 1796001142.1198776, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001142.3265715, "action": "capture", "target": "main", "label": "palette"}
+{"t": 1796001142.3294423, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001142.5333447, "action": "literal", "target": "main", "value": "@member0 @member1 $debate Compare designs @judge"}
+{"t": 1796001142.6874895, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001145.6934998, "action": "capture", "target": "main", "label": "debate-progress"}
+{"t": 1796001155.0513, "action": "keys", "target": "main", "keys": ["F1"]}
+{"t": 1796001155.2582464, "action": "capture", "target": "main", "label": "debate-complete-help"}
+{"t": 1796001155.261045, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001155.4673998, "action": "capture", "target": "main", "label": "help-palette"}
+{"t": 1796001155.4699512, "action": "keys", "target": "main", "keys": ["Escape", "Escape"]}
+{"t": 1796001155.6742284, "action": "literal", "target": "main", "value": "/save"}
+{"t": 1796001155.8273733, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001156.834006, "action": "capture", "target": "main", "label": "debate-save"}
+{"t": 1796001156.8366425, "action": "literal", "target": "main", "value": "/export debate"}
+{"t": 1796001156.9898927, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001157.9970534, "action": "capture", "target": "main", "label": "export"}
+{"t": 1796001157.9997492, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001158.2071297, "action": "capture", "target": "main", "label": "export-palette"}
+{"t": 1796001158.2098446, "action": "keys", "target": "main", "keys": ["Escape", "Enter"]}
+{"t": 1796001158.4162343, "action": "capture", "target": "main", "label": "export-saved"}
+{"t": 1796001158.418934, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001158.6221414, "action": "literal", "target": "main", "value": "@all $tournament Propose a service"}
+{"t": 1796001158.775643, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001161.7000215, "action": "keys", "target": "main", "keys": ["F8"]}
+{"t": 1796001161.9062421, "action": "capture", "target": "main", "label": "models"}
+{"t": 1796001161.9090664, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001162.1163697, "action": "capture", "target": "main", "label": "models-palette"}
+{"t": 1796001162.1190064, "action": "keys", "target": "main", "keys": ["Escape", "Escape"]}
+{"t": 1796001162.325401, "action": "keys", "target": "main", "keys": ["F7"]}
+{"t": 1796001162.5355291, "action": "capture", "target": "main", "label": "details"}
+{"t": 1796001162.5384083, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001162.7451148, "action": "capture", "target": "main", "label": "details-palette"}
+{"t": 1796001162.74776, "action": "keys", "target": "main", "keys": ["Escape", "Escape"]}
+{"t": 1796001162.7815733, "action": "capture", "target": "main", "label": "tournament-finish"}
+{"t": 1796001162.7842476, "action": "literal", "target": "main", "value": "/save"}
+{"t": 1796001162.9378324, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001162.951147, "action": "keys", "target": "main", "keys": ["F5"]}
+{"t": 1796001163.1571536, "action": "capture", "target": "main", "label": "grid"}
+{"t": 1796001163.1601467, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001163.3669333, "action": "capture", "target": "main", "label": "grid-palette"}
+{"t": 1796001163.369638, "action": "keys", "target": "main", "keys": ["Escape", "Escape"]}
+{"t": 1796001163.5761406, "action": "keys", "target": "main", "keys": ["F12"]}
+{"t": 1796001163.7837625, "action": "capture", "target": "main", "label": "diagnostics"}
+{"t": 1796001163.786443, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001163.9452128, "action": "capture", "target": "main", "label": "tournament-save"}
+{"t": 1796001163.9478688, "action": "literal", "target": "main", "value": "@all $survey Why test software?"}
+{"t": 1796001163.9920769, "action": "capture", "target": "main", "label": "diagnostics-palette"}
+{"t": 1796001163.9946527, "action": "keys", "target": "main", "keys": ["Escape", "Escape"]}
+{"t": 1796001164.101554, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001166.1076572, "action": "capture", "target": "main", "label": "survey-finish"}
+{"t": 1796001166.1103723, "action": "literal", "target": "main", "value": "/save"}
+{"t": 1796001166.2666693, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001167.2729623, "action": "capture", "target": "main", "label": "survey-save"}
+{"t": 1796001167.2754142, "action": "literal", "target": "main", "value": "@all $debug DNS resolution fails"}
+{"t": 1796001167.4285522, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001169.4328904, "action": "capture", "target": "main", "label": "debug-human"}
+{"t": 1796001169.4354713, "action": "keys", "target": "main", "keys": ["F1"]}
+{"t": 1796001169.6400504, "action": "capture", "target": "main", "label": "human-help"}
+{"t": 1796001169.642023, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001169.8472018, "action": "capture", "target": "main", "label": "human-help-palette"}
+{"t": 1796001169.8490365, "action": "keys", "target": "main", "keys": ["Escape", "Escape"]}
+{"t": 1796001170.051338, "action": "literal", "target": "main", "value": "/answer O1 resolver returned no address"}
+{"t": 1796001170.203682, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001172.2102594, "action": "capture", "target": "main", "label": "debug-finish"}
+{"t": 1796001172.2128782, "action": "literal", "target": "main", "value": "/save"}
+{"t": 1796001172.3689547, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001173.3765013, "action": "capture", "target": "main", "label": "debug-save"}
+{"t": 1796001179.0109026, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001179.5175707, "action": "capture", "target": "main", "label": "reset-one"}
+{"t": 1796001190.0857477, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001190.289567, "action": "literal", "target": "main", "value": "/save"}
+{"t": 1796001190.5936007, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001191.6011958, "action": "capture", "target": "main", "label": "debate-save-correct"}
+{"t": 1796001191.6038644, "action": "literal", "target": "main", "value": "/export debate"}
+{"t": 1796001191.9072745, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001192.9138796, "action": "capture", "target": "main", "label": "export-correct"}
+{"t": 1796001193.0671756, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001193.2743232, "action": "capture", "target": "main", "label": "export-palette-correct"}
+{"t": 1796001193.4274848, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001193.7820976, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001193.988307, "action": "capture", "target": "main", "label": "export-written"}
+{"t": 1796001194.1410496, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001194.3442078, "action": "literal", "target": "main", "value": "@all $tournament Propose a service"}
+{"t": 1796001194.6471837, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001198.6535296, "action": "capture", "target": "main", "label": "tournament-correct"}
+{"t": 1796001207.200752, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001207.5531986, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001207.7565262, "action": "literal", "target": "main", "value": "/export room"}
+{"t": 1796001208.059307, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001209.2136574, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001209.4239094, "action": "capture", "target": "main", "label": "export-room"}
+{"t": 1796001209.5770836, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001209.7812574, "action": "literal", "target": "main", "value": "@all $tournament Propose a service"}
+{"t": 1796001210.0848246, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001214.0914948, "action": "capture", "target": "main", "label": "tournament-finish-valid"}
+{"t": 1796001214.0941284, "action": "literal", "target": "main", "value": "/save"}
+{"t": 1796001214.3975308, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001215.4053004, "action": "capture", "target": "main", "label": "tournament-save-valid"}
+{"t": 1796001215.4080286, "action": "literal", "target": "main", "value": "@all $survey Why test software?"}
+{"t": 1796001215.7114499, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001217.719064, "action": "capture", "target": "main", "label": "survey-finish-valid"}
+{"t": 1796001217.721959, "action": "literal", "target": "main", "value": "/save"}
+{"t": 1796001217.9893272, "action": "launch", "target": "auth-401", "scenario": "auth-401", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2072561"}
+{"t": 1796001218.0258405, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001219.0330036, "action": "capture", "target": "main", "label": "survey-save-valid"}
+{"t": 1796001219.035872, "action": "literal", "target": "main", "value": "@all $debug DNS resolution fails"}
+{"t": 1796001219.3397007, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001219.4949477, "action": "capture", "target": "auth-401", "label": "initial"}
+{"t": 1796001219.4973295, "action": "literal", "target": "auth-401", "value": "@all Why test software?"}
+{"t": 1796001219.799954, "action": "keys", "target": "auth-401", "keys": ["Enter"]}
+{"t": 1796001220.8075535, "action": "capture", "target": "auth-401", "label": "response"}
+{"t": 1796001220.9604197, "action": "keys", "target": "auth-401", "keys": ["F1"]}
+{"t": 1796001221.1681345, "action": "capture", "target": "auth-401", "label": "help"}
+{"t": 1796001221.3215184, "action": "keys", "target": "auth-401", "keys": ["C-p"]}
+{"t": 1796001221.349349, "action": "capture", "target": "main", "label": "debug-human-valid"}
+{"t": 1796001221.5024104, "action": "keys", "target": "main", "keys": ["F1"]}
+{"t": 1796001221.5314004, "action": "capture", "target": "auth-401", "label": "help-palette"}
+{"t": 1796001221.68467, "action": "keys", "target": "auth-401", "keys": ["Escape"]}
+{"t": 1796001221.7091575, "action": "capture", "target": "main", "label": "human-help-valid"}
+{"t": 1796001221.862009, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001222.038285, "action": "keys", "target": "auth-401", "keys": ["Escape"]}
+{"t": 1796001222.068613, "action": "capture", "target": "main", "label": "human-help-palette-valid"}
+{"t": 1796001222.2213619, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001222.3916924, "action": "keys", "target": "auth-401", "keys": ["F6"]}
+{"t": 1796001222.5751512, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001222.7449386, "action": "keys", "target": "auth-401", "keys": ["Up"]}
+{"t": 1796001222.779805, "action": "literal", "target": "main", "value": "/answer O1 resolver returned no address"}
+{"t": 1796001222.951015, "action": "capture", "target": "auth-401", "label": "selected"}
+{"t": 1796001223.0829542, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001223.1037757, "action": "keys", "target": "auth-401", "keys": ["t"]}
+{"t": 1796001224.1085782, "action": "capture", "target": "auth-401", "label": "retry"}
+{"t": 1796001224.2605689, "action": "keys", "target": "auth-401", "keys": ["C-z"]}
+{"t": 1796001224.465714, "action": "capture", "target": "auth-401", "label": "ctrl-z"}
+{"t": 1796001224.6178734, "action": "keys", "target": "auth-401", "keys": ["C-l"]}
+{"t": 1796001224.8232424, "action": "capture", "target": "auth-401", "label": "redraw"}
+{"t": 1796001224.8330824, "action": "launch", "target": "rate-429", "scenario": "rate-429", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2073245"}
+{"t": 1796001225.0874317, "action": "capture", "target": "main", "label": "debug-finish-valid"}
+{"t": 1796001225.089521, "action": "literal", "target": "main", "value": "/save"}
+{"t": 1796001225.3916876, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001226.3394957, "action": "capture", "target": "rate-429", "label": "initial"}
+{"t": 1796001226.342119, "action": "literal", "target": "rate-429", "value": "@all Why test software?"}
+{"t": 1796001226.3971024, "action": "capture", "target": "main", "label": "debug-save-valid"}
+{"t": 1796001226.6459215, "action": "keys", "target": "rate-429", "keys": ["Enter"]}
+{"t": 1796001227.6535676, "action": "capture", "target": "rate-429", "label": "response"}
+{"t": 1796001227.8063962, "action": "keys", "target": "rate-429", "keys": ["F1"]}
+{"t": 1796001228.0125256, "action": "capture", "target": "rate-429", "label": "help"}
+{"t": 1796001228.1651702, "action": "keys", "target": "rate-429", "keys": ["C-p"]}
+{"t": 1796001228.3718505, "action": "capture", "target": "rate-429", "label": "help-palette"}
+{"t": 1796001228.524863, "action": "keys", "target": "rate-429", "keys": ["Escape"]}
+{"t": 1796001228.8790553, "action": "keys", "target": "rate-429", "keys": ["Escape"]}
+{"t": 1796001229.232697, "action": "keys", "target": "rate-429", "keys": ["F6"]}
+{"t": 1796001229.5869446, "action": "keys", "target": "rate-429", "keys": ["Up"]}
+{"t": 1796001229.7945504, "action": "capture", "target": "rate-429", "label": "selected"}
+{"t": 1796001229.947413, "action": "keys", "target": "rate-429", "keys": ["t"]}
+{"t": 1796001230.953602, "action": "capture", "target": "rate-429", "label": "retry"}
+{"t": 1796001231.1065912, "action": "keys", "target": "rate-429", "keys": ["C-z"]}
+{"t": 1796001231.3131666, "action": "capture", "target": "rate-429", "label": "ctrl-z"}
+{"t": 1796001231.4660153, "action": "keys", "target": "rate-429", "keys": ["C-l"]}
+{"t": 1796001231.6734076, "action": "capture", "target": "rate-429", "label": "redraw"}
+{"t": 1796001231.6868458, "action": "launch", "target": "server-500", "scenario": "server-500", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2073823"}
+{"t": 1796001233.1942754, "action": "capture", "target": "server-500", "label": "initial"}
+{"t": 1796001233.1971567, "action": "literal", "target": "server-500", "value": "@all Why test software?"}
+{"t": 1796001233.50115, "action": "keys", "target": "server-500", "keys": ["Enter"]}
+{"t": 1796001234.5084736, "action": "capture", "target": "server-500", "label": "response"}
+{"t": 1796001234.6614213, "action": "keys", "target": "server-500", "keys": ["F1"]}
+{"t": 1796001234.868253, "action": "capture", "target": "server-500", "label": "help"}
+{"t": 1796001235.0213008, "action": "keys", "target": "server-500", "keys": ["C-p"]}
+{"t": 1796001235.2276683, "action": "capture", "target": "server-500", "label": "help-palette"}
+{"t": 1796001235.380564, "action": "keys", "target": "server-500", "keys": ["Escape"]}
+{"t": 1796001235.733959, "action": "keys", "target": "server-500", "keys": ["Escape"]}
+{"t": 1796001236.0875313, "action": "keys", "target": "server-500", "keys": ["F6"]}
+{"t": 1796001236.4420593, "action": "keys", "target": "server-500", "keys": ["Up"]}
+{"t": 1796001236.6495395, "action": "capture", "target": "server-500", "label": "selected"}
+{"t": 1796001236.8031247, "action": "keys", "target": "server-500", "keys": ["t"]}
+{"t": 1796001237.8099494, "action": "capture", "target": "server-500", "label": "retry"}
+{"t": 1796001237.9630203, "action": "keys", "target": "server-500", "keys": ["C-z"]}
+{"t": 1796001238.16969, "action": "capture", "target": "server-500", "label": "ctrl-z"}
+{"t": 1796001238.322308, "action": "keys", "target": "server-500", "keys": ["C-l"]}
+{"t": 1796001238.529078, "action": "capture", "target": "server-500", "label": "redraw"}
+{"t": 1796001238.5424092, "action": "launch", "target": "partial-stream", "scenario": "partial-stream", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2074280"}
+{"t": 1796001239.6863666, "action": "keys", "target": "main", "keys": ["F8"]}
+{"t": 1796001239.8943238, "action": "capture", "target": "main", "label": "models-valid"}
+{"t": 1796001240.0472593, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001240.0498037, "action": "capture", "target": "partial-stream", "label": "initial"}
+{"t": 1796001240.052654, "action": "literal", "target": "partial-stream", "value": "@all Why test software?"}
+{"t": 1796001240.2530692, "action": "capture", "target": "main", "label": "models-palette-valid"}
+{"t": 1796001240.3569584, "action": "keys", "target": "partial-stream", "keys": ["Enter"]}
+{"t": 1796001240.4060235, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001240.7593305, "action": "keys", "target": "main", "keys": ["q"]}
+{"t": 1796001240.9660535, "action": "capture", "target": "main", "label": "models-closed"}
+{"t": 1796001241.11887, "action": "keys", "target": "main", "keys": ["F12"]}
+{"t": 1796001241.3245633, "action": "capture", "target": "main", "label": "diagnostics-valid"}
+{"t": 1796001241.3627996, "action": "capture", "target": "partial-stream", "label": "response"}
+{"t": 1796001241.4773903, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001241.516213, "action": "keys", "target": "partial-stream", "keys": ["F1"]}
+{"t": 1796001241.6832304, "action": "capture", "target": "main", "label": "diagnostics-palette-valid"}
+{"t": 1796001241.721356, "action": "capture", "target": "partial-stream", "label": "help"}
+{"t": 1796001241.8358283, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001241.8736825, "action": "keys", "target": "partial-stream", "keys": ["C-p"]}
+{"t": 1796001242.0777452, "action": "capture", "target": "partial-stream", "label": "help-palette"}
+{"t": 1796001242.1882524, "action": "keys", "target": "main", "keys": ["q"]}
+{"t": 1796001242.2295785, "action": "keys", "target": "partial-stream", "keys": ["Escape"]}
+{"t": 1796001242.3933837, "action": "capture", "target": "main", "label": "diagnostics-closed"}
+{"t": 1796001242.395067, "action": "literal", "target": "main", "value": "/settings"}
+{"t": 1796001242.5818465, "action": "keys", "target": "partial-stream", "keys": ["Escape"]}
+{"t": 1796001242.6970477, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001242.9343848, "action": "keys", "target": "partial-stream", "keys": ["F6"]}
+{"t": 1796001243.288536, "action": "keys", "target": "partial-stream", "keys": ["Up"]}
+{"t": 1796001243.4937553, "action": "capture", "target": "partial-stream", "label": "selected"}
+{"t": 1796001243.6458166, "action": "keys", "target": "partial-stream", "keys": ["t"]}
+{"t": 1796001243.7018015, "action": "capture", "target": "main", "label": "settings-valid"}
+{"t": 1796001243.8538005, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001244.0587313, "action": "capture", "target": "main", "label": "settings-palette-valid"}
+{"t": 1796001244.210786, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001244.5642586, "action": "keys", "target": "main", "keys": ["q"]}
+{"t": 1796001244.652374, "action": "capture", "target": "partial-stream", "label": "retry"}
+{"t": 1796001244.8053238, "action": "keys", "target": "partial-stream", "keys": ["C-z"]}
+{"t": 1796001244.9174213, "action": "keys", "target": "main", "keys": ["F6"]}
+{"t": 1796001245.0128603, "action": "capture", "target": "partial-stream", "label": "ctrl-z"}
+{"t": 1796001245.1659298, "action": "keys", "target": "partial-stream", "keys": ["C-l"]}
+{"t": 1796001245.2703564, "action": "keys", "target": "main", "keys": ["Down"]}
+{"t": 1796001245.3736486, "action": "capture", "target": "partial-stream", "label": "redraw"}
+{"t": 1796001245.3877792, "action": "launch", "target": "one-member-offline", "scenario": "one-member-offline", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2075078"}
+{"t": 1796001245.4758797, "action": "capture", "target": "main", "label": "selection"}
+{"t": 1796001245.6282089, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001245.8357573, "action": "capture", "target": "main", "label": "actions"}
+{"t": 1796001245.988656, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001246.1962368, "action": "capture", "target": "main", "label": "actions-palette"}
+{"t": 1796001246.3490558, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001246.7022731, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001246.8943644, "action": "capture", "target": "one-member-offline", "label": "initial"}
+{"t": 1796001246.8969622, "action": "literal", "target": "one-member-offline", "value": "@all Why test software?"}
+{"t": 1796001247.0550826, "action": "keys", "target": "main", "keys": ["F6"]}
+{"t": 1796001247.2002788, "action": "keys", "target": "one-member-offline", "keys": ["Enter"]}
+{"t": 1796001247.2583392, "action": "literal", "target": "main", "value": "/help ctrl+j"}
+{"t": 1796001247.5616307, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001248.20685, "action": "capture", "target": "one-member-offline", "label": "response"}
+{"t": 1796001248.35963, "action": "keys", "target": "one-member-offline", "keys": ["F1"]}
+{"t": 1796001248.5673351, "action": "capture", "target": "one-member-offline", "label": "help"}
+{"t": 1796001248.5681906, "action": "capture", "target": "main", "label": "help-search"}
+{"t": 1796001248.7201204, "action": "keys", "target": "one-member-offline", "keys": ["C-p"]}
+{"t": 1796001248.7209516, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001248.9274843, "action": "capture", "target": "one-member-offline", "label": "help-palette"}
+{"t": 1796001248.9278882, "action": "capture", "target": "main", "label": "help-filter-palette"}
+{"t": 1796001249.0806503, "action": "keys", "target": "one-member-offline", "keys": ["Escape"]}
+{"t": 1796001249.0809367, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001249.4353232, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001249.4354043, "action": "keys", "target": "one-member-offline", "keys": ["Escape"]}
+{"t": 1796001249.789477, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001249.7895904, "action": "keys", "target": "one-member-offline", "keys": ["F6"]}
+{"t": 1796001249.9958515, "action": "paste", "target": "main", "value": "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons"}
+{"t": 1796001250.1430063, "action": "keys", "target": "one-member-offline", "keys": ["Up"]}
+{"t": 1796001250.3022435, "action": "capture", "target": "main", "label": "multiline"}
+{"t": 1796001250.3053412, "action": "resize", "target": "main", "width": 60, "height": 18}
+{"t": 1796001250.3488472, "action": "capture", "target": "one-member-offline", "label": "selected"}
+{"t": 1796001250.5016503, "action": "keys", "target": "one-member-offline", "keys": ["t"]}
+{"t": 1796001250.6125278, "action": "capture", "target": "main", "label": "too-small"}
+{"t": 1796001250.7655969, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001250.9718337, "action": "capture", "target": "main", "label": "too-small-palette"}
+{"t": 1796001250.9745142, "action": "resize", "target": "main", "width": 100, "height": 30}
+{"t": 1796001251.2805636, "action": "capture", "target": "main", "label": "restored"}
+{"t": 1796001251.4336207, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001251.5075197, "action": "capture", "target": "one-member-offline", "label": "retry"}
+{"t": 1796001251.6599936, "action": "keys", "target": "one-member-offline", "keys": ["C-z"]}
+{"t": 1796001251.867043, "action": "capture", "target": "one-member-offline", "label": "ctrl-z"}
+{"t": 1796001252.019851, "action": "keys", "target": "one-member-offline", "keys": ["C-l"]}
+{"t": 1796001252.2259681, "action": "capture", "target": "one-member-offline", "label": "redraw"}
+{"t": 1796001252.2392027, "action": "launch", "target": "malformed", "scenario": "malformed", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2075600"}
+{"t": 1796001253.4402149, "action": "capture", "target": "main", "label": "rank-finish"}
+{"t": 1796001253.4429183, "action": "resize", "target": "main", "width": 140, "height": 42}
+{"t": 1796001253.7458506, "action": "capture", "target": "malformed", "label": "initial"}
+{"t": 1796001253.7486026, "action": "capture", "target": "main", "label": "wide"}
+{"t": 1796001253.7515304, "action": "paste", "target": "malformed", "value": "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons"}
+{"t": 1796001254.2049928, "action": "keys", "target": "malformed", "keys": ["Enter"]}
+{"t": 1796001256.2113717, "action": "capture", "target": "malformed", "label": "response"}
+{"t": 1796001256.3642752, "action": "keys", "target": "malformed", "keys": ["F1"]}
+{"t": 1796001256.5704184, "action": "capture", "target": "malformed", "label": "help"}
+{"t": 1796001256.723055, "action": "keys", "target": "malformed", "keys": ["C-p"]}
+{"t": 1796001256.9274228, "action": "capture", "target": "malformed", "label": "help-palette"}
+{"t": 1796001257.079313, "action": "keys", "target": "malformed", "keys": ["Escape"]}
+{"t": 1796001257.432394, "action": "keys", "target": "malformed", "keys": ["Escape"]}
+{"t": 1796001257.7856014, "action": "keys", "target": "malformed", "keys": ["C-z"]}
+{"t": 1796001257.9922223, "action": "capture", "target": "malformed", "label": "ctrl-z"}
+{"t": 1796001258.1451747, "action": "keys", "target": "malformed", "keys": ["C-l"]}
+{"t": 1796001258.3518908, "action": "capture", "target": "malformed", "label": "redraw"}
+{"t": 1796001258.3655107, "action": "launch", "target": "catalog-down", "scenario": "catalog-down", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2076072"}
+{"t": 1796001263.1323655, "action": "reference-launch", "target": "lazygit", "command": "lazygit"}
+{"t": 1796001264.1390204, "action": "capture", "target": "lazygit", "label": "initial"}
+{"t": 1796001264.1425798, "action": "reference-launch", "target": "helix", "command": "hx"}
+{"t": 1796001265.1500523, "action": "capture", "target": "helix", "label": "initial"}
+{"t": 1796001265.1535726, "action": "reference-launch", "target": "k9s", "command": "k9s --readonly"}
+{"t": 1796001266.1602626, "action": "capture", "target": "k9s", "label": "initial"}
+{"t": 1796001266.314156, "action": "keys", "target": "lazygit", "keys": ["Enter"]}
+{"t": 1796001266.520896, "action": "capture", "target": "lazygit", "label": "after-enter"}
+{"t": 1796001266.6736684, "action": "keys", "target": "lazygit", "keys": ["?"]}
+{"t": 1796001266.880259, "action": "capture", "target": "lazygit", "label": "help"}
+{"t": 1796001267.0330167, "action": "keys", "target": "helix", "keys": ["Space"]}
+{"t": 1796001267.2403605, "action": "capture", "target": "helix", "label": "space"}
+{"t": 1796001267.3936405, "action": "keys", "target": "helix", "keys": ["Escape"]}
+{"t": 1796001267.5978532, "action": "literal", "target": "helix", "value": ":open"}
+{"t": 1796001267.75569, "action": "capture", "target": "helix", "label": "commands"}
+{"t": 1796001267.908867, "action": "keys", "target": "helix", "keys": ["Escape"]}
+{"t": 1796001268.1125696, "action": "resize", "target": "helix", "width": 60, "height": 18}
+{"t": 1796001268.4197905, "action": "capture", "target": "helix", "label": "narrow"}
+{"t": 1796001268.4225078, "action": "resize", "target": "helix", "width": 100, "height": 30}
+{"t": 1796001268.7292655, "action": "capture", "target": "k9s", "label": "status"}
+{"t": 1796001274.5294466, "action": "launch", "target": "palette-test", "scenario": "happy", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2077637"}
+{"t": 1796001276.0359411, "action": "capture", "target": "palette-test", "label": "initial"}
+{"t": 1796001276.0386105, "action": "literal", "target": "palette-test", "value": "alpha beta gamma"}
+{"t": 1796001276.3416922, "action": "keys", "target": "palette-test", "keys": ["C-p"]}
+{"t": 1796001276.5456815, "action": "literal", "target": "palette-test", "value": "Backspace"}
+{"t": 1796001276.7035546, "action": "capture", "target": "palette-test", "label": "backspace-choice"}
+{"t": 1796001276.8569465, "action": "keys", "target": "palette-test", "keys": ["Enter"]}
+{"t": 1796001277.0644577, "action": "capture", "target": "palette-test", "label": "after-backspace"}
+{"t": 1796001277.2173572, "action": "keys", "target": "palette-test", "keys": ["Up"]}
+{"t": 1796001277.4231842, "action": "capture", "target": "palette-test", "label": "history-after-backspace"}
+{"t": 1796001277.575917, "action": "keys", "target": "palette-test", "keys": ["Escape"]}
+{"t": 1796001277.9289348, "action": "keys", "target": "palette-test", "keys": ["C-p"]}
+{"t": 1796001278.1318583, "action": "literal", "target": "palette-test", "value": "Ctrl+W"}
+{"t": 1796001278.2863736, "action": "capture", "target": "palette-test", "label": "word-choice"}
+{"t": 1796001278.4382117, "action": "keys", "target": "palette-test", "keys": ["Enter"]}
+{"t": 1796001278.6434214, "action": "capture", "target": "palette-test", "label": "after-word"}
+{"t": 1796001278.7957647, "action": "keys", "target": "palette-test", "keys": ["Up"]}
+{"t": 1796001279.0019817, "action": "capture", "target": "palette-test", "label": "history-after-word"}
+{"t": 1796001279.1542683, "action": "keys", "target": "palette-test", "keys": ["Escape"]}
+{"t": 1796001279.5069878, "action": "keys", "target": "palette-test", "keys": ["C-u"]}
+{"t": 1796001279.709456, "action": "literal", "target": "palette-test", "value": "/help ctrl+j"}
+{"t": 1796001280.011914, "action": "keys", "target": "palette-test", "keys": ["Enter"]}
+{"t": 1796001281.0184903, "action": "capture", "target": "palette-test", "label": "help-search-valid"}
+{"t": 1796001281.1713233, "action": "keys", "target": "palette-test", "keys": ["C-p"]}
+{"t": 1796001281.3790946, "action": "capture", "target": "palette-test", "label": "filter-palette"}
+{"t": 1796001281.5318594, "action": "keys", "target": "palette-test", "keys": ["Escape"]}
+{"t": 1796001281.8858988, "action": "keys", "target": "palette-test", "keys": ["Escape"]}
+{"t": 1796001282.2396576, "action": "keys", "target": "palette-test", "keys": ["C-u"]}
+{"t": 1796001282.5931273, "action": "keys", "target": "palette-test", "keys": ["C-p"]}
+{"t": 1796001282.796629, "action": "literal", "target": "palette-test", "value": "settings"}
+{"t": 1796001282.9531677, "action": "capture", "target": "palette-test", "label": "settings-choice"}
+{"t": 1796001283.106192, "action": "keys", "target": "palette-test", "keys": ["Enter"]}
+{"t": 1796001283.3120222, "action": "capture", "target": "palette-test", "label": "settings-insert"}
+{"t": 1796001285.801679, "action": "launch", "target": "catalog-check", "scenario": "catalog-down", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2078679"}
+{"t": 1796001287.3092558, "action": "capture", "target": "catalog-check", "label": "initial"}
+{"t": 1796001287.314861, "action": "capture", "target": "catalog-check", "label": "exit"}
+{"t": 1796001287.3290403, "action": "launch", "target": "accounting-timeout", "scenario": "accounting-timeout", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2078838"}
+{"t": 1796001288.8337505, "action": "capture", "target": "accounting-timeout", "label": "initial"}
+{"t": 1796001288.835456, "action": "literal", "target": "accounting-timeout", "value": "@all Why test software?"}
+{"t": 1796001289.1378865, "action": "keys", "target": "accounting-timeout", "keys": ["Enter"]}
+{"t": 1796001291.1447341, "action": "capture", "target": "accounting-timeout", "label": "response"}
+{"t": 1796001291.2978013, "action": "keys", "target": "accounting-timeout", "keys": ["F1"]}
+{"t": 1796001291.507847, "action": "capture", "target": "accounting-timeout", "label": "help"}
+{"t": 1796001291.6607506, "action": "keys", "target": "accounting-timeout", "keys": ["C-p"]}
+{"t": 1796001291.8675783, "action": "capture", "target": "accounting-timeout", "label": "help-palette"}
+{"t": 1796001292.0204775, "action": "keys", "target": "accounting-timeout", "keys": ["Escape"]}
+{"t": 1796001292.373633, "action": "keys", "target": "accounting-timeout", "keys": ["Escape"]}
+{"t": 1796001292.588804, "action": "launch", "target": "slow", "scenario": "slow", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2079520"}
+{"t": 1796001294.0966523, "action": "capture", "target": "slow", "label": "initial"}
+{"t": 1796001294.0995274, "action": "literal", "target": "slow", "value": "@all Why test software?"}
+{"t": 1796001294.4038625, "action": "keys", "target": "slow", "keys": ["Enter"]}
+{"t": 1796001296.4107044, "action": "capture", "target": "slow", "label": "response"}
+{"t": 1796001296.5635543, "action": "keys", "target": "slow", "keys": ["F1"]}
+{"t": 1796001296.7680702, "action": "capture", "target": "slow", "label": "help"}
+{"t": 1796001296.9198613, "action": "keys", "target": "slow", "keys": ["C-p"]}
+{"t": 1796001297.1253698, "action": "capture", "target": "slow", "label": "help-palette"}
+{"t": 1796001297.2774222, "action": "keys", "target": "slow", "keys": ["Escape"]}
+{"t": 1796001297.6299167, "action": "keys", "target": "slow", "keys": ["Escape"]}
+{"t": 1796001297.8323152, "action": "literal", "target": "slow", "value": "@all $forecast Will the project launch by 2027-12-31?"}
+{"t": 1796001298.134767, "action": "keys", "target": "slow", "keys": ["Enter"]}
+{"t": 1796001298.5872793, "action": "keys", "target": "slow", "keys": ["F1"]}
+{"t": 1796001298.7926931, "action": "capture", "target": "slow", "label": "running-help"}
+{"t": 1796001298.9449573, "action": "keys", "target": "slow", "keys": ["Escape"]}
+{"t": 1796001299.1484528, "action": "literal", "target": "slow", "value": "/stop"}
+{"t": 1796001299.4516187, "action": "keys", "target": "slow", "keys": ["Enter"]}
+{"t": 1796001300.4578984, "action": "capture", "target": "slow", "label": "stopped"}
+{"t": 1796001300.4610453, "action": "literal", "target": "slow", "value": "/save"}
+{"t": 1796001300.7650864, "action": "keys", "target": "slow", "keys": ["Enter"]}
+{"t": 1796001301.7714875, "action": "capture", "target": "slow", "label": "partial-save"}
+{"t": 1796001301.7843232, "action": "launch", "target": "human-steps", "scenario": "human-steps", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2080433"}
+{"t": 1796001303.2908359, "action": "capture", "target": "human-steps", "label": "initial"}
+{"t": 1796001303.2935724, "action": "literal", "target": "human-steps", "value": "@all Why test software?"}
+{"t": 1796001303.5977948, "action": "keys", "target": "human-steps", "keys": ["Enter"]}
+{"t": 1796001305.0812438, "action": "launch", "target": "dark", "scenario": "happy", "size": "100x30", "presentation": {"SQUAD_THEME": "dark", "COLORTERM": "truecolor"}, "command": "tmux attach -t squad-offline-2080694"}
+{"t": 1796001305.6052861, "action": "capture", "target": "human-steps", "label": "response"}
+{"t": 1796001305.7580833, "action": "keys", "target": "human-steps", "keys": ["F1"]}
+{"t": 1796001305.963725, "action": "capture", "target": "human-steps", "label": "help"}
+{"t": 1796001306.1169379, "action": "keys", "target": "human-steps", "keys": ["C-p"]}
+{"t": 1796001306.323562, "action": "capture", "target": "human-steps", "label": "help-palette"}
+{"t": 1796001306.476382, "action": "keys", "target": "human-steps", "keys": ["Escape"]}
+{"t": 1796001306.5886781, "action": "capture", "target": "dark", "label": "initial"}
+{"t": 1796001306.5913904, "action": "literal", "target": "dark", "value": "@all Why test software?"}
+{"t": 1796001306.8295028, "action": "keys", "target": "human-steps", "keys": ["Escape"]}
+{"t": 1796001306.8945887, "action": "keys", "target": "dark", "keys": ["Enter"]}
+{"t": 1796001307.0326679, "action": "literal", "target": "human-steps", "value": "@all $readback The service retains records. The operator deletes backups. The client retries requests."}
+{"t": 1796001307.3358839, "action": "keys", "target": "human-steps", "keys": ["Enter"]}
+{"t": 1796001307.9021614, "action": "capture", "target": "dark", "label": "replies"}
+{"t": 1796001308.054992, "action": "keys", "target": "dark", "keys": ["C-p"]}
+{"t": 1796001308.2625148, "action": "capture", "target": "dark", "label": "palette"}
+{"t": 1796001308.4154544, "action": "keys", "target": "dark", "keys": ["Escape"]}
+{"t": 1796001308.7686608, "action": "keys", "target": "dark", "keys": ["F1"]}
+{"t": 1796001308.9749799, "action": "capture", "target": "dark", "label": "help"}
+{"t": 1796001309.1281, "action": "keys", "target": "dark", "keys": ["Escape"]}
+{"t": 1796001309.3318796, "action": "resize", "target": "dark", "width": 80, "height": 24}
+{"t": 1796001309.3425524, "action": "capture", "target": "human-steps", "label": "pending"}
+{"t": 1796001309.4954977, "action": "keys", "target": "human-steps", "keys": ["C-p"]}
+{"t": 1796001309.6384916, "action": "capture", "target": "dark", "label": "compact"}
+{"t": 1796001309.6412446, "action": "resize", "target": "dark", "width": 140, "height": 42}
+{"t": 1796001309.7032328, "action": "capture", "target": "human-steps", "label": "pending-palette"}
+{"t": 1796001309.8565438, "action": "keys", "target": "human-steps", "keys": ["Escape"]}
+{"t": 1796001309.9477377, "action": "capture", "target": "dark", "label": "wide"}
+{"t": 1796001309.9614801, "action": "launch", "target": "light", "scenario": "happy", "size": "100x30", "presentation": {"SQUAD_THEME": "light", "COLORTERM": "truecolor"}, "command": "tmux attach -t squad-offline-2081078"}
+{"t": 1796001310.0596464, "action": "literal", "target": "human-steps", "value": "/continue"}
+{"t": 1796001310.3627036, "action": "keys", "target": "human-steps", "keys": ["Enter"]}
+{"t": 1796001311.4694161, "action": "capture", "target": "light", "label": "initial"}
+{"t": 1796001311.4722354, "action": "literal", "target": "light", "value": "@all Why test software?"}
+{"t": 1796001311.77596, "action": "keys", "target": "light", "keys": ["Enter"]}
+{"t": 1796001312.3694212, "action": "capture", "target": "human-steps", "label": "continued"}
+{"t": 1796001312.7837183, "action": "capture", "target": "light", "label": "replies"}
+{"t": 1796001312.9365911, "action": "keys", "target": "light", "keys": ["C-p"]}
+{"t": 1796001313.144547, "action": "capture", "target": "light", "label": "palette"}
+{"t": 1796001313.2974517, "action": "keys", "target": "light", "keys": ["Escape"]}
+{"t": 1796001313.6508644, "action": "keys", "target": "light", "keys": ["F1"]}
+{"t": 1796001313.8570642, "action": "capture", "target": "light", "label": "help"}
+{"t": 1796001314.0102193, "action": "keys", "target": "light", "keys": ["Escape"]}
+{"t": 1796001314.2136307, "action": "resize", "target": "light", "width": 80, "height": 24}
+{"t": 1796001314.5194407, "action": "capture", "target": "light", "label": "compact"}
+{"t": 1796001314.5226924, "action": "resize", "target": "light", "width": 140, "height": 42}
+{"t": 1796001314.8282194, "action": "capture", "target": "light", "label": "wide"}
+{"t": 1796001314.8412402, "action": "launch", "target": "mono", "scenario": "happy", "size": "100x30", "presentation": {"SQUAD_THEME": "mono", "COLORTERM": "truecolor"}, "command": "tmux attach -t squad-offline-2081551"}
+{"t": 1796001316.3463514, "action": "capture", "target": "mono", "label": "initial"}
+{"t": 1796001316.348061, "action": "literal", "target": "mono", "value": "@all Why test software?"}
+{"t": 1796001316.6507585, "action": "keys", "target": "mono", "keys": ["Enter"]}
+{"t": 1796001317.6582801, "action": "capture", "target": "mono", "label": "replies"}
+{"t": 1796001317.8112068, "action": "keys", "target": "mono", "keys": ["C-p"]}
+{"t": 1796001318.0175881, "action": "capture", "target": "mono", "label": "palette"}
+{"t": 1796001318.1704602, "action": "keys", "target": "mono", "keys": ["Escape"]}
+{"t": 1796001318.5235567, "action": "keys", "target": "mono", "keys": ["F1"]}
+{"t": 1796001318.730169, "action": "capture", "target": "mono", "label": "help"}
+{"t": 1796001318.8830647, "action": "keys", "target": "mono", "keys": ["Escape"]}
+{"t": 1796001319.0867975, "action": "resize", "target": "mono", "width": 80, "height": 24}
+{"t": 1796001319.3944712, "action": "capture", "target": "mono", "label": "compact"}
+{"t": 1796001319.3976448, "action": "resize", "target": "mono", "width": 140, "height": 42}
+{"t": 1796001319.7051976, "action": "capture", "target": "mono", "label": "wide"}
+{"t": 1796001319.7194133, "action": "launch", "target": "ansi16", "scenario": "happy", "size": "100x30", "presentation": {"SQUAD_THEME": "dark", "TERM": "xterm"}, "command": "tmux attach -t squad-offline-2082117"}
+{"t": 1796001321.2265239, "action": "capture", "target": "ansi16", "label": "initial"}
+{"t": 1796001321.2291408, "action": "literal", "target": "ansi16", "value": "@all Why test software?"}
+{"t": 1796001321.5328112, "action": "keys", "target": "ansi16", "keys": ["Enter"]}
+{"t": 1796001322.5400822, "action": "capture", "target": "ansi16", "label": "replies"}
+{"t": 1796001322.6928868, "action": "keys", "target": "ansi16", "keys": ["C-p"]}
+{"t": 1796001322.8661296, "action": "keys", "target": "palette-test", "keys": ["Escape"]}
+{"t": 1796001322.8994482, "action": "capture", "target": "ansi16", "label": "palette"}
+{"t": 1796001323.052387, "action": "keys", "target": "ansi16", "keys": ["Escape"]}
+{"t": 1796001323.2193882, "action": "keys", "target": "palette-test", "keys": ["C-u"]}
+{"t": 1796001323.4054513, "action": "keys", "target": "ansi16", "keys": ["F1"]}
+{"t": 1796001323.4225729, "action": "literal", "target": "palette-test", "value": "alpha beta gamma"}
+{"t": 1796001323.6115887, "action": "capture", "target": "ansi16", "label": "help"}
+{"t": 1796001323.7258317, "action": "keys", "target": "palette-test", "keys": ["C-p"]}
+{"t": 1796001323.7643895, "action": "keys", "target": "ansi16", "keys": ["Escape"]}
+{"t": 1796001323.9290535, "action": "literal", "target": "palette-test", "value": "delete"}
+{"t": 1796001323.9673398, "action": "resize", "target": "ansi16", "width": 80, "height": 24}
+{"t": 1796001324.0853963, "action": "capture", "target": "palette-test", "label": "delete-query"}
+{"t": 1796001324.2384186, "action": "keys", "target": "palette-test", "keys": ["C-u"]}
+{"t": 1796001324.275012, "action": "capture", "target": "ansi16", "label": "compact"}
+{"t": 1796001324.2782052, "action": "resize", "target": "ansi16", "width": 140, "height": 42}
+{"t": 1796001324.442092, "action": "literal", "target": "palette-test", "value": "word"}
+{"t": 1796001324.5848882, "action": "capture", "target": "ansi16", "label": "wide"}
+{"t": 1796001324.5978708, "action": "capture", "target": "palette-test", "label": "word-query"}
+{"t": 1796001324.598782, "action": "launch", "target": "soak", "scenario": "happy", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2082488"}
+{"t": 1796001324.7504597, "action": "keys", "target": "palette-test", "keys": ["Escape"]}
+{"t": 1796001324.9548194, "action": "confirm-launch", "target": "confirm", "override": "synthetic fixture threshold=0 only; /tmp/r4-confirm.sh"}
+{"t": 1796001326.106282, "action": "capture", "target": "soak", "label": "initial"}
+{"t": 1796001326.1089563, "action": "literal", "target": "soak", "value": "@all Long session marker 000"}
+{"t": 1796001326.4132981, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001326.4589064, "action": "literal", "target": "confirm", "value": "@member0 @member1 $debate Compare designs @judge"}
+{"t": 1796001326.5405247, "action": "capture", "target": "soak", "label": "messages-1"}
+{"t": 1796001326.5432012, "action": "literal", "target": "soak", "value": "@all Long session marker 001"}
+{"t": 1796001326.7627811, "action": "keys", "target": "confirm", "keys": ["Enter"]}
+{"t": 1796001326.8461728, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001326.9692848, "action": "literal", "target": "soak", "value": "@all Long session marker 002"}
+{"t": 1796001327.2723713, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001327.396104, "action": "literal", "target": "soak", "value": "@all Long session marker 003"}
+{"t": 1796001327.6999378, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001327.7690616, "action": "capture", "target": "confirm", "label": "preview"}
+{"t": 1796001327.8229673, "action": "literal", "target": "soak", "value": "@all Long session marker 004"}
+{"t": 1796001327.922128, "action": "keys", "target": "confirm", "keys": ["C-p"]}
+{"t": 1796001328.1248384, "action": "literal", "target": "confirm", "value": "Close panel"}
+{"t": 1796001328.126442, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001328.250229, "action": "literal", "target": "soak", "value": "@all Long session marker 005"}
+{"t": 1796001328.281023, "action": "capture", "target": "confirm", "label": "q-label"}
+{"t": 1796001328.433791, "action": "keys", "target": "confirm", "keys": ["Escape"]}
+{"t": 1796001328.5532367, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001328.6763723, "action": "literal", "target": "soak", "value": "@all Long session marker 006"}
+{"t": 1796001328.7866232, "action": "keys", "target": "confirm", "keys": ["q"]}
+{"t": 1796001328.9798105, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001328.9923315, "action": "capture", "target": "confirm", "label": "q-cancel"}
+{"t": 1796001329.1026669, "action": "literal", "target": "soak", "value": "@all Long session marker 007"}
+{"t": 1796001329.4058664, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001329.5296965, "action": "literal", "target": "soak", "value": "@all Long session marker 008"}
+{"t": 1796001329.8335094, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001329.9575362, "action": "literal", "target": "soak", "value": "@all Long session marker 009"}
+{"t": 1796001330.2609715, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001330.3833728, "action": "literal", "target": "soak", "value": "@all Long session marker 010"}
+{"t": 1796001330.686371, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001330.8094916, "action": "literal", "target": "soak", "value": "@all Long session marker 011"}
+{"t": 1796001331.1131487, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001331.236234, "action": "literal", "target": "soak", "value": "@all Long session marker 012"}
+{"t": 1796001331.5390277, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001331.6617785, "action": "literal", "target": "soak", "value": "@all Long session marker 013"}
+{"t": 1796001331.9650059, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001332.0877888, "action": "literal", "target": "soak", "value": "@all Long session marker 014"}
+{"t": 1796001332.390334, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001332.5131457, "action": "literal", "target": "soak", "value": "@all Long session marker 015"}
+{"t": 1796001332.8160477, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001332.938874, "action": "literal", "target": "soak", "value": "@all Long session marker 016"}
+{"t": 1796001333.2414973, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001333.3639007, "action": "literal", "target": "soak", "value": "@all Long session marker 017"}
+{"t": 1796001333.667404, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001333.7900093, "action": "literal", "target": "soak", "value": "@all Long session marker 018"}
+{"t": 1796001334.092788, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001334.2151456, "action": "literal", "target": "soak", "value": "@all Long session marker 019"}
+{"t": 1796001334.517919, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001334.6406398, "action": "literal", "target": "soak", "value": "@all Long session marker 020"}
+{"t": 1796001334.9435356, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001335.0660238, "action": "literal", "target": "soak", "value": "@all Long session marker 021"}
+{"t": 1796001335.368451, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001335.4908824, "action": "literal", "target": "soak", "value": "@all Long session marker 022"}
+{"t": 1796001335.7930865, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001335.9164026, "action": "literal", "target": "soak", "value": "@all Long session marker 023"}
+{"t": 1796001336.2196224, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001336.3418329, "action": "literal", "target": "soak", "value": "@all Long session marker 024"}
+{"t": 1796001336.6452363, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001336.7698133, "action": "capture", "target": "soak", "label": "messages-25"}
+{"t": 1796001336.7719073, "action": "literal", "target": "soak", "value": "@all Long session marker 025"}
+{"t": 1796001337.0748603, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001337.1981566, "action": "literal", "target": "soak", "value": "@all Long session marker 026"}
+{"t": 1796001337.5004213, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001337.622814, "action": "literal", "target": "soak", "value": "@all Long session marker 027"}
+{"t": 1796001337.9257426, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001338.047964, "action": "literal", "target": "soak", "value": "@all Long session marker 028"}
+{"t": 1796001338.350486, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001338.4731863, "action": "literal", "target": "soak", "value": "@all Long session marker 029"}
+{"t": 1796001338.7765617, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001338.899592, "action": "literal", "target": "soak", "value": "@all Long session marker 030"}
+{"t": 1796001339.202657, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001339.3250008, "action": "literal", "target": "soak", "value": "@all Long session marker 031"}
+{"t": 1796001339.6277802, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001339.7501233, "action": "literal", "target": "soak", "value": "@all Long session marker 032"}
+{"t": 1796001340.0540316, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001340.1765811, "action": "literal", "target": "soak", "value": "@all Long session marker 033"}
+{"t": 1796001340.479345, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001340.6022074, "action": "literal", "target": "soak", "value": "@all Long session marker 034"}
+{"t": 1796001340.9048955, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001341.027715, "action": "literal", "target": "soak", "value": "@all Long session marker 035"}
+{"t": 1796001341.330715, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001341.453016, "action": "literal", "target": "soak", "value": "@all Long session marker 036"}
+{"t": 1796001341.7556186, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001341.8782427, "action": "literal", "target": "soak", "value": "@all Long session marker 037"}
+{"t": 1796001342.180837, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001342.3034177, "action": "literal", "target": "soak", "value": "@all Long session marker 038"}
+{"t": 1796001342.6063726, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001342.7289872, "action": "literal", "target": "soak", "value": "@all Long session marker 039"}
+{"t": 1796001343.0315156, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001343.1537902, "action": "literal", "target": "soak", "value": "@all Long session marker 040"}
+{"t": 1796001343.4559808, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001343.5787606, "action": "literal", "target": "soak", "value": "@all Long session marker 041"}
+{"t": 1796001343.8824816, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001344.0047252, "action": "literal", "target": "soak", "value": "@all Long session marker 042"}
+{"t": 1796001344.3082097, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001344.4302077, "action": "literal", "target": "soak", "value": "@all Long session marker 043"}
+{"t": 1796001344.7326093, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001344.8550813, "action": "literal", "target": "soak", "value": "@all Long session marker 044"}
+{"t": 1796001345.1583726, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001345.281012, "action": "literal", "target": "soak", "value": "@all Long session marker 045"}
+{"t": 1796001345.583859, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001345.7061746, "action": "literal", "target": "soak", "value": "@all Long session marker 046"}
+{"t": 1796001346.0087285, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001346.1317968, "action": "literal", "target": "soak", "value": "@all Long session marker 047"}
+{"t": 1796001346.4348664, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001346.5577462, "action": "literal", "target": "soak", "value": "@all Long session marker 048"}
+{"t": 1796001346.8604705, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001346.9828706, "action": "literal", "target": "soak", "value": "@all Long session marker 049"}
+{"t": 1796001347.2854784, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001347.4102747, "action": "capture", "target": "soak", "label": "messages-50"}
+{"t": 1796001347.4127586, "action": "literal", "target": "soak", "value": "@all Long session marker 050"}
+{"t": 1796001347.715984, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001347.8381515, "action": "literal", "target": "soak", "value": "@all Long session marker 051"}
+{"t": 1796001348.1408718, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001348.2630491, "action": "literal", "target": "soak", "value": "@all Long session marker 052"}
+{"t": 1796001348.5654714, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001348.6877265, "action": "literal", "target": "soak", "value": "@all Long session marker 053"}
+{"t": 1796001348.9907832, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001349.1133425, "action": "literal", "target": "soak", "value": "@all Long session marker 054"}
+{"t": 1796001349.4162636, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001349.538554, "action": "literal", "target": "soak", "value": "@all Long session marker 055"}
+{"t": 1796001349.8409548, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001349.9632692, "action": "literal", "target": "soak", "value": "@all Long session marker 056"}
+{"t": 1796001350.265621, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001350.3880687, "action": "literal", "target": "soak", "value": "@all Long session marker 057"}
+{"t": 1796001350.6904564, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001350.8132865, "action": "literal", "target": "soak", "value": "@all Long session marker 058"}
+{"t": 1796001351.1157887, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001351.2314234, "action": "launch", "target": "edit", "scenario": "happy", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2084641"}
+{"t": 1796001351.237741, "action": "literal", "target": "soak", "value": "@all Long session marker 059"}
+{"t": 1796001351.5401843, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001351.662907, "action": "literal", "target": "soak", "value": "@all Long session marker 060"}
+{"t": 1796001351.9657044, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001352.0880523, "action": "literal", "target": "soak", "value": "@all Long session marker 061"}
+{"t": 1796001352.390841, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001352.5137184, "action": "literal", "target": "soak", "value": "@all Long session marker 062"}
+{"t": 1796001352.7358594, "action": "capture", "target": "edit", "label": "initial"}
+{"t": 1796001352.7376225, "action": "literal", "target": "edit", "value": "alpha beta gamma"}
+{"t": 1796001352.8164685, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001352.9387612, "action": "literal", "target": "soak", "value": "@all Long session marker 063"}
+{"t": 1796001353.0399687, "action": "keys", "target": "edit", "keys": ["C-p"]}
+{"t": 1796001353.2415683, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001353.2421832, "action": "literal", "target": "edit", "value": "Delete previous character"}
+{"t": 1796001353.3639495, "action": "literal", "target": "soak", "value": "@all Long session marker 064"}
+{"t": 1796001353.3967724, "action": "capture", "target": "edit", "label": "delete-char-choice"}
+{"t": 1796001353.5485215, "action": "keys", "target": "edit", "keys": ["Enter"]}
+{"t": 1796001353.66602, "action": "keys", "target": "soak", "keys": ["Enter"]}
+{"t": 1796001353.7534726, "action": "capture", "target": "edit", "label": "deleted-char"}
+{"t": 1796001353.7904747, "action": "capture", "target": "soak", "label": "messages-65"}
+{"t": 1796001353.794338, "action": "capture", "target": "soak", "label": "end"}
+{"t": 1796001353.905257, "action": "keys", "target": "edit", "keys": ["Up"]}
+{"t": 1796001353.9461732, "action": "keys", "target": "soak", "keys": ["C-f"]}
+{"t": 1796001354.1102643, "action": "capture", "target": "edit", "label": "history-one"}
+{"t": 1796001354.1487288, "action": "literal", "target": "soak", "value": "marker 024"}
+{"t": 1796001354.2631912, "action": "keys", "target": "edit", "keys": ["Down"]}
+{"t": 1796001354.3037856, "action": "capture", "target": "soak", "label": "search"}
+{"t": 1796001354.4561527, "action": "keys", "target": "soak", "keys": ["C-p"]}
+{"t": 1796001354.4685688, "action": "capture", "target": "edit", "label": "history-two"}
+{"t": 1796001354.6206622, "action": "keys", "target": "edit", "keys": ["Escape"]}
+{"t": 1796001354.6615798, "action": "capture", "target": "soak", "label": "search-palette"}
+{"t": 1796001354.8136716, "action": "keys", "target": "soak", "keys": ["Escape"]}
+{"t": 1796001354.9734097, "action": "keys", "target": "edit", "keys": ["C-p"]}
+{"t": 1796001355.166898, "action": "keys", "target": "soak", "keys": ["Escape"]}
+{"t": 1796001355.176954, "action": "literal", "target": "edit", "value": "Delete previous word"}
+{"t": 1796001355.4805279, "action": "keys", "target": "edit", "keys": ["Enter"]}
+{"t": 1796001355.6870492, "action": "capture", "target": "edit", "label": "deleted-word"}
+{"t": 1796001355.8397107, "action": "keys", "target": "edit", "keys": ["Up"]}
+{"t": 1796001356.047695, "action": "capture", "target": "edit", "label": "word-history-one"}
+{"t": 1796001356.2005322, "action": "keys", "target": "edit", "keys": ["Up"]}
+{"t": 1796001356.4073195, "action": "capture", "target": "edit", "label": "word-history-two"}
+{"t": 1796001356.5602388, "action": "keys", "target": "edit", "keys": ["Escape"]}
+{"t": 1796001356.913765, "action": "keys", "target": "edit", "keys": ["C-u"]}
+{"t": 1796001357.116423, "action": "literal", "target": "edit", "value": "@all unsent draft"}
+{"t": 1796001357.4196675, "action": "keys", "target": "edit", "keys": ["C-p"]}
+{"t": 1796001357.6233156, "action": "literal", "target": "edit", "value": "Open / submit"}
+{"t": 1796001357.7801795, "action": "capture", "target": "edit", "label": "submit-choice"}
+{"t": 1796001357.9337757, "action": "keys", "target": "edit", "keys": ["Enter"]}
+{"t": 1796001358.140561, "action": "capture", "target": "edit", "label": "submit-refused"}
+{"t": 1796001358.2935288, "action": "keys", "target": "edit", "keys": ["C-p"]}
+{"t": 1796001358.432541, "action": "keys", "target": "soak", "keys": ["PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage", "PPage"]}
+{"t": 1796001358.439253, "action": "capture", "target": "soak", "label": "paged"}
+{"t": 1796001358.4964147, "action": "literal", "target": "edit", "value": "Delete previous character"}
+{"t": 1796001358.5925624, "action": "keys", "target": "soak", "keys": ["End"]}
+{"t": 1796001358.8002362, "action": "keys", "target": "edit", "keys": ["Enter"]}
+{"t": 1796001358.8004403, "action": "capture", "target": "soak", "label": "live"}
+{"t": 1796001359.0066893, "action": "capture", "target": "edit", "label": "after-delete-again"}
+{"t": 1796001359.1599123, "action": "keys", "target": "edit", "keys": ["F6"]}
+{"t": 1796001359.3629186, "action": "literal", "target": "edit", "value": "\u001b[<0;8;28M\u001b[<0;8;28m"}
+{"t": 1796001359.5195336, "action": "capture", "target": "edit", "label": "mouse-composer"}
+{"t": 1796001359.5223627, "action": "literal", "target": "edit", "value": " mouse typed"}
+{"t": 1796001359.6793168, "action": "capture", "target": "edit", "label": "mouse-typed"}
+{"t": 1796001359.83207, "action": "keys", "target": "edit", "keys": ["C-u"]}
+{"t": 1796001360.0563235, "action": "paste", "target": "edit", "value": {"generator": "'line\\n' * 300000", "bytes": 1500000}}
+{"t": 1796001360.3702364, "action": "capture", "target": "edit", "label": "large-paste-refused"}
+{"t": 1796001360.522967, "action": "keys", "target": "edit", "keys": ["C-z"]}
+{"t": 1796001360.7307262, "action": "capture", "target": "edit", "label": "suspend-notice"}
+{"t": 1796001360.883816, "action": "keys", "target": "edit", "keys": ["C-l"]}
+{"t": 1796001361.0912871, "action": "capture", "target": "edit", "label": "repaint"}
+{"t": 1796001361.1080933, "action": "launch", "target": "ansi16-verified", "scenario": "happy", "size": "100x30", "presentation": {"SQUAD_THEME": "light"}, "command": "tmux attach -t squad-offline-2085623"}
+{"t": 1796001362.6145682, "action": "capture", "target": "ansi16-verified", "label": "initial"}
+{"t": 1796001362.6173754, "action": "literal", "target": "ansi16-verified", "value": "@all Why test software?"}
+{"t": 1796001362.9208386, "action": "keys", "target": "ansi16-verified", "keys": ["Enter"]}
+{"t": 1796001363.9274273, "action": "capture", "target": "ansi16-verified", "label": "replies"}
+{"t": 1796001379.0377219, "action": "literal", "target": "confirm", "value": "@member0 @member1 $debate Compare designs @judge"}
+{"t": 1796001379.3412876, "action": "keys", "target": "confirm", "keys": ["Enter"]}
+{"t": 1796001380.4944794, "action": "keys", "target": "confirm", "keys": ["C-p"]}
+{"t": 1796001380.69831, "action": "literal", "target": "confirm", "value": "Cancel"}
+{"t": 1796001380.855965, "action": "capture", "target": "confirm", "label": "cancel-palette"}
+{"t": 1796001381.0090714, "action": "keys", "target": "confirm", "keys": ["Escape"]}
+{"t": 1796001381.3627646, "action": "keys", "target": "confirm", "keys": ["q"]}
+{"t": 1796001381.5701358, "action": "capture", "target": "confirm", "label": "cancelled-again"}
+{"t": 1796001381.723344, "action": "keys", "target": "auth-401", "keys": ["Down"]}
+{"t": 1796001381.9303002, "action": "capture", "target": "auth-401", "label": "down-selected"}
+{"t": 1796001382.0831678, "action": "keys", "target": "auth-401", "keys": ["t"]}
+{"t": 1796001383.0900657, "action": "capture", "target": "auth-401", "label": "retry-down"}
+{"t": 1796001383.2428744, "action": "keys", "target": "rate-429", "keys": ["Down"]}
+{"t": 1796001383.4504118, "action": "capture", "target": "rate-429", "label": "down-selected"}
+{"t": 1796001383.6032884, "action": "keys", "target": "rate-429", "keys": ["t"]}
+{"t": 1796001384.6112595, "action": "capture", "target": "rate-429", "label": "retry-down"}
+{"t": 1796001384.764234, "action": "keys", "target": "server-500", "keys": ["Down"]}
+{"t": 1796001384.9700203, "action": "capture", "target": "server-500", "label": "down-selected"}
+{"t": 1796001385.1232913, "action": "keys", "target": "server-500", "keys": ["t"]}
+{"t": 1796001386.131264, "action": "capture", "target": "server-500", "label": "retry-down"}
+{"t": 1796001386.2842216, "action": "keys", "target": "partial-stream", "keys": ["Down"]}
+{"t": 1796001386.490188, "action": "capture", "target": "partial-stream", "label": "down-selected"}
+{"t": 1796001386.6434774, "action": "keys", "target": "partial-stream", "keys": ["t"]}
+{"t": 1796001387.64897, "action": "capture", "target": "partial-stream", "label": "retry-down"}
+{"t": 1796001387.8015854, "action": "keys", "target": "one-member-offline", "keys": ["Down"]}
+{"t": 1796001388.006373, "action": "capture", "target": "one-member-offline", "label": "down-selected"}
+{"t": 1796001388.1582785, "action": "keys", "target": "one-member-offline", "keys": ["t"]}
+{"t": 1796001389.1638734, "action": "capture", "target": "one-member-offline", "label": "retry-down"}
+{"t": 1796001389.173579, "action": "launch", "target": "input", "scenario": "happy", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2087892"}
+{"t": 1796001390.6802855, "action": "capture", "target": "input", "label": "initial"}
+{"t": 1796001390.7033548, "action": "paste", "target": "input", "value": {"generator": "'line\\n' * 300000", "bytes": 1500000}}
+{"t": 1796001391.0157888, "action": "capture", "target": "input", "label": "oversize"}
+{"t": 1796001391.1686718, "action": "keys", "target": "input", "keys": ["C-z"]}
+{"t": 1796001391.375322, "action": "capture", "target": "input", "label": "ctrl-z"}
+{"t": 1796001391.528175, "action": "keys", "target": "input", "keys": ["C-l"]}
+{"t": 1796001391.735102, "action": "capture", "target": "input", "label": "redraw"}
+{"t": 1796001391.8884091, "action": "keys", "target": "input", "keys": ["F6"]}
+{"t": 1796001392.0917082, "action": "literal", "target": "input", "value": "\u001b[<0;8;28M\u001b[<0;8;28m"}
+{"t": 1796001392.2447479, "action": "literal", "target": "input", "value": "mouse focus proof"}
+{"t": 1796001392.4026248, "action": "capture", "target": "input", "label": "mouse-input"}
+{"t": 1796001392.5557263, "action": "keys", "target": "input", "keys": ["C-u"]}
+{"t": 1796001392.7590892, "action": "literal", "target": "input", "value": "@all Why test software?"}
+{"t": 1796001392.8806348, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001393.06223, "action": "keys", "target": "input", "keys": ["Enter"]}
+{"t": 1796001393.0844288, "action": "literal", "target": "main", "value": "/set"}
+{"t": 1796001393.3879993, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001394.0660284, "action": "literal", "target": "input", "value": "\u001b[<64;40;10M"}
+{"t": 1796001394.223493, "action": "capture", "target": "input", "label": "mouse-wheel"}
+{"t": 1796001394.2266943, "action": "literal", "target": "input", "value": "\u001b[<0;40;10M\u001b[<0;40;10m"}
+{"t": 1796001394.384183, "action": "capture", "target": "input", "label": "mouse-reply"}
+{"t": 1796001394.394303, "action": "capture", "target": "main", "label": "settings-table"}
+{"t": 1796001394.537154, "action": "keys", "target": "input", "keys": ["C-p"]}
+{"t": 1796001394.547057, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001394.7438781, "action": "capture", "target": "input", "label": "mouse-selection-palette"}
+{"t": 1796001394.7526824, "action": "capture", "target": "main", "label": "settings-table-palette"}
+{"t": 1796001394.8966238, "action": "keys", "target": "input", "keys": ["C-c"]}
+{"t": 1796001394.9055567, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001395.103272, "action": "capture", "target": "input", "label": "ctrl-c-palette-exit"}
+{"t": 1796001395.2587056, "action": "keys", "target": "main", "keys": ["q"]}
+{"t": 1796001395.6125367, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001395.8163538, "action": "literal", "target": "main", "value": "@all $trace Retention"}
+{"t": 1796001396.120143, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001396.4273129, "action": "capture", "target": "main", "label": "trace-validation"}
+{"t": 1796001396.580123, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001396.7867312, "action": "paste", "target": "main", "value": "@all $trace Retention\n--\nRecords are retained for thirty days."}
+{"t": 1796001397.2412214, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001399.249302, "action": "capture", "target": "main", "label": "trace-finish"}
+{"t": 1796001399.4024272, "action": "keys", "target": "main", "keys": ["F9"]}
+{"t": 1796001399.6089401, "action": "capture", "target": "main", "label": "trace-detail"}
+{"t": 1796001399.7615578, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001399.9683733, "action": "capture", "target": "main", "label": "trace-palette"}
+{"t": 1796001400.121199, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001400.4745598, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001400.6808, "action": "paste", "target": "main", "value": "@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff."}
+{"t": 1796001401.1341927, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001403.143597, "action": "capture", "target": "main", "label": "crosscheck-finish"}
+{"t": 1796001403.2963896, "action": "keys", "target": "main", "keys": ["F5"]}
+{"t": 1796001403.503613, "action": "capture", "target": "main", "label": "coverage-grid"}
+{"t": 1796001403.656581, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001403.8638332, "action": "capture", "target": "main", "label": "grid-palette"}
+{"t": 1796001404.01676, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001404.370604, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001404.724455, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001404.9281008, "action": "literal", "target": "main", "value": "$"}
+{"t": 1796001405.0857084, "action": "capture", "target": "main", "label": "suggestions"}
+{"t": 1796001405.2384677, "action": "keys", "target": "main", "keys": ["C-p"]}
+{"t": 1796001405.4451845, "action": "capture", "target": "main", "label": "suggestions-palette"}
+{"t": 1796001405.59804, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001405.9514325, "action": "keys", "target": "main", "keys": ["Escape"]}
+{"t": 1796001406.303725, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001406.5074112, "action": "literal", "target": "human-steps", "value": "$debate Compare designs?"}
+{"t": 1796001406.810663, "action": "keys", "target": "human-steps", "keys": ["Enter"]}
+{"t": 1796001407.8156693, "action": "capture", "target": "human-steps", "label": "participant-pick"}
+{"t": 1796001407.9681878, "action": "keys", "target": "human-steps", "keys": ["C-p"]}
+{"t": 1796001408.1748307, "action": "capture", "target": "human-steps", "label": "pick-palette"}
+{"t": 1796001408.3269653, "action": "keys", "target": "human-steps", "keys": ["Escape"]}
+{"t": 1796001408.530024, "action": "literal", "target": "human-steps", "value": "@member0 @member1"}
+{"t": 1796001408.8334026, "action": "keys", "target": "human-steps", "keys": ["Enter"]}
+{"t": 1796001410.8409433, "action": "capture", "target": "human-steps", "label": "pick-finish"}
+{"t": 1796001413.6231143, "action": "keys", "target": "auth-401", "keys": ["Down"]}
+{"t": 1796001413.6802945, "action": "capture", "target": "auth-401", "label": "eligible-0"}
+{"t": 1796001413.8331332, "action": "keys", "target": "auth-401", "keys": ["t"]}
+{"t": 1796001414.840299, "action": "capture", "target": "auth-401", "label": "eligible-retry"}
+{"t": 1796001414.9933724, "action": "keys", "target": "rate-429", "keys": ["Down"]}
+{"t": 1796001415.0502133, "action": "capture", "target": "rate-429", "label": "eligible-0"}
+{"t": 1796001415.2030272, "action": "keys", "target": "rate-429", "keys": ["t"]}
+{"t": 1796001416.2098722, "action": "capture", "target": "rate-429", "label": "eligible-retry"}
+{"t": 1796001416.3628159, "action": "keys", "target": "server-500", "keys": ["Down"]}
+{"t": 1796001416.4210677, "action": "capture", "target": "server-500", "label": "eligible-0"}
+{"t": 1796001416.5740268, "action": "keys", "target": "server-500", "keys": ["t"]}
+{"t": 1796001417.5807636, "action": "capture", "target": "server-500", "label": "eligible-retry"}
+{"t": 1796001417.7340171, "action": "keys", "target": "partial-stream", "keys": ["Down"]}
+{"t": 1796001417.7909932, "action": "capture", "target": "partial-stream", "label": "eligible-0"}
+{"t": 1796001417.9438035, "action": "keys", "target": "partial-stream", "keys": ["t"]}
+{"t": 1796001418.9500515, "action": "capture", "target": "partial-stream", "label": "eligible-retry"}
+{"t": 1796001419.1029768, "action": "keys", "target": "one-member-offline", "keys": ["Down"]}
+{"t": 1796001419.15977, "action": "capture", "target": "one-member-offline", "label": "eligible-0"}
+{"t": 1796001419.312599, "action": "keys", "target": "one-member-offline", "keys": ["Down"]}
+{"t": 1796001419.3700721, "action": "capture", "target": "one-member-offline", "label": "eligible-1"}
+{"t": 1796001419.523144, "action": "keys", "target": "one-member-offline", "keys": ["Down"]}
+{"t": 1796001419.5795987, "action": "capture", "target": "one-member-offline", "label": "eligible-2"}
+{"t": 1796001419.732181, "action": "keys", "target": "one-member-offline", "keys": ["Down"]}
+{"t": 1796001419.7883449, "action": "capture", "target": "one-member-offline", "label": "eligible-3"}
+{"t": 1796001419.9413826, "action": "keys", "target": "one-member-offline", "keys": ["Down"]}
+{"t": 1796001419.998987, "action": "capture", "target": "one-member-offline", "label": "eligible-4"}
+{"t": 1796001420.1523104, "action": "keys", "target": "one-member-offline", "keys": ["Down"]}
+{"t": 1796001420.2098353, "action": "capture", "target": "one-member-offline", "label": "eligible-5"}
+{"t": 1796001420.3629022, "action": "keys", "target": "one-member-offline", "keys": ["t"]}
+{"t": 1796001421.370071, "action": "capture", "target": "one-member-offline", "label": "eligible-retry"}
+{"t": 1796001421.5229015, "action": "keys", "target": "soak", "keys": ["End"]}
+{"t": 1796001422.5294533, "action": "capture", "target": "soak", "label": "settled"}
+{"t": 1796001422.6822915, "action": "keys", "target": "soak", "keys": ["C-f"]}
+{"t": 1796001422.885658, "action": "literal", "target": "soak", "value": "marker 024"}
+{"t": 1796001423.0423648, "action": "capture", "target": "soak", "label": "settled-search"}
+{"t": 1796001423.1951609, "action": "keys", "target": "soak", "keys": ["Escape"]}
+{"t": 1796001449.1299374, "action": "keys", "target": "human-steps", "keys": ["C-u"]}
+{"t": 1796001449.3330023, "action": "literal", "target": "human-steps", "value": "@all $debate Compare designs?"}
+{"t": 1796001449.6367006, "action": "keys", "target": "human-steps", "keys": ["Enter"]}
+{"t": 1796001451.643678, "action": "capture", "target": "human-steps", "label": "pick-valid"}
+{"t": 1796001451.7967043, "action": "keys", "target": "human-steps", "keys": ["C-p"]}
+{"t": 1796001452.0035007, "action": "capture", "target": "human-steps", "label": "pick-palette-valid"}
+{"t": 1796001452.156299, "action": "keys", "target": "human-steps", "keys": ["Escape"]}
+{"t": 1796001452.3597312, "action": "literal", "target": "human-steps", "value": "@member0 @member1"}
+{"t": 1796001452.6629632, "action": "keys", "target": "human-steps", "keys": ["Enter"]}
+{"t": 1796001454.6706128, "action": "capture", "target": "human-steps", "label": "picked-finish"}
+{"t": 1796001454.6843956, "action": "launch", "target": "quote", "scenario": "happy", "size": "100x30", "presentation": {}, "command": "tmux attach -t squad-offline-2092965"}
+{"t": 1796001456.1915238, "action": "capture", "target": "quote", "label": "initial"}
+{"t": 1796001456.1941814, "action": "literal", "target": "quote", "value": "@all Why test software?"}
+{"t": 1796001456.4975996, "action": "keys", "target": "quote", "keys": ["Enter"]}
+{"t": 1796001457.651224, "action": "keys", "target": "quote", "keys": ["F6"]}
+{"t": 1796001458.0047362, "action": "keys", "target": "quote", "keys": ["Down"]}
+{"t": 1796001458.3586729, "action": "keys", "target": "quote", "keys": ["Down"]}
+{"t": 1796001458.5652127, "action": "capture", "target": "quote", "label": "reply"}
+{"t": 1796001458.7184327, "action": "keys", "target": "quote", "keys": ["Enter"]}
+{"t": 1796001458.9252565, "action": "capture", "target": "quote", "label": "actions"}
+{"t": 1796001459.07861, "action": "keys", "target": "quote", "keys": ["C-p"]}
+{"t": 1796001459.284635, "action": "capture", "target": "quote", "label": "actions-palette"}
+{"t": 1796001459.4378216, "action": "keys", "target": "quote", "keys": ["Escape"]}
+{"t": 1796001459.7910898, "action": "keys", "target": "quote", "keys": ["Enter"]}
+{"t": 1796001459.9943109, "action": "literal", "target": "quote", "value": "why"}
+{"t": 1796001460.15087, "action": "capture", "target": "quote", "label": "composing"}
+{"t": 1796001460.3035882, "action": "keys", "target": "quote", "keys": ["C-p"]}
+{"t": 1796001460.5068293, "action": "literal", "target": "quote", "value": "Ctrl+L"}
+{"t": 1796001460.6612997, "action": "capture", "target": "quote", "label": "key-search"}
+{"t": 1796001460.8132248, "action": "keys", "target": "quote", "keys": ["Escape"]}
+{"t": 1796001461.1660225, "action": "keys", "target": "quote", "keys": ["C-p"]}
+{"t": 1796001461.3685758, "action": "literal", "target": "quote", "value": "repaint"}
+{"t": 1796001461.5239146, "action": "capture", "target": "quote", "label": "name-search"}
+{"t": 1796001461.6759865, "action": "keys", "target": "quote", "keys": ["Escape"]}
+{"t": 1796001475.5255973, "action": "launch-exact-term", "target": "xterm-exact", "command": "env -u COLORTERM -u NO_COLOR -u SQUAD_THEME TERM=xterm scripts/offline-room.sh --run --scenario happy"}
+{"t": 1796001476.532176, "action": "literal", "target": "xterm-exact", "value": "@all Why test software?"}
+{"t": 1796001476.835405, "action": "keys", "target": "xterm-exact", "keys": ["Enter"]}
+{"t": 1796001477.9889424, "action": "keys", "target": "xterm-exact", "keys": ["C-l"]}
+{"t": 1796001478.1957092, "action": "capture", "target": "xterm-exact", "label": "replies"}
+{"t": 1796001478.3513105, "action": "keys", "target": "mono", "keys": ["C-p"]}
+{"t": 1796001478.5543132, "action": "literal", "target": "mono", "value": "retry"}
+{"t": 1796001478.7098942, "action": "capture", "target": "mono", "label": "retry-palette"}
+{"t": 1796001478.8625472, "action": "keys", "target": "mono", "keys": ["Escape"]}
+{"t": 1796001515.6989002, "action": "keys", "target": "quote", "keys": ["C-p"]}
+{"t": 1796001515.9017272, "action": "literal", "target": "quote", "value": "Open / submit"}
+{"t": 1796001516.2044995, "action": "keys", "target": "quote", "keys": ["Enter"]}
+{"t": 1796001516.4094653, "action": "capture", "target": "quote", "label": "submit-stays"}
+{"t": 1796001516.561389, "action": "keys", "target": "quote", "keys": ["Escape"]}
+{"t": 1796001516.7666383, "action": "capture", "target": "quote", "label": "submit-underlying"}
+{"t": 1796001516.9212453, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001517.1234782, "action": "literal", "target": "main", "value": "/export room"}
+{"t": 1796001517.426144, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001518.5794225, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001518.7862778, "action": "capture", "target": "main", "label": "export-collision"}
+{"t": 1796001518.9395294, "action": "keys", "target": "main", "keys": ["Tab"]}
+{"t": 1796001519.2933924, "action": "keys", "target": "main", "keys": ["Enter"]}
+{"t": 1796001519.5011988, "action": "capture", "target": "main", "label": "collision-recovered"}
+{"t": 1796001519.65411, "action": "keys", "target": "main", "keys": ["C-u"]}
+{"t": 1796001520.0083604, "action": "keys", "target": "k9s", "keys": ["?"]}
+{"t": 1796001520.2150426, "action": "capture", "target": "k9s", "label": "help"}
+{"t": 1796001520.3681293, "action": "keys", "target": "lazygit", "keys": ["Escape"]}
+{"t": 1796001520.721707, "action": "keys", "target": "lazygit", "keys": ["?"]}
+{"t": 1796001520.9252844, "action": "literal", "target": "lazygit", "value": "stash"}
+{"t": 1796001521.0821762, "action": "capture", "target": "lazygit", "label": "filtered-help"}
+{"t": 1796001521.2350497, "action": "keys", "target": "lazygit", "keys": ["Escape"]}
+{"t": 1796001521.4391227, "action": "resize", "target": "lazygit", "width": 60, "height": 18}
+{"t": 1796001521.7458498, "action": "capture", "target": "lazygit", "label": "narrow"}
+{"t": 1796001521.7487652, "action": "resize", "target": "lazygit", "width": 100, "height": 30}
+{"t": 1796001759.1403534, "action": "no-config-no-network-launch", "target": "no-config", "command": ["sudo", "-n", "unshare", "-n", "env", "-i", "PATH=/home/shoemoney/.codex/packages/standalone/releases/0.172.0-x86_64-unknown-linux-musl/codex-path:/home/shoemoney/.local/bin:/home/shoemoney/.codex/tmp/arg0-linux/codex-arg0tJbPGY:/home/shoemoney/.codex/packages/standalone/releases/0.172.0-x86_64-unknown-linux-musl/codex-path:/home/shoemoney/.local/bin:/home/shoemoney/.opencode/bin:/home/shoemoney/.cargo/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/snap/bin", "HOME=/tmp/squad-r4-no-config-jigzttbn/home", "TERM=xterm", "/home/shoemoney/.t3/worktrees/Squad/docs-ux-round-4-01d0d16b8989669b/target/debug/squad", "--env-file", "/dev/null", "--data-dir", "/tmp/squad-r4-no-config-jigzttbn/data"]}
+{"t": 1796001760.1464074, "action": "capture", "target": "no-config", "label": "first-run"}
+{"t": 1796001770.7433705, "action": "no-config-default-network-disabled", "target": "no-config-default", "command": "cd /tmp/squad-r4-first-run-pnems29a/home && sudo -n unshare -n env -i PATH=/home/shoemoney/.codex/packages/standalone/releases/0.172.0-x86_64-unknown-linux-musl/codex-path:/home/shoemoney/.local/bin:/home/shoemoney/.codex/tmp/arg0-linux/codex-arg0tJbPGY:/home/shoemoney/.codex/packages/standalone/releases/0.172.0-x86_64-unknown-linux-musl/codex-path:/home/shoemoney/.local/bin:/home/shoemoney/.opencode/bin:/home/shoemoney/.cargo/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/snap/bin HOME=/tmp/squad-r4-first-run-pnems29a/home TERM=xterm /home/shoemoney/.t3/worktrees/Squad/docs-ux-round-4-01d0d16b8989669b/target/debug/squad --data-dir /tmp/squad-r4-first-run-pnems29a/data"}
+{"t": 1796001771.749391, "action": "capture", "target": "no-config-default", "label": "setup"}
+{"t": 1796001817.833535, "action": "cleanup", "sessions": ["accounting-timeout", "ansi16", "ansi16-verified", "auth-401", "catalog-check", "confirm", "controller", "dark", "edit", "helix", "human-steps", "input", "k9s", "lazygit", "light", "main", "malformed", "mono", "no-config", "no-config-default", "one-member-offline", "palette-test", "partial-stream", "quote", "rate-429", "server-500", "slow", "soak", "xterm-exact"]}

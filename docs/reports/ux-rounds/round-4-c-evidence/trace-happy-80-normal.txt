@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a32-9c94-7147-b65a-af0a54aecd36
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+idle W0 L0       │TRACE
+member1 · 1      │  Complete
+idle W0 L0       │  The contest has finished.
+member2 · 2      │  Save the result: /save
+idle W0 L0       │  Retention
+member3 · 3      │  Result: complete
+idle W0 L0       │  Records persist thirty days. [C1]
+member4 · 4      │  [C1] Records retained thirty days
+idle W0 L0       │  Status: supported; independent sources: 1; contributing
+member5 · 5      │  members: 2
+idle W0 L0       │  • Quote S1 bytes 0..37: > Records are retained for thirty
+                 │  days.
+                 │  • @member2: supported, ok: Exact scope retained
+                 │  • @member5: supported, ok: Exact scope retained
+                 │  /save · /export trace · F7 details
+
+trace · Complete · Supported claims: 1 of 1
+/save · /export trace · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

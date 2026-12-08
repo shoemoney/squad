@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bb0-3ffc-72b1-ac6e-49e11c8bbfdd
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.91 · remaining $198.08 · 1 unknown
+member0 · 0      │me · complete
+live W0 L0       │  background write interruption
+member1 · 1
+idle W0 L0       │member0 · streaming
+member2 · 2      ▌  FIRST_TOKEN
+idle W0 L0
+member3 · 3
+idle W0 L0
+member4 · 4
+idle W0 L0
+member5 · 5
+idle W0 L0
+perplexity · son
+idle W0 L0
+
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost
+unknown: pending is a held reserve, unknown counts calls without a final cost.
+Use /help participants for the budget terms before another run.
+Esc stop
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

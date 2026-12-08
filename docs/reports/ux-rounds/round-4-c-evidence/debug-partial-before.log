@@ -1,0 +1,29 @@
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-c-outcomes-110e1281937e384d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.06s
+     Running tests/ux_r4_outcomes.rs (target/debug/deps/ux_r4_outcomes-ab696bcec20462de)
+
+running 1 test
+test partial_debug_keeps_only_the_latest_accepted_differential ... FAILED
+
+failures:
+
+---- partial_debug_keeps_only_the_latest_accepted_differential stdout ----
+
+thread 'partial_debug_keeps_only_the_latest_accepted_differential' (3241065) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:597:5:
+assertion `left == right` failed: DIFFERENTIAL
+H1 | DNS | live | 0
+RESULT · DIFFERENTIAL
+H1 | DNS | live | 1
+RESULT · DIFFERENTIAL
+H1 | DNS | eliminated | 2
+  left: 3
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    partial_debug_keeps_only_the_latest_accepted_differential
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test ux_r4_outcomes`

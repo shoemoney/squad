@@ -1,0 +1,13 @@
+{
+  "binaryEvidenceSourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
+  "releaseBase": "39e923cf2413f2e461ff7d0994402e1e896447d2",
+  "pickedOnlyOwnerCommit": "8b300eabded66f591cae3d7dd4507e4d108bc8b1",
+  "pickedAs": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
+  "sourceFingerprint": "a94b54227cd8da00a952031511808155a41181eb19a91cab1878d50dee395c81",
+  "remainingExpectedFailures": [
+    "data-session-delete-directory-refusal",
+    "data-session-delete-database-refusal",
+    "data-session-delete-receipt-exclusive"
+  ],
+  "qualification": "Evidence-only commit followed by one full standard gate on that frozen SHA; later unfinished product work stays follow-up."
+}

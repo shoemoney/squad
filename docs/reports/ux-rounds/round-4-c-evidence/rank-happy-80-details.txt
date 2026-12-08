@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a32-9c94-7147-b65a-af0a54aecd36
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  ORDER
+idle W0 L0       │  1. I3 — Refresh icons (score 0.42; 4–2)
+member1 · 1      │  close gap (60.2% implied win chance)
+idle W0 L0       │  2. I1 — Repair data loss (score 0.00; 3–3)
+member2 · 2      │  close gap (60.2% implied win chance)
+idle W0 L0       │  3. I2 — Improve search (score -0.42; 2–4)
+member3 · 3      │  Why the top items
+idle W0 L0       │  • I3: Supported by the pairwise comparisons
+member4 · 4      │  • I1: Supported by the pairwise comparisons
+idle W0 L0       │  • I2: Supported by the pairwise comparisons
+member5 · 5      │  Caveats: Close gaps are uncertain
+idle W0 L0       │  /save · /export rank · F7 details
+
+rank · Complete · Top choice: Refresh icons
+/save · /export rank · F7 details · Esc dismiss
+F7 expands scores and reports · complete a Debate, Probe, Survey or Decide first
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

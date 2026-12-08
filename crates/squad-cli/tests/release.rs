@@ -10,6 +10,44 @@ use fake_openrouter::{FakeOpenRouter, MODEL};
 mod support;
 use squad_protocol::*;
 
+// Concurrent forks can briefly inherit a writer for another test's private binary.
+// ETXTBSY means exec never started; retry only this transient launch error.
+fn executable_ready<T>(mut run: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+    let deadline = squad_test_support::Deadline::new(
+        std::time::Duration::from_secs(1),
+        "release.rs executable launch",
+    );
+    loop {
+        match run() {
+            Err(error) if cfg!(unix) && error.raw_os_error() == Some(26) && !deadline.expired() => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            result => return result,
+        }
+    }
+}
+trait CommandReady {
+    fn output_when_ready(&mut self) -> std::io::Result<Output>;
+    fn spawn_when_ready(&mut self) -> std::io::Result<std::process::Child>;
+}
+impl CommandReady for Command {
+    fn output_when_ready(&mut self) -> std::io::Result<Output> {
+        executable_ready(|| self.output())
+    }
+    fn spawn_when_ready(&mut self) -> std::io::Result<std::process::Child> {
+        executable_ready(|| self.spawn())
+    }
+}
+
+// Local runners can wrap every nested Cargo command to yield to an active CI job.
+// Cargo sets CARGO itself for test processes, so an explicit test-only override
+// is needed; ordinary CI runs keep their existing Cargo executable.
+fn cargo_program() -> std::ffi::OsString {
+    std::env::var_os("SQUAD_TEST_CARGO")
+        .or_else(|| std::env::var_os("CARGO"))
+        .unwrap_or_else(|| "cargo".into())
+}
+
 fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -29,7 +67,7 @@ fn release_binary() -> PathBuf {
     BINARY.with(|binary| {
         binary
             .get_or_init(|| {
-                let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+                let cargo = cargo_program();
                 // Ask Cargo so config-file and relative target directories work too.
                 let metadata = Command::new(&cargo)
                     .args([
@@ -40,7 +78,7 @@ fn release_binary() -> PathBuf {
                         "--offline",
                     ])
                     .current_dir(workspace())
-                    .output()
+                    .output_when_ready()
                     .unwrap();
                 assert!(metadata.status.success(), "{}", stderr(&metadata));
                 let metadata: serde_json::Value = serde_json::from_slice(&metadata.stdout).unwrap();
@@ -93,21 +131,25 @@ fn release_binary_snapshot_survives_source_replacement_and_removal() {
     let output = Command::new(&binary)
         .arg("--version")
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("SQUAD_PING", "off")
         .env("HOME", root.path())
         .current_dir(root.path())
-        .output()
+        .output_when_ready()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    assert_eq!(
-        text(&output).trim(),
-        format!("squad {}", env!("CARGO_PKG_VERSION"))
-    );
+    assert!(text(&output).starts_with(&format!("squad {} (commit ", env!("CARGO_PKG_VERSION"))));
+    assert!(text(&output).contains("; built "));
+    assert!(text(&output).contains("; target "));
+    assert!(text(&output).ends_with(")\n"));
 }
 
 fn squad(root: &Path) -> Command {
     let mut command = Command::new(release_binary());
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env("HTTP_PROXY", "http://127.0.0.1:9")
@@ -119,7 +161,7 @@ fn squad(root: &Path) -> Command {
 fn big_catalog() -> serde_json::Value {
     serde_json::json!({"data": [{"id": MODEL, "name": "Fixture reasoner", "context_length": 2000000,
         "top_provider": {"max_completion_tokens": 100000},
-        "supported_parameters": ["reasoning", "response_format"],
+        "supported_parameters": ["reasoning", "response_format", "structured_outputs"],
         "pricing": {"prompt": "0.000001", "completion": "0.000002"}}]})
 }
 
@@ -159,7 +201,10 @@ async fn run_env(
     let mut command = squad(root);
     command.envs(env.iter().copied());
     command
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_JUDGE_MODEL", MODEL)
         .env_remove("HTTPS_PROXY")
@@ -178,7 +223,7 @@ async fn spawn_and_collect(command: &mut Command, seconds: u64) -> (Output, bool
     let mut child = command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .spawn()
+        .spawn_when_ready()
         .unwrap();
     let mut out = child.stdout.take().unwrap();
     let mut err = child.stderr.take().unwrap();
@@ -192,14 +237,18 @@ async fn spawn_and_collect(command: &mut Command, seconds: u64) -> (Output, bool
         let _ = err.read_to_end(&mut buffer);
         buffer
     });
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    let deadline = squad_test_support::Deadline::new(
+        std::time::Duration::from_secs(seconds),
+        "release.rs completion",
+    );
     let mut timed_out = false;
     let status = loop {
         if let Some(status) = child.try_wait().unwrap() {
             break status;
         }
-        if std::time::Instant::now() >= deadline {
+        if deadline.expired() {
             child.kill().unwrap();
+            eprintln!("{}; state: child still running", deadline.error());
             timed_out = true;
             break child.wait().unwrap();
         }
@@ -292,12 +341,17 @@ fn count(root: &Path, kind: &str) -> i64 {
 #[test]
 fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
     let root = tempfile::tempdir().unwrap();
-    let version = squad(root.path()).arg("--version").output().unwrap();
+    let version = squad(root.path())
+        .arg("--version")
+        .output_when_ready()
+        .unwrap();
     assert!(version.status.success());
-    assert_eq!(
-        text(&version),
-        format!("squad {}\n", env!("CARGO_PKG_VERSION"))
-    );
+    let version_text = text(&version);
+    assert!(version_text.starts_with(&format!("squad {} (commit ", env!("CARGO_PKG_VERSION"))));
+    for label in ["; built ", "; target "] {
+        assert!(version_text.contains(label), "{version_text}");
+    }
+    assert!(version_text.ends_with(")\n"));
     let mut helps: Vec<Vec<&str>> = vec![
         vec!["--help"],
         vec!["send", "--help"],
@@ -318,11 +372,14 @@ fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
         helps.push(vec!["export", scope, "--help"]);
     }
     for args in helps {
-        let output = squad(root.path()).args(&args).output().unwrap();
+        let output = squad(root.path()).args(&args).output_when_ready().unwrap();
         assert!(output.status.success(), "{args:?}: {output:?}");
         assert!(output.stderr.is_empty(), "{args:?}");
     }
-    let overview = squad(root.path()).arg("--help").output().unwrap();
+    let overview = squad(root.path())
+        .arg("--help")
+        .output_when_ready()
+        .unwrap();
     for command in ["send", "export", "models", "doctor"] {
         assert!(text(&overview).contains(command), "{}", text(&overview));
     }
@@ -330,8 +387,8 @@ fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
 }
 
 #[test]
-fn six_workspace_crates_carry_release_metadata_and_versioned_internal_dependencies() {
-    let output = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+fn workspace_crates_carry_release_metadata_and_versioned_internal_dependencies() {
+    let output = Command::new(cargo_program())
         .args([
             "metadata",
             "--no-deps",
@@ -340,7 +397,7 @@ fn six_workspace_crates_carry_release_metadata_and_versioned_internal_dependenci
             "--offline",
         ])
         .current_dir(workspace())
-        .output()
+        .output_when_ready()
         .unwrap();
     assert!(output.status.success(), "{}", stderr(&output));
     let metadata: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
@@ -348,6 +405,13 @@ fn six_workspace_crates_carry_release_metadata_and_versioned_internal_dependenci
     for package in metadata["packages"].as_array().unwrap() {
         let name = package["name"].as_str().unwrap();
         names.push(name.to_owned());
+        if name == "squad-test-support" {
+            assert_eq!(
+                package["publish"],
+                serde_json::json!([]),
+                "test support stays private"
+            );
+        }
         assert_eq!(package["version"], env!("CARGO_PKG_VERSION"), "{name}");
         assert_eq!(package["license"], "Apache-2.0", "{name}");
         assert_eq!(
@@ -380,6 +444,7 @@ fn six_workspace_crates_carry_release_metadata_and_versioned_internal_dependenci
             "squad-core",
             "squad-protocol",
             "squad-store",
+            "squad-test-support",
             "squad-tui"
         ]
     );
@@ -415,7 +480,7 @@ fn license_and_notice_records_are_complete() {
 
 #[test]
 fn every_crate_packages_without_secrets_and_the_cli_ships_its_sources() {
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let cargo = cargo_program();
     for krate in [
         "squad-protocol",
         "squad-store",
@@ -434,7 +499,7 @@ fn every_crate_packages_without_secrets_and_the_cli_ships_its_sources() {
                 "--offline",
             ])
             .current_dir(workspace())
-            .output()
+            .output_when_ready()
             .unwrap();
         assert!(output.status.success(), "{krate}: {}", stderr(&output));
         let files = text(&output);
@@ -468,7 +533,7 @@ fn every_crate_packages_without_secrets_and_the_cli_ships_its_sources() {
 /// `cargo install squad-cli` cannot compile.
 #[test]
 fn packaged_squad_core_contains_every_embedded_prompt() {
-    let output = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+    let output = Command::new(cargo_program())
         .args([
             "package",
             "-p",
@@ -478,7 +543,7 @@ fn packaged_squad_core_contains_every_embedded_prompt() {
             "--offline",
         ])
         .current_dir(workspace())
-        .output()
+        .output_when_ready()
         .unwrap();
     let files = text(&output);
     let embedded =
@@ -524,12 +589,13 @@ async fn send_text_and_json_output_and_exit_codes() {
     .await;
     assert_eq!(human.status.code(), Some(0), "{human:?}");
     assert!(
-        text(&human).starts_with("Accepted (cursor "),
+        text(&human).starts_with("Models: fixture/reasoner-v1 · tier: unknown · Cross-check: unknown (independent\nverification unknown).\na: Release answer\n"),
         "{}",
         text(&human)
     );
+    assert!(!text(&human).contains("Accepted."));
     assert!(text(&human).contains("a: Release answer"));
-    assert!(stderr(&human).is_empty());
+    assert_only_progress(&human.stderr);
 
     let json = run(
         root.path(),
@@ -560,7 +626,7 @@ async fn send_text_and_json_output_and_exit_codes() {
         2,
     )
     .await;
-    assert_eq!(failed.status.code(), Some(1), "{failed:?}");
+    assert_eq!(failed.status.code(), Some(5), "{failed:?}");
     assert!(json_records(&failed).iter().any(|r| r["type"] == "ack"));
 
     let invalid = run(
@@ -570,10 +636,19 @@ async fn send_text_and_json_output_and_exit_codes() {
         2,
     )
     .await;
-    assert_eq!(invalid.status.code(), Some(1));
-    assert_eq!(
-        stderr(&invalid).trim(),
-        "Add at least one recipient: @nick or @all."
+    assert_eq!(invalid.status.code(), Some(2));
+    let invalid_help = stderr(&invalid);
+    assert!(
+        invalid_help.contains("The message needs a recipient."),
+        "{invalid_help}"
+    );
+    assert!(
+        invalid_help.contains("prepare a recipient such as @all before sending"),
+        "{invalid_help}"
+    );
+    assert!(
+        invalid_help.contains("Read command help: squad --help"),
+        "{invalid_help}"
     );
     let json_invalid = run(
         root.path(),
@@ -582,7 +657,7 @@ async fn send_text_and_json_output_and_exit_codes() {
         2,
     )
     .await;
-    assert_eq!(json_invalid.status.code(), Some(1));
+    assert_eq!(json_invalid.status.code(), Some(2));
     assert_eq!(
         json_records(&json_invalid)[0]["error"]["code"],
         "RECIPIENT_REQUIRED"
@@ -598,11 +673,14 @@ fn bus_log_bodies_flag_requires_bus_log_and_is_documented() {
     let root = tempfile::tempdir().unwrap();
     let output = squad(root.path())
         .args(["send", "@a hi", "--bus-log-bodies"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr(&output).contains("--bus-log"));
-    let help = squad(root.path()).arg("--help").output().unwrap();
+    let help = squad(root.path())
+        .arg("--help")
+        .output_when_ready()
+        .unwrap();
     assert!(text(&help).contains("--bus-log <file>") && text(&help).contains("--bus-log-bodies"));
     assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
 }
@@ -643,10 +721,6 @@ async fn bus_log_is_written_and_bodies_require_the_explicit_flag() {
     }
 }
 
-/// PRODUCT BUG (reported, not fixed here): a noninteractive refusal prints
-/// "Re-run with --yes" but leaves the pending preflight stored
-/// (crates/squad-cli/src/send.rs:224-232 returns without ContestCancel), so the
-/// re-run is rejected with CONTEST_BUSY / DEBATE_BUSY until the plan expires.
 #[tokio::test]
 async fn rerun_with_yes_after_a_refused_preflight_is_admitted() {
     let server = provider().await;
@@ -666,7 +740,7 @@ async fn rerun_with_yes_after_a_refused_preflight_is_admitted() {
         )
         .await
         .0;
-        assert_eq!(refused.status.code(), Some(1));
+        assert_eq!(refused.status.code(), Some(8));
         let rerun = run_env(
             root.path(),
             &[
@@ -719,23 +793,79 @@ async fn every_contest_requires_pre_confirmation_without_yes_and_admits_with_yes
         )
         .await
         .0;
-        assert_eq!(refused.status.code(), Some(1), "{kind}: {refused:?}");
+        assert_eq!(refused.status.code(), Some(8), "{kind}: {refused:?}");
         let records = json_records(&refused);
-        assert_eq!(records[0]["type"], format!("{kind}.preflight"), "{kind}");
-        assert_eq!(records[0]["confirmationRequired"], true, "{kind}");
-        assert!(
-            records[0]["estimate"]["modelCalls"].as_u64().unwrap() > 0,
-            "{kind}"
-        );
-        assert!(
-            records[0]["estimate"]["estimatedUsd"].as_f64().unwrap() > 0.0,
-            "{kind}"
-        );
-        assert_eq!(
-            records.last().unwrap()["error"]["message"],
-            "Confirmation required. Re-run with --yes in noninteractive mode.",
-            "{kind}"
-        );
+        if kind == "tournament" {
+            let quote = &records[0];
+            assert_eq!(quote["type"], "cost.quote");
+            assert_eq!(quote["kind"], kind);
+            let max = quote["maximumMicros"].as_u64().unwrap();
+            assert!(max > 0);
+            assert_eq!(quote["worstCaseUsd"], max as f64 / 1_000_000.0);
+            assert!(
+                quote["receiptId"]
+                    .as_str()
+                    .unwrap()
+                    .parse::<squad_protocol::EventId>()
+                    .is_ok()
+            );
+            assert_eq!(
+                quote["participants"],
+                serde_json::json!(["a", "b", "c", "d", "e", "f"]),
+                "{quote}"
+            );
+        } else {
+            assert_eq!(records[0]["type"], format!("{kind}.preflight"), "{kind}");
+            assert_eq!(records[0]["confirmationRequired"], true, "{kind}");
+            assert!(
+                records[0]["estimate"]["modelCalls"].as_u64().unwrap() > 0,
+                "{kind}"
+            );
+            assert!(
+                records[0]["estimate"]["estimatedUsd"].as_f64().unwrap() > 0.0,
+                "{kind}"
+            );
+        }
+        let error = &records.last().unwrap()["error"];
+        assert_eq!(error["code"], "COST_EXCEEDED_APPROVAL", "{kind}");
+        assert_eq!(error["cause"], "approval_required", "{kind}");
+        let guidance = error["message"].as_str().unwrap();
+        if kind == "tournament" {
+            assert!(
+                guidance.contains("Run the printed command (recommended)"),
+                "{guidance}"
+            );
+            assert!(
+                guidance.contains("Cancel: keep the draft without running the contest"),
+                "{guidance}"
+            );
+            let draft = records
+                .iter()
+                .find(|record| record["type"] == "contest.draft.saved")
+                .expect("the refused Tournament retains a replayable draft");
+            let replay = draft["resumeCommand"].as_str().unwrap();
+            let ceiling = replay
+                .split_ascii_whitespace()
+                .skip_while(|word| *word != "--max-usd")
+                .nth(1)
+                .unwrap()
+                .parse::<f64>()
+                .unwrap();
+            assert!(replay.contains(" --yes "), "{replay}");
+            assert_eq!(
+                squad_core::admission::ceiling_from_usd(ceiling).unwrap(),
+                records[0]["maximumMicros"].as_u64().unwrap()
+            );
+        } else {
+            for choice in [
+                "Review the quoted ceiling and run with --max-usd (recommended)",
+                "explicitly approve with --yes-paid",
+                "Use free models: squad setup",
+                "Cancel: no work was approved",
+            ] {
+                assert!(guidance.contains(choice), "{kind}: {guidance}");
+            }
+        }
         assert!(
             !records.iter().any(|r| r["type"] == "ack"),
             "{kind} admitted without --yes"
@@ -801,18 +931,114 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
     )
     .await
     .0;
-    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.status.code(), Some(8));
     let out = text(&output);
-    assert!(
-        stderr(&output).contains("Confirmation required. Re-run with --yes"),
-        "{}",
-        stderr(&output)
-    );
+    let guidance = stderr(&output);
+    for choice in [
+        "Review the quoted ceiling and run with --max-usd (recommended)",
+        "explicitly approve with --yes-paid",
+        "Use free models: squad setup",
+        "Cancel: no work was approved",
+    ] {
+        assert!(guidance.contains(choice), "{guidance}");
+    }
     assert!(out.starts_with("census preflight:"), "{out}");
-    assert!(
-        out.contains("28 model calls") && out.contains("reserved $2.66"),
-        "{out}"
+    assert_eq!(
+        out.lines().next().unwrap(),
+        "census preflight: 28 model calls; estimate $0.92; reserved $2.83; remaining $150.00"
     );
+    // The physical request carries a second schema copy under response_format.
+    // Reconstruct quote money from the frozen Census stages and the mock catalog
+    // rates, without using the production price or reservation functions.
+    let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
+    let (setup_json, plan_json): (String, String) = db
+        .query_row(
+            "SELECT setup_json, (SELECT payload FROM events WHERE kind='contest.preflight' ORDER BY seq DESC LIMIT 1)
+         FROM census_runs",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    let setup: squad_protocol::census::CensusSetup = serde_json::from_str(&setup_json).unwrap();
+    let plan: squad_protocol::ContestPreflight = serde_json::from_str(&plan_json).unwrap();
+    assert_eq!(
+        (
+            setup.participants.len(),
+            setup.passes,
+            plan.estimate.model_calls
+        ),
+        (6, 2, 28)
+    );
+    assert_eq!(setup.plan.text.as_str(), "Release plan: ship on Friday");
+    let pack = squad_core::prompts::PromptPack::from_override_dir(None).unwrap();
+    let templates = ["census.hunt", "census.merge", "census.rate", "census.final"].map(|name| {
+        let (system, user) = pack
+            .composition_source(name, true)
+            .or_else(|_| pack.composition_source(name, false))
+            .unwrap();
+        (system.len() + user.len()) as u64
+    });
+    let steps = squad_core::router::census::steps(
+        &setup.participants,
+        2,
+        setup.plan.text.as_str(),
+        &templates,
+        (setup.room_words, setup.plan_words),
+    );
+    assert_eq!(
+        steps
+            .iter()
+            .map(|step| step.calls * step.attempts)
+            .sum::<u32>(),
+        60
+    );
+    let calculate = |wire_schema: bool| {
+        let mut forecast = 0_u64;
+        let mut ceiling = 0_u64;
+        for step in &steps {
+            let reasoning = match setup.models[&step.target].effort {
+                squad_protocol::ReasoningEffort::Low => 1024,
+                squad_protocol::ReasoningEffort::Medium => 4096,
+                squad_protocol::ReasoningEffort::High => 8192,
+            };
+            let output = u64::from(step.visible) + reasoning;
+            let extra_schema = if wire_schema {
+                3 * step.schema + 256
+            } else {
+                0
+            };
+            let input = step.template + 160 + step.schema + step.data + extra_schema;
+            let repair = 4 * u64::from(step.visible) + 256 + 2048;
+            // The loopback catalog charges $1/$2 per million input/output
+            // tokens. Round each worst-case slot up before multiplying it.
+            forecast += u64::from(step.calls) * (input + output * 2);
+            let share = (((input + repair) as f64 * 0.000001 + output as f64 * 0.000002)
+                * 1_000_000.0)
+                .ceil() as u64;
+            ceiling += u64::from(step.calls * step.attempts) * share;
+        }
+        (forecast, ceiling)
+    };
+    let (forecast, ceiling) = calculate(true);
+    assert_eq!(
+        (plan.estimate.estimated_usd * 1_000_000.0).round() as u64,
+        forecast
+    );
+    assert_eq!(
+        (plan.estimate.reserved_usd * 1_000_000.0).round() as u64,
+        ceiling
+    );
+    let (old_forecast, old_ceiling) = calculate(false);
+    eprintln!(
+        "Census quote in microdollars: before wire schema {old_forecast}/{old_ceiling}; with wire schema {forecast}/{ceiling}"
+    );
+    assert_eq!(db.query_row(
+        "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+        [],
+        |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, i64>(2)?)),
+    ).unwrap(), (0, 0, 0));
+    assert_eq!((old_forecast + 5000) / 10000, 85);
+    assert_eq!(old_ceiling.div_ceil(10000), 267);
     assert!(!out.contains("Accepted"));
     assert!(server.captured_bodies().await.is_empty());
 }
@@ -842,7 +1068,7 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
 
     let exported = squad(root.path())
         .args(["export", "room", "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(exported.status.code(), Some(0), "{exported:?}");
     let markdown = text(&exported);
@@ -861,7 +1087,7 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
             "-o",
             file.to_str().unwrap(),
         ])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(to_file.status.code(), Some(0));
     assert_eq!(text(&to_file).trim(), file.to_str().unwrap());
@@ -874,10 +1100,13 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
     // models and doctor never open the room, so the lock does not matter.
     for command in ["models", "doctor"] {
         let output = squad(root.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env("SQUAD_MODEL_A", MODEL)
             .args([command, "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
         assert!(output.status.success(), "{command}: {output:?}");
     }
@@ -889,7 +1118,7 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
         2,
     )
     .await;
-    assert_eq!(blocked.status.code(), Some(1), "{blocked:?}");
+    assert_eq!(blocked.status.code(), Some(5), "{blocked:?}");
     assert!(!stderr(&blocked).is_empty());
     assert_eq!(server.captured_bodies().await.len(), posts);
 }
@@ -933,10 +1162,11 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             "{scope}: {}",
             text(&output)
         );
+        let committed_dir = session_dir(root.path());
         let _guard = lock(root.path());
         let exported = squad(root.path())
             .args(["export", scope, &id, "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
         assert_eq!(
             exported.status.code(),
@@ -945,10 +1175,17 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             text(&exported),
             stderr(&exported)
         );
+        let document = text(&exported);
+        assert!(document.starts_with("# "), "{scope}: {document}");
+        assert!(!document.contains("## Run details"), "{scope}: {document}");
         assert!(
-            text(&exported).starts_with('#'),
-            "{scope}: {}",
-            text(&exported)
+            !document.contains("<!-- Squad /export"),
+            "{scope}: {document}"
+        );
+        let summary = document.split("\n\n").nth(1).unwrap();
+        assert!(
+            (2..=4).contains(&summary.lines().count()) && !summary.starts_with('#'),
+            "{scope}: {document}"
         );
         let file = root.path().join(format!("{scope}.md"));
         let to_file = squad(root.path())
@@ -961,13 +1198,56 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
                 "--data-dir",
                 "data",
             ])
-            .output()
+            .output_when_ready()
             .unwrap();
         assert_eq!(text(&to_file).trim(), file.to_str().unwrap(), "{scope}");
+        let saved = std::fs::read_to_string(&file).unwrap();
+        assert!(
+            saved.starts_with("# ")
+                && saved.contains("## Run details")
+                && !saved.contains("open Squad’s terminal UI")
+                && !saved.contains("choose Save (/save)")
+                && !saved.contains("Reference: `/export"),
+            "{scope}: {saved}"
+        );
+        // File and machine outputs each retain their exact owning projection.
+        let scope_value: ExportScope = serde_json::from_value(serde_json::json!(scope)).unwrap();
+        let source = squad_core::export::StoreExportSource::new(committed_dir.join("squad.db"));
         assert_eq!(
-            std::fs::read_to_string(&file).unwrap(),
-            text(&exported).replace("\r", ""),
+            saved,
+            squad_core::export::saved_document(
+                &source,
+                scope_value.clone(),
+                Some(id.parse().unwrap())
+            )
+            .unwrap(),
             "{scope}"
+        );
+        let machine = squad(root.path())
+            .args(["export", scope, &id, "--json", "--data-dir", "data"])
+            .output_when_ready()
+            .unwrap();
+        assert!(machine.status.success(), "{scope}: {machine:?}");
+        let record: serde_json::Value = serde_json::from_slice(&machine.stdout).unwrap();
+        let archive = record["text"].as_str().unwrap();
+        assert_eq!(
+            archive,
+            squad_core::export::export(&source, scope_value, Some(id.parse().unwrap())).unwrap(),
+            "{scope}"
+        );
+        assert_eq!(archive.split("\n\n").nth(1).unwrap(), summary, "{scope}");
+        // Human presentation retains the public summary without protocol data.
+        assert!(
+            !document
+                .split_whitespace()
+                .filter(|word| !word.contains('/'))
+                .any(|word| word.contains(&id)),
+            "{scope}: {document}"
+        );
+        assert!(!document.contains("{\""), "{scope}: {document}");
+        assert!(
+            !document.contains("JUDGE_INVALID_VERDICT"),
+            "{scope}: {document}"
         );
         // A scope that does not match the contest is rejected without output.
         let other = if scope == "survey" {
@@ -977,9 +1257,9 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
         };
         let mismatch = squad(root.path())
             .args(["export", other, &id, "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
-        assert_eq!(mismatch.status.code(), Some(1), "{scope} as {other}");
+        assert_eq!(mismatch.status.code(), Some(2), "{scope} as {other}");
         assert!(mismatch.stdout.is_empty());
     }
 }
@@ -1016,7 +1296,7 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
     let _guard = lock(root.path());
     let exported = squad(root.path())
         .args(["export", "grill", &id, "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(
         exported.status.code(),
@@ -1025,12 +1305,29 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
         text(&exported),
         stderr(&exported)
     );
-    assert!(text(&exported).starts_with('#'));
+    let human = text(&exported);
+    assert!(human.starts_with("# "));
+    assert!(!human.contains("## Run details"));
+    let complete = squad(root.path())
+        .args(["export", "grill", &id, "--json", "--data-dir", "data"])
+        .output_when_ready()
+        .unwrap();
+    assert!(complete.status.success(), "{complete:?}");
+    let record: serde_json::Value = serde_json::from_slice(&complete.stdout).unwrap();
+    let document = record["text"].as_str().unwrap();
+    assert!(document.starts_with("# ") && document.contains("## Run details"));
+    assert!(!document.contains("<!-- Squad /export"));
+    assert!(
+        document.contains(
+            "For the shareable result, open Squad’s terminal UI and choose Save (/save)."
+        )
+    );
+    assert!((2..=4).contains(&document.split("\n\n").nth(1).unwrap().lines().count()));
     let mismatch = squad(root.path())
         .args(["export", "tournament", &id, "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
-    assert_eq!(mismatch.status.code(), Some(1));
+    assert_eq!(mismatch.status.code(), Some(2));
 }
 
 #[tokio::test]
@@ -1057,7 +1354,7 @@ async fn question_first_grill_collects_answers_and_the_room_stays_exportable() {
     assert!(count(root.path(), "contest.pick_requested") <= 1);
     let room = squad(root.path())
         .args(["export", "room", "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(room.status.code(), Some(0));
     assert!(text(&room).contains("Which database?"));
@@ -1071,17 +1368,25 @@ fn doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero() {
     {
         let mut db = squad_store::open(data.join("squad.db")).unwrap();
         squad_store::schema::migrate(&mut db).unwrap();
-        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-        db.execute(
-            "INSERT INTO spend_daily VALUES (?1,1234567,2500000,2)",
-            [&today],
-        )
-        .unwrap();
+        let today = chrono::Local::now().date_naive();
+        // This tests formatting one current-day balance. A child can start
+        // after midnight (including a cold release build), so seed both valid
+        // days. The assertions still require one day's amounts, not their sum.
+        for day in [today, today.succ_opt().unwrap()] {
+            db.execute(
+                "INSERT INTO spend_daily VALUES (?1,1234567,2500000,2)",
+                [day.to_string()],
+            )
+            .unwrap();
+        }
     }
     let output = squad(root.path())
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .args(["doctor", "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let out = text(&output);
@@ -1103,10 +1408,13 @@ async fn census_passes_is_a_persistent_room_variable_that_overrides_the_environm
     let root = tempfile::tempdir().unwrap();
     let doctor = |seed: &str| {
         let output = squad(root.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env("SQUAD_CENSUS_PASSES", seed)
             .args(["doctor", "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
         text(&output)
     };
@@ -1136,7 +1444,7 @@ async fn census_passes_is_a_persistent_room_variable_that_overrides_the_environm
         3,
     )
     .await;
-    assert_eq!(bad.status.code(), Some(1));
+    assert_eq!(bad.status.code(), Some(2));
     assert!(doctor("5").contains("effective 3"));
     assert!(server.captured_bodies().await.is_empty());
     // The persisted value is what the census preflight reports, not the seed.
@@ -1199,7 +1507,10 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
     };
     let mut command = squad(root.path());
     command
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_JUDGE_MODEL", MODEL)
         .env_remove("HTTPS_PROXY")
@@ -1218,14 +1529,18 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
         "data",
     ]);
     let interrupter = tokio::spawn(async move {
-        tokio::time::timeout(std::time::Duration::from_secs(20), watcher)
-            .await
-            .expect("probe setup was not committed before interrupt deadline")
-            .unwrap();
+        squad_test_support::timeout(
+            std::time::Duration::from_secs(20),
+            "release.rs::interrupting_a_running_contest_cleans_up_and_leaves_exportable_state",
+            watcher,
+        )
+        .await
+        .expect("probe setup was not committed before interrupt deadline")
+        .unwrap();
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         let pid = std::process::Command::new("pgrep")
             .args(["-n", "-f", "indicator only interrupt-test"])
-            .output()
+            .output_when_ready()
             .unwrap();
         let pid = String::from_utf8(pid.stdout).unwrap().trim().to_owned();
         assert!(!pid.is_empty(), "contest process not found");
@@ -1241,6 +1556,40 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
     interrupter.await.unwrap();
     assert!(!timed_out);
     assert_eq!(output.status.code(), Some(130), "{}", stderr(&output));
+    assert!(output.stderr.is_empty(), "{}", stderr(&output));
+    let records = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+        .collect::<Vec<_>>();
+    let summary = records
+        .iter()
+        .find(|row| row["type"] == "usage.total")
+        .expect("interrupt charge summary");
+    assert_eq!(summary["stopped"], true);
+    assert_eq!(summary["chargesFinal"], false);
+    assert!(
+        summary["checkCommand"]
+            .as_str()
+            .unwrap()
+            .contains("export room")
+    );
+    let active: i64 = db(root.path())
+        .query_row("SELECT COUNT(*) FROM contests WHERE active=1", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(active, 0, "Ctrl+C must stop the contest durably");
+    let runnable: i64 = db(root.path())
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        runnable, 0,
+        "Ctrl+C must cancel work before releasing the room"
+    );
     // The lock is released: a read-only export works and the stop caveat is committed.
     let id: String = db(root.path())
         .query_row(
@@ -1251,7 +1600,7 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
         .unwrap();
     let exported = squad(root.path())
         .args(["export", "probe", &id, "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(exported.status.code(), Some(0), "{}", stderr(&exported));
     // A fresh one-shot open can take the lock again (the interrupted process cleaned up).
@@ -1294,7 +1643,7 @@ fn seeded_debate_exports_fixed_banners_while_the_room_is_locked() {
     let _guard = lock(root.path());
     let output = squad(root.path())
         .args(["export", "debate", support::ID, "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     for title in ["OPENING", "ROUND 1", "FINAL ROUND", "VERDICT"] {
@@ -1390,10 +1739,29 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
         let _guard = lock(root.path());
         let output = squad(root.path())
             .args(["export", "census", &id.to_string(), "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-        let markdown = text(&output);
+        let human = text(&output);
+        assert!(human.contains("No rollback plan"), "{human}");
+        assert!(!human.contains("## Run details"), "{human}");
+        if reason.is_some() {
+            assert!(human.contains("stopped by user"), "{human}");
+        }
+        let complete = squad(root.path())
+            .args([
+                "export",
+                "census",
+                &id.to_string(),
+                "--json",
+                "--data-dir",
+                "data",
+            ])
+            .output_when_ready()
+            .unwrap();
+        assert!(complete.status.success(), "{complete:?}");
+        let record: serde_json::Value = serde_json::from_slice(&complete.stdout).unwrap();
+        let markdown = record["text"].as_str().unwrap();
         assert!(markdown.contains("No rollback plan"), "{markdown}");
         assert!(markdown.contains(
             "Models share blind spots; the true number still unfound is at least this estimate."
@@ -1406,14 +1774,38 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
                 "{markdown}"
             ),
             Some(reason) => assert!(
-                markdown.contains(&format!("· stopped · {reason}")),
+                markdown.contains(&format!(
+                    "· stopped · {}",
+                    squad_protocol::human::humanize(reason)
+                )) && markdown.contains(&format!("\"terminalReason\": \"{reason}\"")),
                 "{markdown}"
             ),
         }
         let wrong = squad(root.path())
             .args(["export", "debate", &id.to_string(), "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
-        assert_eq!(wrong.status.code(), Some(1));
+        assert_eq!(wrong.status.code(), Some(2));
     }
+}
+
+fn assert_only_progress(bytes: &[u8]) {
+    let text = std::str::from_utf8(bytes).unwrap();
+    let (log, progress) = text.split_once('\n').unwrap();
+    let path = std::path::Path::new(log.strip_prefix("Full log: ").expect(text));
+    assert_eq!(path.file_name().unwrap(), "log.md");
+    assert_eq!(
+        path.parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap(),
+        "sessions"
+    );
+    assert!(path.is_file(), "{log}");
+    assert_eq!(
+        progress, "Accepted.\nCollecting results. Press Ctrl+C to cancel.\n",
+        "human progress must be present once, with no internal event objects or metadata"
+    );
 }

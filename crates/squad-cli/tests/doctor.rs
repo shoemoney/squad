@@ -36,14 +36,15 @@ fn absent_database_is_read_only_and_reports_no_ledger_yet() {
 }
 
 #[test]
-fn response_model_mismatches_keep_work_attempt_and_concrete_slugs() {
+fn response_model_mismatches_keep_work_attempt_and_withhold_provider_text() {
     let temp = tempfile::tempdir().unwrap();
     let db = database(temp.path(), vec![]);
     db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,response_model,day,started_at,outcome,estimated_cost_usd,unresolved) VALUES (?1,1,1,'alpha','member:alpha','p/model-20261101','p/other-20261102','2026-11-24','2026-11-24T00:00:00Z','unknown',0.5,1)", [ID]).unwrap();
     let output = squad_cli::diagnostics::identities(temp.path()).unwrap();
     assert!(output.contains("attempt 1"));
     assert!(output.contains(ID));
-    assert!(output.contains("selected p/model-20261101; response p/other-20261102"));
+    assert!(output.contains("response differs from selected model; provider identity withheld"));
+    assert!(!output.contains("p/other-20261102"));
 }
 #[test]
 fn census_diagnostics_read_persisted_value_without_writing_or_replacing_seed() {
@@ -87,9 +88,16 @@ fn storage_reports_used_of_capacity_and_warns_near_and_at_the_ceiling() {
 use std::process::Command;
 
 fn doctor(root: &std::path::Path, extra: &[(&str, &str)], args: &[&str]) -> (bool, String) {
+    let (code, text) = doctor_exit(root, extra, args);
+    (code == 0, text)
+}
+
+fn doctor_exit(root: &std::path::Path, extra: &[(&str, &str)], args: &[&str]) -> (i32, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
         .env("OPENROUTER_API_KEY", "DOCTOR-SENTINEL-KEY")
@@ -107,7 +115,7 @@ fn doctor(root: &std::path::Path, extra: &[(&str, &str)], args: &[&str]) -> (boo
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
-    (output.status.success(), text)
+    (output.status.code().expect("doctor exited normally"), text)
 }
 
 fn line<'a>(text: &'a str, name: &str) -> &'a str {
@@ -137,6 +145,7 @@ fn defaults_effective_values_and_sources_are_reported_for_every_documented_varia
         ("SQUAD_BANNERS", "on", "on"),
         ("SQUAD_FX", "full", "full"),
         ("SQUAD_DAILY_MAX_USD", "150", "150"),
+        ("SQUAD_CONFIRM_USD", "2", "2"),
         ("SQUAD_GRILL_ROUNDS", "2", "2"),
         ("SQUAD_PLAN_WORDS", "1200", "1200"),
         ("SQUAD_FX_DEBUG", "unset", "unset"),
@@ -226,7 +235,7 @@ fn invalid_values_report_exact_diagnostics_and_independent_checks_continue() {
     for expected in [
         "Configuration: FAIL - SQUAD_BANNERS must be on, compact, or off.",
         "Configuration: FAIL - SQUAD_FX must be full, lite, or off.",
-        "Configuration: FAIL - SQUAD_DAILY_MAX_USD must be a positive finite number.",
+        "Configuration: FAIL - SQUAD_DAILY_MAX_USD must be a nonnegative finite number.",
         "Configuration: FAIL - SQUAD_GRILL_ROUNDS must be an integer from 1 to 10.",
         "Configuration: FAIL - SQUAD_PLAN_WORDS must be a positive integer.",
     ] {
@@ -235,8 +244,8 @@ fn invalid_values_report_exact_diagnostics_and_independent_checks_continue() {
     assert!(text.contains("SQUAD_REASONING_EFFORT_A"), "{text}");
     // Independent checks still ran and the credential stayed hidden.
     for check in [
-        "Credential presence: present",
-        "Data directory: writable",
+        "Credential presence: PASS - present",
+        "Data directory: PASS - writable",
         "Storage:",
         "Daily accounting:",
         "CENSUS_PASSES:",
@@ -293,6 +302,7 @@ async fn contest_diagnostics_keep_trace_identities_and_exclude_private_context()
             reasoning_effort: None,
         })
         .collect();
+    config.ping.enabled = false;
     config.judge.model = "m/x".into();
     config.budget.debate_confirm_usd = 0.;
     config.budget.daily_max_usd = 100.;
@@ -365,4 +375,207 @@ async fn contest_diagnostics_keep_trace_identities_and_exclude_private_context()
         ) & 0o777,
         0o600
     );
+}
+
+#[test]
+fn setup_status_contract_uses_real_doctor_and_never_defers_other_failures() {
+    let temp = tempfile::tempdir().unwrap();
+    for (extra, expected, success) in [
+        (vec![], "ready", true),
+        (vec![("OPENROUTER_API_KEY", "")], "missing_api_key", false),
+        (
+            vec![("OPENROUTER_API_KEY", ""), ("SQUAD_ROUNDS", "invalid")],
+            "failed",
+            false,
+        ),
+        (
+            vec![("OPENROUTER_API_KEY", "your-key-here")],
+            "failed",
+            false,
+        ),
+    ] {
+        let (code, text) = doctor_exit(temp.path(), &extra, &["--setup-status"]);
+        assert_eq!(code, if success { 0 } else { 1 }, "{text}");
+        assert_eq!(
+            text.lines()
+                .filter(|line| line.starts_with("SQUAD_DOCTOR_STATUS="))
+                .collect::<Vec<_>>(),
+            vec![format!("SQUAD_DOCTOR_STATUS={expected}")],
+            "{text}"
+        );
+        if expected == "missing_api_key" {
+            // A headless user without a key still gets the copy-paste instructions.
+            for needed in [
+                "Get a key: https://openrouter.ai/keys",
+                "Setup file: ",
+                "KEY='your-key-here'",
+                "Check: squad doctor",
+            ] {
+                assert!(text.contains(needed), "{needed} missing from:\n{text}");
+            }
+            // No call was ever made, so no failure or cost text about model resolution.
+            assert!(
+                text.contains("Model checks: not run yet; run squad setup\n"),
+                "{text}"
+            );
+            for noise in [
+                "Cached model resolution",
+                "private diagnostic withheld",
+                "Cost unknown",
+            ] {
+                assert!(!text.contains(noise), "{noise} in:\n{text}");
+            }
+        }
+    }
+    let blocked = temp.path().join("blocked");
+    std::fs::write(&blocked, "obstructed").unwrap();
+    let data = blocked.join("data");
+    for key in ["", "DOCTOR-SENTINEL-KEY"] {
+        let (code, text) = doctor_exit(
+            temp.path(),
+            &[
+                ("OPENROUTER_API_KEY", key),
+                ("SQUAD_DATA_DIR", data.to_str().unwrap()),
+            ],
+            &["--setup-status"],
+        );
+        assert_eq!(code, 1, "{text}");
+        assert!(
+            text.lines()
+                .any(|line| line == "SQUAD_DOCTOR_STATUS=failed"),
+            "{text}"
+        );
+    }
+}
+
+fn tree(root: &std::path::Path) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            found.push(path.strip_prefix(root).unwrap().display().to_string());
+            if path.is_dir() {
+                pending.push(path);
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// `setup.sh` reads `doctor --setup-status`: it must never spend money, touch the network
+/// or create a session, database, lock or ping cache, whatever the ping setting says.
+#[tokio::test]
+async fn setup_status_makes_no_requests_and_creates_no_state() {
+    let server = wiremock::MockServer::start().await;
+    for (key, expected) in [("DOCTOR-SENTINEL-KEY", "ready"), ("", "missing_api_key")] {
+        for ping in ["on", "force"] {
+            let temp = tempfile::tempdir().unwrap();
+            let before = tree(temp.path());
+            let (_, text) = doctor(
+                temp.path(),
+                &[
+                    ("SQUAD_PING", ping),
+                    ("OPENROUTER_API_KEY", key),
+                    ("OPENROUTER_BASE_URL", &server.uri()),
+                ],
+                &["--setup-status"],
+            );
+            assert!(
+                text.lines()
+                    .any(|l| l == format!("SQUAD_DOCTOR_STATUS={expected}")),
+                "{text}"
+            );
+            // The diagnostic log is written by every command; no session, database,
+            // lock or ping cache may appear.
+            let created: Vec<_> = tree(temp.path())
+                .into_iter()
+                .filter(|p| !before.contains(p))
+                .filter(|p| p.ends_with(".db") || p.contains("lock") || p.contains("session"))
+                .collect();
+            assert!(
+                created.is_empty(),
+                "doctor created state {created:?}: {text}"
+            );
+        }
+    }
+    assert!(
+        server.received_requests().await.unwrap().is_empty(),
+        "setup status made a network request"
+    );
+}
+
+#[tokio::test]
+async fn review_plain_doctor_with_ping_enabled_makes_no_requests() {
+    let server = wiremock::MockServer::start().await;
+    let temp = tempfile::tempdir().unwrap();
+    let (_, text) = doctor(
+        temp.path(),
+        &[("SQUAD_PING", "on"), ("OPENROUTER_BASE_URL", &server.uri())],
+        &[],
+    );
+    assert!(
+        server.received_requests().await.unwrap().is_empty(),
+        "{text}"
+    );
+}
+
+#[tokio::test]
+async fn review_online_doctor_is_read_only_even_with_a_room_running() {
+    let server = wiremock::MockServer::start().await;
+    wiremock::Mock::given(wiremock::matchers::method("GET"))
+        .respond_with(
+            wiremock::ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[]})),
+        )
+        .mount(&server)
+        .await;
+    let temp = tempfile::tempdir().unwrap();
+    for running in [false, true] {
+        let _lock = running.then(|| {
+            squad_store::room_lock::RoomLock::acquire(&temp.path().join("main.lock")).unwrap()
+        });
+        let (ok, text) = doctor(
+            temp.path(),
+            &[("SQUAD_PING", "on"), ("OPENROUTER_BASE_URL", &server.uri())],
+            &["--online", "--data-dir", temp.path().to_str().unwrap()],
+        );
+        assert!(ok, "{text}");
+        assert!(!temp.path().join("squad.db").exists());
+    }
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|r| r.method == "GET")
+    );
+}
+
+#[test]
+fn database_version_reads_the_saved_schema_without_changing_it() {
+    let root = tempfile::tempdir().unwrap();
+    let absent = squad_cli::diagnostics::database_version(root.path()).unwrap();
+    assert!(absent.contains("Database version: PASS - no database yet"));
+    assert!(!root.path().join("squad.db").exists());
+    let db = database(root.path(), vec![]);
+    let version: i64 = db
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .unwrap();
+    let before = db.total_changes();
+    let report = squad_cli::diagnostics::database_version(root.path()).unwrap();
+    assert!(report.contains(&format!("schema {version}; SQLite ")));
+    assert_eq!(db.total_changes(), before);
+    drop(db);
+    std::fs::write(root.path().join("squad.db"), "corrupt fixture").unwrap();
+    assert!(squad_cli::diagnostics::database_version(root.path()).is_err());
+}
+
+#[test]
+fn doctor_reports_configured_ordinary_confirmation_threshold() {
+    let temp = tempfile::tempdir().unwrap();
+    let (ok, text) = doctor(temp.path(), &[("SQUAD_CONFIRM_USD", "0.5000009")], &[]);
+    assert!(ok, "{text}");
+    assert!(line(&text, "SQUAD_CONFIRM_USD").contains("effective 0.5; source process environment"));
 }

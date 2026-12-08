@@ -1,0 +1,3470 @@
+{
+  "tested_head": "a19c5636e5434badde4fffe29c5497dbb7801d4e",
+  "exit_code": 0,
+  "test_threads": 8,
+  "build_jobs": 8,
+  "targets": 384,
+  "passed": 2817,
+  "failed": 0,
+  "ignored": 14,
+  "filtered": 0,
+  "method": "Last test result per Cargo Running/Doc-tests section, excluding nested subprocess result records",
+  "results": [
+    {
+      "target": "Running unittests src/lib.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/0a35b11ea54dfabb/out/squad_agents-0a35b11ea54dfabb)",
+      "status": "ok",
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_attribution.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/ec6cafd3ab418543/out/agents_attribution-ec6cafd3ab418543)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_bass_ackwards_prd.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/1509496543916ed6/out/agents_bass_ackwards_prd-1509496543916ed6)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_blow_it_up.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/5d6e28d252a75f0f/out/agents_blow_it_up-5d6e28d252a75f0f)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_census.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/4149a12eeee0505c/out/agents_census-4149a12eeee0505c)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_context.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/cd126979c20d3877/out/agents_context-cd126979c20d3877)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_debugging.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/165f7689a418afa2/out/agents_debugging-165f7689a418afa2)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_decide.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/0eed46918734f44f/out/agents_decide-0eed46918734f44f)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_forecast.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/e40f1fea4f8f2647/out/agents_forecast-e40f1fea4f8f2647)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_forge.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/5b2d5b2f799608d9/out/agents_forge-5b2d5b2f799608d9)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_integration.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/62248cd1d430f585/out/agents_integration-62248cd1d430f585)",
+      "status": "ok",
+      "passed": 33,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_judge.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/adb3e8beeedd4872/out/agents_judge-adb3e8beeedd4872)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_negotiate.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/4efbf9dc6935eae6/out/agents_negotiate-4efbf9dc6935eae6)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_openrouter.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/9f9acc2e12bf1fce/out/agents_openrouter-9f9acc2e12bf1fce)",
+      "status": "ok",
+      "passed": 35,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_rank.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/94be9178cd46e53f/out/agents_rank-94be9178cd46e53f)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_readback.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/bdbb92069b8368de/out/agents_readback-bdbb92069b8368de)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_registry.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/7ebcabc7e830df34/out/agents_registry-7ebcabc7e830df34)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_resolver.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/afb4478e7f8831a1/out/agents_resolver-afb4478e7f8831a1)",
+      "status": "ok",
+      "passed": 18,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_survey.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/6f02eccadd05c492/out/agents_survey-6f02eccadd05c492)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_trace.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/ad0178f41337130f/out/agents_trace-ad0178f41337130f)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_tune.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/7a67f21ae70fa6f2/out/agents_tune-7a67f21ae70fa6f2)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_wire_schema.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/fa52e7f391baee5f/out/agents_wire_schema-fa52e7f391baee5f)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_worker.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/4dbd5b2b508f81fb/out/agents_worker-4dbd5b2b508f81fb)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/attempt_tracing_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/45cf8756e96808fd/out/attempt_tracing_audit-45cf8756e96808fd)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/catalog.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/03d12ea181171e03/out/catalog-03d12ea181171e03)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/isolation.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-agents/92a1ec8dfb2dc794/out/isolation-92a1ec8dfb2dc794)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/512bd961512ae223/out/squad_cli-512bd961512ae223)",
+      "status": "ok",
+      "passed": 62,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running unittests src/main.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/8d258da00592f0ff/out/squad-8d258da00592f0ff)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/alias_cache_offline.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/1edb70950f9fa5f0/out/alias_cache_offline-1edb70950f9fa5f0)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/attack_chain.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/bc8e8a441a45f8b9/out/attack_chain-bc8e8a441a45f8b9)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/catalog.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/f738886c5c0ddc06/out/catalog-f738886c5c0ddc06)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/cli_errors.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/38c0fac9e858f226/out/cli_errors-38c0fac9e858f226)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/commands.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/37792a9702c33f3f/out/commands-37792a9702c33f3f)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/configuration.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/fe98e738103d30ae/out/configuration-fe98e738103d30ae)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/doctor.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/9b49628853b7df4a/out/doctor-9b49628853b7df4a)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/0504044ffc34fe0c/out/export-0504044ffc34fe0c)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/foundations_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/25424e17703cca5f/out/foundations_audit-25424e17703cca5f)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/free_judge.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/2b3bd48a1c5d6fdb/out/free_judge-2b3bd48a1c5d6fdb)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/lifecycle.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/a86f3afd4a7081b6/out/lifecycle-a86f3afd4a7081b6)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m3_diagnostics_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/580f2263e5d3144e/out/m3_diagnostics_audit-580f2263e5d3144e)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m3_output_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/3cde6841982ecd7e/out/m3_output_audit-3cde6841982ecd7e)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_credential_safety.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/7f751f75390c1d00/out/m6_credential_safety-7f751f75390c1d00)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_observability.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/4e24bb14645b6b52/out/m6_observability-4e24bb14645b6b52)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_output_safety.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/c2d97bfe33562619/out/m6_output_safety-c2d97bfe33562619)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_performance.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/efe19e700dfde8c1/out/m6_performance-efe19e700dfde8c1)",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_setup.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/deb047c2851b1f50/out/m6_setup-deb047c2851b1f50)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/mcp.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/f92956b986593309/out/mcp-f92956b986593309)",
+      "status": "ok",
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/mcp_shutdown.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/317608752a3cc100/out/mcp_shutdown-317608752a3cc100)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/models.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/a8c87e2372c429ff/out/models-a8c87e2372c429ff)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/offline_fixture.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/5f5e2f3cacca1149/out/offline_fixture-5f5e2f3cacca1149)",
+      "status": "ok",
+      "passed": 63,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/offline_launcher.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/51db2054b7701d85/out/offline_launcher-51db2054b7701d85)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/onboarding.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/a9e0e574ced5ecca/out/onboarding-a9e0e574ced5ecca)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/onramp.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/f25625d4a0b624a6/out/onramp-f25625d4a0b624a6)",
+      "status": "ok",
+      "passed": 41,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/output.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/15b60856f3948c64/out/output-15b60856f3948c64)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/pty.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/cac3e1cd94553c7e/out/pty-cac3e1cd94553c7e)",
+      "status": "ok",
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/real_room.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/28caf82702536870/out/real_room-28caf82702536870)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/release.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/269ddff1d401c73d/out/release-269ddff1d401c73d)",
+      "status": "ok",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/save_artifacts.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/f23156f8a7d9e1a6/out/save_artifacts-f23156f8a7d9e1a6)",
+      "status": "ok",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/send.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/9d31488310c9fbac/out/send-9d31488310c9fbac)",
+      "status": "ok",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/send_commands.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/4a9f54d281824674/out/send_commands-4a9f54d281824674)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/send_no_wait.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/a15c4488ee6506d9/out/send_no_wait-a15c4488ee6506d9)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/sessions.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/ee19272d8cf77766/out/sessions-ee19272d8cf77766)",
+      "status": "ok",
+      "passed": 18,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/streaming_memory_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/c8420f51910fe5a0/out/streaming_memory_audit-c8420f51910fe5a0)",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/themes.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/633e488aa525fd8c/out/themes-633e488aa525fd8c)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r4_cli.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/008a4abba72ce05d/out/ux_r4_cli-008a4abba72ce05d)",
+      "status": "ok",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r4_recovery.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/2c79c57a6a24367f/out/ux_r4_recovery-2c79c57a6a24367f)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r4_setup.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/a5b70c1055992a84/out/ux_r4_setup-a5b70c1055992a84)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r5_install.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/3262058331f4f66a/out/ux_r5_install-3262058331f4f66a)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/469822dbe85ec760/out/squad_core-469822dbe85ec760)",
+      "status": "ok",
+      "passed": 52,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agent_retry_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/1546b8545e0b6491/out/agent_retry_audit-1546b8545e0b6491)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_accounting.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/25bd65b755c58c9a/out/agents_accounting-25bd65b755c58c9a)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_integration.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/daa7cb358ddea2aa/out/agents_integration-daa7cb358ddea2aa)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_judge.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/a11752742c1be94b/out/agents_judge-a11752742c1be94b)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/agents_worker.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/b5150f562b3fbce8/out/agents_worker-b5150f562b3fbce8)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/banner.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/592306c8a4f635ad/out/banner-592306c8a4f635ad)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/1a41d7e3e5037af1/out/bass_ackwards_prd_export-1a41d7e3e5037af1)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/e8da3dded2ee3dd3/out/bass_ackwards_prd_tallies-e8da3dded2ee3dd3)",
+      "status": "ok",
+      "passed": 18,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/67e77fd56205776e/out/bass_ackwards_prd_workflows-67e77fd56205776e)",
+      "status": "ok",
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/blow_it_up_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/9245661e48862390/out/blow_it_up_export-9245661e48862390)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/blow_it_up_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/066f3c990c694232/out/blow_it_up_tallies-066f3c990c694232)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/blow_it_up_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/694705a0438b06ac/out/blow_it_up_workflows-694705a0438b06ac)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/census_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/5e3b0b56585d0b9a/out/census_export-5e3b0b56585d0b9a)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/census_tally.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/e534f86f3d0d0815/out/census_tally-e534f86f3d0d0815)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/census_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/c3176838f184fd4b/out/census_workflows-c3176838f184fd4b)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/contest_engine.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/39a615d81b79d4e2/out/contest_engine-39a615d81b79d4e2)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/contest_reservations.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/a5c001997d7e8f4b/out/contest_reservations-a5c001997d7e8f4b)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/contest_storage.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/4da03b4af5bfcc48/out/contest_storage-4da03b4af5bfcc48)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/contest_watchdog.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/2d5c228c05fc92d3/out/contest_watchdog-2d5c228c05fc92d3)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/context_fit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/6c9457b88ce0c758/out/context_fit-6c9457b88ce0c758)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/crosscheck_policy.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/2dbfd7e1e43f230a/out/crosscheck_policy-2dbfd7e1e43f230a)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/crosscheck_room.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/afd530e4ad043353/out/crosscheck_room-afd530e4ad043353)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/debugging_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/5c8a749af8dbfdb2/out/debugging_export-5c8a749af8dbfdb2)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/debugging_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/a0ed7f0a63fd2ccc/out/debugging_tallies-a0ed7f0a63fd2ccc)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/debugging_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/ac7d3e335fc617e7/out/debugging_workflows-ac7d3e335fc617e7)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/decide_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/5df68c2b4072f25b/out/decide_export-5df68c2b4072f25b)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/decide_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/ee530869127f6d66/out/decide_tallies-ee530869127f6d66)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/decide_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/f783fa7f15e4b62f/out/decide_workflows-f783fa7f15e4b62f)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/dispatch_reservations.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/058945ec8e73717c/out/dispatch_reservations-058945ec8e73717c)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/e2e_room.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/5e7b417a2fbea7f3/out/e2e_room-5e7b417a2fbea7f3)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/executor_call.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/1326b4538985a1e7/out/executor_call-1326b4538985a1e7)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/593930fa49d79141/out/export-593930fa49d79141)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/export_file.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/b6c7979da104a4e6/out/export_file-b6c7979da104a4e6)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/font_licences_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/47b72be4208619f9/out/font_licences_audit-47b72be4208619f9)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forecast_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/50e31d7e3084358b/out/forecast_export-50e31d7e3084358b)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forecast_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/5dba6a9fea2cb7bf/out/forecast_tallies-5dba6a9fea2cb7bf)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forecast_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/f4bd89bf952c704a/out/forecast_workflows-f4bd89bf952c704a)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forge_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/10948e520359cc30/out/forge_export-10948e520359cc30)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forge_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/6b08408ffc38ffe9/out/forge_tallies-6b08408ffc38ffe9)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forge_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/bd7b7e1cd3da46b9/out/forge_workflows-bd7b7e1cd3da46b9)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/grill_isolation.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/ab41f9db99707b7a/out/grill_isolation-ab41f9db99707b7a)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/grill_script.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/5ecae97b481df81a/out/grill_script-5ecae97b481df81a)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/grill_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/82be6993a1ef5d9c/out/grill_workflows-82be6993a1ef5d9c)",
+      "status": "ok",
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/human_step.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/f593cf275f1819bd/out/human_step-f593cf275f1819bd)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/isolation.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/7d0eb38136aeab22/out/isolation-7d0eb38136aeab22)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/judge_case_projection.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/2afc4dbd58a61606/out/judge_case_projection-2afc4dbd58a61606)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/lease_renewal.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/3a75b12c9333e2e7/out/lease_renewal-3a75b12c9333e2e7)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/limits_new_modes.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/e3eb283243fc52ec/out/limits_new_modes-e3eb283243fc52ec)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m5_debate_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/4a26a3a79a9be738/out/m5_debate_audit-4a26a3a79a9be738)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m5_judge_fixtures_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/d4e5f6f5019c42cf/out/m5_judge_fixtures_audit-d4e5f6f5019c42cf)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m5b_debate_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/9c21d6804bd0431e/out/m5b_debate_audit-9c21d6804bd0431e)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m5b_replay_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/b53b577325819979/out/m5b_replay_audit-b53b577325819979)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_debate_recovery.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/465123892498025c/out/m6_debate_recovery-465123892498025c)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_limits.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/0c3dab2a0f83add5/out/m6_limits-0c3dab2a0f83add5)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_operational.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/4225c000d008b482/out/m6_operational-4225c000d008b482)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/mode_recovery.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/858273d7453973cc/out/mode_recovery-858273d7453973cc)",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/negative_nancy_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/1db38c3df48202fc/out/negative_nancy_workflows-1db38c3df48202fc)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/negotiate_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/02dcf6efa500349e/out/negotiate_export-02dcf6efa500349e)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/negotiate_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/5026d31dcde272bf/out/negotiate_tallies-5026d31dcde272bf)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/negotiate_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/4a20a08385e83ecb/out/negotiate_workflows-4a20a08385e83ecb)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/new_mode_counts.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/f7d65fb38c2f0748/out/new_mode_counts-f7d65fb38c2f0748)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/orchestrator.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/eb9eff46829b357f/out/orchestrator-eb9eff46829b357f)",
+      "status": "ok",
+      "passed": 47,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/pre_provider_release.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/4c9b6773f281ddd4/out/pre_provider_release-4c9b6773f281ddd4)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/privacy_injection.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/56607f1a9e9af7fa/out/privacy_injection-56607f1a9e9af7fa)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/probe_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/551788ad61892310/out/probe_export-551788ad61892310)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/probe_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/ebb9c41fe75f1e93/out/probe_workflows-ebb9c41fe75f1e93)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/prompt_pack_manifest.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/cee3f542488d132c/out/prompt_pack_manifest-cee3f542488d132c)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/prompt_requests.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/a451c3ba6debb560/out/prompt_requests-a451c3ba6debb560)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/prompt_requests_crosscheck.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/bed0c98168857440/out/prompt_requests_crosscheck-bed0c98168857440)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/prompt_requests_grill.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/4c9050cecf4e08f4/out/prompt_requests_grill-4c9050cecf4e08f4)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/prompt_requests_modes.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/d1c1ac6e1b3cd48b/out/prompt_requests_modes-d1c1ac6e1b3cd48b)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/prompt_requests_probe.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/72f94039c5dd10ec/out/prompt_requests_probe-72f94039c5dd10ec)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/provenance_prompts.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/98f490321934d082/out/provenance_prompts-98f490321934d082)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/provider_rejections.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/e4e69b80b20d4f99/out/provider_rejections-e4e69b80b20d4f99)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/rank_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/972d9dcc4ef0614f/out/rank_export-972d9dcc4ef0614f)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/rank_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/384b184cccde722e/out/rank_tallies-384b184cccde722e)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/rank_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/1f2287373c66f6b0/out/rank_workflows-1f2287373c66f6b0)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/readback_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/79b7680b0c0e8f96/out/readback_export-79b7680b0c0e8f96)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/readback_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/b378c11ef0982cc7/out/readback_tallies-b378c11ef0982cc7)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/readback_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/000977237fb94a1f/out/readback_workflows-000977237fb94a1f)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/recovery.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/110a949895850676/out/recovery-110a949895850676)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/replay.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/01cdb2596cb090b9/out/replay-01cdb2596cb090b9)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_actions.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/6ca67ec380d755ae/out/room_actions-6ca67ec380d755ae)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_clear.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/b20b8b54545ceb33/out/room_clear-b20b8b54545ceb33)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/efc928af79b35c1d/out/room_export-efc928af79b35c1d)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_feed.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/de4fa8e5c1185798/out/room_feed-de4fa8e5c1185798)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_history.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/5ed3b2e10a651de5/out/room_history-5ed3b2e10a651de5)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_judge.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/2b79ad339fb884da/out/room_judge-2b79ad339fb884da)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_lifecycle.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/6ba2e19d23ff77bf/out/room_lifecycle-6ba2e19d23ff77bf)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_m3_feed_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/ac896621ba52062a/out/room_m3_feed_audit-ac896621ba52062a)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_requests.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/b4dc0c4f851026f9/out/room_requests-b4dc0c4f851026f9)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_state.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/05b1a9cf020097a5/out/room_state-05b1a9cf020097a5)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_support.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/c18463918e21bc46/out/room_support-c18463918e21bc46)",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/router_debates.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/919c4094b004b4cc/out/router_debates-919c4094b004b4cc)",
+      "status": "ok",
+      "passed": 23,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/router_fencing.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/bdbec462e1b7aae4/out/router_fencing-bdbec462e1b7aae4)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/router_store.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/19db845863bf361d/out/router_store-19db845863bf361d)",
+      "status": "ok",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/router_validation.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/f12a527acfbb18ba/out/router_validation-f12a527acfbb18ba)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/save_result.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/112422ba4b33fe81/out/save_result-112422ba4b33fe81)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/survey_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/c5458df49225207c/out/survey_tallies-c5458df49225207c)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/survey_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/5a7ab02503685d82/out/survey_workflows-5a7ab02503685d82)",
+      "status": "ok",
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tournament_deadlines.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/9cf6e796964e0e55/out/tournament_deadlines-9cf6e796964e0e55)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tournament_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/6c7b70125a9bf22f/out/tournament_export-6c7b70125a9bf22f)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tournament_jury.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/fcf05a3c1d473422/out/tournament_jury-fcf05a3c1d473422)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tournament_scoped_stop.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/fab52383563add23/out/tournament_scoped_stop-fab52383563add23)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tournament_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/220e9ab722ef74ae/out/tournament_workflows-220e9ab722ef74ae)",
+      "status": "ok",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/trace_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/eb74b52434a95b63/out/trace_export-eb74b52434a95b63)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/trace_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/6fa985a585223eff/out/trace_tallies-6fa985a585223eff)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/trace_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/90bfd289c5ff6a62/out/trace_workflows-90bfd289c5ff6a62)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tune_export.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/11ef47924206e886/out/tune_export-11ef47924206e886)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tune_tallies.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/871f909bed96328c/out/tune_tallies-871f909bed96328c)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tune_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/fcb74944fbca4a1f/out/tune_workflows-fcb74944fbca4a1f)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r4_artifacts.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/0447377ac1bea9e2/out/ux_r4_artifacts-0447377ac1bea9e2)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/verbatim.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/965da012148bf703/out/verbatim-965da012148bf703)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/a4070d8aed2fbe7f/out/squad_protocol-a4070d8aed2fbe7f)",
+      "status": "ok",
+      "passed": 71,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/9e528c563306a5da/out/bass_ackwards_prd-9e528c563306a5da)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/blow_it_up.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/ce5ad9ad18d1a0d9/out/blow_it_up-ce5ad9ad18d1a0d9)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/census.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/156f6a40b0f5f4c9/out/census-156f6a40b0f5f4c9)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/config.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/63c659a8f627dced/out/config-63c659a8f627dced)",
+      "status": "ok",
+      "passed": 27,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/contests.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/5846119d5d6a4fe6/out/contests-5846119d5d6a4fe6)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/contract_regressions.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/01d7c2f8fe3b7ff2/out/contract_regressions-01d7c2f8fe3b7ff2)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/crosscheck.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/1af8fa391a3e9528/out/crosscheck-1af8fa391a3e9528)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/debugging.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/42c75a1d4f3998a2/out/debugging-42c75a1d4f3998a2)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/decide.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/3eaaca72a9f978fb/out/decide-3eaaca72a9f978fb)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/envelopes.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/b70a40f5cc053374/out/envelopes-b70a40f5cc053374)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forecast.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/17e7e95d545f79ec/out/forecast-17e7e95d545f79ec)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forge.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/3b9471f8a94f203a/out/forge-3b9471f8a94f203a)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/foundations_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/4baa688801255179/out/foundations_audit-4baa688801255179)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/grill.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/04e82350210bb0a9/out/grill-04e82350210bb0a9)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/identities.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/7e3e1f5d4873ce3a/out/identities-7e3e1f5d4873ce3a)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/negative_nancy.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/4d30ad33309a6895/out/negative_nancy-4d30ad33309a6895)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/negotiate.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/a6ed4723988a4753/out/negotiate-a6ed4723988a4753)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/probe.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/4e02d0eb3cf8c861/out/probe-4e02d0eb3cf8c861)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/rank.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/5276c3d316a2e642/out/rank-5276c3d316a2e642)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/readback.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/043f0c7b24d1877a/out/readback-043f0c7b24d1877a)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/reasoning_budget.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/aac913b39c52774c/out/reasoning_budget-aac913b39c52774c)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/saved_followups.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/bdb0c6aa6f8b129f/out/saved_followups-bdb0c6aa6f8b129f)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/survey.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/2cd81e0eca49d81e/out/survey-2cd81e0eca49d81e)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tournament.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/100517d39f26ddcc/out/tournament-100517d39f26ddcc)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/trace.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/cb108345aa542702/out/trace-cb108345aa542702)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tune.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/894c7ef73c4a9997/out/tune-894c7ef73c4a9997)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/verdict.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/ce36e1a0ff1ae1f1/out/verdict-ce36e1a0ff1ae1f1)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/work.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-protocol/008326e608a3ccd8/out/work-008326e608a3ccd8)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/32301eeca1ad0680/out/squad_store-32301eeca1ad0680)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/alias_cache.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/2c7802e72d931615/out/alias_cache-2c7802e72d931615)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/attempt_recovery.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/2e5420cb7b65dbfb/out/attempt_recovery-2e5420cb7b65dbfb)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/fc4de5848a6ae646/out/bass_ackwards_prd-fc4de5848a6ae646)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/blow_it_up.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/3b620f1d270f77b4/out/blow_it_up-3b620f1d270f77b4)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/census.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/1108c4d195e00c0c/out/census-1108c4d195e00c0c)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/clear.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/2da72a1d04ac89b6/out/clear-2da72a1d04ac89b6)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/contest_boundaries.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/5c8d26f439e8401c/out/contest_boundaries-5c8d26f439e8401c)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/crash_recovery.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/1c99557a4cd31ebc/out/crash_recovery-1c99557a4cd31ebc)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/crosscheck.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/266f11c1b0114c7c/out/crosscheck-266f11c1b0114c7c)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/daily_spend.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/2ee77ec3bda81b50/out/daily_spend-2ee77ec3bda81b50)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/debugging.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/789984da86006588/out/debugging-789984da86006588)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/decide.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/755b4fa33e96526f/out/decide-755b4fa33e96526f)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/event_pages.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/82309f3696300c9c/out/event_pages-82309f3696300c9c)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/followup_migration.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/3cac523d3be1c08c/out/followup_migration-3cac523d3be1c08c)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forecast.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/dd6d8a4e5fda04b7/out/forecast-dd6d8a4e5fda04b7)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forge.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/3656f449c31a7089/out/forge-3656f449c31a7089)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/grill.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/cd2ce4dbdadf42e7/out/grill-cd2ce4dbdadf42e7)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/guided_nancy_migration.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/c23f1e24e930ca35/out/guided_nancy_migration-c23f1e24e930ca35)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_failures.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/77faa278bb1a7199/out/m6_failures-77faa278bb1a7199)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/mode_migrations.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/f0e4d48cf3d422b6/out/mode_migrations-f0e4d48cf3d422b6)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/negotiate.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/f14821d38d08bb40/out/negotiate-f14821d38d08bb40)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/new_mode_visibility.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/8fb92df702431637/out/new_mode_visibility-8fb92df702431637)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/permissions.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/f735c71dc12dfe47/out/permissions-f735c71dc12dfe47)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/probe.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/2365e821f9314ece/out/probe-2365e821f9314ece)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/rank.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/827c7854cc14c17b/out/rank-827c7854cc14c17b)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/readback.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/765ac6e79e86864e/out/readback-765ac6e79e86864e)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/readers.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/85ffd398185607d4/out/readers-85ffd398185607d4)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/schema.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/a2162cd72db75175/out/schema-a2162cd72db75175)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/storage_lifecycle.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/c01e4e13df765be9/out/storage_lifecycle-c01e4e13df765be9)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/survey.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/37964d29f40ae23f/out/survey-37964d29f40ae23f)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tournament_migration.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/4297acd490e8f6e8/out/tournament_migration-4297acd490e8f6e8)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/trace.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/c7a11c1c08018cdc/out/trace-c7a11c1c08018cdc)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tune.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/feb4737e2622f380/out/tune-feb4737e2622f380)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r5_storage.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/45b3f4c2eb53bc40/out/ux_r5_storage-45b3f4c2eb53bc40)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/wal_connection_lifecycle.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-store/4dd97480a854dd03/out/wal_connection_lifecycle-4dd97480a854dd03)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-test-support/5531e4023296ed35/out/squad_test_support-5531e4023296ed35)",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/multiplier.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-test-support/72aa7c341b732f67/out/multiplier-72aa7c341b732f67)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/a0a0e87f7d1e00ff/out/squad_tui-a0a0e87f7d1e00ff)",
+      "status": "ok",
+      "passed": 29,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/actions_retry_stop.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/3183d5d67eb5e78f/out/actions_retry_stop-3183d5d67eb5e78f)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/actions_shell.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/59344d47c014f551/out/actions_shell-59344d47c014f551)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/app_shell.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/4e96d8de7ece43c8/out/app_shell-4e96d8de7ece43c8)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/banners.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/bd6f82e9fab3d832/out/banners-bd6f82e9fab3d832)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/51d251ac22bd2e22/out/bass_ackwards_prd_view-51d251ac22bd2e22)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/blow_it_up_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/f90ece58c468606b/out/blow_it_up_view-f90ece58c468606b)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/budget.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/bef40dfba608bf30/out/budget-bef40dfba608bf30)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/census.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/813be6362bc2862a/out/census-813be6362bc2862a)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/clipboard.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/c0dc6f12eefb1fc7/out/clipboard-c0dc6f12eefb1fc7)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/composer_editor.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/eb4998adcb3303da/out/composer_editor-eb4998adcb3303da)",
+      "status": "ok",
+      "passed": 18,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/composer_grow.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/ccd8673597eb4754/out/composer_grow-ccd8673597eb4754)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/contest_actions.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/be3410a45c2b7061/out/contest_actions-be3410a45c2b7061)",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/contest_completion_runtime.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/8ce30b3c5cb3fe22/out/contest_completion_runtime-8ce30b3c5cb3fe22)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/context_recovery.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/fdbe6b13282d5e4d/out/context_recovery-fdbe6b13282d5e4d)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/crosscheck.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/15934393817487bc/out/crosscheck-15934393817487bc)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/dead_end.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/6f9a3f90cb17bebd/out/dead_end-6f9a3f90cb17bebd)",
+      "status": "ok",
+      "passed": 23,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/debugging_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/b019e4fd499c8f96/out/debugging_view-b019e4fd499c8f96)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/decide_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/da67ef4a7653ab4d/out/decide_view-da67ef4a7653ab4d)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/dirty_cards.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/bc2f3951ffd10d62/out/dirty_cards-bc2f3951ffd10d62)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/event_loop_shell.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/d23f49bbcc1268de/out/event_loop_shell-d23f49bbcc1268de)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 2,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/failed_work.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/641450e7aae800f4/out/failed_work-641450e7aae800f4)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forecast_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/534e9fb29cf389fd/out/forecast_view-534e9fb29cf389fd)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/forge_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/0d7fc615d1b4bf22/out/forge_view-0d7fc615d1b4bf22)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/frame_scheduling.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/86bc8669badd88e6/out/frame_scheduling-86bc8669badd88e6)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/free_room_wording.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/ddf75ed5457018d8/out/free_room_wording-ddf75ed5457018d8)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_banner.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/ac3d8b502031a2d0/out/fx_banner-ac3d8b502031a2d0)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_bubble.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/b2027530d68b5f74/out/fx_bubble-b2027530d68b5f74)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_caps.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/7b037d61841e3420/out/fx_caps-7b037d61841e3420)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_census.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/38f4d57ad9b16413/out/fx_census-38f4d57ad9b16413)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_chrome.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/6a92721468d7a07b/out/fx_chrome-6a92721468d7a07b)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_command.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/6138647915e745eb/out/fx_command-6138647915e745eb)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_crosscheck.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/a738afdaa78b4b16/out/fx_crosscheck-a738afdaa78b4b16)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_debate.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/c2d9064821473de0/out/fx_debate-c2d9064821473de0)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_dispatch.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/b8ef840ea1c741bd/out/fx_dispatch-b8ef840ea1c741bd)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_filter.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/bd444f62d3ae9a93/out/fx_filter-bd444f62d3ae9a93)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_governor.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/86992826a2722a08/out/fx_governor-86992826a2722a08)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_grill.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/16492185fdb15df0/out/fx_grill-16492185fdb15df0)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_invariants.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/55b3a75da5f5f821/out/fx_invariants-55b3a75da5f5f821)",
+      "status": "ok",
+      "passed": 29,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_meter.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/58e2c9a0bcf96952/out/fx_meter-58e2c9a0bcf96952)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_palette.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/3f2564c03234c899/out/fx_palette-3f2564c03234c899)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_particles.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/6b636ac584a98299/out/fx_particles-6b636ac584a98299)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_pick.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/3de240cda2da4c0f/out/fx_pick-3de240cda2da4c0f)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_probe.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/267c621b044391c4/out/fx_probe-267c621b044391c4)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_status.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/80d7c4650d63a715/out/fx_status-80d7c4650d63a715)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_survey.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/ff5610894e720641/out/fx_survey-ff5610894e720641)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_tournament.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/30a24ad74eaab1b8/out/fx_tournament-30a24ad74eaab1b8)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/fx_verdict.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/846749b7bd421da0/out/fx_verdict-846749b7bd421da0)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/grill_runtime.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/88394e583b03b672/out/grill_runtime-88394e583b03b672)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/guided_menus.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/7adc4efdec48fc77/out/guided_menus-7adc4efdec48fc77)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/help_coverage.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/6c2f57456f9d16a1/out/help_coverage-6c2f57456f9d16a1)",
+      "status": "ok",
+      "passed": 46,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/input.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/5e215e6e61813643/out/input-5e215e6e61813643)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/layout.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/a394b006ee9077a2/out/layout-a394b006ee9077a2)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/legacy_theme_snapshot.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/01f7a33e063441e6/out/legacy_theme_snapshot-01f7a33e063441e6)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4_expansion.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/b1f0c85b5cd30484/out/m4_expansion-b1f0c85b5cd30484)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4_incomplete.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/35af17653f14b0dd/out/m4_incomplete-35af17653f14b0dd)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4_paging.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/675eb4bafe608566/out/m4_paging-675eb4bafe608566)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4_reply_keys.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/5ab14708d07e8621/out/m4_reply_keys-5ab14708d07e8621)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4_search_copy.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/5a3a8a8f01d67424/out/m4_search_copy-5a3a8a8f01d67424)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4a_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/c13daa55ff3000d7/out/m4a_audit-c13daa55ff3000d7)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4a_conversation_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/d340d60788f745ac/out/m4a_conversation_audit-d340d60788f745ac)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4b_conversation_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/29021517f603aeda/out/m4b_conversation_audit-29021517f603aeda)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4b_debate_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/6f3b8a5e6e5d7491/out/m4b_debate_audit-6f3b8a5e6e5d7491)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4b_export_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/3f7bda800cc57998/out/m4b_export_audit-3f7bda800cc57998)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4b_fx_input_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/6b3cd2a206320695/out/m4b_fx_input_audit-6b3cd2a206320695)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4b_fx_integration_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/cc46c4b957b6041d/out/m4b_fx_integration_audit-cc46c4b957b6041d)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4b_pty_e2e_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/c810bf088da26f2c/out/m4b_pty_e2e_audit-c810bf088da26f2c)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4b_recovery_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/da9234a216cd7bc8/out/m4b_recovery_audit-da9234a216cd7bc8)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4b_session_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/e809aef848b74dbc/out/m4b_session_audit-e809aef848b74dbc)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m4b_tournament_runtime_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/69cd3b3b1b004a8b/out/m4b_tournament_runtime_audit-69cd3b3b1b004a8b)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_effects.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/4f3c5f016f611bc4/out/m6_effects-4f3c5f016f611bc4)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/m6_terminal_safety.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/57fabb49ca414c11/out/m6_terminal_safety-57fabb49ca414c11)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/markdown.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/3cfa6d2e40a29780/out/markdown-3cfa6d2e40a29780)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/memory_audit.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/d06305309e384dc4/out/memory_audit-d06305309e384dc4)",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/negative_nancy_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/a31bf5a89cad1743/out/negative_nancy_view-a31bf5a89cad1743)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/negotiate_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/a52f908d6bc9589e/out/negotiate_view-a52f908d6bc9589e)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/no_debug_leaks.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/3d237968701defac/out/no_debug_leaks-3d237968701defac)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/now_what.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/e8f94b59db33369d/out/now_what-e8f94b59db33369d)",
+      "status": "ok",
+      "passed": 35,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/now_what_workflows.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/27772ff6f1084690/out/now_what_workflows-27772ff6f1084690)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/palette.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/13c0056a944a60c2/out/palette-13c0056a944a60c2)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/palette_safety.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/40f22890fcb1f5a0/out/palette_safety-40f22890fcb1f5a0)",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/participants.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/6732b9d4e0bfc2e8/out/participants-6732b9d4e0bfc2e8)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/peer_display.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/0027757d84b46f5c/out/peer_display-0027757d84b46f5c)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/pick_live_roster.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/5f7d855f51a84759/out/pick_live_roster-5f7d855f51a84759)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/plan_chains.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/e2bb3267aec2f062/out/plan_chains-e2bb3267aec2f062)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/preflight.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/b25dc68af698fa7e/out/preflight-b25dc68af698fa7e)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/probe.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/f17c7ea5b9cd1b4b/out/probe-f17c7ea5b9cd1b4b)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/rank_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/5045e9b7152a15fc/out/rank_view-5045e9b7152a15fc)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/readback_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/fb0ea2842b35822c/out/readback_view-fb0ea2842b35822c)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/render_budget.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/64fbafaf3899a22d/out/render_budget-64fbafaf3899a22d)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_adapter.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/ecf0d159b60799a9/out/room_adapter-ecf0d159b60799a9)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/room_ux.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/5ece78117a7ce010/out/room_ux-5ece78117a7ce010)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/round6_status.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/43873c3aa1a02827/out/round6_status-43873c3aa1a02827)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/save.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/f7eb9eec6439134b/out/save-f7eb9eec6439134b)",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/screens.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/a92800b7b3163709/out/screens-a92800b7b3163709)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/search.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/c137f908f0569af7/out/search-c137f908f0569af7)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/selection.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/a56f366fb9973d5d/out/selection-a56f366fb9973d5d)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/session_shell.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/2fdb5c312043ff1f/out/session_shell-2fdb5c312043ff1f)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/shutdown_signal.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/7cdf37252eca0bf3/out/shutdown_signal-7cdf37252eca0bf3)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/snapshots.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/f22a1c4f6cb6515b/out/snapshots-f22a1c4f6cb6515b)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/startup_cleanup.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/3b96e8bfe03d13b2/out/startup_cleanup-3b96e8bfe03d13b2)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/survey.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/4f1429981df167f9/out/survey-4f1429981df167f9)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/terminal.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/a83b5f072b12efdc/out/terminal-a83b5f072b12efdc)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/terminal_states.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/fc5ac4e3ee19cc84/out/terminal_states-fc5ac4e3ee19cc84)",
+      "status": "ok",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/theme_detection.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/7973a796b2f83187/out/theme_detection-7973a796b2f83187)",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/theme_render.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/48c4c26a0a201ab5/out/theme_render-48c4c26a0a201ab5)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tournament.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/1961e1a00ccc0e4a/out/tournament-1961e1a00ccc0e4a)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/trace_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/0a7c60172ae200d6/out/trace_view-0a7c60172ae200d6)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/transcript.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/85044c2df97a017e/out/transcript-85044c2df97a017e)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/tune_view.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/c082c09ca0adc7a2/out/tune_view-c082c09ca0adc7a2)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/typeahead.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/095b03bbde73dea0/out/typeahead-095b03bbde73dea0)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ui_composed.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/0cdaab12f30d58d6/out/ui_composed-0cdaab12f30d58d6)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r4_help.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/72bfa0e58c1c953f/out/ux_r4_help-72bfa0e58c1c953f)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r4_interactions.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/aeb221de4e731042/out/ux_r4_interactions-aeb221de4e731042)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r4_modes.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/0c673e64891555b6/out/ux_r4_modes-0c673e64891555b6)",
+      "status": "ok",
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r4_outcomes.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/c99fe76995e58820/out/ux_r4_outcomes-c99fe76995e58820)",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r4_speed.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/59db6a6f51eafbbb/out/ux_r4_speed-59db6a6f51eafbbb)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 4,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r4_terminal.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/6e41243928237104/out/ux_r4_terminal-6e41243928237104)",
+      "status": "ok",
+      "passed": 35,
+      "failed": 0,
+      "ignored": 4,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r5_findings.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/ed12f265c018fe96/out/ux_r5_findings-ed12f265c018fe96)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/ux_r5_polish.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/261f7e23915a5aed/out/ux_r5_polish-261f7e23915a5aed)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/validation_shell.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/f7e2128130fa1347/out/validation_shell-f7e2128130fa1347)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/widget_banner.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/73a407fe0a1df3a5/out/widget_banner-73a407fe0a1df3a5)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/widget_case.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/e66dcf01b8b36c65/out/widget_case-e66dcf01b8b36c65)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/widget_debate.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/3bd3778ea41e0e71/out/widget_debate-3bd3778ea41e0e71)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/widget_grill.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/af8316b91190d6c4/out/widget_grill-af8316b91190d6c4)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/widget_pick.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/a2218a49e9ad13de/out/widget_pick-a2218a49e9ad13de)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/widget_tournament.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/108421e2c4e2ea33/out/widget_tournament-108421e2c4e2ea33)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Running tests/widget_verdict.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-tui/73bf720c863cd290/out/widget_verdict-73bf720c863cd290)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Doc-tests squad_agents",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Doc-tests squad_cli",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Doc-tests squad_core",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Doc-tests squad_protocol",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Doc-tests squad_store",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Doc-tests squad_test_support",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "target": "Doc-tests squad_tui",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    }
+  ]
+}

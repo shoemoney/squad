@@ -1,0 +1,23 @@
+ SQUAD / New room
+Free · paid requests disabled · request limits apply
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────╮
+│ Build a plan                                                                 │
+│ > 1. [a] Tournament                                                          │
+│   2. [b] Forge                                                               │
+│   3. [c] Debate                                                              │
+│   4. [d] Decide                                                              │
+│   5. [e] Forecast                                                            │
+│   6. [f] Write the PRD (build spec)                                          │
+│   7. [g] Negotiate                                                           │
+│   8. [h] Rank                                                                │
+│   9. [i] Survey                                                              │
+│      [l] Census                                                              │
+│                                                                              │
+│     Compete to choose the best plan                                          │
+│     You provide: Enter the question or goal, paste a plan, or file:<path>.   │
+│     You get: a winning plan and the comparison behind it.                    │
+│     Cost: priced when you start.                                             │
+│ ↑/↓ Enter · 0/[q] Back · Esc · Ctrl+C quit · F1/? help · $/@ normal prompt   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…

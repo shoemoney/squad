@@ -141,7 +141,7 @@ pub fn followup(
             HistoryRole::User,
             None,
             content,
-        ),
+        )?,
     )?
     .ok_or(crate::StoreError::Unavailable)?;
     let work = Work {

@@ -7,8 +7,8 @@ Full/TrueColor t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Rgb(238, 193, 37)/Rgb(2, 3, 8)/BOLD 38:Rgb(240, 195, 40)/Rgb(2, 3, 8)/BOLD 39:Rgb(242, 197, 44)/Rgb(2, 3, 8)/BOLD 40:Rgb(245, 200, 48)/Rgb(2, 3, 8)/BOLD 41:Rgb(247, 203, 52)/Rgb(2, 3, 8)/BOLD
+02 |Probe|
+ 0:Rgb(250, 205, 56)/Rgb(2, 3, 8)/BOLD 1:Rgb(253, 208, 60)/Rgb(2, 3, 8)/BOLD 2:Rgb(255, 210, 63)/Rgb(2, 3, 8)/BOLD
 03 ||
 
 04 ||
@@ -37,8 +37,8 @@ Full/TrueColor t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Rgb(255, 210, 63)/Reset/BOLD
+02 |Probe|
+ 0:Rgb(255, 210, 63)/Reset/BOLD
 03 ||
 
 04 ||
@@ -67,8 +67,8 @@ Full/Indexed256 t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Indexed(214)/Indexed(16)/BOLD 39:Indexed(220)/Indexed(16)/BOLD 40:Indexed(221)/Indexed(16)/BOLD
+02 |Probe|
+ 0:Indexed(221)/Indexed(16)/BOLD
 03 ||
 
 04 ||
@@ -97,8 +97,8 @@ Full/Indexed256 t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Indexed(221)/Reset/BOLD
+02 |Probe|
+ 0:Indexed(221)/Reset/BOLD
 03 ||
 
 04 ||
@@ -127,8 +127,8 @@ Full/Ansi16 t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:LightYellow/Black/BOLD
+02 |Probe|
+ 0:LightYellow/Black/BOLD
 03 ||
 
 04 ||
@@ -157,8 +157,8 @@ Full/Ansi16 t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:LightYellow/Reset/BOLD
+02 |Probe|
+ 0:LightYellow/Reset/BOLD
 03 ||
 
 04 ||
@@ -187,8 +187,8 @@ Full/NoColor t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Reset/Reset/BOLD
+02 |Probe|
+ 0:Reset/Reset/BOLD
 03 ||
 
 04 ||
@@ -217,8 +217,8 @@ Full/NoColor t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Reset/Reset/BOLD
+02 |Probe|
+ 0:Reset/Reset/BOLD
 03 ||
 
 04 ||
@@ -247,8 +247,8 @@ Lite/TrueColor t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Rgb(255, 210, 63)/Reset/BOLD
+02 |Probe|
+ 0:Rgb(255, 210, 63)/Reset/BOLD
 03 ||
 
 04 ||
@@ -277,8 +277,8 @@ Lite/TrueColor t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Rgb(255, 210, 63)/Reset/BOLD
+02 |Probe|
+ 0:Rgb(255, 210, 63)/Reset/BOLD
 03 ||
 
 04 ||
@@ -307,8 +307,8 @@ Lite/Indexed256 t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Indexed(221)/Reset/BOLD
+02 |Probe|
+ 0:Indexed(221)/Reset/BOLD
 03 ||
 
 04 ||
@@ -337,8 +337,8 @@ Lite/Indexed256 t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Indexed(221)/Reset/BOLD
+02 |Probe|
+ 0:Indexed(221)/Reset/BOLD
 03 ||
 
 04 ||
@@ -367,8 +367,8 @@ Lite/Ansi16 t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:LightYellow/Reset/BOLD
+02 |Probe|
+ 0:LightYellow/Reset/BOLD
 03 ||
 
 04 ||
@@ -397,8 +397,8 @@ Lite/Ansi16 t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:LightYellow/Reset/BOLD
+02 |Probe|
+ 0:LightYellow/Reset/BOLD
 03 ||
 
 04 ||
@@ -427,8 +427,8 @@ Lite/NoColor t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Reset/Reset/BOLD
+02 |Probe|
+ 0:Reset/Reset/BOLD
 03 ||
 
 04 ||
@@ -457,8 +457,8 @@ Lite/NoColor t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Reset/Reset/BOLD
+02 |Probe|
+ 0:Reset/Reset/BOLD
 03 ||
 
 04 ||
@@ -487,8 +487,8 @@ Off/TrueColor t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Rgb(255, 210, 63)/Reset/BOLD
+02 |Probe|
+ 0:Rgb(255, 210, 63)/Reset/BOLD
 03 ||
 
 04 ||
@@ -517,8 +517,8 @@ Off/TrueColor t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Rgb(255, 210, 63)/Reset/BOLD
+02 |Probe|
+ 0:Rgb(255, 210, 63)/Reset/BOLD
 03 ||
 
 04 ||
@@ -547,8 +547,8 @@ Off/Indexed256 t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Indexed(221)/Reset/BOLD
+02 |Probe|
+ 0:Indexed(221)/Reset/BOLD
 03 ||
 
 04 ||
@@ -577,8 +577,8 @@ Off/Indexed256 t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Indexed(221)/Reset/BOLD
+02 |Probe|
+ 0:Indexed(221)/Reset/BOLD
 03 ||
 
 04 ||
@@ -607,8 +607,8 @@ Off/Ansi16 t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:LightYellow/Reset/BOLD
+02 |Probe|
+ 0:LightYellow/Reset/BOLD
 03 ||
 
 04 ||
@@ -637,8 +637,8 @@ Off/Ansi16 t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:LightYellow/Reset/BOLD
+02 |Probe|
+ 0:LightYellow/Reset/BOLD
 03 ||
 
 04 ||
@@ -667,8 +667,8 @@ Off/NoColor t=400
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Reset/Reset/BOLD
+02 |Probe|
+ 0:Reset/Reset/BOLD
 03 ||
 
 04 ||
@@ -697,8 +697,8 @@ Off/NoColor t=1900
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                     PROBE|
- 37:Reset/Reset/BOLD
+02 |Probe|
+ 0:Reset/Reset/BOLD
 03 ||
 
 04 ||

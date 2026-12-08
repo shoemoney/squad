@@ -37,12 +37,12 @@ t=120 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 ||
-
+02 |                                                            ━|
+ 60:White/Black/BOLD
 03 ||
 
-04 |                                                            ━|
- 60:White/Black/BOLD
+04 ||
+
 05 ||
 
 06 ||
@@ -67,12 +67,12 @@ t=280 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 ||
-
+02 |Round 3 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────|
+ 0:DarkGray/Black/BOLD 60:Gray/Black/BOLD
 03 ||
 
-04 |                                        ▓ ▓▓▓ ▓ ▓ ▓ ▓ ▓ ▓ ▓  ▓▓ ▓ ▓ ▓ ▓   ▓▓ ▓|
- 40:DarkGray/Black/BOLD 61:Gray/Black/BOLD
+04 ||
+
 05 ||
 
 06 ||
@@ -97,16 +97,16 @@ t=600 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                         ____   ___  _   _ _   _ ____    _____|
- 41:DarkGray/Black/BOLD 63:Gray/Black/BOLD
-03 |                                        |  _ \ / _ \| | | | \ | |  _ \  |___ /|
- 40:DarkGray/Black/BOLD 60:Gray/Black/BOLD
-04 |                                        | |_) | | | | | | |  \| | | | |   |_ \|
- 40:DarkGray/Black/BOLD 61:Gray/Black/BOLD
-05 |                                        |  _ <| |_| | |_| | |\  | |_| |  ___) ||
- 40:DarkGray/Black/BOLD 60:Gray/Black/BOLD
-06 |                                        |_| \_\\___/ \___/|_| \_|____/  |____/|
- 40:DarkGray/Black/BOLD 60:Gray/Black/BOLD
+02 |Round 3 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────|
+ 0:DarkGray/Black/BOLD 60:Gray/Black/BOLD
+03 ||
+
+04 ||
+
+05 ||
+
+06 ||
+
 07 ||
 
 08 ||
@@ -127,16 +127,16 @@ t=900 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                         ____   ___  _   _ _   _ ____    _____|
- 41:DarkGray/Black/BOLD 63:Gray/Black/BOLD
-03 |                                        |  _ \ / _ \| | | | \ | |  _ \  |___ /|
- 40:DarkGray/Black/BOLD 60:Gray/Black/BOLD
-04 |                                        | |_) | | | | | | |  \| | | | |   |_ \|
- 40:DarkGray/Black/BOLD 61:Gray/Black/BOLD
-05 |                                        |  _ <| |_| | |_| | |\  | |_| |  ___) ||
- 40:DarkGray/Black/BOLD 60:Gray/Black/BOLD
-06 |                                        |_| \_\\___/ \___/|_| \_|____/  |____/|
- 40:DarkGray/Black/BOLD 60:Gray/Black/BOLD
+02 |Round 3 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────|
+ 0:DarkGray/Black/BOLD 60:Gray/Black/BOLD
+03 ||
+
+04 ||
+
+05 ||
+
+06 ||
+
 07 ||
 
 08 ||
@@ -157,16 +157,16 @@ t=1600 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                         ____   ___  _   _ _   _ ____    _____|
- 41:DarkGray/Black/BOLD 63:Gray/Black/BOLD
-03 |                                        |  _ \ / _ \| | | | \ | |  _ \  |___ /|
- 40:DarkGray/Black/BOLD 60:Gray/Black/BOLD
-04 |                                        | |_) | | | | | | |  \| | | | |   |_ \|
- 40:DarkGray/Black/BOLD 61:Gray/Black/BOLD
-05 |                                        |  _ <| |_| | |_| | |\  | |_| |  ___) ||
- 40:DarkGray/Black/BOLD 60:Gray/Black/BOLD
-06 |                                        |_| \_\\___/ \___/|_| \_|____/  |____/|
- 40:DarkGray/Black/BOLD 60:Gray/Black/BOLD
+02 |Round 3 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────|
+ 0:DarkGray/Black/BOLD 60:Gray/Black/BOLD
+03 ||
+
+04 ||
+
+05 ||
+
+06 ||
+
 07 ||
 
 08 ||
@@ -187,16 +187,16 @@ t=1900 ms
  2:Reset/Reset/NONE
 01 ||
 
-02 |                                         ____   ___  _   _ _   _ ____    _____|
- 41:DarkGray/Reset/BOLD 63:Gray/Reset/BOLD
-03 |                                        |  _ \ / _ \| | | | \ | |  _ \  |___ /|
- 40:DarkGray/Reset/BOLD 60:Gray/Reset/BOLD
-04 |                                        | |_) | | | | | | |  \| | | | |   |_ \|
- 40:DarkGray/Reset/BOLD 61:Gray/Reset/BOLD
-05 |                                        |  _ <| |_| | |_| | |\  | |_| |  ___) ||
- 40:DarkGray/Reset/BOLD 60:Gray/Reset/BOLD
-06 |                                        |_| \_\\___/ \___/|_| \_|____/  |____/|
- 40:DarkGray/Reset/BOLD 60:Gray/Reset/BOLD
+02 |Round 3 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────|
+ 0:DarkGray/Reset/BOLD 60:Gray/Reset/BOLD
+03 ||
+
+04 ||
+
+05 ||
+
+06 ||
+
 07 ||
 
 08 ||

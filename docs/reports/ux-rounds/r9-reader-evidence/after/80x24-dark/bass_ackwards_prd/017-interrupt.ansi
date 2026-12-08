@@ -1,0 +1,24 @@
+write-a-launch-plan-1.md
+  [1mOpen questions[0m
+  Checks have findings; see Appendix → Checks.
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0005
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  [1mSection: Evidence and provenance[0m
+    • [1mContest ID:[0m [38;5;3m01a23967-cc29-7636-abca-a963221cedfd[39m
+    • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export[39m
+      [38;5;3mbass_ackwards_prd 01a23967-cc29-7636-abca-a963221cedfd[39m.
+    [1;3mAppendix from the PRD[0m
+    [1;3mChecks[0m
+    • Every line maps to DoD: true
+    • Every DoD item served: false
+    • No missing dependency: true
+    • No dependency cycle: true
+    • Uncovered DoD: D3
+    [1;3mProvenance[0m
+    • Foundation: perplexity — From member tree
+    • Alerts: perplexity — From member tree
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

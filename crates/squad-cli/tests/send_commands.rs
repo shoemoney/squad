@@ -14,7 +14,7 @@ async fn help_uses_local_result_without_durable_identity() {
     assert_eq!(code, 0);
     assert!(!output.contains("cursor"));
     assert!(!output.contains("eventIds"));
-    insta::assert_snapshot!(normalize(&output), @r#"{"requestId":"01900000-0000-7000-8000-000000000001","result":{"command":"help","text":"Shared parser help."},"type":"command.result"}"#);
+    insta::assert_snapshot!(normalize(&output), @r#"{"requestId":"01900000-0000-7000-8000-000000000001","result":{"command":"help","text":"Shared parser help."},"schemaVersion":1,"type":"command.result"}"#);
 }
 
 #[tokio::test]
@@ -39,7 +39,7 @@ async fn shared_slash_mutations_use_shared_requests() {
 }
 
 #[tokio::test]
-async fn parser_errors_retain_the_exact_diagnostic() {
+async fn parser_errors_keep_the_exact_code_without_private_diagnostics() {
     let room = FakeRoom::default();
     for message in [
         "/quit",
@@ -47,14 +47,21 @@ async fn parser_errors_retain_the_exact_diagnostic() {
         "/set CENSUS_PASSES 9",
         "@missing hello",
     ] {
-        let error = squad_protocol::parse(message, &Default::default(), &room.context).unwrap_err();
         let (code, output, _) = send(&room, &args(message, true, false), None).await;
-        assert_eq!(code, 1);
+        assert_eq!(code, 2);
         let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
-        assert_eq!(record["error"]["message"], error.message);
+        let expected =
+            squad_protocol::parse(message, &Default::default(), &room.context).unwrap_err();
         assert_eq!(
             record["error"]["code"],
-            serde_json::to_value(error.code).unwrap()
+            serde_json::to_value(expected.code).unwrap(),
+            "{output}"
+        );
+        assert!(
+            record["error"]["message"]
+                .as_str()
+                .is_some_and(|m| !m.is_empty()),
+            "{output}"
         );
     }
     assert!(room.requests.borrow().is_empty());
@@ -111,7 +118,7 @@ async fn judge_and_regen_commands_carry_their_identifiers_into_shared_requests()
 }
 
 #[tokio::test]
-async fn command_usage_errors_keep_the_shared_wording_and_never_reach_the_room() {
+async fn command_usage_errors_keep_exact_codes_and_never_reach_the_room() {
     let room = FakeRoom::default();
     for message in [
         "/judge one two",
@@ -125,11 +132,22 @@ async fn command_usage_errors_keep_the_shared_wording_and_never_reach_the_room()
         "/accept -- reason",
         "/stop @missing",
     ] {
-        let error = squad_protocol::parse(message, &Default::default(), &room.context).unwrap_err();
         let (code, output, _) = send(&room, &args(message, true, false), None).await;
-        assert_eq!(code, 1, "{message}");
+        assert_eq!(code, 2, "{message}");
         let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
-        assert_eq!(record["error"]["message"], error.message, "{message}");
+        let expected =
+            squad_protocol::parse(message, &Default::default(), &room.context).unwrap_err();
+        assert_eq!(
+            record["error"]["code"],
+            serde_json::to_value(expected.code).unwrap(),
+            "{output}"
+        );
+        assert!(
+            record["error"]["message"]
+                .as_str()
+                .is_some_and(|m| !m.is_empty()),
+            "{message}: {output}"
+        );
     }
     assert!(room.requests.borrow().is_empty());
 }
@@ -142,7 +160,11 @@ async fn continue_and_accept_without_an_active_mode_context_are_refused_before_t
         "/accept 01900000-0000-7000-8000-000000000009 -- the risk is acceptable",
     ] {
         let (code, output, _) = send(&room, &args(message, true, false), None).await;
-        assert_eq!(code, 1, "{message}: {output}");
+        assert_eq!(
+            code,
+            if message == "/continue" { 1 } else { 2 },
+            "{message}: {output}"
+        );
         let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
         assert!(
             record["error"]["message"]
@@ -170,7 +192,10 @@ async fn export_commands_report_ready_files_with_scope_and_id_without_touching_t
         (format!("/export survey {contest}"), "survey"),
         (format!("/export probe {contest}"), "probe"),
     ] {
-        let room = FakeRoom::default();
+        let room = FakeRoom {
+            export_text: Some("Saved\x1b]52;c;fixture\x07\x1b[31m red\x1b done.".into()),
+            ..Default::default()
+        };
         let (code, output, _) = send(&room, &args(&text, true, false), None).await;
         assert_eq!(code, 0, "{text}");
         let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
@@ -187,6 +212,42 @@ async fn export_commands_report_ready_files_with_scope_and_id_without_touching_t
             room.requests.borrow().is_empty(),
             "export is not a room mutation"
         );
+        assert_eq!(
+            std::fs::read_to_string(temp.path().join(record["filename"].as_str().unwrap()))
+                .unwrap(),
+            r"Saved\u{1b}]52;c;fixture\u{7}\u{1b}[31m red\u{1b} done."
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let path = temp.path().join(record["filename"].as_str().unwrap());
+            assert_eq!(
+                std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+            std::fs::remove_file(&path).unwrap();
+            let target = temp.path().join(format!("sentinel-{scope}"));
+            std::fs::write(&target, "keep sentinel").unwrap();
+            std::os::unix::fs::symlink(&target, &path).unwrap();
+            let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+            let result = squad_cli::send::run(
+                &room,
+                &args(&text, true, false),
+                &mut squad_cli::output::Output {
+                    quiet: false,
+                    json: true,
+                    stdout: &mut stdout,
+                    stderr: &mut stderr,
+                },
+                || None,
+            )
+            .await;
+            assert!(result.is_err(), "symlink export must fail");
+            assert_eq!(std::fs::read_to_string(&target).unwrap(), "keep sentinel");
+            std::fs::remove_file(&path).unwrap();
+            let (code, _, _) = send(&room, &args(&text, true, false), None).await;
+            assert_eq!(code, 0);
+        }
         seen.push(record["filename"].as_str().unwrap().to_owned());
     }
     std::env::set_current_dir(previous).unwrap();

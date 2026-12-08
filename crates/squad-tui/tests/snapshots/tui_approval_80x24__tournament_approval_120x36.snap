@@ -1,0 +1,40 @@
+---
+source: crates/squad-tui/tests/tui_approval_80x24.rs
+expression: visible
+---
+┌ Whole guided path · before paid work ────────────────────────────────────────────────────────────────────────────────┐
+│ Tournament: Likely $0.25; at most $10.80                                                                             │
+│ Peer voting · 5 answer calls · 6 voting calls · judge fallback (6 reserved calls)                                    │
+│ Members: haiku, flash, sol                                                                                           │
+│ Session remaining $7.93 · full path at most $27.87.                                                                  │
+│ Session limit: Applies to this session only; resets each local calendar day. New sessions have separate ledgers.     │
+│ Contest limit $2.00 (SQUAD_DEBATE_CONFIRM_USD) · 3/t/T spends up to $10.80                                           │
+│ Whole path worst case $27.87 exceeds available session funds $7.93; quote stages separately.                         │
+│ PRD projection uses partial source coverage; approval is required later.                                             │
+│ 3 models (selected) · [a] All 3 models · [m] Choose… · [Esc] Back                                                    │
+│ Explicit paid approval required: Enter goes back; 3/t/T approves this plan.                                          │
+│   1/f Free models · $0.00; keep the brief                                                                            │
+│   2/c Choose cheaper paid models; keep the brief                                                                     │
+│   3/t/T Keep chosen models · Run stage by stage                                                                      │
+│ > 4/q Cancel · keep the brief (recommended)                                                                          │
+│ Planned full-attempt bounds: upper limits, not charges.                                                              │
+│ tournament: first-pass bound $1.56; all attempts $10.80                                                              │
+│ attack: first-pass bound $1.58; all attempts $4.09                                                                   │
+│ patch: first-pass bound $1.60; all attempts $3.29                                                                    │
+│ nancy: first-pass bound $0.90; all attempts $2.90                                                                    │
+│ prd: first-pass bound $1.20; all attempts $6.79                                                                      │
+│ F1: assumptions and projections; each later stage is quoted again.                                                   │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 1/2 Choose models · Enter Back · 3/t/T Run · Esc/q Cancel · F1 Help                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

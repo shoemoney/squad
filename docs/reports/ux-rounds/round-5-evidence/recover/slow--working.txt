@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b81-3199-7782-b056-8ef6b952934e
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $3.82 · remaining $196.17 · 2 unknown
+member0 · 0          │me · complete
+think W0 L0          │  Why test software?
+n/a tok · n/a
+member1 · 1
+think W0 L0
+n/a tok · n/a
+member2 · 2
+idle W0 L0
+n/a tok · n/a
+member3 · 3
+idle W0 L0
+n/a tok · n/a
+member4 · 4
+idle W0 L0
+n/a tok · n/a
+member5 · 5
+idle W0 L0
+n/a tok · n/a
+perplexity · sonar-p
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+
+
+Your terminal did not report its background colour, so the dark theme is in use. If text is hard to read, restart with SQUAD_THEME=light (or
+SQUAD_THEME=mono).
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

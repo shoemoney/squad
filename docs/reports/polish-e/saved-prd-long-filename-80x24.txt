@@ -1,0 +1,24 @@
+status-page-with-alerts-an…utage-notifications-prd.md · ~/Library/C…tions-prd.md
+# Status page                                                                   
+                                                                                
+A hosted public page with alerts.                                               
+                                                                                
+## Overview                                                                     
+                                                                                
+A hosted public page with alerts.                                               
+                                                                                
+## Requirements                                                                 
+                                                                                
+- Public status page remains reachable                                          
+- Outage alerts reach the operator                                              
+- Recovery is verified before release                                           
+                                                                                
+## Definition of done                                                           
+                                                                                
+- D1 — Public status page remains reachable (verified by: Inspection; support:  
+2)                                                                              
+- D2 — Outage alerts reach the operator (verified by: Inspection; support: 2)   
+- D3 — Recovery is verified before release (verified by: Inspection; support: 2)
+                                                                                
+## Dependency order                                                             
+↑/↓ PgUp/PgDn scroll · v/Esc: result menu · q: room · Ctrl+C: exit Squad        

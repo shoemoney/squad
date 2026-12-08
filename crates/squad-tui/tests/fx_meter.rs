@@ -258,3 +258,27 @@ fn compact_and_status_line_keep_labels_and_bar() {
     }
     insta::assert_debug_snapshot!(frames);
 }
+
+#[test]
+fn reached_meter_shows_equal_actual_and_limit_even_with_pending_work() {
+    let value = Spend {
+        day: 1,
+        actual: 14_999,
+        pending: 1,
+        max: 14_999,
+        unknown_calls: 0,
+    };
+    assert_eq!(value.heat(), Heat::Max);
+    assert_eq!(value.labels(), "$0.015 / $0.015 · pending $0.000001");
+    for width in [32, 80, 120] {
+        let mut buffer = Buffer::empty(Rect::new(0, 0, width, 2));
+        fx(Level::Off, true).render(
+            &mut buffer,
+            Rect::new(0, 0, width, 2),
+            value,
+            Duration::ZERO,
+        );
+        let row: String = (0..width).map(|x| buffer[(x, 0)].symbol()).collect();
+        assert!(row.contains("$0.015 / $0.015"), "{width}: {row}");
+    }
+}

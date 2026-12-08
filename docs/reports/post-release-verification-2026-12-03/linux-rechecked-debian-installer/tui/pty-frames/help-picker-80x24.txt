@@ -1,0 +1,24 @@
+┏ Choose models · 5 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━┓
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose models                                                                ┃
+┃ What can I do here?                                                          ┃
+┃ Choose models: 9 ready; 3 selected.                                          ┃
+┃ Highlighted member ultra: Answered · ready: Strict ballot JSON and labels    ┃
+┃ passed                                                                       ┃
+┃ /models opens the model picker. Arrows or j and k move; Space toggles; f     ┃
+┃ selects working free models. Enter saves 1–12 members. r retries, Esc and q  ┃
+┃ go back one step. Free models are listed first and marked FREE: zero prompt  ┃
+┃ and completion prices, but limited and unreliable. PAID models are charged   ┃
+┃ to your OpenRouter credits and need credits to be ticked. The highlighted    ┃
+┃ row shows the full model name and what to do about a failure. Paid scans     ┃
+┃ need approval.                                                               ┃
+┃ Local keys                                                                   ┃
+┃ Ctrl+C: Cancel running work; otherwise quit                                  ┃
+┃ F1: Help                                                                     ┃
+┃ /models: Choose models                                                       ┃
+┃ /ping: Check model reachability                                              ┃
+┃ If this went wrong                                                           ┃
+┃ Topics: Choose models · / search · Tab index                                 ┃
+┃ 1-18 of 24 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

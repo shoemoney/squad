@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md
+  Crosscheck: Keep jobs in a bounded queue. Authenticate requests. Retain
+  daily backups.
+  66 gaps ruled on the grid; the audit was clean.
+  Read the result and its supporting evidence below.
+  Full result
+  Ruling
+  Finding                                             │ Count
+  gap: Missing handling → fix: Add a concrete control │    66
+  Additions
+  • kind: rejected: Already represented
+  • kind: rejected: Already represented
+  Audit
+  Missing inventories: —
+  Failed reviewers: —
+  Failed auditors: —
+  Cap omissions: 0
+  Clean audit: true
+  Bounded stop: false. COMPLETE means script execution finished. This is not
+  proof of completeness.
+  Supporting evidence
+  Coverage ledger
+  • Reference 3 · "decision_rights" case 0, "operating_conditions" case 0 ·
+8% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

@@ -1,0 +1,24 @@
+
+ Request cannot start as configured
+
+ The daily budget is exhausted. Wait for the next daily reset, or change the
+ configured daily limit and restart. Approval cannot bypass it.
+
+ This step may cost up to $0.50; $0.00 is left of today's $0.00 limit. Raise
+ SQUAD_DAILY_MAX_USD, choose cheaper models, or go back. Expected cost
+ $0.327382; reservation $0.491073; daily limit $0.000001. The reservation
+ exceeds the remaining daily budget. Choose fewer or cheaper members, shorten
+ the prompt/history, wait until tomorrow, or raise SQUAD_DAILY_MAX_USD. Already
+ held for other work $0.000000; available now $0.000001.
+
+
+
+
+
+
+
+
+ > 1. Edit the draft and retry
+   Esc. Cancel; keep the draft
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+

@@ -99,6 +99,17 @@ impl WorkExecutor for SurveyExecutor {
             request.response_format = Some(
                 json!({"type":"json_schema","json_schema":{"name":"survey","strict":true,"schema":serde_json::from_str::<Value>(values.get("mode_schema_json").ok_or(ReaderError::Forbidden)?).map_err(|_|ReaderError::Forbidden)?}}),
             );
+            if crate::context::enforce_request_budget(
+                &request,
+                crate::context::input_budget(
+                    self.context_length,
+                    u64::from(request.visible_ceiling) + 8192,
+                ),
+            )
+            .is_err()
+            {
+                return failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await;
+            }
             let output = match stream_attempt(context, &grant, &self.client, request, cancel, false)
                 .await
             {
@@ -144,10 +155,10 @@ impl WorkExecutor for SurveyExecutor {
                     };
                     let error = ErrorPayload {
                         code: ErrorCode::JUDGE_INVALID_VERDICT,
-                        text: Text::new(format!(
-                            "Survey output failed validation: {validation_error}"
-                        ))
-                        .expect("safe diagnostic"),
+                        text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                            format: squad_protocol::OutputFormat::Survey,
+                            cut_off: false,
+                        }),
                         retryable: false,
                         related_event_id: None,
                         work_id: Some(grant.work.work_id),
@@ -157,6 +168,7 @@ impl WorkExecutor for SurveyExecutor {
                         retry_action: None,
                         contest_id: grant.work.contest_id,
                         provider_status: None,
+                        recovery: None,
                         provider_message: None,
                     };
                     acknowledged(
@@ -192,6 +204,11 @@ pub fn validate(
     completed: CompletedGeneration,
     word_limit: usize,
 ) -> Result<EnvelopePayload, InvalidSurveyOutput> {
+    if completed.finish_reason == FinishReason::Length {
+        return Err(InvalidSurveyOutput(
+            "The answer was cut off; return a shorter complete object".into(),
+        ));
+    }
     let value: Value = serde_json::from_str(squad_protocol::validation::strip_code_fence(raw))
         .map_err(|_| InvalidSurveyOutput("invalid JSON object".into()))?;
     fn words(v: &Value) -> usize {

@@ -1,0 +1,36 @@
+     Running tests/terminal_states.rs (/data/cache/targets/chain-d/debug/deps/terminal_states-9cbbff8dbc8a6578)
+
+running 30 tests
+test compact_styled_reports_preserve_severity_and_split_identifiers ... ok
+test compact_report_hides_diagnostics_but_preserves_answer ... ok
+test a_debate_with_no_judge_outside_it_says_so_in_plain_words ... ok
+test failed_rank_report_explains_insufficient_comparisons ... ok
+test help_lifecycle_accessor_distinguishes_running_from_latest_result ... ok
+test accepted_verdict_case_offers_followup_without_waiting ... ok
+test lifecycle_summaries_use_actual_cell_width_and_rounded_numbers ... ok
+test lifecycle_waits_for_real_human_step_and_terminal_wins ... ok
+test outcome_bar_dismisses_and_clears_on_new_request_and_clear ... ok
+test outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight ... ok
+test footer_uses_the_running_attempts_published_limits_and_retry_status ... ok
+test partial_result_action_is_shared_with_recovery_help ... ok
+test presence_only_work_retains_scoped_clock_and_execution_activity ... ok
+test pinned_bar_uses_room_width_instead_of_sidebar_transcript_width ... ok
+test readback_reports_complete_with_open_questions ... ok
+test outcome_bar_survives_scroll_and_notice_at_80x24 ... ok
+test resumed_work_clock_excludes_the_offline_gap_and_keeps_live_catchup_time ... ok
+test refused_local_save_clears_draft_keeps_history_and_recipient_label ... ok
+test running_contests_never_recommend_rerunning_after_a_member_failure ... ok
+test accepted_case_title_uses_owning_debate_live_and_resume ... ok
+test queued_human_command_dismissal_does_not_hide_terminal_transition ... ok
+test terminal_tournament_ignores_stale_provider_clock ... ok
+test unjudged_debate_is_complete_and_offers_save ... ok
+test terminal_debate_preserves_committed_arguments ... ok
+test terminal_rank_keeps_report_without_comparison_phase ... ok
+test dead_end_unjudged_rejected_and_expired_debates_have_the_menu ... ok
+test terminal_cleanup_preserves_explicit_judge_conversations ... ok
+test lifecycle_all_modes_commands_replay_and_resume ... ok
+test dead_end_every_contest_terminal_outcome_opens_now_what ... ok
+test all_modes_terminal_cards_live_restore_and_replay ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.67s
+

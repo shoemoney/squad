@@ -1,0 +1,82 @@
+run=1 date=2026-11-30T02:35:09-06:00 host=dev2
+cargo_rustc_processes=2
+ 02:35:09 up 11 days,  6:20,  1 user,  load average: 1.90, 5.85, 6.71
+command=/var/tmp/squad-r5-speed/before-speed --ignored --nocapture --test-threads=1 long_session_ 
+
+running 2 tests
+test long_session_navigation_samples ... navigation viewport=80x24 key=PgDn p99_ms=0.089 max_ms=0.103
+navigation viewport=80x24 key=PgUp p99_ms=0.064 max_ms=0.075
+navigation viewport=80x24 key=End p99_ms=0.057 max_ms=0.074
+navigation viewport=140x42 key=PgDn p99_ms=0.117 max_ms=0.135
+navigation viewport=140x42 key=PgUp p99_ms=0.130 max_ms=0.142
+navigation viewport=140x42 key=End p99_ms=0.120 max_ms=0.134
+ok
+test long_session_search_samples ... search query=evidence messages=500 p99_ms=8.737 max_ms=8.768
+search query=absent messages=500 p99_ms=8.489 max_ms=8.716
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 2.77s
+
+exit_code=0
+run=2 date=2026-11-30T02:35:12-06:00 host=dev2
+cargo_rustc_processes=2
+ 02:35:12 up 11 days,  6:20,  1 user,  load average: 1.90, 5.85, 6.71
+command=/var/tmp/squad-r5-speed/before-speed --ignored --nocapture --test-threads=1 long_session_ 
+
+running 2 tests
+test long_session_navigation_samples ... navigation viewport=80x24 key=PgDn p99_ms=0.065 max_ms=0.113
+navigation viewport=80x24 key=PgUp p99_ms=0.066 max_ms=0.084
+navigation viewport=80x24 key=End p99_ms=0.061 max_ms=0.080
+navigation viewport=140x42 key=PgDn p99_ms=0.178 max_ms=0.201
+navigation viewport=140x42 key=PgUp p99_ms=0.111 max_ms=0.120
+navigation viewport=140x42 key=End p99_ms=0.096 max_ms=0.111
+ok
+test long_session_search_samples ... search query=evidence messages=500 p99_ms=8.383 max_ms=8.407
+search query=absent messages=500 p99_ms=8.579 max_ms=11.439
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 2.66s
+
+exit_code=0
+run=3 date=2026-11-30T02:35:15-06:00 host=dev2
+cargo_rustc_processes=2
+ 02:35:15 up 11 days,  6:20,  1 user,  load average: 1.99, 5.81, 6.69
+command=/var/tmp/squad-r5-speed/before-speed --ignored --nocapture --test-threads=1 long_session_ 
+
+running 2 tests
+test long_session_navigation_samples ... navigation viewport=80x24 key=PgDn p99_ms=0.074 max_ms=0.078
+navigation viewport=80x24 key=PgUp p99_ms=0.072 max_ms=0.076
+navigation viewport=80x24 key=End p99_ms=0.063 max_ms=0.066
+navigation viewport=140x42 key=PgDn p99_ms=0.123 max_ms=0.144
+navigation viewport=140x42 key=PgUp p99_ms=0.113 max_ms=0.153
+navigation viewport=140x42 key=End p99_ms=0.170 max_ms=0.197
+ok
+test long_session_search_samples ... search query=evidence messages=500 p99_ms=8.397 max_ms=8.785
+search query=absent messages=500 p99_ms=8.496 max_ms=8.773
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 2.62s
+
+exit_code=0
+run=4 date=2026-11-30T02:35:17-06:00 host=dev2
+cargo_rustc_processes=2
+ 02:35:17 up 11 days,  6:20,  1 user,  load average: 1.99, 5.81, 6.69
+command=/var/tmp/squad-r5-speed/before-speed --ignored --nocapture --test-threads=1 long_session_ 
+
+running 2 tests
+test long_session_navigation_samples ... navigation viewport=80x24 key=PgDn p99_ms=0.066 max_ms=0.074
+navigation viewport=80x24 key=PgUp p99_ms=0.065 max_ms=0.092
+navigation viewport=80x24 key=End p99_ms=0.055 max_ms=0.067
+navigation viewport=140x42 key=PgDn p99_ms=0.120 max_ms=0.139
+navigation viewport=140x42 key=PgUp p99_ms=0.110 max_ms=0.124
+navigation viewport=140x42 key=End p99_ms=0.108 max_ms=0.116
+ok
+test long_session_search_samples ... search query=evidence messages=500 p99_ms=8.794 max_ms=9.030
+search query=absent messages=500 p99_ms=8.136 max_ms=9.799
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 2.62s
+
+exit_code=0
+run=5 date=2026-11-30T02:35:20-06:00 host=dev2
+cargo_rustc_processes=0

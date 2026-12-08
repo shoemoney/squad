@@ -1,0 +1,21 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running tests/now_what_workflows.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/now_what_workflows-57783cd0434114f2)
+
+running 1 test
+test offline_each_menu_option_chains_saves_and_uses_fresh_provider_context ... FAILED
+
+failures:
+
+---- offline_each_menu_option_chains_saves_and_uses_fresh_provider_context stdout ----
+
+thread 'offline_each_menu_option_chains_saves_and_uses_fresh_provider_context' (3342565) panicked at crates/squad-tui/tests/now_what_workflows.rs:197:14:
+called `Result::unwrap()` on an `Err` value: timed out waiting for menu follow-up terminal after 45s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    offline_each_menu_option_chains_saves_and_uses_fresh_provider_context
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 102.82s
+
+error: test failed, to rerun pass `-p squad-tui --test now_what_workflows`

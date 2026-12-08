@@ -1,0 +1,20 @@
+[
+  {
+    "name": "hard-stall",
+    "exit_code": 124,
+    "expected": 124,
+    "elapsed_s": 0.262394794030115
+  },
+  {
+    "name": "accepted-progress",
+    "exit_code": 0,
+    "expected": 0,
+    "elapsed_s": 0.5703997940290719
+  },
+  {
+    "name": "progress-stall",
+    "exit_code": 124,
+    "expected": 124,
+    "elapsed_s": 0.2893759198486805
+  }
+]

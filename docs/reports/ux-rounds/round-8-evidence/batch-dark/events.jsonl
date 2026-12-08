@@ -1,0 +1,71 @@
+{"t_ns": 48741166, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 1223667000, "kind": "capture", "frame": "001-start-origin", "state": {"action": null, "help": null, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1223732208, "kind": "input", "key": "?"}
+{"t_ns": 1449698875, "kind": "capture", "frame": "002-start-help-question", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1449770375, "kind": "input", "key": "Escape"}
+{"t_ns": 1625537000, "kind": "input", "key": "F1"}
+{"t_ns": 1870093291, "kind": "capture", "frame": "003-start-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1870169750, "kind": "input", "key": "Escape"}
+{"t_ns": 2049063541, "kind": "input", "key": "Enter"}
+{"t_ns": 2397629250, "kind": "capture", "frame": "004-build", "state": {"action": null, "help": null, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 2397704583, "kind": "input", "key": "Enter"}
+{"t_ns": 2663430750, "kind": "paste", "text": "Design a bounded offline queue"}
+{"t_ns": 2804050333, "kind": "input", "key": "Enter"}
+{"t_ns": 3078842833, "kind": "input", "key": "Enter"}
+{"t_ns": 3417438708, "kind": "capture", "frame": "005-tournament", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 3417528958, "kind": "input", "key": "Enter"}
+{"t_ns": 3623992666, "kind": "capture", "frame": "006-attack-first-enter", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 3624071416, "kind": "input", "key": "Enter"}
+{"t_ns": 3940860666, "kind": "capture", "frame": "007-attack-result", "state": {"action": "Patch", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 3940956166, "kind": "input", "key": "Enter"}
+{"t_ns": 4171485041, "kind": "capture", "frame": "008-patch-first-enter", "state": {"action": "Patch", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 4171578416, "kind": "input", "key": "Enter"}
+{"t_ns": 4503904541, "kind": "capture", "frame": "009-patch-result", "state": {"action": "Nancy", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 4503996791, "kind": "input", "key": "Enter"}
+{"t_ns": 4727094333, "kind": "capture", "frame": "010-nancy-first-enter", "state": {"action": "Nancy", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 4727202041, "kind": "input", "key": "Enter"}
+{"t_ns": 5135503666, "kind": "capture", "frame": "011-nancy-result", "state": {"action": "Prd", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 5135612083, "kind": "input", "key": "Enter"}
+{"t_ns": 5342016208, "kind": "capture", "frame": "012-prd-first-enter", "state": {"action": "Prd", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 5342110583, "kind": "input", "key": "Enter"}
+{"t_ns": 5833341041, "kind": "capture", "frame": "013-prd-result", "state": {"action": "Read", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "decision"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 5833445166, "kind": "input", "key": "Escape"}
+{"t_ns": 5991556833, "kind": "input", "key": "C-g"}
+{"t_ns": 6235078458, "kind": "capture", "frame": "014-expert-origin", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "composer"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 6235183541, "kind": "input", "key": "?"}
+{"t_ns": 6464117541, "kind": "capture", "frame": "015-expert-help-question", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "composer"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 6464225958, "kind": "input", "key": "Escape"}
+{"t_ns": 6637232666, "kind": "input", "key": "F1"}
+{"t_ns": 6871409958, "kind": "capture", "frame": "016-expert-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "composer"}, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 6871517083, "kind": "input", "key": "Escape"}
+{"t_ns": 7050935250, "kind": "input", "key": "C-p"}
+{"t_ns": 7277291250, "kind": "capture", "frame": "017-palette-origin", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "palette"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 7277409250, "kind": "input", "key": "?"}
+{"t_ns": 7493722916, "kind": "capture", "frame": "018-palette-help-question", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "palette"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 7493837166, "kind": "input", "key": "Escape"}
+{"t_ns": 7669246166, "kind": "input", "key": "F1"}
+{"t_ns": 7906456333, "kind": "capture", "frame": "019-palette-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "composer"}, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 7906572083, "kind": "input", "key": "Escape"}
+{"t_ns": 8083067416, "kind": "input", "key": "Escape"}
+{"t_ns": 8248928958, "kind": "input", "key": "C-f"}
+{"t_ns": 8485824666, "kind": "capture", "frame": "020-search-origin", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "search"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 8485943375, "kind": "input", "key": "?"}
+{"t_ns": 8720229000, "kind": "capture", "frame": "021-search-help-question", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "search"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 8720336208, "kind": "input", "key": "Escape"}
+{"t_ns": 8894975166, "kind": "input", "key": "F1"}
+{"t_ns": 9134837833, "kind": "capture", "frame": "022-search-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "composer"}, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 9134946583, "kind": "input", "key": "Escape"}
+{"t_ns": 9316271916, "kind": "input", "key": "Escape"}
+{"t_ns": 9479857291, "kind": "input", "key": "F7"}
+{"t_ns": 9725912166, "kind": "capture", "frame": "023-details-origin", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "composer"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 9726008000, "kind": "input", "key": "?"}
+{"t_ns": 9954360333, "kind": "capture", "frame": "024-details-help-question", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "settings"}, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 9954461958, "kind": "input", "key": "Escape"}
+{"t_ns": 10136028791, "kind": "input", "key": "F1"}
+{"t_ns": 10377746375, "kind": "capture", "frame": "025-details-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "settings"}, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 10377845791, "kind": "input", "key": "Escape"}
+{"t_ns": 10561021583, "kind": "input", "key": "Escape"}
+{"t_ns": 11016952916, "kind": "capture", "frame": "026-too-small", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "composer"}, "geometry": "79x23", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 11295361208, "kind": "capture", "frame": "027-restored-minimum", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "composer"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 11295462166, "kind": "input", "key": "C-c"}
+{"t_ns": 11528024708, "kind": "capture", "frame": "028-quit", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "composer"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}

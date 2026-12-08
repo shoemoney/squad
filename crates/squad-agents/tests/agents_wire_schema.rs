@@ -87,6 +87,7 @@ fn request(model: &str, schema: Value) -> ChatRequest {
         visible_ceiling: 2048,
         published_output_limit: 16384,
         supports_reasoning: false,
+        supports_structured_output: true,
         reasoning_effort: ReasoningEffort::Low,
         reasoning_explicit: false,
         response_format: Some(

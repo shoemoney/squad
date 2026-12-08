@@ -1,0 +1,20 @@
+{
+  "label": "Tournament",
+  "scope": "tournament",
+  "topic": "Propose a service",
+  "partial": false,
+  "members": [
+    "member0",
+    "member1",
+    "member2",
+    "member3",
+    "member4",
+    "member5"
+  ],
+  "judge": null,
+  "rounds": 5,
+  "cost_usd": 0.0022499999999999972,
+  "date": "2026-12-03",
+  "session_id": "01a22887",
+  "contest_id": "01a239d0-f8a4-73ec-8dfb-5be783e1e601"
+}

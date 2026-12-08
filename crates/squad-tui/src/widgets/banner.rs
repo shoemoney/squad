@@ -27,7 +27,7 @@ pub struct BannerRects {
 }
 
 pub fn render(view: &BannerView, area: Rect, buf: &mut Buffer, palette: &Palette) -> BannerRects {
-    let art = squad_core::banner::render(&view.kind.text(), usize::from(area.width), view.mode);
+    let art = crate::fx::banner::heading(&view.kind.text(), usize::from(area.width), view.mode);
     render_art(&art, area, buf, palette)
 }
 /// Use a cached core result for frame rendering, without regenerating FIGlet rows.
@@ -119,13 +119,24 @@ impl<'a> Canvas<'a> {
         }
         self.span(start, self.row)
     }
+    /// Paint a heading: the label in `style`, the rule after it as quiet text.
     pub fn art(&mut self, art: &RenderedBanner, style: Style) -> Rect {
         let start = self.row;
         for line in &art.lines {
             let rect = self.span(self.row, self.row + 1);
             if !rect.is_empty() {
-                self.buf
-                    .set_stringn(rect.x, rect.y, line, usize::from(rect.width), style);
+                let (label, rule) = crate::fx::banner::split_heading(line);
+                let width = usize::from(rect.width);
+                let (x, _) = self.buf.set_stringn(rect.x, rect.y, label, width, style);
+                if !rule.is_empty() && x < rect.right() {
+                    self.buf.set_stringn(
+                        x,
+                        rect.y,
+                        rule,
+                        usize::from(rect.right() - x),
+                        Style::default().add_modifier(ratatui::style::Modifier::DIM),
+                    );
+                }
             }
             self.row += 1;
         }
@@ -140,7 +151,23 @@ fn flow_rows(text: &str, width: usize) -> Vec<String> {
     for source in crate::text::wrap(text, usize::MAX) {
         let text: String = source.cells.into_iter().map(|cell| cell.display).collect();
         let mut line = String::new();
-        for word in text.split_word_bounds() {
+        // A run of non-space characters is one word, so a model ID such as
+        // `nvidia/nemotron-3-ultra-550b-a55b:free` moves to the next line whole instead of
+        // being cut at its first hyphen; only a word wider than the line is split.
+        for word in text
+            .split_word_bounds()
+            .fold(Vec::<String>::new(), |mut words, piece| {
+                let space = piece.chars().all(char::is_whitespace);
+                match words.last_mut() {
+                    Some(last) if !space && !last.chars().all(char::is_whitespace) => {
+                        last.push_str(piece)
+                    }
+                    _ => words.push(piece.to_owned()),
+                }
+                words
+            })
+        {
+            let word = word.as_str();
             if !line.is_empty() && line.width() + word.width() > width {
                 output.push(line.trim_end().to_owned());
                 line.clear();
@@ -158,4 +185,32 @@ fn flow_rows(text: &str, width: usize) -> Vec<String> {
         output.push(line.trim_end().to_owned());
     }
     output
+}
+
+#[cfg(test)]
+mod flow_tests {
+    use super::flow_rows;
+
+    #[test]
+    fn a_model_id_moves_to_the_next_line_whole() {
+        let id = "nvidia/nemotron-3-ultra-550b-a55b:free";
+        for width in [40, 58, 60, 76] {
+            let rows = flow_rows(
+                &format!("Round tally 70 : 70 · Judge {id} because @ernie is debating."),
+                width,
+            );
+            assert!(rows.iter().any(|r| r.contains(id)), "{width}: {rows:?}");
+            assert!(
+                rows.iter().all(|r| r.chars().count() <= width),
+                "{width}: {rows:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_word_wider_than_the_line_is_still_split_rather_than_dropped() {
+        let rows = flow_rows("abcdefghijklmnopqrstuvwxyz", 10);
+        assert_eq!(rows.concat(), "abcdefghijklmnopqrstuvwxyz");
+        assert!(rows.iter().all(|r| r.chars().count() <= 10));
+    }
 }

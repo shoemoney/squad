@@ -1,0 +1,2356 @@
+
+===== 0001-start.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0002-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.0s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Loading model catalog                                                                                                ┃
+┃                                                                                                                      ┃
+┃   [ ] member0             · waiting for an answer                                                                    ┃
+┃   [ ] member1             · waiting for an answer                                                                    ┃
+┃   [ ] member2             · waiting for an answer                                                                    ┃
+┃   [ ] perplexity          · waiting for an answer                                                                    ┃
+┃   [ ] judge               · waiting for an answer                                                                    ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0003-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  4 of 5 · 0.3s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered                                                                                 ┃
+┃   [ ] member1        PAID ✓ answered                                                                                 ┃
+┃   [ ] member2        PAID ✓ answered                                                                                 ┃
+┃   [ ] perplexity     PAID ✓ answered                                                                                 ┃
+┃   [ ] judge               · waiting for an answer                                                                    ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0004-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.4s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (29 ms)                                                                         ┃
+┃   [ ] member1        PAID ✓ answered (29 ms)                                                                         ┃
+┃   [ ] member2        PAID ✓ answered (29 ms)                                                                         ┃
+┃   [ ] perplexity     PAID ✓ answered (29 ms)                                                                         ┃
+┃   [ ] judge          PAID ✓ answered (29 ms)                                                                         ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0005-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0006-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0007-build-menu.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                                                         │
+│                                                                                                                      │
+│ > 1. [a] tournament · priced when you start                                                                          │
+│   2. [b] forge · priced when you start                                                                               │
+│   3. [c] debate · priced when you start                                                                              │
+│   4. [d] decide · priced when you start                                                                              │
+│   5. [e] forecast · priced when you start                                                                            │
+│   6. [f] Write the PRD (build spec) · priced when you start                                                          │
+│   7. [g] negotiate · priced when you start                                                                           │
+│   8. [h] rank · priced when you start                                                                                │
+│   9. [i] survey · priced when you start                                                                              │
+│      [l] census · priced when you start                                                                              │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Compete to choose the best plan                                                                                  │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0008-modes.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                                                         │
+│                                                                                                                      │
+│ > 1. [a] tournament · priced when you start                                                                          │
+│   2. [b] forge · priced when you start                                                                               │
+│   3. [c] debate · priced when you start                                                                              │
+│   4. [d] decide · priced when you start                                                                              │
+│   5. [e] forecast · priced when you start                                                                            │
+│   6. [f] Write the PRD (build spec) · priced when you start                                                          │
+│   7. [g] negotiate · priced when you start                                                                           │
+│   8. [h] rank · priced when you start                                                                                │
+│   9. [i] survey · priced when you start                                                                              │
+│      [l] census · priced when you start                                                                              │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Compete to choose the best plan                                                                                  │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0009-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                                                         │
+│                                                                                                                      │
+│   1. [a] tournament · priced when you start                                                                          │
+│ > 2. [b] forge · priced when you start                                                                               │
+│   3. [c] debate · priced when you start                                                                              │
+│   4. [d] decide · priced when you start                                                                              │
+│   5. [e] forecast · priced when you start                                                                            │
+│   6. [f] Write the PRD (build spec) · priced when you start                                                          │
+│   7. [g] negotiate · priced when you start                                                                           │
+│   8. [h] rank · priced when you start                                                                                │
+│   9. [i] survey · priced when you start                                                                              │
+│      [l] census · priced when you start                                                                              │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Merge drafts into one strong result                                                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0010-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                                                         │
+│                                                                                                                      │
+│   1. [a] tournament · priced when you start                                                                          │
+│   2. [b] forge · priced when you start                                                                               │
+│ > 3. [c] debate · priced when you start                                                                              │
+│   4. [d] decide · priced when you start                                                                              │
+│   5. [e] forecast · priced when you start                                                                            │
+│   6. [f] Write the PRD (build spec) · priced when you start                                                          │
+│   7. [g] negotiate · priced when you start                                                                           │
+│   8. [h] rank · priced when you start                                                                                │
+│   9. [i] survey · priced when you start                                                                              │
+│      [l] census · priced when you start                                                                              │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Compare opposing arguments                                                                                       │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0011-mode-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ debate · priced when you start                                                                                       │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0012-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ debate · priced when you start                                                                                       │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0013-input-help.txt =====
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Debate mode                                                                                      ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Enter material for Debate mode.                                                                  ┃
+          ┃ Enter the question or goal, paste a plan, or file:<path>.                                        ┃
+          ┃ Ctrl+J: insert a newline, or paste multiple lines.                                               ┃
+          ┃ Choose two speakers and a separate judge; three different models are needed.                     ┃
+          ┃ Enter: review participants next. Esc: return to mode selection with your material kept. Close    ┃
+          ┃ help first to edit; opening help never submits.                                                  ┃
+          ┃ If the format is refused, keep the draft and correct the named missing section.                  ┃
+          ┃ Head-to-head arguments followed by a judge. Choose it for two opposing positions; choose Survey  ┃
+          ┃ for independent views. Follow arguments in the room, then read the ruling.                       ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Continue to participants                                                                  ┃
+          ┃ Ctrl+J: Insert a newline                                                                         ┃
+          ┃ Esc: Return to mode selection                                                                    ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Command-prompt examples below include the mode command. In this guided step, enter only the      ┃
+          ┃ material described above.                                                                        ┃
+          ┃ @all $debate tabs or spaces: Start (use your configured roster)                                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export debate: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $2.778–$2.845 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Topics: Debate mode · / search · Tab index                                                       ┃
+          ┃ 1-30 of 44 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+===== 0014-close-help.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ debate · priced when you start                                                                                       │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0015-material.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ debate · priced when you start                                                                                       │
+│ Enter the question or goal, paste a plan, or file:<path>.                                                            │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> Should a small team use SQLite rather than PostgreSQL?
+
+
+===== 0016-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in debate? · priced when you start                                                                    │
+│ > Enter: everyone (all) · or type model numbers below                                                                │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity                                                  │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0017-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in debate? · priced when you start                                                                    │
+│ > Enter: everyone (all) · or type model numbers below                                                                │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity                                                  │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0018-start-work.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.01 · remaining $199.98
+member0 · 0           me · complete
+replying                Should a small team use SQLite rather than PostgreSQL?
+rate n/a · q0
+member1 · 1           member1 · complete
+ready                   Deploy a public status page with a bounded request queue, outage alerts and persistent history
+47 tok · $0.000         . Verify recovery with a simulated outage before launch.
+member2 · 2
+ready                 member2 · complete
+47 tok · $0.000         Deploy a public status page with a bounded request queue, outage alerts and persistent history
+perplexity · 3          . Verify recovery with a simulated outage before launch.
+replying
+rate n/a · q0         perplexity · streaming
+                        Deploy a public status page with a bounded request queue, outage alerts and persistent history
+                     ▌  . Verify recovery with a simulated outage before launch.
+
+                      member0 · streaming
+                        Deploy a public status page with a bounded request queue, outage alerts and persistent history
+                     ▌  . Verify recovery with a simulated outage before launch.
+
+
+
+
+
+
+
+
+
+
+
+perplexity: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0019-result.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   Should a small team use SQLite rather than PostgreSQL?
+47 tok · $0.000
+member1 · 1           member1 · complete
+ready                   Deploy a public status page with a bounded request queue, outage alerts and persistent history
+47 tok · $0.000         . Verify recovery with a simulated outage before launch.
+member2 · 2
+ready                 member2 · complete
+47 tok · $0.000         Deploy a public status page with a bounded request queue, outage alerts and persistent history
+perplexity · 3          . Verify recovery with a simulated outage before launch.
+ready
+47 tok · $0.000       perplexity · complete
+                        Deploy a public status page with a bounded request queue, outage alerts and persistent history
+                        . Verify recovery with a simulated outage before launch.
+
+                      member0 · complete
+                        Deploy a public status page with a bounded request queue, outage alerts and persistent history
+                        . Verify recovery with a simulated outage before launch.
+
+                      CHOOSE YOUR DEBATE BROS
+                      Select: @member0 @member1 · names only · Esc to cancel
+                      Adding text sends an ordinary message; quotes are not picks.
+                      pick pending
+                      ▸ @member0 · answered · eligible
+                      ▸ @member1 · answered · eligible
+                      ▸ @member2 · answered · eligible
+                      ▸ @perplexity · answered · eligible
+
+debate · waiting for you · Choose participants
+Choose 2 @names from the answers above; Enter sends, Esc cancels. · F1 help
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad · Pick: choose two of 4 ─────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0020-pick-default.txt =====
+
+ Request cannot start as configured
+
+ The command is not supported here. Open /help commands, choose a listed command and edit the draft.
+
+ Enter a message or command.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Ways forward
+ > 1. [1] Edit the draft and retry
+   2. [E] Cancel; keep the draft
+
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+
+
+===== 0021-dismiss-empty-pick.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                                                         │
+│                                                                                                                      │
+│   1. [a] tournament · priced when you start                                                                          │
+│   2. [b] forge · priced when you start                                                                               │
+│ > 3. [c] debate · priced when you start                                                                              │
+│   4. [d] decide · priced when you start                                                                              │
+│   5. [e] forecast · priced when you start                                                                            │
+│   6. [f] Write the PRD (build spec) · priced when you start                                                          │
+│   7. [g] negotiate · priced when you start                                                                           │
+│   8. [h] rank · priced when you start                                                                                │
+│   9. [i] survey · priced when you start                                                                              │
+│      [l] census · priced when you start                                                                              │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Compare opposing arguments                                                                                       │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Your material is kept. Choose a mode or edit it; Esc goes back · Ctrl+C exits. · F7 details · Esc close
+─ Input · To squad · Pick: choose two of 4 ─────────────────────────────────────────────────────────────────────────────
+> Should a small team use SQLite rather than PostgreSQL?
+
+
+===== 0022-clear-restored-draft.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                                                         │
+│                                                                                                                      │
+│   1. [a] tournament · priced when you start                                                                          │
+│   2. [b] forge · priced when you start                                                                               │
+│ > 3. [c] debate · priced when you start                                                                              │
+│   4. [d] decide · priced when you start                                                                              │
+│   5. [e] forecast · priced when you start                                                                            │
+│   6. [f] Write the PRD (build spec) · priced when you start                                                          │
+│   7. [g] negotiate · priced when you start                                                                           │
+│   8. [h] rank · priced when you start                                                                                │
+│   9. [i] survey · priced when you start                                                                              │
+│      [l] census · priced when you start                                                                              │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Compare opposing arguments                                                                                       │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Your material is kept. Choose a mode or edit it; Esc goes back · Ctrl+C exits. · F7 details · Esc close
+─ Input · To squad · Pick: choose two of 4 ─────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0023-command.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   Should a small team use SQLite rather than PostgreSQL?
+47 tok · $0.000
+member1 · 1           member1 · complete
+ready                   Deploy a public status page with a bounded request queue, outage alerts and persistent history
+47 tok · $0.000         . Verify recovery with a simulated outage before launch.
+member2 · 2
+ready                 member2 · complete
+47 tok · $0.000         Deploy a public status page with a bounded request queue, outage alerts and persistent history
+perplexity · 3          . Verify recovery with a simulated outage before launch.
+ready
+47 tok · $0.000       perplexity · complete
+                        Deploy a public status page with a bounded request queue, outage alerts and persistent history
+                        . Verify recovery with a simulated outage before launch.
+
+                      member0 · complete
+                        Deploy a public status page with a bounded request queue, outage alerts and persistent history
+                        . Verify recovery with a simulated outage before launch.
+
+                      CHOOSE YOUR DEBATE BROS
+                      Select: @member0 @member1 · names only · Esc to cancel
+                      Adding text sends an ordinary message; quotes are not picks.
+                      pick pending
+                      ▸ @member0 · answered · eligible
+                      ▸ @member1 · answered · eligible
+                      ▸ @member2 · answered · eligible
+                      ▸ @perplexity · answered · eligible
+  @member1  fixture/member1
+debate · waiting for you · Choose participants
+Choose 2 @names from the answers above; Enter sends, Esc cancels. · F1 help
+Your material is kept. Choose a mode or edit it; Esc goes back · Ctrl+C exits. · F7 details · Esc close
+─ Input · To @member0 @member1 · Pick: choose two of 4 ─────────────────────────────────────────────────────────────────
+> @member0 @member1
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0024-command-submit.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.25 · remaining $199.74
+member0 · 0          member0 vs member1 · Round 1 of 1
+ready
+47 tok · $0.000       member0 · complete
+member1 · 1             Deploy a public status page with a bounded request queue, outage alerts and persistent history
+ready                   . Verify recovery with a simulated outage before launch.
+47 tok · $0.000
+member2 · 2           ▾ Debate 1 · member0 vs member1 · Round 1 of 1
+ready                 Should a small team use SQLite rather than PostgreSQL?
+47 tok · $0.000       @member0 solution: Deploy a public status page with a bounded request queue, outage alerts and
+perplexity · 3        persistent history. Verify recovery with a simulated outage before launch.
+ready                 @member1 solution: Deploy a public status page with a bounded request queue, outage alerts and
+47 tok · $0.000       persistent history. Verify recovery with a simulated outage before launch.
+                      Instruction: Should a small team use SQLite rather than PostgreSQL?
+                      Opening ──────────────────────────────────────────────────────────────────────────────────────────
+                      ▌  @member0 · did not speak
+
+                      ▌  @member1 · did not speak
+
+                      Round 1 / 1 · Closing ────────────────────────────────────────────────────────────────────────────
+                      ▌  @member0 · waiting
+
+                      ▌  @member1 · waiting
+
+                      Round score: unscored
+
+                      ▾ Debate in progress · @judge · Judge: judge
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Debate in progress; judging has not started
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+Your material is kept. Choose a mode or edit it; Esc goes back · Ctrl+C exits. · F7 details
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0025-result.txt =====
+ SQUAD / Should a small team use SQLite
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.25 · remaining $199.74 · 2 unknown
+member0 · 0          member0 vs member1 · Round 1 of 1
+thinking                . Verify recovery with a simulated outage before launch.
+47 tok · $0.000
+member1 · 1           member0 · complete
+thinking                Deploy a public status page with a bounded request queue, outage alerts and persistent history
+47 tok · $0.000         . Verify recovery with a simulated outage before launch.
+member2 · 2
+ready                 ▾ Debate 1 · member0 vs member1 · Round 1 of 1
+47 tok · $0.000       Should a small team use SQLite rather than PostgreSQL?
+perplexity · 3        @member0 solution: Deploy a public status page with a bounded request queue, outage alerts and
+ready                 persistent history. Verify recovery with a simulated outage before launch.
+47 tok · $0.000       @member1 solution: Deploy a public status page with a bounded request queue, outage alerts and
+                      persistent history. Verify recovery with a simulated outage before launch.
+                      Instruction: Should a small team use SQLite rather than PostgreSQL?
+                      Opening ──────────────────────────────────────────────────────────────────────────────────────────
+                      ▌  @member0 · did not speak
+
+                      ▌  @member1 · did not speak
+
+                      Round 1 / 1 · Closing ────────────────────────────────────────────────────────────────────────────
+                      ▌  @member0 · waiting
+
+                      ▌  @member1 · waiting
+
+                      Round score: unscored
+
+                      ▾ Debate in progress · @judge · Judge: judge
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Debate in progress; judging has not started
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0026-result.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.19 · remaining $199.80
+member0 · 0          member0 vs member1 · Round 1 of 1
+replying                . Verify recovery with a simulated outage before launch.
+rate n/a · q0
+member1 · 1           member0 · complete
+replying                Deploy a public status page with a bounded request queue, outage alerts and persistent history
+rate n/a · q0           . Verify recovery with a simulated outage before launch.
+member2 · 2
+ready                 ▾ Debate 1 · member0 vs member1 · Round 1 of 1
+47 tok · $0.000       Should a small team use SQLite rather than PostgreSQL?
+perplexity · 3        @member0 solution: Deploy a public status page with a bounded request queue, outage alerts and
+ready                 persistent history. Verify recovery with a simulated outage before launch.
+47 tok · $0.000       @member1 solution: Deploy a public status page with a bounded request queue, outage alerts and
+                      persistent history. Verify recovery with a simulated outage before launch.
+                      Instruction: Should a small team use SQLite rather than PostgreSQL?
+                      Opening ──────────────────────────────────────────────────────────────────────────────────────────
+                      ▌  @member0 · did not speak
+
+                      ▌  @member1 · did not speak
+
+                      Round 1 / 1 · Closing ────────────────────────────────────────────────────────────────────────────
+                      ▌  @member0 · streaming
+
+                      ▌  @member1 · streaming
+
+                      Round score: unscored
+
+                      ▾ Debate in progress · @judge · Judge: judge
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Debate in progress; judging has not started
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0027-result.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.19 · remaining $199.80
+member0 · 0          member0 vs member1 · Judging
+ready
+40 tok · $0.000       ▾ Debate 1 · member0 vs member1 · Judging
+member1 · 1           Should a small team use SQLite rather than PostgreSQL?
+ready                 @member0 solution: Deploy a public status page with a bounded request queue, outage alerts and
+40 tok · $0.000       persistent history. Verify recovery with a simulated outage before launch.
+member2 · 2           @member1 solution: Deploy a public status page with a bounded request queue, outage alerts and
+ready                 persistent history. Verify recovery with a simulated outage before launch.
+47 tok · $0.000       Instruction: Should a small team use SQLite rather than PostgreSQL?
+perplexity · 3        Opening ──────────────────────────────────────────────────────────────────────────────────────────
+ready                 ▌  @member0 · did not speak
+47 tok · $0.000
+                      ▌  @member1 · did not speak
+
+                      Round 1 / 1 · Closing ────────────────────────────────────────────────────────────────────────────
+                      ▌  @member0 · complete
+                      ▌  Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+                      ▌  concurrent writes require it.
+
+                      ▌  @member1 · complete
+                      ▌  Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+                      ▌  concurrent writes require it.
+
+                      Round score: unscored
+                      Judging · awaiting verdict
+
+                      ▾ Judging · @judge · Judge: judge
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      @judge · awaiting ruling
+
+judge: this attempt 0:00 / 2 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0028-result.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.16 · remaining $199.83
+member0 · 0          member0 vs member1 · Judging · total 7 : 7
+ready                 Should a small team use SQLite rather than PostgreSQL?
+40 tok · $0.000       @member0 solution: Deploy a public status page with a bounded request queue, outage alerts and
+member1 · 1           persistent history. Verify recovery with a simulated outage before launch.
+ready                 @member1 solution: Deploy a public status page with a bounded request queue, outage alerts and
+40 tok · $0.000       persistent history. Verify recovery with a simulated outage before launch.
+member2 · 2           Instruction: Should a small team use SQLite rather than PostgreSQL?
+ready                 Opening ──────────────────────────────────────────────────────────────────────────────────────────
+47 tok · $0.000       ▌  @member0 · did not speak
+perplexity · 3
+ready                 ▌  @member1 · did not speak
+47 tok · $0.000
+                      Round 1 / 1 · Closing ────────────────────────────────────────────────────────────────────────────
+                      ▌  @member0 · complete
+                      ▌  Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+                      ▌  concurrent writes require it.
+
+                      ▌  @member1 · complete
+                      ▌  Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+                      ▌  concurrent writes require it.
+
+                      Round 1 · member0  7 :  7 member1 · tally 7 : 7
+                      Round tally
+                      member0 7 [━━━━━━━━━━━━━━━━━━━━━━━━] 7 member1
+                      Judging · awaiting verdict
+
+                      ▾ Judging · @judge · Judge: judge
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      @judge · awaiting ruling
+
+judge: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0029-result.txt =====
+ SQUAD / Should a small team use SQLite
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.16 · remaining $199.83 · 1 unknown
+member0 · 0          member0 vs member1 · Judging · total 7 : 7
+ready                 Should a small team use SQLite rather than PostgreSQL?
+40 tok · $0.000       @member0 solution: Deploy a public status page with a bounded request queue, outage alerts and
+member1 · 1           persistent history. Verify recovery with a simulated outage before launch.
+ready                 @member1 solution: Deploy a public status page with a bounded request queue, outage alerts and
+40 tok · $0.000       persistent history. Verify recovery with a simulated outage before launch.
+member2 · 2           Instruction: Should a small team use SQLite rather than PostgreSQL?
+ready                 Opening ──────────────────────────────────────────────────────────────────────────────────────────
+47 tok · $0.000       ▌  @member0 · did not speak
+perplexity · 3
+ready                 ▌  @member1 · did not speak
+47 tok · $0.000
+                      Round 1 / 1 · Closing ────────────────────────────────────────────────────────────────────────────
+                      ▌  @member0 · complete
+                      ▌  Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+                      ▌  concurrent writes require it.
+
+                      ▌  @member1 · complete
+                      ▌  Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+                      ▌  concurrent writes require it.
+
+                      Round 1 · member0  7 :  7 member1 · tally 7 : 7
+                      Round tally
+                      member0 7 [━━━━━━━━━━━━━━━━━━━━━━━━] 7 member1
+                      Judging · awaiting verdict
+
+                      ▾ Judging · @judge · Judge: judge
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      @judge · awaiting ruling
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0030-result.txt =====
+🏆 Debate complete! Member0 is your winner.
+0 findings remain · 0 fixed
+Saved to should-a-small-team-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0031-result.txt =====
+🏆 Debate complete! Member0 is your winner.
+0 findings remain · 0 fixed
+Saved to should-a-small-team-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0032-result-menu.txt =====
+🏆 Debate complete! Member0 is your winner.
+0 findings remain · 0 fixed
+Saved to should-a-small-team-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0033-result-help.txt =====
+🏆 Debate complete! Member0 is your winner.
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ exits.                                                                                           ┃
+          ┃ 🏆 Debate complete! Member0 is your winner.                                                      ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ Saved to should-a-small-team-1.md                                                                ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ > Enter / b: Blow it up · quote at start                                                         ┃
+          ┃   n: Negative Nancy · quote at start                                                             ┃
+          ┃   p: Patch the holes · priced when you start · Unavailable: No surviving findings yet. Run an    ┃
+          ┃ attack, write the PRD, or leave.                                                                 ┃
+          ┃   g: Grill the plan · priced when you start                                                      ┃
+          ┃   f: Forge it · quote at start                                                                   ┃
+          ┃   r: Rematch · priced when you start                                                             ┃
+          ┃   a: Ask the champion · priced when you start                                                    ┃
+          ┃   w: Write the PRD (build spec) · quote at start                                                 ┃
+          ┃   v: Read the result · free                                                                      ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ The contest has ended. Review its result and choose an offered follow-up, save recovery when     ┃
+          ┃ offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it.     ┃
+          ┃ Unavailable options explain why and how to repair them. Esc goes back.                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If a choice is refused, keep the material and follow its repair text before retrying. Esc closes ┃
+          ┃ Topics: Choose the next step · / search · Tab index                                              ┃
+          ┃ 1-30 of 56 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0034-help-search.txt =====
+🏆 Debate complete! Member0 is your winner.
+          ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ exits.                                                                                           ┃
+          ┃ 🏆 Debate complete! Member0 is your winner.                                                      ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ Saved to should-a-small-team-1.md                                                                ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ > Enter / b: Blow it up · quote at start                                                         ┃
+          ┃   n: Negative Nancy · quote at start                                                             ┃
+          ┃   p: Patch the holes · priced when you start · Unavailable: No surviving findings yet. Run an    ┃
+          ┃ attack, write the PRD, or leave.                                                                 ┃
+          ┃   g: Grill the plan · priced when you start                                                      ┃
+          ┃   f: Forge it · quote at start                                                                   ┃
+          ┃   r: Rematch · priced when you start                                                             ┃
+          ┃   a: Ask the champion · priced when you start                                                    ┃
+          ┃   w: Write the PRD (build spec) · quote at start                                                 ┃
+          ┃   v: Read the result · free                                                                      ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ The contest has ended. Review its result and choose an offered follow-up, save recovery when     ┃
+          ┃ offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it.     ┃
+          ┃ Unavailable options explain why and how to repair them. Esc goes back.                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ What can I do here? · Tab reader · 1/73 · / filter:                                              ┃
+          ┃ > What can I do here?                                                                            ┃
+          ┃   Guided menus and expert mode                                                                   ┃
+          ┃   Choose a task                                                                                  ┃
+          ┃   Choose how to build                                                                            ┃
+          ┃   Choose how to review                                                                           ┃
+          ┃ 1-25 of 56 · PgDn more                                                                           ┃
+          ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0035-help-mode-query.txt =====
+🏆 Debate complete! Member0 is your winner.
+          ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ exits.                                                                                           ┃
+          ┃ 🏆 Debate complete! Member0 is your winner.                                                      ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ Saved to should-a-small-team-1.md                                                                ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ > Enter / b: Blow it up · quote at start                                                         ┃
+          ┃   n: Negative Nancy · quote at start                                                             ┃
+          ┃   p: Patch the holes · priced when you start · Unavailable: No surviving findings yet. Run an    ┃
+          ┃ attack, write the PRD, or leave.                                                                 ┃
+          ┃   g: Grill the plan · priced when you start                                                      ┃
+          ┃   f: Forge it · quote at start                                                                   ┃
+          ┃   r: Rematch · priced when you start                                                             ┃
+          ┃   a: Ask the champion · priced when you start                                                    ┃
+          ┃   w: Write the PRD (build spec) · quote at start                                                 ┃
+          ┃   v: Read the result · free                                                                      ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ The contest has ended. Review its result and choose an offered follow-up, save recovery when     ┃
+          ┃ offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it.     ┃
+          ┃ Unavailable options explain why and how to repair them. Esc goes back.                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ What can I do here? · Tab reader · 1/6 · / filter: debate                                        ┃
+          ┃ > Debate mode                                                                                    ┃
+          ┃   Commands                                                                                       ┃
+          ┃   Settings (/set)                                                                                ┃
+          ┃   Export destination                                                                             ┃
+          ┃   Survey mode                                                                                    ┃
+          ┃ 1-25 of 56 · PgDn more                                                                           ┃
+          ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0036-mode-help.txt =====
+🏆 Debate complete! Member0 is your winner.
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Debate mode                                                                                      ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Latest result: Debate mode · Complete                                                            ┃
+          ┃ The contest finished; review or save the result.                                                 ┃
+          ┃ /save · /export debate · F7 details                                                              ┃
+          ┃ /help debate: mode reference                                                                     ┃
+          ┃ See also: /help participants · budget and pending reserves                                       ┃
+          ┃ Head-to-head arguments followed by a judge. Choose it for two opposing positions; choose Survey  ┃
+          ┃ for independent views. Follow arguments in the room, then read the ruling.                       ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $debate tabs or spaces: Start (use your configured roster)                                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export debate: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $2.778–$2.845 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ Topics: Debate mode · / search · Tab index                                                       ┃
+          ┃ 1-30 of 40 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0037-mode-help-page.txt =====
+🏆 Debate complete! Member0 is your winner.
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $debate tabs or spaces: Start (use your configured roster)                                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export debate: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $2.778–$2.845 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Timeout: This participant missed the response deadline. Remaining work may continue. Check the   ┃
+          ┃ final outcome before starting again.                                                             ┃
+          ┃ Error: This participant reported a problem. Read its diagnostic before choosing another model or ┃
+          ┃ retrying a failed ordinary reply.                                                                ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Debate mode · / search · Tab index                                                       ┃
+          ┃ 11-40 of 40 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0038-mode-help-page.txt =====
+🏆 Debate complete! Member0 is your winner.
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $debate tabs or spaces: Start (use your configured roster)                                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export debate: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $2.778–$2.845 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Timeout: This participant missed the response deadline. Remaining work may continue. Check the   ┃
+          ┃ final outcome before starting again.                                                             ┃
+          ┃ Error: This participant reported a problem. Read its diagnostic before choosing another model or ┃
+          ┃ retrying a failed ordinary reply.                                                                ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Debate mode · / search · Tab index                                                       ┃
+          ┃ 11-40 of 40 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0039-mode-help-page.txt =====
+🏆 Debate complete! Member0 is your winner.
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $debate tabs or spaces: Start (use your configured roster)                                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export debate: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $2.778–$2.845 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Timeout: This participant missed the response deadline. Remaining work may continue. Check the   ┃
+          ┃ final outcome before starting again.                                                             ┃
+          ┃ Error: This participant reported a problem. Read its diagnostic before choosing another model or ┃
+          ┃ retrying a failed ordinary reply.                                                                ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Debate mode · / search · Tab index                                                       ┃
+          ┃ 11-40 of 40 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0040-mode-help-page.txt =====
+🏆 Debate complete! Member0 is your winner.
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $debate tabs or spaces: Start (use your configured roster)                                  ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export debate: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $2.778–$2.845 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Timeout: This participant missed the response deadline. Remaining work may continue. Check the   ┃
+          ┃ final outcome before starting again.                                                             ┃
+          ┃ Error: This participant reported a problem. Read its diagnostic before choosing another model or ┃
+          ┃ retrying a failed ordinary reply.                                                                ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Debate mode · / search · Tab index                                                       ┃
+          ┃ 11-40 of 40 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0041-close-result-help.txt =====
+🏆 Debate complete! Member0 is your winner.
+0 findings remain · 0 fixed
+Saved to should-a-small-team-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0042-read-result.txt =====
+should-a-small-team-1.md · in this session's folder
+  Debate: Should a small team use SQLite rather than PostgreSQL?
+  Result
+  member0 won the debate, ruled by fixture/judge. Reason: Tie breaker.
+  Full result
+  Winner: member0
+  Decision
+  Tie breaker
+  Scores
+  Member │ Criterion │ Score │ Reason
+  member0 │ fit │ 5/10 │ supported
+  member0 │ feasibility │ 5/10 │ supported
+  member0 │ originality │ 5/10 │ supported
+  member0 │ survived attacks │ 5/10 │ supported
+  member1 │ fit │ 5/10 │ supported
+  member1 │ feasibility │ 5/10 │ supported
+  member1 │ originality │ 5/10 │ supported
+  member1 │ survived attacks │ 5/10 │ supported
+  Totals
+  • Weighted total · member0: 5
+  • Weighted total · member1: 5
+  • Round score total (points, not rounds won) · member0: 7
+  • Round score total (points, not rounds won) · member1: 7
+  How this was produced
+  • Members: member0, member1
+  • Planned rounds: 1 scored round after the opening turns (round 0); round score totals are points, not rounds won.
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23807-e08b-74dc-a5ba-719b154efa4a
+  • Complete transcript and evidence: in the original room, run /export debate 01a23807-e08b-74dc-a5ba-719b154efa4a.
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0043-read-page.txt =====
+should-a-small-team-1.md · in this session's folder
+  member1 │ survived attacks │ 5/10 │ supported
+  Totals
+  • Weighted total · member0: 5
+  • Weighted total · member1: 5
+  • Round score total (points, not rounds won) · member0: 7
+  • Round score total (points, not rounds won) · member1: 7
+  How this was produced
+  • Members: member0, member1
+  • Planned rounds: 1 scored round after the opening turns (round 0); round score totals are points, not rounds won.
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23807-e08b-74dc-a5ba-719b154efa4a
+  • Complete transcript and evidence: in the original room, run /export debate 01a23807-e08b-74dc-a5ba-719b154efa4a.
+  Topic
+  Should a small team use SQLite rather than PostgreSQL?
+  Judge: fixture/judge
+  Original solution · member0
+  Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with
+  a simulated outage before launch.
+  Original solution · member1
+  Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with
+  a simulated outage before launch.
+  member0 · debate 01a23807-e08b-74dc-a5ba-719b154efa4a · round 1
+  Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when concurrent writes
+  require it.
+  member1 · debate 01a23807-e08b-74dc-a5ba-719b154efa4a · round 1
+  Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when concurrent writes
+  require it.
+  Debate 01a23807-e08b-74dc-a5ba-719b154efa4a · round 1 score
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0044-read-page.txt =====
+should-a-small-team-1.md · in this session's folder
+  • Contest ID: 01a23807-e08b-74dc-a5ba-719b154efa4a
+  • Complete transcript and evidence: in the original room, run /export debate 01a23807-e08b-74dc-a5ba-719b154efa4a.
+  Topic
+  Should a small team use SQLite rather than PostgreSQL?
+  Judge: fixture/judge
+  Original solution · member0
+  Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with
+  a simulated outage before launch.
+  Original solution · member1
+  Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with
+  a simulated outage before launch.
+  member0 · debate 01a23807-e08b-74dc-a5ba-719b154efa4a · round 1
+  Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when concurrent writes
+  require it.
+  member1 · debate 01a23807-e08b-74dc-a5ba-719b154efa4a · round 1
+  Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when concurrent writes
+  require it.
+  Debate 01a23807-e08b-74dc-a5ba-719b154efa4a · round 1 score
+  member0: 7/10 — The argument addresses feasibility and tradeoffs
+  member1: 7/10 — The argument addresses feasibility and tradeoffs
+  Tally · member0: 7
+  Tally · member1: 7
+  </details>
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0045-read-page.txt =====
+should-a-small-team-1.md · in this session's folder
+  require it.
+  Debate 01a23807-e08b-74dc-a5ba-719b154efa4a · round 1 score
+  member0: 7/10 — The argument addresses feasibility and tradeoffs
+  member1: 7/10 — The argument addresses feasibility and tradeoffs
+  Tally · member0: 7
+  Tally · member1: 7
+  </details>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0046-read-page.txt =====
+should-a-small-team-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0047-read-page.txt =====
+should-a-small-team-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0048-close-reader.txt =====
+🏆 Debate complete! Member0 is your winner.
+0 findings remain · 0 fixed
+Saved to should-a-small-team-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+  1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+> 9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0049-command.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             . Verify recovery with a simulated outage before launch.
+ready
+1 win, 0 losses       DEBATE
+40 tok · $0.000         Complete
+member1 · 1             The contest has finished.
+ready                   Should a small team use SQLite rather than PostgreSQL?
+0 wins, 1 loss          Round 1 · @member0
+40 tok · $0.000         Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+member2 · 2             concurrent writes require it.
+ready                   Round 1 · @member1
+47 tok · $0.000         Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+perplexity · 3          concurrent writes require it.
+ready
+47 tok · $0.000       ▾ Accepted verdict · @judge · Judge: judge
+                      Follow-up to accepted verdict
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Ask a follow-up with @judge
+                      [Follow up] · quotes this verdict to @judge only
+
+                      ╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+                      │VERDICT                                                                                         │
+                      │Tie on score · judge picked @member0                                                            │
+                      │Weighted score                                                                                  │
+                      │member0 5.00 : 5.00 member1                                                                     │
+                      │Round tally 7 : 7 · Judge: judge                                                                │
+                      │Decision                                                                                        │
+                      │Tie breaker                                                                                     │
+                      │Takeaway · What to steal from the loser                                                         │
+                      ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  /save  [path]
+debate · Complete · Tie on score · judge picked @member0
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> /save
+/save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0050-command-submit.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+ready                 DEBATE
+1 win, 0 losses         Complete
+40 tok · $0.000         The contest has finished.
+member1 · 1             Should a small team use SQLite rather than PostgreSQL?
+ready                   Round 1 · @member0
+0 wins, 1 loss          Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+40 tok · $0.000         concurrent writes require it.
+member2 · 2             Round 1 · @member1
+ready                   Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+47 tok · $0.000         concurrent writes require it.
+perplexity · 3
+ready                 ▾ Accepted verdict · @judge · Judge: judge
+47 tok · $0.000       Follow-up to accepted verdict
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Ask a follow-up with @judge
+                      [Follow up] · quotes this verdict to @judge only
+
+                      ╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+                      │VERDICT                                                                                         │
+                      │Tie on score · judge picked @member0                                                            │
+                      │Weighted score                                                                                  │
+                      │member0 5.00 : 5.00 member1                                                                     │
+                      │Round tally 7 : 7 · Judge: judge                                                                │
+                      │Decision                                                                                        │
+                      │Tie breaker                                                                                     │
+                      │Takeaway · What to steal from the loser                                                         │
+                      ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @member0
+Saved Debate result (83 lines) → should-a-small-team-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0051-saved.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+ready                 DEBATE
+1 win, 0 losses         Complete
+40 tok · $0.000         The contest has finished.
+member1 · 1             Should a small team use SQLite rather than PostgreSQL?
+ready                   Round 1 · @member0
+0 wins, 1 loss          Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+40 tok · $0.000         concurrent writes require it.
+member2 · 2             Round 1 · @member1
+ready                   Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+47 tok · $0.000         concurrent writes require it.
+perplexity · 3
+ready                 ▾ Accepted verdict · @judge · Judge: judge
+47 tok · $0.000       Follow-up to accepted verdict
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Ask a follow-up with @judge
+                      [Follow up] · quotes this verdict to @judge only
+
+                      ╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+                      │VERDICT                                                                                         │
+                      │Tie on score · judge picked @member0                                                            │
+                      │Weighted score                                                                                  │
+                      │member0 5.00 : 5.00 member1                                                                     │
+                      │Round tally 7 : 7 · Judge: judge                                                                │
+                      │Decision                                                                                        │
+                      │Tie breaker                                                                                     │
+                      │Takeaway · What to steal from the loser                                                         │
+                      ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @member0
+Saved Debate result (83 lines) → should-a-small-team-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0052-command.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+ready                 DEBATE
+1 win, 0 losses         Complete
+40 tok · $0.000         The contest has finished.
+member1 · 1             Should a small team use SQLite rather than PostgreSQL?
+ready                   Round 1 · @member0
+0 wins, 1 loss          Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+40 tok · $0.000         concurrent writes require it.
+member2 · 2             Round 1 · @member1
+ready                   Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+47 tok · $0.000         concurrent writes require it.
+perplexity · 3
+ready                 ▾ Accepted verdict · @judge · Judge: judge
+47 tok · $0.000       Follow-up to accepted verdict
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Ask a follow-up with @judge
+                      [Follow up] · quotes this verdict to @judge only
+
+                      ╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+                      │VERDICT                                                                                         │
+                      │Tie on score · judge picked @member0                                                            │
+                      │Weighted score                                                                                  │
+                      │member0 5.00 : 5.00 member1                                                                     │
+                      │Round tally 7 : 7 · Judge: judge                                                                │
+                      │Decision                                                                                        │
+                      │Tie breaker                                                                                     │
+                      │Takeaway · What to steal from the loser                                                         │
+                      ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @member0
+Saved Debate result (83 lines) → should-a-small-team-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> /export debate
+/save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0053-command-submit.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+                     ┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                     ┃ Save Markdown export                                                                            ┃
+                     ┃                                                                                                 ┃
+                     ┃ Enter a destination path below. Existing files are preserved.                                   ┃
+                     ┃ Enter Save · Esc Cancel                                                                         ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+debate · Complete · Tie on score · judge picked @member0
+Saved Debate result (83 lines) → should-a-small-team-2.md
+> squad-export.md
+
+/save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0054-export-save.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+ready                 DEBATE
+1 win, 0 losses         Complete
+40 tok · $0.000         The contest has finished.
+member1 · 1             Should a small team use SQLite rather than PostgreSQL?
+ready                   Round 1 · @member0
+0 wins, 1 loss          Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+40 tok · $0.000         concurrent writes require it.
+member2 · 2             Round 1 · @member1
+ready                   Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+47 tok · $0.000         concurrent writes require it.
+perplexity · 3
+ready                 ▾ Accepted verdict · @judge · Judge: judge
+47 tok · $0.000       Follow-up to accepted verdict
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Ask a follow-up with @judge
+                      [Follow up] · quotes this verdict to @judge only
+
+                      ╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+                      │VERDICT                                                                                         │
+                      │Tie on score · judge picked @member0                                                            │
+                      │Weighted score                                                                                  │
+                      │member0 5.00 : 5.00 member1                                                                     │
+                      │Round tally 7 : 7 · Judge: judge                                                                │
+                      │Decision                                                                                        │
+                      │Tie breaker                                                                                     │
+                      │Takeaway · What to steal from the loser                                                         │
+                      ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @member0
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0055-exported.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+ready                 DEBATE
+1 win, 0 losses         Complete
+40 tok · $0.000         The contest has finished.
+member1 · 1             Should a small team use SQLite rather than PostgreSQL?
+ready                   Round 1 · @member0
+0 wins, 1 loss          Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+40 tok · $0.000         concurrent writes require it.
+member2 · 2             Round 1 · @member1
+ready                   Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+47 tok · $0.000         concurrent writes require it.
+perplexity · 3
+ready                 ▾ Accepted verdict · @judge · Judge: judge
+47 tok · $0.000       Follow-up to accepted verdict
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Ask a follow-up with @judge
+                      [Follow up] · quotes this verdict to @judge only
+
+                      ╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+                      │VERDICT                                                                                         │
+                      │Tie on score · judge picked @member0                                                            │
+                      │Weighted score                                                                                  │
+                      │member0 5.00 : 5.00 member1                                                                     │
+                      │Round tally 7 : 7 · Judge: judge                                                                │
+                      │Decision                                                                                        │
+                      │Tie breaker                                                                                     │
+                      │Takeaway · What to steal from the loser                                                         │
+                      ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @member0
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0056-dismiss.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             . Verify recovery with a simulated outage before launch.
+ready
+1 win, 0 losses       DEBATE
+40 tok · $0.000         Complete
+member1 · 1             The contest has finished.
+ready                   Should a small team use SQLite rather than PostgreSQL?
+0 wins, 1 loss          Round 1 · @member0
+40 tok · $0.000         Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+member2 · 2             concurrent writes require it.
+ready                   Round 1 · @member1
+47 tok · $0.000         Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+perplexity · 3          concurrent writes require it.
+ready
+47 tok · $0.000       ▾ Accepted verdict · @judge · Judge: judge
+                      Follow-up to accepted verdict
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Ask a follow-up with @judge
+                      [Follow up] · quotes this verdict to @judge only
+
+                      ╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+                      │VERDICT                                                                                         │
+                      │Tie on score · judge picked @member0                                                            │
+                      │Weighted score                                                                                  │
+                      │member0 5.00 : 5.00 member1                                                                     │
+                      │Round tally 7 : 7 · Judge: judge                                                                │
+                      │Decision                                                                                        │
+                      │Tie breaker                                                                                     │
+                      │Takeaway · What to steal from the loser                                                         │
+                      ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @member0
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0057-quit-idle.txt =====
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             . Verify recovery with a simulated outage before launch.
+ready
+1 win, 0 losses       DEBATE
+40 tok · $0.000         Complete
+member1 · 1             The contest has finished.
+ready                   Should a small team use SQLite rather than PostgreSQL?
+0 wins, 1 loss          Round 1 · @member0
+40 tok · $0.000         Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+member2 · 2             concurrent writes require it.
+ready                   Round 1 · @member1
+47 tok · $0.000         Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when
+perplexity · 3          concurrent writes require it.
+ready
+47 tok · $0.000       ▾ Accepted verdict · @judge · Judge: judge
+                      Follow-up to accepted verdict
+                      Debate · Should a small team use SQLite rather than PostgreSQL?
+                      Ask a follow-up with @judge
+                      [Follow up] · quotes this verdict to @judge only
+
+                      ╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+                      │VERDICT                                                                                         │
+                      │Tie on score · judge picked @member0                                                            │
+                      │Weighted score                                                                                  │
+                      │member0 5.00 : 5.00 member1                                                                     │
+                      │Round tally 7 : 7 · Judge: judge                                                                │
+                      │Decision                                                                                        │
+                      │Tie breaker                                                                                     │
+                      │Takeaway · What to steal from the loser                                                         │
+                      ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @member0
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0058-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 12:32:56 2026)
+
+===== 0059-resumed.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0060-resumed.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.1s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member1        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member2        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] perplexity     PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] judge          PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0061-resumed.txt =====
+Resumed: Step finished; choose the next step.
+🏆 Debate complete! Member0 is your winner.
+0 findings remain · 0 fixed
+Saved to should-a-small-team-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0062-resume-session.txt =====
+Resumed: Step finished; choose the next step.
+🏆 Debate complete! Member0 is your winner.
+0 findings remain · 0 fixed
+Saved to should-a-small-team-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · priced when you start
+  7. [a] ?  Ask the champion · priced when you start
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept

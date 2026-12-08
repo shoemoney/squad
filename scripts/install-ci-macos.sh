@@ -26,7 +26,8 @@ plist=/Library/LaunchDaemons/$service.plist
 }
 if ! dscl . -read /Users/$ci_user >/dev/null 2>&1; then
     ci_uid=601
-    while dscl . -list /Users UniqueID | awk '{print $2}' | grep -qx "$ci_uid"; do
+    ci_uids=$(dscl . -list /Users UniqueID | awk '{print $2}')
+    while grep -qx "$ci_uid" <<< "$ci_uids"; do
         ci_uid=$((ci_uid + 1))
     done
     dscl . -create /Users/$ci_user

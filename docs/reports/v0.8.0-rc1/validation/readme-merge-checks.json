@@ -1,0 +1,16 @@
+{
+  "semantic_edits_reapplied": 13,
+  "checks": {
+    "one_release_overview": true,
+    "nineteen_modes": true,
+    "guidance_key": true,
+    "five_direct_tools": true,
+    "rounds_scope": true,
+    "readiness_preserved": true,
+    "repair_default_preserved": true,
+    "upgrade_note_preserved": true,
+    "no_em_dash": true,
+    "no_conflict_markers": true
+  },
+  "pending": "Refresh RC guided images and doctor image after final union captures."
+}

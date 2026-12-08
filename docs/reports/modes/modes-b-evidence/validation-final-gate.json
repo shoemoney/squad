@@ -1,0 +1,19 @@
+{
+  "source": "d3dc39c0951c7fb4f48316b472465470d17b1f75",
+  "exit": 101,
+  "format": "pass",
+  "clippy": "pass",
+  "test": "fail",
+  "targets": 400,
+  "passed": 3051,
+  "failed": 1,
+  "ignored": 16,
+  "measured": 0,
+  "filtered": 13,
+  "failures": [
+    "squad-tui::palette::palette_draws_only_its_own_rectangle_and_snapshot"
+  ],
+  "cargo_target_dir": "/data/cache/targets/modes-b",
+  "cargo_build_jobs": 8,
+  "cargo_target_removed": true
+}

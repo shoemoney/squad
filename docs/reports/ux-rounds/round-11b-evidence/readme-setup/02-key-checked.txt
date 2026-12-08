@@ -1,0 +1,36 @@
+┏ Squad setup · 3 of 3 · No models answered ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ > [r] Retry scan                                                                                                     ┃
+┃   [k] Change key                                                                                                     ┃
+┃   [f] Use free models ($0)                                                                                           ┃
+┃   [b] Back                                                                                                           ┃
+┃                                                                                                                      ┃
+┃ ✗ None of the 9 models Squad checked answered, so the room cannot open yet.                                          ┃
+┃                                                                                                                      ┃
+┃ 9 models were not found: OpenRouter no longer lists them.                                                            ┃
+┃ Paid models were not tried: they need credits on your OpenRouter account.                                            ┃
+┃                                                                                                                      ┃
+┃ The model list may be out of date, or OpenRouter is having trouble. Press r to try again in a minute; if it keeps    ┃
+┃ happening, press Esc to check your key.                                                                              ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Enter Select recovery · ↑/↓ Choose · r Retry scan · Esc Back to change key · q Back · ? Help                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

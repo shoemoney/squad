@@ -1,0 +1,42 @@
+/var/tmp/ref-tuis-demo/yazi-140x42/project
+  project      │  docs                                                             │                     No items
+                  │ empty                                                           │
+                  │  src                                                              │
+                  │  big.bin                                                          │
+                  │  Cargo.toml                                                       │
+                  │  data.json                                                        │
+                  │  main.rs                                                          │
+                  │ 󰈙 notes.txt                                                        │
+                  │ 󰂺 README.md                                                        │
+                  │  script.sh                                                        │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                          ╭────────────────Overwrite file?─────────────────╮
+                  │                          │       Will overwrite the following file:       │
+                  │                          │────────────────────────────────────────────────│
+                  │                          │ 󰂺                                              │
+                  │                          │ /var/tmp/ref-tuis-demo/yazi-140x42/project/REA │
+                  │                          │ DME.md                                         │
+                  │                          │                                                │
+                  │                          │                                                │
+                  │                          │                                                │
+                  │                          │                                                │
+                  │                          │                                                │
+                  │                          │                                                │
+                  │                          │────────────────────────────────────────────────│
+                  │                          │         [Y]es                    (N)o          │
+                  │                          ╰────────────────────────────────────────────────╯
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+ NOR  2B  empty                                                                                                drwxrwxr-x  20%   2/10 

@@ -1,0 +1,43 @@
+    Checking tokio v1.54.1
+    Checking zerocopy v0.8.65
+    Checking ppv-lite86 v0.2.21
+    Checking ahash v0.8.13
+    Checking referencing v0.46.10
+    Checking tokio-util v0.7.20
+    Checking tower v0.5.3
+    Checking tokio-rustls v0.26.6
+    Checking tokio-stream v0.1.19
+    Checking deadpool v0.12.3
+    Checking squad-test-support v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-proven-mode-54a9604d485ff770/crates/squad-test-support)
+    Checking rand_chacha v0.9.0
+    Checking rand_chacha v0.3.1
+    Checking rand v0.9.5
+    Checking rand v0.8.8
+    Checking jsonschema v0.46.10
+    Checking tower-http v0.6.11
+    Checking h2 v0.4.21
+    Checking rmcp v3.11.0
+    Checking num-bigint-dig v0.8.6
+    Checking rsa v0.9.10
+    Checking jsonwebtoken v10.4.0
+    Checking squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-proven-mode-54a9604d485ff770/crates/squad-protocol)
+    Checking hyper v1.13.0
+    Checking hyper-util v0.1.21
+    Checking hyper-rustls v0.27.10
+    Checking axum v0.8.9
+    Checking wiremock v0.6.5
+    Checking reqwest v0.12.28
+    Checking squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-proven-mode-54a9604d485ff770/crates/squad-store)
+    Checking squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-proven-mode-54a9604d485ff770/crates/squad-agents)
+    Checking squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-proven-mode-54a9604d485ff770/crates/squad-core)
+    Checking squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-proven-mode-54a9604d485ff770/crates/squad-tui)
+    Checking squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-proven-mode-54a9604d485ff770/crates/squad-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.60s
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-proven-mode-54a9604d485ff770/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.75s
+     Running tests/pty.rs (/data/cache/targets/proven-models/debug/deps/pty-208c4ead6811f7b5)
+
+running 1 test
+test wizard_paid_scan_needs_consent_and_defaults_to_free_seats ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 1.41s

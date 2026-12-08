@@ -1,0 +1,45 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.51s
+     Running tests/paid_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_visibility-96502ef4411ceb9b)
+
+running 1 test
+test a_long_confirmation_limit_is_not_split_mid_number ... FAILED
+
+failures:
+
+---- a_long_confirmation_limit_is_not_split_mid_number stdout ----
+
+thread 'a_long_confirmation_limit_is_not_split_mid_number' (2350379) panicked at crates/squad-tui/tests/paid_visibility.rs:207:3:
+a long monetary threshold must require adequate width:  SQUAD / New room
+Free · paid requests disabled · request limits apply
+No members · /models to choose
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @all …                                                          │
+┌ Preflight ───────────────────────────────────────────────────────────────────┐
+│ Cost       10 calls · estimate $0.123400 · reserve $0.500000 ·               │
+│            remaining $20.000000                                              │
+│ Members    grok vs gemini                                                    │
+│ Mode       3 rounds · judge judge/model · opening false                      │
+│ Search     Search fees: Sonar Pro Search per request; unbounded fees         │
+│ Y approval needed: above your                                                │
+│ $0.0000000000000000000000000000000000000000000000000000000000000000000000000 │
+│ 00000000000000000000000000000000000000000000001 limit.                       │
+│ ▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_long_confirmation_limit_is_not_split_mid_number
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test paid_visibility`

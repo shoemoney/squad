@@ -32,7 +32,9 @@ pub fn initial_state(setup: &GrillSetup) -> Result<GrillState, ErrorCode> {
 }
 
 pub fn angle(state: &GrillState) -> &'static str {
-    ANGLES[((state.round - 1) as usize * state.griller_order.len() + state.turn as usize)
+    ANGLES[((state.round.saturating_sub(1) as usize)
+        .saturating_mul(state.griller_order.len())
+        .saturating_add(state.turn as usize))
         % ANGLES.len()]
 }
 
@@ -166,7 +168,7 @@ pub fn transition(
         }
         _ => return Err(ErrorCode::INVALID_STATE_TRANSITION),
     }
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     Ok(next)
 }
 fn advance_turn(state: &mut GrillState, questions: u32, passes: u32) {

@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0magree-reliable-deliv-1.md
+    • table: 2
+    • unrealistic concessions:
+  [1mSupporting evidence[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1mRole draw[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1mTable[0m[38;2;255;255;255m[48;2;0;0;0m │ [1mNegotiator[0m[38;2;255;255;255m[48;2;0;0;0m │ [1mCounterpart[0m[38;2;255;255;255m[48;2;0;0;0m │ [1mOutcome[0m[38;2;255;255;255m[48;2;0;0;0m    │ [1mRounds[0m[38;2;255;255;255m[48;2;0;0;0m
+      1 │ @member0   │ @perplexity │ unfinished │      3
+      2 │ @member1   │ @member2    │ unfinished │      3
+  [1mOutcome counts[0m[38;2;255;255;255m[48;2;0;0;0m
+  • abandoned: 0
+  • deal: 0
+  • no deal: 0
+  • unfinished: 2
+  [1mPackages[0m[38;2;255;255;255m[48;2;0;0;0m
+  • member0:
+    • gets:
+      • Delivery reliability
+    • gives:
+      • Payment timing
+    • opener: Ask for schedule
+    • walk away: Prefer fallback
+  • member1:
+    • gets:
+82% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

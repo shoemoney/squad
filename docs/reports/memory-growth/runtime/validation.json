@@ -1,0 +1,12 @@
+{
+  "read_only_validation": "passed",
+  "driver_source_sha256": "5e7039df499afa2d66e99cb8aa5bede116abb9c07eb80e5bde7ec0a3cdda1436",
+  "replies": 1080,
+  "failed_work": 0,
+  "growth_kib": 22700,
+  "added_replies": 480,
+  "budget_kib": 31744,
+  "reported_process_status": 143,
+  "original_assertions_completed": true,
+  "evidence": "Normal completion guidance in original log follows every assertion; independent read-only revalidation exited 0."
+}

@@ -1,0 +1,927 @@
+[
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "judge",
+      "artifactKind": "debug.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "nextTest": "Directly query the user row in the database immediately after the update (bypassing application cache) to verify the stored email value.",
+        "patch": null,
+        "patchRationale": "No patch: the evidence does not yet isolate a cause.",
+        "risks": [
+          "Uncertainty about which cache layer (process, ORM session, replica) is serving the stale email.",
+          "Probing caches may affect timing or visibility without restarting the process.",
+          "Read\u2011only restrictions prevent modifying data or restarting services to force a refresh.",
+          "Potential side effects of accessing low\u2011level cache structures not documented in the environment."
+        ],
+        "summary": "Immediate post\u2011update user lookup returns the old email while a second lookup after app restart returns the new email, indicating a discrepancy between the running process\u2019s view and the stored data; all six hypotheses (H1\u2011H6) remain live with no elimination, and no test has yet confirmed any specific cause."
+      },
+      "contestId": "01a23c14-4565-7544-af2c-a7df11d74726",
+      "data": {
+        "nextTest": "Directly query the user row in the database immediately after the update (bypassing application cache) to verify the stored email value.",
+        "patch": null,
+        "patchRationale": "No patch: the evidence does not yet isolate a cause.",
+        "risks": [
+          "Uncertainty about which cache layer (process, ORM session, replica) is serving the stale email.",
+          "Probing caches may affect timing or visibility without restarting the process.",
+          "Read\u2011only restrictions prevent modifying data or restarting services to force a refresh.",
+          "Potential side effects of accessing low\u2011level cache structures not documented in the environment."
+        ],
+        "summary": "Immediate post\u2011update user lookup returns the old email while a second lookup after app restart returns the new email, indicating a discrepancy between the running process\u2019s view and the stored data; all six hypotheses (H1\u2011H6) remain live with no elimination, and no test has yet confirmed any specific cause."
+      },
+      "kind": "debug",
+      "round": 1,
+      "sourceRefs": [],
+      "stepId": "01a23c15-da16-73a4-babe-863b22d7851e",
+      "workId": "01a23c16-d398-7135-8fad-441844f6ebcb"
+    }
+  },
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "debug.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "brief": "In a local fixture, a user lookup returns the old email immediately after an update. A second lookup after restarting the app returns the new email. The update reports success.",
+        "differential": [
+          {
+            "consistentResults": 0,
+            "failedPrediction": null,
+            "hypothesis": {
+              "cause": "Process cache serves stale email after update and is repopulated only on restart.",
+              "contradicting": [
+                "The update reports success.",
+                "A second lookup after restarting the app returns the new email.",
+                "A second lookup after restarting the app returns the new email"
+              ],
+              "hypothesisId": "H1",
+              "priorSpread": [
+                "high"
+              ],
+              "sources": [
+                "Table 1:h1",
+                "Table 2:cache_stale",
+                "Table 3:process-cache-stale",
+                "Table 3:orm-session-cache"
+              ],
+              "supporting": [
+                "A second lookup after restarting the app returns the new email.",
+                "In a local fixture, a user lookup returns the old email immediately after an update.",
+                "returns the old email immediately after an update"
+              ]
+            },
+            "status": "live"
+          },
+          {
+            "consistentResults": 0,
+            "failedPrediction": null,
+            "hypothesis": {
+              "cause": "Update commits but the immediate lookup reads a stale read-through cache/replica that refreshes on restart.",
+              "contradicting": [
+                "The update reports success.",
+                "A second lookup after restarting the app returns the new email"
+              ],
+              "hypothesisId": "H2",
+              "priorSpread": [
+                "medium"
+              ],
+              "sources": [
+                "Table 1:h2",
+                "Table 3:db-replication-lag"
+              ],
+              "supporting": [
+                "In a local fixture, a user lookup returns the old email immediately after an update.",
+                "returns the old email immediately after an update"
+              ]
+            },
+            "status": "live"
+          },
+          {
+            "consistentResults": 0,
+            "failedPrediction": null,
+            "hypothesis": {
+              "cause": "Stored row holds the new email while the running process holds the old email in memory until restart reloads it.",
+              "contradicting": [
+                "In a local fixture, a user lookup returns the old email immediately after an update."
+              ],
+              "hypothesisId": "H3",
+              "priorSpread": [
+                "low"
+              ],
+              "sources": [
+                "Table 1:h3"
+              ],
+              "supporting": [
+                "A second lookup after restarting the app returns the new email."
+              ]
+            },
+            "status": "live"
+          },
+          {
+            "consistentResults": 0,
+            "failedPrediction": null,
+            "hypothesis": {
+              "cause": "Update succeeded but persisted row wasn't refreshed until restart.",
+              "contradicting": [
+                "A second lookup after restarting the app returns the new email."
+              ],
+              "hypothesisId": "H4",
+              "priorSpread": [
+                "medium"
+              ],
+              "sources": [
+                "Table 2:persist_mismatch"
+              ],
+              "supporting": [
+                "The update reports success."
+              ]
+            },
+            "status": "live"
+          },
+          {
+            "consistentResults": 0,
+            "failedPrediction": null,
+            "hypothesis": {
+              "cause": "Lookup reads from cache while DB updates only on restart.",
+              "contradicting": [
+                "A second lookup after restarting the app returns the new email."
+              ],
+              "hypothesisId": "H5",
+              "priorSpread": [
+                "low"
+              ],
+              "sources": [
+                "Table 2:data_source_change"
+              ],
+              "supporting": [
+                "In a local fixture, a user lookup returns the old email immediately after an update."
+              ]
+            },
+            "status": "live"
+          },
+          {
+            "consistentResults": 0,
+            "failedPrediction": null,
+            "hypothesis": {
+              "cause": "Update commits successfully but visibility delayed.",
+              "contradicting": [
+                "A second lookup after restarting the app returns the new email"
+              ],
+              "hypothesisId": "H6",
+              "priorSpread": [
+                "medium"
+              ],
+              "sources": [
+                "Table 3:transaction-commit-delay"
+              ],
+              "supporting": [
+                "The update reports success",
+                "returns the old email immediately after an update"
+              ]
+            },
+            "status": "live"
+          }
+        ],
+        "limits": "Read-only local checks only. We can inspect the stored row and the process cache. Do not restart production services or change data.",
+        "narrative": {
+          "nextTest": "Directly query the user row in the database immediately after the update (bypassing application cache) to verify the stored email value.",
+          "patch": null,
+          "patchRationale": "No patch: the evidence does not yet isolate a cause.",
+          "risks": [
+            "Uncertainty about which cache layer (process, ORM session, replica) is serving the stale email.",
+            "Probing caches may affect timing or visibility without restarting the process.",
+            "Read\u2011only restrictions prevent modifying data or restarting services to force a refresh.",
+            "Potential side effects of accessing low\u2011level cache structures not documented in the environment."
+          ],
+          "summary": "Immediate post\u2011update user lookup returns the old email while a second lookup after app restart returns the new email, indicating a discrepancy between the running process\u2019s view and the stored data; all six hypotheses (H1\u2011H6) remain live with no elimination, and no test has yet confirmed any specific cause."
+        },
+        "patchAllowed": false,
+        "provenance": {
+          "Table 1": "super",
+          "Table 2": "nano",
+          "Table 3": "ultra"
+        },
+        "quotes": [
+          {
+            "quote": "A second lookup after restarting the app returns the new email.",
+            "unanchored": false
+          },
+          {
+            "quote": "The update reports success.",
+            "unanchored": false
+          },
+          {
+            "quote": "In a local fixture, a user lookup returns the old email immediately after an update.",
+            "unanchored": false
+          },
+          {
+            "quote": "The update reports success.",
+            "unanchored": false
+          },
+          {
+            "quote": "A second lookup after restarting the app returns the new email.",
+            "unanchored": false
+          },
+          {
+            "quote": "In a local fixture, a user lookup returns the old email immediately after an update.",
+            "unanchored": false
+          },
+          {
+            "quote": "In a local fixture, a user lookup returns the old email immediately after an update.",
+            "unanchored": false
+          },
+          {
+            "quote": "A second lookup after restarting the app returns the new email.",
+            "unanchored": false
+          },
+          {
+            "quote": "The update reports success.",
+            "unanchored": false
+          },
+          {
+            "quote": "A second lookup after restarting the app returns the new email.",
+            "unanchored": false
+          },
+          {
+            "quote": "In a local fixture, a user lookup returns the old email immediately after an update.",
+            "unanchored": false
+          },
+          {
+            "quote": "A second lookup after restarting the app returns the new email.",
+            "unanchored": false
+          },
+          {
+            "quote": "returns the old email immediately after an update",
+            "unanchored": false
+          },
+          {
+            "quote": "A second lookup after restarting the app returns the new email",
+            "unanchored": false
+          },
+          {
+            "quote": "returns the old email immediately after an update",
+            "unanchored": false
+          },
+          {
+            "quote": "A second lookup after restarting the app returns the new email",
+            "unanchored": false
+          },
+          {
+            "quote": "The update reports success",
+            "unanchored": false
+          },
+          {
+            "quote": "returns the old email immediately after an update",
+            "unanchored": false
+          },
+          {
+            "quote": "A second lookup after restarting the app returns the new email",
+            "unanchored": false
+          },
+          {
+            "quote": "returns the old email immediately after an update",
+            "unanchored": false
+          },
+          {
+            "quote": "A second lookup after restarting the app returns the new email",
+            "unanchored": false
+          }
+        ],
+        "rawAnswers": [
+          "/continue"
+        ],
+        "reason": "rounds_complete",
+        "rounds": [
+          {
+            "elimination": {
+              "hypotheses": [
+                {
+                  "consistentResults": 0,
+                  "failedPrediction": null,
+                  "hypothesis": {
+                    "cause": "Process cache serves stale email after update and is repopulated only on restart.",
+                    "contradicting": [
+                      "The update reports success.",
+                      "A second lookup after restarting the app returns the new email.",
+                      "A second lookup after restarting the app returns the new email"
+                    ],
+                    "hypothesisId": "H1",
+                    "priorSpread": [
+                      "high"
+                    ],
+                    "sources": [
+                      "Table 1:h1",
+                      "Table 2:cache_stale",
+                      "Table 3:process-cache-stale",
+                      "Table 3:orm-session-cache"
+                    ],
+                    "supporting": [
+                      "A second lookup after restarting the app returns the new email.",
+                      "In a local fixture, a user lookup returns the old email immediately after an update.",
+                      "returns the old email immediately after an update"
+                    ]
+                  },
+                  "status": "live"
+                },
+                {
+                  "consistentResults": 0,
+                  "failedPrediction": null,
+                  "hypothesis": {
+                    "cause": "Update commits but the immediate lookup reads a stale read-through cache/replica that refreshes on restart.",
+                    "contradicting": [
+                      "The update reports success.",
+                      "A second lookup after restarting the app returns the new email"
+                    ],
+                    "hypothesisId": "H2",
+                    "priorSpread": [
+                      "medium"
+                    ],
+                    "sources": [
+                      "Table 1:h2",
+                      "Table 3:db-replication-lag"
+                    ],
+                    "supporting": [
+                      "In a local fixture, a user lookup returns the old email immediately after an update.",
+                      "returns the old email immediately after an update"
+                    ]
+                  },
+                  "status": "live"
+                },
+                {
+                  "consistentResults": 0,
+                  "failedPrediction": null,
+                  "hypothesis": {
+                    "cause": "Stored row holds the new email while the running process holds the old email in memory until restart reloads it.",
+                    "contradicting": [
+                      "In a local fixture, a user lookup returns the old email immediately after an update."
+                    ],
+                    "hypothesisId": "H3",
+                    "priorSpread": [
+                      "low"
+                    ],
+                    "sources": [
+                      "Table 1:h3"
+                    ],
+                    "supporting": [
+                      "A second lookup after restarting the app returns the new email."
+                    ]
+                  },
+                  "status": "live"
+                },
+                {
+                  "consistentResults": 0,
+                  "failedPrediction": null,
+                  "hypothesis": {
+                    "cause": "Update succeeded but persisted row wasn't refreshed until restart.",
+                    "contradicting": [
+                      "A second lookup after restarting the app returns the new email."
+                    ],
+                    "hypothesisId": "H4",
+                    "priorSpread": [
+                      "medium"
+                    ],
+                    "sources": [
+                      "Table 2:persist_mismatch"
+                    ],
+                    "supporting": [
+                      "The update reports success."
+                    ]
+                  },
+                  "status": "live"
+                },
+                {
+                  "consistentResults": 0,
+                  "failedPrediction": null,
+                  "hypothesis": {
+                    "cause": "Lookup reads from cache while DB updates only on restart.",
+                    "contradicting": [
+                      "A second lookup after restarting the app returns the new email."
+                    ],
+                    "hypothesisId": "H5",
+                    "priorSpread": [
+                      "low"
+                    ],
+                    "sources": [
+                      "Table 2:data_source_change"
+                    ],
+                    "supporting": [
+                      "In a local fixture, a user lookup returns the old email immediately after an update."
+                    ]
+                  },
+                  "status": "live"
+                },
+                {
+                  "consistentResults": 0,
+                  "failedPrediction": null,
+                  "hypothesis": {
+                    "cause": "Update commits successfully but visibility delayed.",
+                    "contradicting": [
+                      "A second lookup after restarting the app returns the new email"
+                    ],
+                    "hypothesisId": "H6",
+                    "priorSpread": [
+                      "medium"
+                    ],
+                    "sources": [
+                      "Table 3:transaction-commit-delay"
+                    ],
+                    "supporting": [
+                      "The update reports success",
+                      "returns the old email immediately after an update"
+                    ]
+                  },
+                  "status": "live"
+                }
+              ],
+              "round": 1
+            },
+            "proposals": {
+              "Proposer 1": {
+                "newHypothesis": null,
+                "tests": [
+                  {
+                    "effort": "minutes",
+                    "localId": "T1",
+                    "outcomes": [
+                      "Database row shows the new email",
+                      "Database row shows the old email"
+                    ],
+                    "predictions": [
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H1",
+                        "outcome": "Database row shows the new email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H2",
+                        "outcome": "Database row shows the new email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H3",
+                        "outcome": "Database row shows the new email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H4",
+                        "outcome": "Database row shows the old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H5",
+                        "outcome": "Database row shows the old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H6",
+                        "outcome": "Database row shows the new email"
+                      }
+                    ],
+                    "procedure": "After update reports success, directly query the user row in the database (bypassing application lookup) and observe the email value.",
+                    "safety": "read_only",
+                    "test": "Direct database query after update"
+                  },
+                  {
+                    "effort": "minutes",
+                    "localId": "T2",
+                    "outcomes": [
+                      "Process cache contains the old email",
+                      "Process cache contains the new email",
+                      "Process cache has no entry for the user"
+                    ],
+                    "predictions": [
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H1",
+                        "outcome": "Process cache contains the old email"
+                      },
+                      {
+                        "cannotPredictReason": "Read-through cache/replica may be separate from the in-process cache inspected.",
+                        "hypothesisId": "H2",
+                        "outcome": null
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H3",
+                        "outcome": "Process cache contains the old email"
+                      },
+                      {
+                        "cannotPredictReason": "Hypothesis does not specify state of process cache.",
+                        "hypothesisId": "H4",
+                        "outcome": null
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H5",
+                        "outcome": "Process cache contains the old email"
+                      },
+                      {
+                        "cannotPredictReason": "Visibility delay location (process cache vs. DB vs. replica) is unspecified.",
+                        "hypothesisId": "H6",
+                        "outcome": null
+                      }
+                    ],
+                    "procedure": "After update reports success, inspect the application's in-process cache (e.g., ORM session cache, application-level cache) for the user's email entry.",
+                    "safety": "read_only",
+                    "test": "Process cache inspection after update"
+                  }
+                ]
+              },
+              "Proposer 2": {
+                "newHypothesis": null,
+                "tests": [
+                  {
+                    "effort": "minutes",
+                    "localId": "T1",
+                    "outcomes": [
+                      "Second lookup after wait returns old email",
+                      "Second lookup after wait returns new email"
+                    ],
+                    "predictions": [
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H1",
+                        "outcome": "Second lookup after wait returns old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H2",
+                        "outcome": "Second lookup after wait returns old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H3",
+                        "outcome": "Second lookup after wait returns old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H4",
+                        "outcome": "Second lookup after wait returns old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H5",
+                        "outcome": "Second lookup after wait returns old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H6",
+                        "outcome": "Second lookup after wait returns new email"
+                      }
+                    ],
+                    "procedure": "After update, perform immediate lookup, wait 5 minutes without restart, then perform second lookup.",
+                    "safety": "read_only",
+                    "test": "Cache refresh delay test"
+                  },
+                  {
+                    "effort": "minutes",
+                    "localId": "T2",
+                    "outcomes": [
+                      "Direct row shows new email, app lookup returns old",
+                      "Direct row shows old email, app lookup returns old"
+                    ],
+                    "predictions": [
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H1",
+                        "outcome": "Direct row shows new email, app lookup returns old"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H2",
+                        "outcome": "Direct row shows new email, app lookup returns old"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H3",
+                        "outcome": "Direct row shows new email, app lookup returns old"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H4",
+                        "outcome": "Direct row shows old email, app lookup returns old"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H5",
+                        "outcome": "Direct row shows old email, app lookup returns old"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H6",
+                        "outcome": "Direct row shows new email, app lookup returns old"
+                      }
+                    ],
+                    "procedure": "After update, query the stored user row directly to see its email, then perform immediate app lookup.",
+                    "safety": "read_only",
+                    "test": "Direct row inspection test"
+                  }
+                ]
+              },
+              "Proposer 3": {
+                "newHypothesis": null,
+                "tests": [
+                  {
+                    "effort": "minutes",
+                    "localId": "T1",
+                    "outcomes": [
+                      "Stored row: new email",
+                      "Stored row: old email"
+                    ],
+                    "predictions": [
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H1",
+                        "outcome": "Stored row: new email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H2",
+                        "outcome": "Stored row: new email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H3",
+                        "outcome": "Stored row: new email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H4",
+                        "outcome": "Stored row: old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H5",
+                        "outcome": "Stored row: old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H6",
+                        "outcome": "Stored row: new email"
+                      }
+                    ],
+                    "procedure": "Read-only: query the database directly (bypassing the app lookup) for the user's email column immediately after the successful update, before any restart.",
+                    "safety": "read_only",
+                    "test": "Inspect the stored user row immediately after update"
+                  },
+                  {
+                    "effort": "minutes",
+                    "localId": "T2",
+                    "outcomes": [
+                      "Process cache: old email",
+                      "Process cache: new email"
+                    ],
+                    "predictions": [
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H1",
+                        "outcome": "Process cache: old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H2",
+                        "outcome": "Process cache: old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H3",
+                        "outcome": "Process cache: old email"
+                      },
+                      {
+                        "cannotPredictReason": "H4 blames the persisted row, not the process cache, so cache contents are not implied by the hypothesis.",
+                        "hypothesisId": "H4",
+                        "outcome": null
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H5",
+                        "outcome": "Process cache: old email"
+                      },
+                      {
+                        "cannotPredictReason": null,
+                        "hypothesisId": "H6",
+                        "outcome": "Process cache: new email"
+                      }
+                    ],
+                    "procedure": "Read-only: dump/inspect the running process's cache or in-memory entry for that user (e.g., ORM session cache or app cache debug endpoint) immediately after the update, without restarting or changing data.",
+                    "safety": "read_only",
+                    "test": "Inspect the running process cache immediately after update"
+                  }
+                ]
+              }
+            },
+            "result": {
+              "evidence": "",
+              "outcome": "unknown",
+              "round": 1,
+              "unexpected": false
+            },
+            "round": 1,
+            "selection": {
+              "addedHypotheses": [],
+              "instruction": "After update reports success, directly query the user row in the database (bypassing application lookup) and observe the email value.",
+              "notSelected": [
+                {
+                  "testRef": "Proposer 1:T2",
+                  "why": "It inspects the process cache, not the stored row, and leaves H2, H4, and H6 without concrete predictions."
+                },
+                {
+                  "testRef": "Proposer 2:T1",
+                  "why": "It is safe and separates H6 from the others, but the selected stored-row check splits two larger groups of live hypotheses."
+                },
+                {
+                  "testRef": "Proposer 2:T2",
+                  "why": "It is safe and discriminating, but the selected test checks the stored row without the extra immediate app lookup."
+                },
+                {
+                  "testRef": "Proposer 3:T1",
+                  "why": "It is an equivalent stored-row check; the selected proposal is used instead."
+                },
+                {
+                  "testRef": "Proposer 3:T2",
+                  "why": "It is safe but leaves H4 without a concrete prediction and inspects the process cache rather than the stored row."
+                }
+              ],
+              "outcomes": [
+                {
+                  "description": "Database row shows the new email",
+                  "label": "O1"
+                },
+                {
+                  "description": "Database row shows the old email",
+                  "label": "O2"
+                }
+              ],
+              "predictions": [
+                {
+                  "hypothesisId": "H1",
+                  "outcome": "O1"
+                },
+                {
+                  "hypothesisId": "H2",
+                  "outcome": "O1"
+                },
+                {
+                  "hypothesisId": "H3",
+                  "outcome": "O1"
+                },
+                {
+                  "hypothesisId": "H4",
+                  "outcome": "O2"
+                },
+                {
+                  "hypothesisId": "H5",
+                  "outcome": "O2"
+                },
+                {
+                  "hypothesisId": "H6",
+                  "outcome": "O1"
+                }
+              ],
+              "testRef": "Proposer 1:T1"
+            }
+          }
+        ],
+        "skipped": [],
+        "tables": {
+          "Table 1": {
+            "hypotheses": [
+              {
+                "cause": "App process cache serves the stale email after the update and is repopulated only on restart.",
+                "contradicting": [
+                  "The update reports success."
+                ],
+                "localId": "h1",
+                "prior": "high",
+                "supporting": [
+                  "A second lookup after restarting the app returns the new email."
+                ]
+              },
+              {
+                "cause": "Update commits but the immediate lookup reads a stale read-through cache/replica that refreshes on restart.",
+                "contradicting": [
+                  "The update reports success."
+                ],
+                "localId": "h2",
+                "prior": "medium",
+                "supporting": [
+                  "In a local fixture, a user lookup returns the old email immediately after an update."
+                ]
+              },
+              {
+                "cause": "Stored row holds the new email while the running process holds the old email in memory until restart reloads it.",
+                "contradicting": [
+                  "In a local fixture, a user lookup returns the old email immediately after an update."
+                ],
+                "localId": "h3",
+                "prior": "low",
+                "supporting": [
+                  "A second lookup after restarting the app returns the new email."
+                ]
+              }
+            ]
+          },
+          "Table 2": {
+            "hypotheses": [
+              {
+                "cause": "Process caches user record after update, so first lookup reads stale data.",
+                "contradicting": [
+                  "A second lookup after restarting the app returns the new email."
+                ],
+                "localId": "cache_stale",
+                "prior": "high",
+                "supporting": [
+                  "In a local fixture, a user lookup returns the old email immediately after an update."
+                ]
+              },
+              {
+                "cause": "Update succeeded but persisted row wasn't refreshed until restart.",
+                "contradicting": [
+                  "A second lookup after restarting the app returns the new email."
+                ],
+                "localId": "persist_mismatch",
+                "prior": "medium",
+                "supporting": [
+                  "The update reports success."
+                ]
+              },
+              {
+                "cause": "Lookup reads from cache while DB updates only on restart.",
+                "contradicting": [
+                  "A second lookup after restarting the app returns the new email."
+                ],
+                "localId": "data_source_change",
+                "prior": "low",
+                "supporting": [
+                  "In a local fixture, a user lookup returns the old email immediately after an update."
+                ]
+              }
+            ]
+          },
+          "Table 3": {
+            "hypotheses": [
+              {
+                "cause": "Process cache not invalidated after update",
+                "contradicting": [
+                  "A second lookup after restarting the app returns the new email"
+                ],
+                "localId": "process-cache-stale",
+                "prior": "high",
+                "supporting": [
+                  "returns the old email immediately after an update"
+                ]
+              },
+              {
+                "cause": "Read from asynchronous replica with lag",
+                "contradicting": [
+                  "A second lookup after restarting the app returns the new email"
+                ],
+                "localId": "db-replication-lag",
+                "prior": "medium",
+                "supporting": [
+                  "returns the old email immediately after an update"
+                ]
+              },
+              {
+                "cause": "Update commits successfully but visibility delayed",
+                "contradicting": [
+                  "A second lookup after restarting the app returns the new email"
+                ],
+                "localId": "transaction-commit-delay",
+                "prior": "medium",
+                "supporting": [
+                  "The update reports success",
+                  "returns the old email immediately after an update"
+                ]
+              },
+              {
+                "cause": "ORM session caches stale entity",
+                "contradicting": [
+                  "A second lookup after restarting the app returns the new email"
+                ],
+                "localId": "orm-session-cache",
+                "prior": "high",
+                "supporting": [
+                  "returns the old email immediately after an update"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "contestId": "01a23c14-4565-7544-af2c-a7df11d74726",
+      "data": {},
+      "kind": "debug",
+      "round": 1,
+      "sourceRefs": [],
+      "stepId": "01a23c15-da16-73a4-babe-863b22d7851e"
+    }
+  }
+]

@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 1,
+  "artifacts": {
+    "binary": {
+      "role": "binary",
+      "version": "0.9.0-beta.1",
+      "sourceCommit": "a2e6b6f55ed261db6c58d62b6d38158325116220",
+      "sourceEvidence": "embedded build metadata",
+      "path": "/private/tmp/squad-round3-lifecycle-candidate",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-5goe7l7b/squad",
+      "sha256": "aebcfc1f830ad216ec435b412f32201d376c6cf38dc0645cea9a1e2fd39ede4c"
+    },
+    "fixture": {
+      "role": "fixture",
+      "sourceCommit": "a2e6b6f55ed261db6c58d62b6d38158325116220",
+      "version": "0.9.0-beta.1",
+      "path": "/Users/shoemoney/squad-targets/e2e-data/debug/examples/mock_openrouter",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-5goe7l7b/mock_openrouter",
+      "sha256": "09013cfcdfcbec814327caee4b6bbd8d94299edabc0a35d1cef46b9784403725",
+      "sourceFingerprint": "6fc5c3f477424ff075ec6334e80d2091feb547d7766ba97bf91159d5ae6e93dc"
+    },
+    "companion": {
+      "role": "companion",
+      "sourceCommit": "a2e6b6f55ed261db6c58d62b6d38158325116220",
+      "version": "0.9.0-beta.1",
+      "path": "/Users/shoemoney/squad-targets/e2e-data/debug/squad-mcp-companion",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-5goe7l7b/mcp-companion",
+      "sha256": "58dd93bdf7b61ec327d25446f03f952b8c0c64a8fdfeadbadaf6c060f2488ca4",
+      "sourceFingerprint": "6fc5c3f477424ff075ec6334e80d2091feb547d7766ba97bf91159d5ae6e93dc"
+    }
+  },
+  "negativeChecks": [],
+  "deleteSafetyEvidence": [
+    {
+      "feature": "data-session-delete-directory-refusal",
+      "attack": "directory-link",
+      "exitCode": 0,
+      "protectedDatabaseExists": false,
+      "beforeSha256": "60391966ed64d354588fd69c7f0eead22ceda65f2478274bb3782c17a060de6c",
+      "afterSha256": null
+    },
+    {
+      "feature": "data-session-delete-database-refusal",
+      "attack": "database-link",
+      "exitCode": 0,
+      "protectedDatabaseExists": true,
+      "beforeSha256": "342508945f2d749f41a00ad2439aa9381632028dceb3f2b17d61543addb392e3",
+      "afterSha256": "d63c38db8d8abe950a51fae56d310705ed347e2e5cd0165399ee030a37993620"
+    },
+    {
+      "feature": "data-session-delete-hardlink-refusal",
+      "attack": "database-hardlink",
+      "exitCode": 0,
+      "protectedDatabaseExists": false,
+      "beforeSha256": "c081f573911bd39c58deccc283a9a53740815cbf1c4ba97e0fb4cc27d2aefad8",
+      "afterSha256": null
+    },
+    {
+      "feature": "data-session-delete-receipt-exclusive",
+      "openFlags": 16778753,
+      "exclusiveCreate": false,
+      "dataUnchangedBeforeOpen": false,
+      "exitCode": 0,
+      "existingReceiptPreserved": false
+    },
+    {
+      "feature": "data-session-delete-confirmation-clean",
+      "terminalControlsPresent": true
+    }
+  ],
+  "transports": {},
+  "binary": "/private/tmp/squad-round3-lifecycle-candidate",
+  "executionSnapshot": true,
+  "completeInventory": false,
+  "diagnosticFilter": "^data-session-(delete-confirmed|rename|rename-history|delete-confirmation|delete-file-policy|writer-metadata|delete-directory-refusal|delete-database-refusal|delete-hardlink-refusal|delete-receipt-exclusive|delete-confirmation-clean)$",
+  "seededFault": null,
+  "inputMode": "positional",
+  "needsDevBuildCount": 0,
+  "binarySha256": "aebcfc1f830ad216ec435b412f32201d376c6cf38dc0645cea9a1e2fd39ede4c",
+  "features": {
+    "data-e2e-prerequisites": {
+      "status": "PASS",
+      "seconds": 5.742
+    },
+    "data-session-delete-confirmed": {
+      "status": "PASS",
+      "seconds": 2.299
+    },
+    "data-session-rename": {
+      "status": "PASS",
+      "seconds": 1.069
+    },
+    "data-session-rename-history": {
+      "status": "PASS",
+      "seconds": 0.983
+    },
+    "data-session-delete-confirmation": {
+      "status": "PASS",
+      "seconds": 1.683
+    },
+    "data-session-delete-file-policy": {
+      "status": "PASS",
+      "seconds": 4.255
+    },
+    "data-session-writer-metadata": {
+      "status": "PASS",
+      "seconds": 1.204
+    },
+    "data-session-delete-directory-refusal": {
+      "status": "XFAIL",
+      "detail": "AssertionError: E2E-DATA-005: directory-link removed the protected database (mcp_data.py:73)",
+      "seconds": 1.042
+    },
+    "data-session-delete-database-refusal": {
+      "status": "XFAIL",
+      "detail": "AssertionError: E2E-DATA-005: database-link touched protected data before refusal (mcp_data.py:73)",
+      "seconds": 1.086
+    },
+    "data-session-delete-hardlink-refusal": {
+      "status": "XFAIL",
+      "detail": "AssertionError: E2E-DATA-005: database-hardlink removed the protected database (mcp_data.py:73)",
+      "seconds": 1.045
+    },
+    "data-session-delete-receipt-exclusive": {
+      "status": "XFAIL",
+      "detail": "AssertionError: E2E-DATA-005: receipt syscall did not use exclusive creation (mcp_data.py:73)",
+      "seconds": 1.228
+    },
+    "data-session-delete-confirmation-clean": {
+      "status": "XFAIL",
+      "detail": "AssertionError: E2E-DATA-005: confirmation emitted untrusted terminal controls (mcp_data.py:73)",
+      "seconds": 1.054
+    }
+  },
+  "historicalSchemaShapes": {},
+  "releasedUpgrade": {},
+  "outputFieldEvidence": {
+    "mcp-output-reservationpolicy": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-status": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-runid": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-estimatedusd": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-reservedusd": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-worstcaseusd": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-expiresat": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-calls": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestusage-calls": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-unknowncalls": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestusage-unknown-calls": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-costusd": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestusage-cost-usd": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-usage": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-queued": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestworkcounts-queued": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-running": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestworkcounts-running": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-completed": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestworkcounts-completed": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-failed": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestworkcounts-failed": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-cancelled": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestworkcounts-cancelled": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-work": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestactivity-work": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestactivity-usage": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-participants": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingresult-nick": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingresult-model": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingresult-detail": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingresult-free": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingresult-price-known": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingresult-ok": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingresult-latency-ms": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingresult-response": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingresult-cached-age-seconds": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingresult-readiness": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingreport-models": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-pingreport-notice": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-modelchecks": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-kind": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-errors": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-droppedmembers": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-member": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-reply": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-error": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-replies": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ]
+  }
+}

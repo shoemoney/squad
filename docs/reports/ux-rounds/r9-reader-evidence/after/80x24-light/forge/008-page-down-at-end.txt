@@ -1,0 +1,24 @@
+write-a-launch-plan-1.md
+    • Complete transcript and evidence: in the original room, run /export
+      forge 01a23966-d2ea-76f2-8cc5-513a3d84546f.
+    Borda
+    Author      │ Mean score │ First places │ Flaw voters
+    @member0    │   0.916667 │            3 │           0
+    @member3    │   0.833333 │            2 │           0
+    @perplexity │   0.416667 │            0 │           0
+    @member2    │   0.166667 │            0 │           0
+    @member1    │   0.166667 │            0 │           0
+    Provenance
+    Element │ Source draft │ Author
+    Opening │ D1           │ @member3
+    Steals and fatal flaws
+    • D1: Clear opening
+    • D3: Clear opening
+    • D4: Clear opening
+    • D2: Clear opening
+    • D5: Clear opening
+    Judge reasons and seams
+    • C1: Coherent and direct
+    • C2: Coherent and direct
+    • C3: Coherent and direct
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

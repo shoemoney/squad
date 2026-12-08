@@ -1,0 +1,17 @@
+Print the resolved roster in roster order
+
+Usage: squad models [OPTIONS]
+
+Options:
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad models
+
+exit=0

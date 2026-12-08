@@ -1,0 +1,30 @@
+
+
+
+
+
+  ┌Commands──────────────────────────────────────────────────────────────────────────────────────┐
+  │Filter: Open / submit                                                                         │
+  │> Open / submit                                                                    runs Enter │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │Submit from the composer after reviewing the draft                                            │
+  │Up / Down move · PgUp / PgDn page                                                             │
+  │Enter run / insert · Esc close · 1 of 1                                                       │
+  │                                                                                              │
+  └──────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+

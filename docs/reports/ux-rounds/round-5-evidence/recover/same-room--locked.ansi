@@ -1,0 +1,24 @@
+Room main is already open in another squad process (pid 2074885).
+Fix: close the other Squad process, or run a bare squad to start a new session.
+
+EXIT 5
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

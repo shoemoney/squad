@@ -1,0 +1,42 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-prd-quality-b67ecda722bf6111/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.05s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-targets/prd-quality/debug/build/squad-core/c2c52d8a9889da37/out/squad_core-c2c52d8a9889da37)
+
+running 2 tests
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_pass_declared_dependency_check ... FAILED
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_cover_original_request ... FAILED
+
+failures:
+
+---- orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_pass_declared_dependency_check stdout ----
+
+thread 'orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_pass_declared_dependency_check' (14265654) panicked at crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:896:9:
+three missing producer edges must fail
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_cover_original_request stdout ----
+
+thread 'orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_cover_original_request' (14265653) panicked at crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:906:9:
+assertion failed: !checks_for_request(&d, &done,
+            f["setup"]["endResult"].as_str().unwrap()).covered
+
+
+failures:
+    orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_cover_original_request
+    orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_pass_declared_dependency_check
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 114 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-core --lib`

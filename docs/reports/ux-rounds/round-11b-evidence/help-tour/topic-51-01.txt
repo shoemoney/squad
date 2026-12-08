@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Reports                                                                                          ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Reports remain in the transcript and use its paging and search. /save saves selected content;    ┃
+          ┃ /export writes a core-rendered Markdown report.                                                  ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ Ctrl+F: Search                                                                                   ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Killed: The challenge disproved this attack. Review its ruling before removing the risk.         ┃
+          ┃ Contested: This attack is disputed. Compare the attack, challenge and ruling before accepting    ┃
+          ┃ its risk.                                                                                        ┃
+          ┃ Standing: This attack still stands after review. Patch the plan or explicitly accept the risk.   ┃
+          ┃ Unchallenged: No usable challenge arrived. This is not proof that the attack is correct; inspect ┃
+          ┃ its evidence.                                                                                    ┃
+          ┃ Unruled kept: No usable ruling arrived. The finding was retained as unruled, rather than         ┃
+          ┃ silently discarded. Review its evidence before patching.                                         ┃
+          ┃ Survived: This concern survived review. Read its supporting evidence before patching or          ┃
+          ┃ accepting the risk.                                                                              ┃
+          ┃ Weakened: This challenge lost strength under review. Keep the remaining concern visible when     ┃
+          ┃ patching.                                                                                        ┃
+          ┃ Timeout: This participant missed the response deadline. Remaining work may continue. Check the   ┃
+          ┃ final outcome before starting again.                                                             ┃
+          ┃ Error: This participant reported a problem. Read its diagnostic before choosing another model or ┃
+          ┃ retrying a failed ordinary reply.                                                                ┃
+          ┃ Live: This cause still fits the observations. Run the next proposed test and report what you     ┃
+          ┃ observe.                                                                                         ┃
+          ┃ Eliminated: The observations ruled this cause out. Keep the observation as evidence; do not      ┃
+          ┃ retest without new information.                                                                  ┃
+          ┃ Topics: Reports · / search · Tab index                                                           ┃
+          ┃ 1-30 of 52 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

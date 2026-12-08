@@ -1,0 +1,30 @@
+ SQUAD / Design a public status page for · Resumed: 6 messages
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+                     ┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                     ┃   Saved material                                                            ┃
+                     ┃   Negative Nancy: using the saved plan and original question                ┃
+                     ┃   Original question: Design a public status page for a model-routing API    ┃
+                     ┃   Saved plan:                                                               ┃
+                     ┃   PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.    ┃
+                     ┃   [F1] fixed: requests now require authorization.                           ┃
+                     ┃   Session: 01a23a41-a53e-7314-8ed7-40b5a3703afe                             ┃
+                     ┃   judge is rate-limited. member0 is answering instead.                      ┃
+                     ┃   judge is rate-limited. member3 is answering instead.                      ┃
+                     ┃   judge is rate-limited. member3 is answering instead.                      ┃
+                     ┃   member3 could not answer. member1 is patching instead.                    ┃
+                     ┃   member1 could not answer. member3 is answering instead.                   ┃
+                     ┃   member1 could not answer. member3 is answering instead.                   ┃
+                     ┃   Esc: return to room · Ctrl+C: cancel / quit                               ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┃                                                                             ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+bass_ackwards_prd · Complete · Saved spec available
+/save · /export bass_ackwards_prd · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

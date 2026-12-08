@@ -1,0 +1,778 @@
+{
+  "containers": [
+    {
+      "container": "squad-prv-seeded-final",
+      "image": "ubuntu:24.04",
+      "network": "bridge",
+      "exit_code": 0,
+      "elapsed_seconds": 108.2,
+      "report": "linux-seeded-final",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "removed": true,
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-13e7e5ea6466",
+      "image": "fedora:latest",
+      "network": "bridge",
+      "elapsed_seconds": 310.239,
+      "exit_code": 137,
+      "removed": true,
+      "report": "linux-fedora-installer",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-d47e0406f70a",
+      "image": "debian:stable-slim",
+      "network": "bridge",
+      "elapsed_seconds": 310.388,
+      "exit_code": 137,
+      "removed": true,
+      "report": "linux-debian-installer",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-c5e441d13053",
+      "image": "ubuntu:24.04",
+      "network": "bridge",
+      "elapsed_seconds": 310.385,
+      "exit_code": 137,
+      "removed": true,
+      "report": "linux-ubuntu-installer",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-897971a15a6d",
+      "image": "ubuntu:24.04",
+      "network": "bridge",
+      "controller_commit": "2ee2f30721f3dbd6acb83ccd6f6e90a3d20f67d7",
+      "controller_sha256": "b5034c8427244ad1536c594771907e1f8d9131b53e018bbbc0185462608c78c0",
+      "elapsed_seconds": 1141.669,
+      "exit_code": 1,
+      "removed": true,
+      "report": "linux-final-ubuntu-installer",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-82ced8693b12",
+      "image": "debian:stable-slim",
+      "network": "bridge",
+      "controller_commit": "2ee2f30721f3dbd6acb83ccd6f6e90a3d20f67d7",
+      "controller_sha256": "b5034c8427244ad1536c594771907e1f8d9131b53e018bbbc0185462608c78c0",
+      "elapsed_seconds": 1130.371,
+      "exit_code": 1,
+      "removed": true,
+      "report": "linux-final-debian-installer",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-a88d67386f54",
+      "image": "fedora:latest",
+      "network": "bridge",
+      "controller_commit": "2ee2f30721f3dbd6acb83ccd6f6e90a3d20f67d7",
+      "controller_sha256": "b5034c8427244ad1536c594771907e1f8d9131b53e018bbbc0185462608c78c0",
+      "elapsed_seconds": 675.943,
+      "exit_code": 137,
+      "removed": true,
+      "report": "linux-final-fedora-installer",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-d43d1246d57e",
+      "image": "fedora:latest",
+      "network": "bridge",
+      "controller_commit": "2ee2f30721f3dbd6acb83ccd6f6e90a3d20f67d7",
+      "controller_sha256": "b5034c8427244ad1536c594771907e1f8d9131b53e018bbbc0185462608c78c0",
+      "elapsed_seconds": 1009.909,
+      "exit_code": 1,
+      "removed": true,
+      "report": "linux-final-fedora-installer-repinned",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-11b1eb3c249a",
+      "image": "fedora:latest",
+      "network": "bridge",
+      "controller_commit": "2ee2f30721f3dbd6acb83ccd6f6e90a3d20f67d7",
+      "controller_sha256": "b5034c8427244ad1536c594771907e1f8d9131b53e018bbbc0185462608c78c0",
+      "elapsed_seconds": 669.984,
+      "exit_code": 137,
+      "removed": true,
+      "report": "linux-final-fedora-archive",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-b4f4b2be16df",
+      "image": "ubuntu:24.04",
+      "network": "bridge",
+      "controller_commit": "2ee2f30721f3dbd6acb83ccd6f6e90a3d20f67d7",
+      "controller_sha256": "b5034c8427244ad1536c594771907e1f8d9131b53e018bbbc0185462608c78c0",
+      "elapsed_seconds": 142.499,
+      "exit_code": 137,
+      "removed": true,
+      "report": "linux-final-ubuntu-archive",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-4ed7faab655c",
+      "image": "debian:stable-slim",
+      "network": "bridge",
+      "controller_commit": "2ee2f30721f3dbd6acb83ccd6f6e90a3d20f67d7",
+      "controller_sha256": "b5034c8427244ad1536c594771907e1f8d9131b53e018bbbc0185462608c78c0",
+      "elapsed_seconds": 153.651,
+      "exit_code": 137,
+      "removed": true,
+      "report": "linux-final-debian-archive",
+      "image_id": null,
+      "purpose": "diagnostic / validation",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-4fd8cecf5347",
+      "image": "ubuntu:24.04",
+      "network": "bridge",
+      "controller_commit": "ac511749e3768ed26410593036d6ea9557a0561a",
+      "controller_sha256": "8a298ea71e74b38863e8e06b53b0133a4a6cba7b43b5834c1ac3e5542f285e8a",
+      "elapsed_seconds": 2176.514,
+      "exit_code": 1,
+      "removed": true,
+      "report": "linux-rechecked-ubuntu-installer",
+      "image_id": "sha256:73b999393d07f2bf65a40373778a44dc9a6d54ad7718d29247d8ff9413c4d6a8",
+      "purpose": "final matrix",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-9aa2df44aa6a",
+      "image": "ubuntu:24.04",
+      "network": "bridge",
+      "controller_commit": "3998a3891fb31bbf8d7efbe846b586c743c9747a",
+      "controller_sha256": "58cbf6b248d5cdb8c4c414361d9b0d1f1bcf05582865313d035d1cfdf8964708",
+      "elapsed_seconds": 2168.246,
+      "exit_code": 1,
+      "removed": true,
+      "report": "linux-rechecked-ubuntu-archive",
+      "image_id": "sha256:73b999393d07f2bf65a40373778a44dc9a6d54ad7718d29247d8ff9413c4d6a8",
+      "purpose": "final matrix",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-a0569fb4a742",
+      "image": "debian:stable-slim",
+      "network": "bridge",
+      "controller_commit": "ac511749e3768ed26410593036d6ea9557a0561a",
+      "controller_sha256": "8a298ea71e74b38863e8e06b53b0133a4a6cba7b43b5834c1ac3e5542f285e8a",
+      "elapsed_seconds": 2220.048,
+      "exit_code": 1,
+      "removed": true,
+      "report": "linux-rechecked-debian-installer",
+      "image_id": "sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab",
+      "purpose": "final matrix",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-66878e53d4e4",
+      "image": "debian:stable-slim",
+      "network": "bridge",
+      "controller_commit": "3998a3891fb31bbf8d7efbe846b586c743c9747a",
+      "controller_sha256": "58cbf6b248d5cdb8c4c414361d9b0d1f1bcf05582865313d035d1cfdf8964708",
+      "elapsed_seconds": 2200.608,
+      "exit_code": 1,
+      "removed": true,
+      "report": "linux-rechecked-debian-archive",
+      "image_id": "sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab",
+      "purpose": "final matrix",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-1b8398dc73eb",
+      "image": "fedora:latest",
+      "network": "bridge",
+      "controller_commit": "ac511749e3768ed26410593036d6ea9557a0561a",
+      "controller_sha256": "8a298ea71e74b38863e8e06b53b0133a4a6cba7b43b5834c1ac3e5542f285e8a",
+      "elapsed_seconds": 2023.913,
+      "exit_code": 1,
+      "removed": true,
+      "report": "linux-rechecked-fedora-installer",
+      "image_id": "sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c",
+      "purpose": "final matrix",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-727c3e358bd4",
+      "image": "fedora:latest",
+      "network": "bridge",
+      "controller_commit": "3998a3891fb31bbf8d7efbe846b586c743c9747a",
+      "controller_sha256": "58cbf6b248d5cdb8c4c414361d9b0d1f1bcf05582865313d035d1cfdf8964708",
+      "elapsed_seconds": 2114.253,
+      "exit_code": 1,
+      "removed": true,
+      "report": "linux-rechecked-fedora-archive",
+      "image_id": "sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c",
+      "purpose": "final matrix",
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-shellcheck",
+      "image": "ubuntu:24.04",
+      "purpose": "validation / owned staging permission cleanup",
+      "exit_code": 0,
+      "removed": true,
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-bash32",
+      "image": "bash:3.2",
+      "purpose": "validation / owned staging permission cleanup",
+      "exit_code": 0,
+      "removed": true,
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-helper-abi",
+      "image": "ubuntu:24.04",
+      "purpose": "validation / owned staging permission cleanup",
+      "exit_code": 0,
+      "removed": true,
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-seeded",
+      "image": "ubuntu:24.04",
+      "purpose": "validation / owned staging permission cleanup",
+      "exit_code": 0,
+      "removed": true,
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-bash32-final",
+      "image": "bash:3.2",
+      "purpose": "validation / owned staging permission cleanup",
+      "exit_code": 0,
+      "removed": true,
+      "final_state": "removed"
+    },
+    {
+      "container": "squad-prv-stage-cleanup",
+      "image": "ubuntu:24.04",
+      "purpose": "validation / owned staging permission cleanup",
+      "exit_code": 0,
+      "removed": true,
+      "final_state": "removed"
+    }
+  ],
+  "host_directories": [
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-tools/linux-helper-source",
+      "purpose": "owned helper source/build target",
+      "final_state": "removed; Git source worktrees unregistered"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-tools/linux-tui-source",
+      "purpose": "owned helper source/build target",
+      "final_state": "removed; Git source worktrees unregistered"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-tools/linux-target",
+      "purpose": "owned helper source/build target",
+      "final_state": "removed; Git source worktrees unregistered"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-seeded",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-seeded"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-seeded-final",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-seeded-final"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-fedora-installer",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-fedora-installer"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-debian-installer",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-debian-installer"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-ubuntu-installer",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-ubuntu-installer"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-final-ubuntu-installer",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-final-ubuntu-installer"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-final-debian-installer",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-final-debian-installer"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-final-fedora-installer",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-final-fedora-installer-repinned",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-final-fedora-archive",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-final-fedora-archive"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-final-ubuntu-archive",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-final-ubuntu-archive"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-final-debian-archive",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-final-debian-archive"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-rechecked-ubuntu-installer",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-rechecked-ubuntu-installer"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-rechecked-ubuntu-archive",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-rechecked-ubuntu-archive"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-rechecked-debian-installer",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-rechecked-debian-installer"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-rechecked-debian-archive",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-rechecked-debian-archive"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-rechecked-fedora-installer",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-installer"
+    },
+    {
+      "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence/linux-rechecked-fedora-archive",
+      "purpose": "owned report staging",
+      "final_state": "removed",
+      "retained_copy": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-archive"
+    }
+  ],
+  "host_tooling_directory": {
+    "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-tools",
+    "final_state": "removed; compiler/pull logs retained under linux-build-logs"
+  },
+  "host_staging_directory": {
+    "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-evidence",
+    "final_state": "removed; all evidence preserved"
+  },
+  "sandboxes": [
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded/residue/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-uvjldfxz",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded/skip/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-xvid7zhu",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded/exit-dev/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-_xza1hld",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded/swap/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-sepclzdb",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded/checksum/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-wjbjwx7r",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded/baseline/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-j4h87k3w",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded/exit/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-5ssw18ma",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded-final/residue/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-71x9yu07",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded-final/skip/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-gcsy90hs",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded-final/exit-dev/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-g8myuo0q",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded-final/swap/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-7zmzbrj7",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded-final/checksum/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-tad7a8jd",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded-final/baseline/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-qpepnybv",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-seeded-final/exit/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-5xyjdfma",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-ubuntu-installer/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-69z4tjic",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-debian-installer/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-dzot2nry",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-z9_s8uyw",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs/residue/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-dhu9im48",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs/skip/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-_1qgcqt6",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs/exit-dev/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-pr5ity76",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs/swap/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-q9km4zux",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs/checksum/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-h69aynkb",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs/baseline/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-vsiyeksh",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs/exit/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-9vl6h4ga",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs-current/residue/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-n_38snqw",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs-current/skip/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-y7e6fnby",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs-current/exit-dev/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-kssjwvxy",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs-current/swap/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-lqp3_psr",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs-current/checksum/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-whwyfu5c",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs-current/baseline/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-fwo88q5d",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-final-fedora-installer-repinned/final-verdict-proofs-current/exit/summary.json",
+      "path": "/tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-jp337sof",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-ubuntu-installer/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-6er134du",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-ubuntu-archive/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-991wx4gj",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-debian-installer/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-c9ryem_1",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-debian-archive/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-2bs6tn86",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-installer/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-x2ih547h",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-installer/final-verdict-proofs/residue/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-8x0cz8mh",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-installer/final-verdict-proofs/skip/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-k_edpoda",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-installer/final-verdict-proofs/exit-dev/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-pghfdj8d",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-installer/final-verdict-proofs/swap/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-6l1_3894",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-installer/final-verdict-proofs/checksum/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-6_vepm8u",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-installer/final-verdict-proofs/baseline/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-rerbzp77",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-installer/final-verdict-proofs/exit/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-knh6sz8e",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-archive/summary.json",
+      "path": "/repo/.release-sandboxes/squad-release-zv1f0hzk",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-archive/final-verdict-proofs/residue/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-eblulz5j",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-archive/final-verdict-proofs/skip/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-3l_xnm06",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-archive/final-verdict-proofs/exit-dev/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-wuuo_vgj",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-archive/final-verdict-proofs/swap/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-060pibic",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-archive/final-verdict-proofs/checksum/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-c2w7h96z",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-archive/final-verdict-proofs/baseline/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-m3roo2gc",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-rechecked-fedora-archive/final-verdict-proofs/exit/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-np46p6m5",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-harness-proofs/residue/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-eblulz5j",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-harness-proofs/skip/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-3l_xnm06",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-harness-proofs/exit-dev/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-wuuo_vgj",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-harness-proofs/swap/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-060pibic",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-harness-proofs/checksum/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-c2w7h96z",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-harness-proofs/baseline/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-m3roo2gc",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    },
+    {
+      "evidence": "docs/reports/post-release-verification-2026-12-03/linux-harness-proofs/exit/summary.json",
+      "path": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-np46p6m5",
+      "final_state": "removed by execution cleanup and/or containing container removal"
+    }
+  ],
+  "container_filesystem_scope": "Entire writable filesystem of every listed container removed, including /repo and suite worktrees, /tools, /proof, /home/verifier, /root/.cache/pip, /var/cache and all automatic package/runner temporary directories. Only requested host report copies survive.",
+  "explicit_container_temp_directories": [
+    {
+      "path": "/tmp/squad-prv-final-proofs",
+      "final_state": "explicitly removed/unregistered and containing container removed"
+    },
+    {
+      "path": "/tmp/squad-prv-verdict-proofs",
+      "final_state": "explicitly removed/unregistered and containing container removed"
+    },
+    {
+      "path": "/tmp/squad-prv-fingerprint-source",
+      "final_state": "explicitly removed/unregistered and containing container removed"
+    },
+    {
+      "path": "/tmp/squad-prv-legacy-probe",
+      "final_state": "explicitly removed/unregistered and containing container removed"
+    }
+  ],
+  "automatic_temp_scopes": "/tmp/squad-prv-seeds-*; /repo/.release-sandboxes/*/tmp; helper identity and runner TemporaryDirectory children. Containing container removal proves final absence.",
+  "anonymous_host_test_directories": "TemporaryDirectory contexts auto-remove paths on success and exception; individual names were not retained.",
+  "batch_shells": [
+    {
+      "batch_pid": 3526197,
+      "controller_pid": 3526202,
+      "state": "terminated after installer controller completed; duplicate archive loop prevented",
+      "controller_state": "Z",
+      "batch_pid_absent": true,
+      "controller_pid_absent": true
+    },
+    {
+      "batch_pid": 3526199,
+      "controller_pid": 3526207,
+      "state": "terminated after installer controller completed; duplicate archive loop prevented",
+      "controller_state": "Z",
+      "batch_pid_absent": true,
+      "controller_pid_absent": true
+    },
+    {
+      "batch_pid": 3526200,
+      "controller_pid": 3526210,
+      "state": "terminated after installer controller completed; duplicate archive loop prevented",
+      "controller_state": "Z",
+      "batch_pid_absent": true,
+      "controller_pid_absent": true
+    }
+  ],
+  "network": "default bridge only; no networks created, removed or pruned; no daemon changes",
+  "named_volumes_created": 0,
+  "images": {
+    "preexisting_retained": [
+      "ubuntu:24.04",
+      "bash:3.2"
+    ],
+    "pulled_retained": [
+      "debian:stable-slim",
+      "fedora:latest"
+    ],
+    "digests": "linux-images.json; actual matrix image IDs in linux-container-images.json"
+  },
+  "shared_caches": "Cargo registry and Docker caches left intact; no global pruning",
+  "builds": {
+    "jobs": 6,
+    "admission_loads": [
+      15.4,
+      19.38818359375
+    ],
+    "candidate": "published bytes; development CLI compiled only as unused helper-test dependency"
+  },
+  "retained_report_root": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/docs/reports/post-release-verification-2026-12-03",
+  "e2e_files_changed": []
+}

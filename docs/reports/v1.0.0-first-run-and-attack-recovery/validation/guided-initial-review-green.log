@@ -1,0 +1,44 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.46s
+     Running tests/guided_menus.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/guided_menus-143d3c614ab0b087)
+
+running 37 tests
+test keyboard_contract_capture_80x24 ... ok
+test expert_offer_waits_for_ordinary_replies_to_finish ... ok
+test discard_dialog_owns_paste_and_requires_a_fresh_confirmation_press ... ok
+test expert_toggle_answers_an_open_expert_offer ... ok
+test free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward ... ok
+test keyboard_contract_draft_quit_is_safe_and_back_restores_selected_rows ... ok
+test keyboard_contract_interrupt_waits_for_admission_acknowledgement ... ok
+test repeated_interrupt_does_not_bypass_cancellation ... ok
+test keyboard_contract_palette_pops_back_to_its_parent_help ... ok
+test guided_initial_review_correlation_is_consumed_by_the_exact_acknowledgement ... ok
+test new_sessions_share_menu_preferences_and_pending_work_skips_start ... ok
+test doors_build_parser_checked_contest_requests ... ok
+test pasted_cr_material_keeps_negotiate_sections_separate_through_admission ... ok
+test guided_initial_review_correlation_rejects_wrong_request_wrong_kind_and_native_preflights ... ok
+test guided_initial_model_repair_preflight_defaults_forward_only_after_exact_request_ack ... ok
+test status_drawer_is_visible_above_the_preserved_guided_menu ... ok
+test resumed_history_keeps_start_choices_compact_and_new_work_dismisses_them ... ok
+test expert_toggle_palette_and_persistence_and_flags ... ok
+test explicit_result_return_restores_guided_start_after_room_recovery ... ok
+test guided_participants_use_display_names_and_numbers_resolve_to_roster_members ... ok
+test back_from_long_material_keeps_mode_choices_and_exit_visible_at_eighty_columns ... ok
+test process_overrides_do_not_change_the_saved_mode_when_counting_contests ... ok
+test expert_offer_defaults_to_keep_guidance_and_explains_the_change ... ok
+test keyboard_contract_interrupt_and_escape_running_contest_under_every_overlay ... ok
+test offer_after_three_successes_once_for_every_answer_and_reopen ... ok
+test keyboard_contract_overlay_focus_and_palette_filter ... ok
+test input_file_and_invalid_path_recovery_and_participant_selection ... ok
+test guided_documented_separator_forms_use_the_ordinary_parser ... ok
+test three_member_modes_offer_the_roster_picker_and_keep_material ... ok
+test crosscheck_guidance_preserves_plan_then_goal_at_admission ... ok
+test every_mode_appears_once_and_can_submit_valid_input ... ok
+test back_and_escape_at_each_step_and_normal_command_escape ... ok
+test focus_shortcut_still_opens_the_normal_transcript_from_guided_steps ... ok
+test keyboard_contract_table_for_overlay_and_text_owners ... ok
+test keyboard_contract_drawers_return_to_the_same_guided_row_and_step ... ok
+test snapshots_every_screen_size_and_theme ... ok
+test keyboard_contract_at_every_guided_journey_step ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s

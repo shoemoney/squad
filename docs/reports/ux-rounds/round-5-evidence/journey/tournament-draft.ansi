@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22b7e-93c4-77fc-a154-00e6e9539eee
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0     [0m [38;2;224;130;90m│[39mFollow-up to accepted verdict
+[2midle W1 L0[0m       [38;2;224;130;90m│[39mDebate · tabs or spaces
+[1m[38;2;167;139;250mmember1 · 1     [0m [38;2;224;130;90m│[39mAsk a follow-up with @judge
+[2midle W0 L1[0m       [38;2;224;130;90m│[39m[Follow up] · quotes this verdict to @judge only
+[1m[38;2;25;195;154mmember10 · 10   [0m [38;2;224;130;90m [39m
+[2midle W0 L0[0m       [38;2;224;130;90m│[2m[39m╭────────────────────────────────────────────────────────────╮
+[0;1m[38;2;91;155;255mmember11 · 11   [0m [38;2;224;130;90m│[2m[39m│VERDICT[0m                                                     [2m│
+idle W0 L0[0m       [38;2;224;130;90m│[2m[39m│[0m[38;2;255;210;63mTie on score · judge picked @member0[39m                        [2m│
+[0;1m[38;2;230;233;239mmember2 · 2     [0m [38;2;224;130;90m│[2m[39m│Weighted score[0m                                              [2m│
+idle W0 L0[0m       [38;2;224;130;90m│[2m[39m│[0m[38;2;224;130;90mmember0 5.00[39m : [38;2;167;139;250m5.00 member1[39m                                 [2m│
+[0;1m[38;2;255;79;163mmember3 · 3     [0m [38;2;224;130;90m│[2m│[39mRound tally 7 : 7 · Judge fixture/judge[0m                     [2m│
+idle W0 L0[0m       [38;2;224;130;90m│[2m│[0m[38;2;255;210;63mDecision[39m                                                    [2m│
+[0;1m[38;2;172;214;76mmember4 · 4     [0m [38;2;224;130;90m│[2m[38;2;167;139;250m│[0mTie breaker                                                 [2m│
+idle W0 L0[0m       [38;2;224;130;90m│[2m[38;2;167;139;250m│[0m[38;2;255;210;63mTakeaway · What to steal from the loser[39m                     [2m│
+[0;1m[38;2;0;191;222mmember5 · 5     [0m [38;2;224;130;90m│[2m│[0mF7 Expand scores & reasons · Follow up with @judge          [2m│
+idle W0 L0[0m       [38;2;224;130;90m│[2m╰[39m────────────────────────────────────────────────────────────╯
+[0m[38;2;255;210;63m+4 more · scroll[39m [38;2;224;130;90m [39m
+[1m[38;2;255;210;63mdebate · Complete · Tie on score · judge picked @member0[0m
+[38;2;255;210;63m/save · /export debate · F7 details · Esc dismiss[39m
+[1m[38;2;255;210;63m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────
+[0m> @all $tournament
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

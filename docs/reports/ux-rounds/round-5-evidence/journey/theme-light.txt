@@ -1,0 +1,42 @@
+                                                         ___  ___  _   _  _   ___
+                                                        / __|/ _ \| | | |/_\ |   \
+                                                        \__ \ (_) | |_| / _ \| |) |
+                                                        |___/\__\_\\___/_/ \_\___/
+
+ Resolving 13 models…  0.0s
+
+ ✓ member0 → fixture/member0
+ ✓ member1 → fixture/member1
+ ✓ member10 → fixture/member10
+ ✓ member11 → fixture/member11
+ ✓ member2 → fixture/member2
+ ✓ member3 → fixture/member3
+ ✓ member4 → fixture/member4
+ ✓ member5 → fixture/member5
+ ✓ member6 → fixture/member6
+ ✓ member7 → fixture/member7
+ ✓ member8 → fixture/member8
+ ✓ member9 → fixture/member9
+ ✓ judge → fixture/judge
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Ctrl+C to quit · ? help

@@ -1,0 +1,42 @@
+
+
+
+
+
+
+
+
+
+
+
+                    ┌Commands──────────────────────────────────────────────────────────────────────────────────────────┐
+                    │Filter: theme                                                                                     │
+                    │> Previous search match; newline in the composer (Kitty)                         runs Shift+Enter │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │Use Ctrl+J for a newline                                                                          │
+                    │Up / Down move · PgUp / PgDn page                                                                 │
+                    │Enter run / insert · Esc close · 1 of 1                                                           │
+                    │                                                                                                  │
+                    └──────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+
+
+
+
+
+
+

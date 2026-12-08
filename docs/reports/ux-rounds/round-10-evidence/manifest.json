@@ -1,0 +1,23 @@
+{
+  "application_commit": "baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43",
+  "binary": "/Users/shoemoney/squad-review10-bin/squad",
+  "binary_sha256": "412351828ed9d6f8e12a5d062dbbe37a47e3c8f1d287f438ea564b4935051e5d",
+  "fixture_sha256": "820532ec5a36c28a5c6f1e555c4b8bbf93ebf065121b54a1307d7331eb38e086",
+  "capture_backend": "native Terminal.app; scored captures serialized; excluded startup overlap documented separately",
+  "source_checks": {
+    "4a178689": true,
+    "3df8ef34": true
+  },
+  "architecture": "arm64",
+  "store": "/Users/shoemoney/squad-review10-retained/resumed",
+  "recorded_utc": "2026-12-03T05:46:59Z",
+  "excluded_attempts": "excluded-startup-overlap.json",
+  "driver_hashes": {
+    "driver.py": "5e9b51ee3ae37fd34b6d172d8e158a898b899ddafcaa2a87e95e85b5cda875e0",
+    "expert_rerun.py": "74395f09e7c71460e541ca06b62abe9ab84a69967c5b9f46b8bc239e2f541434",
+    "expert_workflow.py": "f4deab97f1b7b2f557ab43d1481a2954322c428ea848ef12082b3b30a1b34acf",
+    "menu_scroll.py": "a9f64df7fd5657e033c6acf5d635a5097d065c0644b8a9d33fa67c9556eb63fd",
+    "startup_help.py": "21a999e0ece6727965c0df296d1c048ce680926159dbf94bb9a033cc09699093",
+    "verify.py": "2a2893ec5b0dd60f26dd0a12b0659568a2eff30f3e2d68ac3e00028b434b64e1"
+  }
+}

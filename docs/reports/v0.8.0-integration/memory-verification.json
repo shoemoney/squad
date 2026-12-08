@@ -1,0 +1,105 @@
+{
+  "source_head": "e5d132cfcfc59dbc78d8d393c630084d2c0753d8",
+  "gate": {
+    "passed": 2671,
+    "failed": 0,
+    "ignored": 15
+  },
+  "summary_groups": 374,
+  "checks": {
+    "gate": 0,
+    "setup": 0,
+    "doctor": 0,
+    "shellcheck": 0,
+    "binaries": 0,
+    "release": 0,
+    "memory": 0,
+    "evidence": 0
+  },
+  "memory": {
+    "growth_kib": 23400,
+    "added_replies": 480,
+    "kib_per_reply": 48.75,
+    "max_threads": 9,
+    "completed": 1080,
+    "summary": {
+      "startup": {
+        "first_mib": 38.9296875,
+        "last_mib": 38.9296875,
+        "max_mib": 38.9296875,
+        "slope_mib_min": 0.0,
+        "first_replies": 0,
+        "last_replies": 0
+      },
+      "active": {
+        "first_mib": 43.8515625,
+        "last_mib": 109.640625,
+        "max_mib": 109.640625,
+        "slope_mib_min": 13.678763727784085,
+        "first_replies": 0,
+        "last_replies": 1080
+      },
+      "settle": {
+        "first_mib": 109.640625,
+        "last_mib": 109.640625,
+        "max_mib": 109.640625,
+        "slope_mib_min": 0.0,
+        "first_replies": 1080,
+        "last_replies": 1080
+      },
+      "idle": {
+        "first_mib": 109.640625,
+        "last_mib": 109.640625,
+        "max_mib": 109.640625,
+        "slope_mib_min": 0.0,
+        "first_replies": 1080,
+        "last_replies": 1080
+      },
+      "paging": {
+        "first_mib": 109.64453125,
+        "last_mib": 109.64453125,
+        "max_mib": 109.64453125,
+        "slope_mib_min": 0.0,
+        "first_replies": 1080,
+        "last_replies": 1080
+      },
+      "search": {
+        "first_mib": 128.8359375,
+        "last_mib": 128.890625,
+        "max_mib": 128.890625,
+        "slope_mib_min": 0.2307555526672011,
+        "first_replies": 1080,
+        "last_replies": 1080
+      },
+      "resize": {
+        "first_mib": 130.83203125,
+        "last_mib": 130.9765625,
+        "max_mib": 130.9765625,
+        "slope_mib_min": 0.972581335444754,
+        "first_replies": 1080,
+        "last_replies": 1080
+      },
+      "final": {
+        "first_mib": 130.9765625,
+        "last_mib": 130.9765625,
+        "max_mib": 130.9765625,
+        "slope_mib_min": 0.0,
+        "first_replies": 1080,
+        "last_replies": 1080
+      }
+    }
+  },
+  "cold_layout": {
+    "exit": 0,
+    "runs": 5,
+    "p99_ms": [
+      1.086,
+      1.085,
+      1.052,
+      1.163,
+      1.07
+    ],
+    "threshold_ms": 8,
+    "cargo_rustc_processes": 0
+  }
+}

@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b9a-5bbc-7289-9d0e-21e8fa930f80
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $16.24 · remaining $183.75
+member0 · 0      │CONTEST
+idle W0 L0       │  BASS ACKWARDS
+member1 · 1      │  freezing done
+idle W0 L0
+member2 · 2
+idle W0 L0
+member3 · 3
+idle W0 L0
+member4 · 4
+idle W0 L0
+member5 · 5
+idle W0 L0
+perplexity · son
+idle W0 L0
+
+@perplexity failed: PROVIDER_ERROR
+Next: Rerun the contest.
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -2,27 +2,27 @@
 source: crates/squad-tui/tests/m4a_audit.rs
 expression: "draw(&mut app, width, height)"
 ---
- SQUAD   /   main   ·   six minds, one room
-$0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-alpha            ┌Start here───────────────────────────────────────────────────┐
-idle W0 L0       │Ask everyone: @all <question>                                │
-beta             │Ask one: @alpha …                                            │
-idle W0 L0       │Run a contest: type $ to see 18 modes                        │
-gamma            │F1 help · Ctrl+C quit                                        │
-idle W0 L0       │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 └─────────────────────────────────────────────────────────────┘
-Next: Write @all and a question, then press Enter.
+ SQUAD / New room
+Free · Session limit $0.00 · paid requests disabled · request limits apply
+Members · alpha · beta · gamma
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @alpha …                                                        │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+╰──────────────────────────────────────────────────────────────────────────╯
 
 
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
-                                                                      more above
+
+
+Next: Write @all and a question, then press Enter. · F7 details
+─ Input · To squad ──────────────────────────────────────────────── line 10/10 ─
+  line 4                                                                       ▲
+  line 5
   line 6
   line 7
   line 8
   line 9
   line 10
-
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

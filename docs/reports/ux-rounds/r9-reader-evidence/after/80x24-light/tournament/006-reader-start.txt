@@ -1,0 +1,24 @@
+write-a-launch-plan-1.md
+  Tournament: Write a launch plan for a public status page with outage alerts.
+  Result
+  member0 won the tournament after 4 elimination rounds (4 accepted rankings,
+  including replays). Champion's final answer: Deploy a public status page
+  with a bounded request queue, outage alerts and persistent history. Verify
+  recovery with a simulated outage before launch.
+  Full result
+  Champion: member0 · trophies 1
+  Final placements
+  1. member0
+  2. member2
+  3. member3
+  4. member1
+  5. perplexity
+  Champion's final answer
+  Deploy a public status page with a bounded request queue, outage alerts and
+  persistent history. Verify recovery with a simulated outage before launch.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Planned elimination rounds: 4; replays do not add an elimination round.
+  • Cost: $0.0004
+  • Date: 2026-12-03
+44% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

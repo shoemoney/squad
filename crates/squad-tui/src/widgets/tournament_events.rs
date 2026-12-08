@@ -26,6 +26,7 @@ impl TournamentView {
                     })
                     .collect(),
                 ranking: vec![],
+                ..Default::default()
             });
         }
         self.rounds
@@ -38,7 +39,12 @@ impl TournamentView {
             EnvelopePayload::TournamentSetup(s) => {
                 self.id = Some(s.contest_id);
                 self.prompt = s.prompt.clone();
-                self.judge_model = s.judge_model.clone();
+                self.honorary_judge = s.judge_model.clone();
+                self.judge_model = if s.jury == TournamentJury::Peers {
+                    "peers".into()
+                } else {
+                    s.judge_model.clone()
+                };
                 self.entrants = s
                     .entrants
                     .iter()
@@ -59,38 +65,121 @@ impl TournamentView {
                 for n in &mut self.entrants {
                     n.eliminated = s.eliminated.iter().any(|e| e.as_str() == n.nick);
                 }
+                for round in &mut self.rounds {
+                    if s.state.is_terminal()
+                        || round.number < s.round
+                        || (round.number == s.round && s.replay > 0 && round.replay.is_none())
+                    {
+                        for entry in &mut round.entries {
+                            if matches!(entry.status.as_str(), "waiting" | "streaming" | "running")
+                            {
+                                entry.status = "did not finish".into();
+                            }
+                        }
+                    }
+                }
                 if s.state == TournamentStatus::Answering {
                     self.round_mut(s.round, s.replay);
                 }
             }
             EnvelopePayload::TournamentEntry(e) => {
                 let round = self.round_mut(e.round, e.replay);
+                let others = round
+                    .entries
+                    .iter()
+                    .filter(|e| e.status != "forfeit")
+                    .count()
+                    .saturating_sub(1);
                 if let Some(slot) = round
                     .entries
                     .iter_mut()
                     .find(|s| s.nick == e.entrant.as_str())
                 {
                     match &e.outcome {
-                        DebateTurnOutcome::Completed { content, .. } => {
-                            slot.text = content.clone();
-                            slot.status = "complete".into();
+                        DebateTurnOutcome::Completed {
+                            content,
+                            finish_reason,
+                            ..
+                        } => {
+                            slot.text = if *finish_reason == FinishReason::Length {
+                                format!(
+                                    "Answer stopped at the length limit; judging uses the saved part.\n{}",
+                                    content
+                                        .strip_prefix("Cut off by output limit: ")
+                                        .unwrap_or(content)
+                                )
+                            } else if let Some(answer) = content.strip_prefix("Did not answer: ") {
+                                format!(
+                                    "No usable answer after a reminder; judging will see this response.\n{answer}"
+                                )
+                            } else {
+                                content.clone()
+                            };
+                            slot.status = if *finish_reason == FinishReason::Length {
+                                "cut off"
+                            } else if content.starts_with("Did not answer:") {
+                                "did not answer"
+                            } else {
+                                "complete"
+                            }
+                            .into();
                         }
-                        DebateTurnOutcome::Forfeit { .. } => slot.status = "forfeit".into(),
+                        DebateTurnOutcome::Forfeit { text, .. } => {
+                            slot.status = "forfeit".into();
+                            slot.text = text.to_string();
+                            slot.text = slot.text.replace(
+                                "The tournament continues with the other entries.",
+                                &format!(
+                                    "The tournament continues with {others} other {}.",
+                                    if others == 1 { "entry" } else { "entries" }
+                                ),
+                            );
+                        }
                     }
                 }
             }
             EnvelopePayload::TournamentRanking(r) => {
+                self.jury_rule = r.peer.as_ref().map(|p| p.rule.clone());
                 let round = self.round_mut(r.round, r.replay);
                 round.ranking = r
                     .ranking
                     .iter()
                     .map(|row| Ranking {
+                        peer_score: r
+                            .peer
+                            .as_ref()
+                            .and_then(|p| p.scores.iter().find(|s| s.entrant == row.nick))
+                            .and_then(|_| {
+                                r.peer.as_ref().and_then(|p| {
+                                    squad_core::export::tournament_votes::score(p, &row.nick)
+                                })
+                            }),
                         nick: row.nick.to_string(),
                         score: row.score.map_or(0, i64::from),
-                        critique: row.critique.clone().unwrap_or_else(|| "forfeit".into()),
+                        critique: votes::critique(r.peer.as_ref(), row),
                         eliminated: row.rank == r.ranking.len() as u32,
                     })
                     .collect();
+                if let Some(peer) = &r.peer {
+                    round.peer_summary = Some({
+                        let participation =
+                            squad_core::export::tournament_votes::participation(peer);
+                        let missing =
+                            squad_core::export::tournament_votes::missing_votes(peer, r.round);
+                        if missing.is_empty() {
+                            participation
+                        } else {
+                            format!("{participation} Missing votes: {missing}.")
+                        }
+                    });
+                    round.elimination = r.ranking.last().map(|last| {
+                        format!(
+                            "Eliminated: @{} · {}",
+                            last.nick,
+                            squad_core::export::tournament_votes::elimination(peer)
+                        )
+                    });
+                }
                 return Some(FxCue::TournamentRankingReady {
                     contest_id: r.contest_id.to_string().parse().unwrap(),
                     round: r.round,

@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $5.01 · remaining $194.98
+member0 · 0
+ready                 Found 1; estimated 0.0 to 0.0 still unfound.
+56 tok · $0.000       Plausible range: Chao (1987) log-normal interval around the Chao1 estimate.
+member1 · 1           Models share blind spots; the true number still unfound is at least this estimate.
+ready
+56 tok · $0.000       - confirmed: No backup process — Data may be lost
+member2 · 2             Finders (4): F7: member-by-gap details · lens: dependencies and sequencing, failure modes,
+ready                 hidden assumptions, stakeholders · accepted ratings: 4 (covered 0, trivial 0)
+56 tok · $0.000         Priority: Prevent permanent loss
+perplexity · sonar-…
+ready                 Discovery curve
+56 tok · $0.000       Pass 1 · plan 1: new 1, cumulative 1, singletons 0
+
+                      Send singletons to $grill.
+                      /continue keeps this plan; /continue "replacement plan" patches it. /stop releases the contest
+                      claim.
+                      Waiting for your plan · /continue keeps this plan · /continue "replacement plan" revises it · /sto
+                      Step 4 · judge · 1 assignment
+                      member0 · done
+                      member1 · done
+                      member2 · done
+                      perplexity · done
+                      judge · done
+                      member0 · done
+                      member1 · done
+                      member2 · done
+                      perplexity · done
+                      judge · done
+
+census · waiting for you · Review the plan
+│ [Enter] Accept the current plan · or type /continue · /stop cancels · F1 help
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

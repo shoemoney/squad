@@ -1,0 +1,14 @@
+{
+  "summaries": 385,
+  "passed": 2811,
+  "failed": 0,
+  "ignored": 15,
+  "exit": 0,
+  "source_commit": "b99d6bdd0da3acbd637a87127686e04f0628b18b",
+  "distinct_tests_passed": 2809,
+  "subprocess_extra_passes": 2,
+  "subprocess_targets": [
+    "wal_connection_lifecycle",
+    "event_loop_shell"
+  ]
+}

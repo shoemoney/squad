@@ -1,0 +1,17 @@
+{
+  "started_at": "2026-12-01T05:51:45-0600",
+  "host": "dev2",
+  "load_average": [
+    12.82861328125,
+    21.029296875,
+    29.0986328125
+  ],
+  "meminfo": "MemTotal:       31507144 kB\nMemFree:         1789000 kB\nMemAvailable:   21141764 kB\nBuffers:           98040 kB\nCached:         22166048 kB\nSwapCached:        47592 kB\nActive:          5342840 kB\nInactive:       20591516 kB\nActive(anon):    3599156 kB\nInactive(anon):  4287068 kB\nActive(file):    1743684 kB\nInactive(file): 16304448 kB\nUnevictable:       10920 kB\nMlocked:            9044 kB\nSwapTotal:       8388604 kB\nSwapFree:            200 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:             35320 kB\nWriteback:             0 kB\nAnonPages:       3636080 kB\nMapped:           631912 kB\nShmem:           4209940 kB\nKReclaimable:    1747380 kB\nSlab:            2783488 kB\nSReclaimable:    1747380 kB\nSUnreclaim:      1036108 kB\nKernelStack:       31808 kB\nPageTables:        78832 kB\nSecPageTables:      9576 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    24142176 kB\nCommitted_AS:   28152668 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:      131704 kB\nVmallocChunk:          0 kB\nPercpu:            68736 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:    145408 kB\nFilePmdMapped:         0 kB\nCmaTotal:              0 kB\nCmaFree:           79000 kB\nUnaccepted:            0 kB\nBalloon:               0 kB\nGPUActive:         13812 kB\nGPUReclaim:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:     3017620 kB\nDirectMap2M:    26560512 kB\nDirectMap1G:     4194304 kB\n",
+  "binary_sha256": "c674e46d522988cdf8e7eeffb6b9a7c1ef0d635a84afe4597cab88d98ebca2eb",
+  "profile": false,
+  "malloc_arena_max": null,
+  "members": 12,
+  "interval_seconds": 3,
+  "sample_seconds": 2,
+  "quiet_conditions": "no compiler/linker; MemAvailable >= 40%; VmSwap = 0; CPU load recorded"
+}

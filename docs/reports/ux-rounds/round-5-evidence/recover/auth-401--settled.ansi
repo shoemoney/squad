@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22b7e-e83e-7175-bf51-06c760be710e
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $200.00
+[1m[38;5;173mmember0 · 0     [0m [38;5;173m│[39m  The key is wrong or revoked. Run squad doctor; check
+[2midle W0 L0[0m       [38;5;173m│[39m  OPENROUTER_API_KEY in your selected --env-file (default .
+[1m[38;5;141mmember1 · 1     [0m [38;5;173m│[39m  env), or environment. To retry: F6, then ↑/↓ to this reply
+[2midle W0 L0[0m       [38;5;173m│[39m  , then t.
+[1m[38;5;36mmember2 · 2     [0m [38;5;173m│[39m  — Output stopped: this reply did not finish.
+[2midle W0 L0[0m       [38;5;173m [39m
+[1m[38;5;69mmember3 · 3     [0m [38;5;141m│[1mmember1 · incomplete · failed
+[0;2midle W0 L0[0m       [38;5;141m│[39m  Error: PROVIDER_ERROR (HTTP 401): Synthetic fixture
+[1m[38;5;189mmember4 · 4     [0m [38;5;141m│[39m  failure
+[2midle W0 L0[0m       [38;5;141m│[39m  The key is wrong or revoked. Run squad doctor; check
+[1m[38;5;205mmember5 · 5     [0m [38;5;141m│[39m  OPENROUTER_API_KEY in your selected --env-file (default .
+[2midle W0 L0[0m       [38;5;141m│[39m  env), or environment. To retry: F6, then ↑/↓ to this reply
+[1m[38;5;149mperplexity · son[0m [38;5;141m│[39m  , then t.
+[2midle W0 L0[0m       [38;5;141m│[39m  — Output stopped: this reply did not finish.
+                 [38;5;141m [39m
+Your terminal did not report its background colour, so the dark theme is in use.
+If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).
+Next: The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in
+[38;5;221m… F1 for details · Esc close
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

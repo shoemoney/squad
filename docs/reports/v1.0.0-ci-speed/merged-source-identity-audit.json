@@ -1,0 +1,44 @@
+{
+  "scope": "Static merge identity audit, not a compiled Nextest inventory",
+  "trunk_sha": "c09afb3f1b48a846ab39bfaa53ffb24187421ad9",
+  "changed_rust_files": [
+    {
+      "path": "crates/squad-cli/tests/offline_launcher.rs",
+      "function_names_unchanged": true,
+      "function_count": 8
+    },
+    {
+      "path": "crates/squad-cli/tests/support/guided_pty.rs",
+      "function_names_unchanged": true,
+      "function_count": 25
+    },
+    {
+      "path": "crates/squad-core/src/resolution_tests.rs",
+      "function_names_unchanged": true,
+      "function_count": 16
+    },
+    {
+      "path": "crates/squad-core/tests/provider_rejections.rs",
+      "function_names_unchanged": true,
+      "function_count": 10
+    },
+    {
+      "path": "crates/squad-tui/src/widgets/menu.rs",
+      "function_names_unchanged": true,
+      "function_count": 21
+    },
+    {
+      "path": "crates/squad-tui/tests/polish_f.rs",
+      "function_names_unchanged": true,
+      "function_count": 4
+    },
+    {
+      "path": "crates/squad-tui/tests/text_surfaces.rs",
+      "function_names_unchanged": true,
+      "function_count": 12
+    }
+  ],
+  "test_filters": "Unchanged workspace/locked/profile selection; only count:1/2 and count:2/2 partition runs, no skip filters/retries",
+  "runtime_gate": "Every Rust job independently generates unpartitioned and both partition lists; Counter union must match exactly once before Nextest. Collector compares actual PASS identities and summaries after execution. Runtime merged-tree proof awaits first trunk run.",
+  "verified_at": "2026-12-04T02:24:09.221804+00:00"
+}

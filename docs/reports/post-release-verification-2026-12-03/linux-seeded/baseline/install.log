@@ -1,0 +1,1 @@
+$ /usr/bin/tar -xJf /repo/.release-sandboxes/squad-release-j4h87k3w/squad-cli-x86_64-unknown-linux-gnu.tar.xz -C /repo/.release-sandboxes/squad-release-j4h87k3w

@@ -1,0 +1,8 @@
+{
+  "container": "squad-prv-c5e441d13053",
+  "image": "ubuntu:24.04",
+  "network": "bridge",
+  "elapsed_seconds": 310.385,
+  "exit_code": 137,
+  "removed": true
+}

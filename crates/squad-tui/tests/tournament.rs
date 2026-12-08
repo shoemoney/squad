@@ -65,6 +65,8 @@ fn committed_states_snapshot_and_replay_cues() {
     apply(
         &mut session,
         EnvelopePayload::TournamentSetup(TournamentSetup {
+            entry_tokens: None,
+            jury: TournamentJury::Judge,
             contest_id: id,
             prompt_message_id: MessageId::new(),
             prompt: "Design a reliable release process.".into(),
@@ -114,6 +116,7 @@ fn committed_states_snapshot_and_replay_cues() {
         );
     }
     let ranking = TournamentRanking {
+        peer: None,
         contest_id: id,
         case_id: CaseId::new(),
         round: 1,
@@ -176,6 +179,12 @@ fn committed_states_snapshot_and_replay_cues() {
                 &mut b,
                 &Palette::new(ColorTier::NoColor),
             );
+            if state.state.is_terminal() {
+                assert!(
+                    !text(&b).contains(" · waiting"),
+                    "settled entries cannot wait"
+                );
+            }
             insta::assert_snapshot!(format!("{label}_{width}"), text(&b));
         }
     }

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "admission-red",
+    "exit": 101
+  },
+  {
+    "name": "onramp-tool-server",
+    "exit": 101
+  },
+  {
+    "name": "workspace-clippy",
+    "exit": 101
+  },
+  {
+    "name": "release-build",
+    "exit": 0
+  },
+  {
+    "name": "full-cli",
+    "exit": 1
+  }
+]

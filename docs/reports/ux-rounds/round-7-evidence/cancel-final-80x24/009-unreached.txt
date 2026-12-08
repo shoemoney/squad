@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded offline queue
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.49 · remaining $199.50 · 4 unknown
+member0 · 0
+thinking         │▾ TOURNAMENT · ANSWERING
+member1 · 1      │Design a synthetic bounded offline queue
+thinking         │Judge fixture/judge · round 1 · survivors member0, member1,
+member2 · 2      │member2, perplexity
+thinking         │@member0
+perplexity · 3   │@member1
+thinking         │@member2
+                 │@perplexity
+                 │▾ ROUND 1 · 4 REMAIN
+                 │@member0 · waiting
+                 │
+                 │@member1 · waiting
+                 │
+                 │@member2 · waiting
+                 │
+                 │@perplexity · waiting
+
+member1: this attempt 0:11 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

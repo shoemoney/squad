@@ -1,0 +1,85 @@
+[
+  {
+    "headers": {
+      "retry-after": "12"
+    },
+    "status": 429,
+    "seconds": 12
+  },
+  {
+    "headers": {
+      "retry-after": "0"
+    },
+    "status": 429,
+    "seconds": 0
+  },
+  {
+    "headers": {
+      "retry-after": "Wed, 21 Oct 2015 07:28:00 GMT"
+    },
+    "status": 503,
+    "seconds": 0
+  },
+  {
+    "headers": {
+      "retry-after": "600"
+    },
+    "status": 429,
+    "seconds": 600
+  },
+  {
+    "headers": {
+      "retry-after": "18446744073709551615"
+    },
+    "status": 503,
+    "seconds": 18446744073709551615
+  },
+  {
+    "headers": {
+      "retry-after": "garbage"
+    },
+    "status": 429,
+    "seconds": null
+  },
+  {
+    "headers": {
+      "retry-after": "-1"
+    },
+    "status": 503,
+    "seconds": null
+  },
+  {
+    "headers": {},
+    "status": 200,
+    "seconds": null
+  },
+  {
+    "headers": {
+      "x-ratelimit-reset": "1"
+    },
+    "status": 429,
+    "seconds": 0
+  },
+  {
+    "headers": {
+      "x-ratelimit-reset": "invalid"
+    },
+    "status": 429,
+    "seconds": null
+  },
+  {
+    "headers": {
+      "retry-after": "12",
+      "x-ratelimit-reset": "1"
+    },
+    "status": 429,
+    "seconds": 12
+  },
+  {
+    "headers": {
+      "x-ratelimit-reset": "4102444800000"
+    },
+    "status": 200,
+    "seconds": null
+  }
+]

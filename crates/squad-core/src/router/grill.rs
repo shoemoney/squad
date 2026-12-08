@@ -58,7 +58,7 @@ pub fn save(
             EnvelopePayload::GrillState(state.clone()),
         ),
     )?;
-    if tx.execute("UPDATE contests SET state_json=?,state_version=?,active=?,updated_seq=? WHERE contest_id=? AND kind='grill' AND state_version=?",params![serde_json::to_string(state)?,state.state_version as i64,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),state.state_version as i64-1])?!=1{return Err(invalid());}
+    if tx.execute("UPDATE contests SET state_json=?,state_version=?,active=?,updated_seq=? WHERE contest_id=? AND kind='grill' AND state_version=?",params![serde_json::to_string(state)?,i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?-1])?!=1{return Err(invalid());}
     squad_store::contests::associate(tx, state.contest_id, ContestKind::Grill, seq)?;
     if state.state.is_terminal() {
         squad_store::accounting::release_contest(tx, state.contest_id)?;
@@ -76,7 +76,11 @@ pub fn work(
     let (kind, nick) = match state.state {
         GrillStatus::Questioning => (
             WorkKind::GrillQuestion,
-            state.griller_order[state.turn as usize].clone(),
+            state
+                .griller_order
+                .get(usize::try_from(state.turn).map_err(|_| invalid())?)
+                .ok_or_else(invalid)?
+                .clone(),
         ),
         GrillStatus::Answering => (WorkKind::GrillAnswer, state.leader.clone()),
         GrillStatus::Rebuilding => (WorkKind::GrillRebuild, state.leader.clone()),
@@ -198,7 +202,7 @@ pub fn prepare(
                     }
                     state.state = status;
                     let w = work(&state, StepId::new(), id, pack.version(), "pending")?;
-                    let binding = &frozen_bindings[&w.target.to_string()];
+                    let binding = frozen_bindings.get(&w.target.to_string()).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?;
                     let (composition, inputs) = pack
                         .grill_inputs(config, &w, binding, &frozen, &state)
                         .map_err(|_| invalid())?;
@@ -227,6 +231,7 @@ pub fn prepare(
                         0
                     };
                     steps.push(super::bounds::Step {
+                        repair_extra: Some(2048),
                         kind: w.kind.clone(),
                         target: w.target.to_string(),
                         alternatives: vec![],
@@ -257,7 +262,10 @@ pub fn prepare(
     let amount = priced.reserved_micros;
     match squad_store::accounting::admit(tx, &day, amount, max) {
         Ok(()) => {}
-        Err(StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)) => {
+        Err(
+            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+            | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
+        ) => {
             return Ok(RequestResult::Rejected {
                 request_id: id,
                 error: super::daily_cap_error(tx, &day, amount, max),
@@ -275,16 +283,20 @@ pub fn prepare(
         estimate: DebateEstimate {
             estimated_usd: nominal,
             reserved_usd: reserved,
-            remaining_usd: (max - spend.spent_micros - spend.reserved_micros) as f64 / 1e6,
+            remaining_usd: (max
+                .saturating_sub(spend.spent_micros)
+                .saturating_sub(spend.reserved_micros)) as f64
+                / 1e6,
             model_calls: setup.normal_calls(),
         },
         participants: setup.participants(),
-        confirmation_required: nominal > threshold && !preconfirmed,
+        confirmation_required: priced.requires_confirmation(threshold) && !preconfirmed,
         warning: None,
         settings: {
             let mut settings = serde_json::to_value(&frozen)?;
             settings["attemptShares"] = serde_json::json!(priced.shares);
             settings["stepInputBounds"] = serde_json::json!(priced.input_bounds);
+            settings["selectedPriceClasses"] = serde_json::json!(priced.price_classes);
             settings
         },
     };
@@ -298,7 +310,7 @@ pub fn prepare(
             [setup.contest_id.to_string()],
             |r| r.get::<_, i64>(0),
         )? as u64;
-        tx.execute("UPDATE contests SET state_version=?,state_json=?,plan_id=?,plan_json=?,expires_at=? WHERE contest_id=?",params![state.state_version as i64,serde_json::to_string(&state)?,plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),setup.contest_id.to_string()])?;
+        tx.execute("UPDATE contests SET state_version=?,state_json=?,plan_id=?,plan_json=?,expires_at=? WHERE contest_id=?",params![i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(&state)?,plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),setup.contest_id.to_string()])?;
     } else {
         tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json,expires_at) VALUES (?,'grill',(SELECT epoch FROM room_meta),1,?,1,?,?,?)",params![setup.contest_id.to_string(),serde_json::to_string(&state)?,plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339()])?;
     }
@@ -447,7 +459,10 @@ pub fn resolve(
     } else {
         match reserve(tx, &plan, max) {
             Ok(()) => PreflightStatus::Confirmed,
-            Err(StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)) => {
+            Err(
+                StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+                | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
+            ) => {
                 let day = chrono::Local::now().format("%Y-%m-%d").to_string();
                 let required =
                     squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
@@ -465,7 +480,7 @@ pub fn resolve(
     } else {
         GrillStatus::Stopped
     };
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, g, id, &state)?;
     preflight_result(
         tx,
@@ -711,7 +726,11 @@ pub fn barrier(
                     contest_id: state.contest_id,
                     round: state.round,
                     turn: state.turn,
-                    griller: state.griller_order[state.turn as usize].clone(),
+                    griller: state
+                        .griller_order
+                        .get(usize::try_from(state.turn).map_err(|_| invalid())?)
+                        .ok_or_else(invalid)?
+                        .clone(),
                     reason: if failure.code == ErrorCode::PROVIDER_TIMEOUT {
                         GrillPassReason::Timeout
                     } else {
@@ -846,9 +865,12 @@ pub fn pick(
         [contest.to_string()],
         |r| r.get(0),
     )?;
-    let rounds = serde_json::from_str::<serde_json::Value>(&raw)?["rounds"]
-        .as_u64()
-        .ok_or_else(invalid)? as u32;
+    let rounds = u32::try_from(
+        serde_json::from_str::<serde_json::Value>(&raw)?["rounds"]
+            .as_u64()
+            .ok_or_else(invalid)?,
+    )
+    .map_err(|_| invalid())?;
     let seq:i64=tx.query_row("SELECT seq FROM events WHERE kind='user.message' AND json_extract(payload,'$.messageId')=?",[state.question_message_id.to_string()],|r|r.get(0))?;
     let event = squad_store::events::at(tx, seq)?;
     let EnvelopePayload::UserMessage(question) = event.content else {

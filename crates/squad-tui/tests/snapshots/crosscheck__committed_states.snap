@@ -3,20 +3,20 @@ source: crates/squad-tui/tests/crosscheck.rs
 expression: "states.into_iter().map(render).collect::<Vec<_>>().join(\"\\n---\\n\")"
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 preflight · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>
-
-
-
 
 
 
@@ -28,20 +28,20 @@ On COMPLETE: /accept <cellId…> -- <reason>
 
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 extracting · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>
-
-
-
 
 
 
@@ -53,20 +53,20 @@ On COMPLETE: /accept <cellId…> -- <reason>
 
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 inventorying · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>
-
-
-
 
 
 
@@ -78,20 +78,20 @@ On COMPLETE: /accept <cellId…> -- <reason>
 
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 building grid · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>
-
-
-
 
 
 
@@ -103,20 +103,20 @@ On COMPLETE: /accept <cellId…> -- <reason>
 
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 reviewing · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>
-
-
-
 
 
 
@@ -128,20 +128,20 @@ On COMPLETE: /accept <cellId…> -- <reason>
 
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 auditing · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>
-
-
-
 
 
 
@@ -153,20 +153,20 @@ On COMPLETE: /accept <cellId…> -- <reason>
 
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 ruling · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>
-
-
-
 
 
 
@@ -178,20 +178,20 @@ On COMPLETE: /accept <cellId…> -- <reason>
 
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 reporting · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>
-
-
-
 
 
 
@@ -203,21 +203,21 @@ On COMPLETE: /accept <cellId…> -- <reason>
 
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 complete · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>
-
-
-
-
+/accept <cellId…> -- <reason>
 
 
 
@@ -228,20 +228,20 @@ On COMPLETE: /accept <cellId…> -- <reason>
 
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 stopped · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>
-
-
-
 
 
 
@@ -253,14 +253,17 @@ On COMPLETE: /accept <cellId…> -- <reason>
 
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or
+deployment inferences come from models. Backup durability and recovery have not been
+tested. Check the source plan and cited passages beside the report before relying on its
+conclusions.
 failed · plan v1 · grid v1
 Plan: Deploy one region, then verify.
 Extracting goal and constraints before blind inventory.
 Blind inventories: 0 · plan hidden from writers
 1 retained cells · 0 cap omissions
-550e8400-e29b-41d4-a716-446655440000 · OPEN · Rollback during a network partition
+550e8400-e29b-41d4-a716-446655440000 · open · Rollback during a network partition
   Assignment hole: no eligible reviewer.
 Stop rule: every retained cell has evidence, justified exclusion or explicit human
 acceptance; audit has no unresolved material finding. Bounded coverage is not proof of
 completeness.
-On COMPLETE: /accept <cellId…> -- <reason>

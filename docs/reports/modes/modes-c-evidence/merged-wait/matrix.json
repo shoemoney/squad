@@ -1,0 +1,2354 @@
+[
+  {
+    "mode": "crosscheck",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "crosscheck"
+    },
+    "default_action": "Rematch",
+    "result": "crosscheck \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nNo result produced \u00b7 retry, change models or leave\nThe contest ended before all work finished.\nNow what?\nNo partial crosscheck result is available for \u2018Keep jobs in a bounded queue. Authenticate requests. Retain daily backup\u2026\n\nRecover\n> 1. [r] \u21bb  Retry with Member0, Member1, Member2, Perplexity \u00b7 quote at start\n  2. [m] \u2699  Change models\n  3. [q] \u2192  Back to the room \u00b7 free\n\n    Run the admitted material with the current room members\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 10,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "crosscheck"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 0,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "crosscheck",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 1577,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213125.635709375,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213125.648988031,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213125.649118335,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213125.64923712,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213125.649359313,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213125.649472679,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213129.220912911,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213129.223038524,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213129.225193783,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213129.227432265,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213134.414282066,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "crosscheck.inventory",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "crosscheck.inventory",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "crosscheck.inventory",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "crosscheck.inventory",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "crosscheck",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "crosscheck",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "crosscheck"
+    },
+    "default_action": "Rematch",
+    "result": "crosscheck \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nNo result produced \u00b7 retry, change models or leave\nThe contest ended before all work finished.\nNow what?\nNo partial crosscheck result is available for \u2018Keep jobs in a bounded queue.\nAuthenticate requests. Retain daily backup\u2026\n\nRecover\n> 1. [r] \u21bb  Retry with Member0, Member1, Member2, Perplexity \u00b7 quote at start\n  2. [m] \u2699  Change models\n  3. [q] \u2192  Back to the room \u00b7 free\n\n    Run the admitted material with the current room members\n\n\n\n\n\n\n\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 10,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "crosscheck"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 0,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "crosscheck",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 1577,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213125.635117402,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213125.645872019,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213125.646014606,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213125.646132215,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213125.646263042,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213125.646417373,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213129.220801756,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213129.222746336,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213129.224818031,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213129.226983334,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213134.420237748,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "crosscheck.inventory",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "crosscheck.inventory",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "crosscheck.inventory",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "crosscheck.inventory",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "crosscheck",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "debug",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "debug"
+    },
+    "default_action": "Read",
+    "result": "debug \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nSaved to requests-stall-after-partial-1.md\nThe contest ended before all work finished.\nNow what?\nSuggested path: Recover \u2192 Review result \u2192 Write the PRD\n\nKeep going\n  1. [b] \ud83d\udca3 Blow it up \u00b7 unavailable\n  2. [n] !  Negative Nancy \u00b7 unavailable\n  3. [p] \u270e  Patch the holes \u00b7 unavailable\n  4. [g] \u2668  Grill the plan \u00b7 unavailable\n  5. [f] \u2692  Forge it \u00b7 unavailable\n  6. [r] \u21bb  Retry \u00b7 unavailable\n  7. [m] \u2699  Change models\n  8. [a] ?  Ask the champion \u00b7 unavailable\n\nFinish\n  9. [w] \u25a4  Write the PRD (build spec) \u00b7 unavailable\n>    [v] \u25a4  Read the result \u00b7 free\n     [q] \u2192  Back to the room \u00b7 free\n\n    Open the saved report\n\n\n\n\n\n\n\n\n\n\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 5,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "debug"
+    },
+    "read": true,
+    "resume_state": {
+      "action": "Read",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 9,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "debug",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "requests-stall-after-partial-1.md",
+        "bytes": 1036,
+        "title": "# Debug: Requests stall after deployment"
+      },
+      {
+        "name": "requests-stall-after-partial-2.md",
+        "bytes": 1032,
+        "title": "# Debug: Requests stall after deployment"
+      },
+      {
+        "name": "squad-export.md",
+        "bytes": 433,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213102.370595598,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.407742838,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.40812827,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.40840566,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.408583562,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.409041053,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213105.881215481,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213105.884017386,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213105.88979826,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213105.899342657,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213111.901062398,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "debug.hypothesize",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "debug.hypothesize",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "debug.hypothesize",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "debug.hypothesize",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "debug",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "debug",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "debug"
+    },
+    "default_action": "Read",
+    "result": "debug \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nSaved to requests-stall-after-partial-1.md\nThe contest ended before all work finished.\nNow what?\nSuggested path: Recover \u2192 Review result \u2192 Write the PRD\nKeep going\n  1. [b] \ud83d\udca3 Blow it up \u00b7 unavailable\n  2. [n] !  Negative Nancy \u00b7 unavailable\n  3. [p] \u270e  Patch the holes \u00b7 unavailable\n  4. [g] \u2668  Grill the plan \u00b7 unavailable\n  5. [f] \u2692  Forge it \u00b7 unavailable\n  6. [r] \u21bb  Retry \u00b7 unavailable\n  7. [m] \u2699  Change models\n  8. [a] ?  Ask the champion \u00b7 unavailable\n\nFinish\n  9. [w] \u25a4  Write the PRD (build spec) \u00b7 unavailable\n>    [v] \u25a4  Read the result \u00b7 free\n     [q] \u2192  Back to the room \u00b7 free\n\n    Open the saved report\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 5,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "debug"
+    },
+    "read": true,
+    "resume_state": {
+      "action": "Read",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 9,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "debug",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "requests-stall-after-partial-1.md",
+        "bytes": 1036,
+        "title": "# Debug: Requests stall after deployment"
+      },
+      {
+        "name": "requests-stall-after-partial-2.md",
+        "bytes": 1032,
+        "title": "# Debug: Requests stall after deployment"
+      },
+      {
+        "name": "squad-export.md",
+        "bytes": 433,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213102.34609771,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.39012459,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.390458838,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.390688188,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.39092334,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.391153031,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213105.883884267,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213105.898531291,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213105.899294449,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213105.903942822,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213111.955903652,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "debug.hypothesize",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "debug.hypothesize",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "debug.hypothesize",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "debug.hypothesize",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "debug",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "probe",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "probe"
+    },
+    "default_action": "Rematch",
+    "result": "probe \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nNo result produced \u00b7 retry, change models or leave\nStopped\nNow what?\nNo partial probe result is available for \u2018A machine rattles after startup. Investigate without opening the case.\u2019. Try \u2026\n\nRecover\n> 1. [r] \u21bb  Retry with Member0, Member1, Member2, Perplexity \u00b7 quote at start\n  2. [m] \u2699  Change models\n  3. [q] \u2192  Back to the room \u00b7 free\n\n    Run the admitted material with the current room members\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 5,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "probe"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 0,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "probe",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 1673,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213114.482185965,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.608544882,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.608697037,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.608825184,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.608928048,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.609146575,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213118.204401187,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213118.20738544,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213118.209301931,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213118.2113196,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213123.419725117,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "probe.check",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "probe.check",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "probe.explain",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "probe.explain",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "probe",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "probe",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "probe"
+    },
+    "default_action": "Rematch",
+    "result": "probe \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nNo result produced \u00b7 retry, change models or leave\nStopped\nNow what?\nNo partial probe result is available for \u2018A machine rattles after startup.\nInvestigate without opening the case.\u2019. Try \u2026\n\nRecover\n> 1. [r] \u21bb  Retry with Member0, Member1, Member2, Perplexity \u00b7 quote at start\n  2. [m] \u2699  Change models\n  3. [q] \u2192  Back to the room \u00b7 free\n\n    Run the admitted material with the current room members\n\n\n\n\n\n\n\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 5,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "probe"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 0,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "probe",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 1673,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213114.459278349,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.601681014,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.601820284,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.601983887,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.602122628,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.602468678,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213118.21012031,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213118.212329484,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213118.214612054,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213118.217526879,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213123.420287196,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "probe.check",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "probe.check",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "probe.explain",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "probe.explain",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "probe",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "readback",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "readback"
+    },
+    "default_action": "Rematch",
+    "result": "readback \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nSaved to the-service-retains-partial-1.md\nThe contest ended before all work finished.\nNow what?\nSuggested path: Recover \u2192 Review result \u2192 Write the PRD\n\nKeep going\n  1. [b] \ud83d\udca3 Blow it up \u00b7 quote at start\n  2. [n] !  Negative Nancy \u00b7 quote at start\n  3. [p] \u270e  Patch the holes \u00b7 unavailable\n  4. [g] \u2668  Grill the plan \u00b7 priced when you start\n  5. [f] \u2692  Forge it \u00b7 quote at start\n> 6. [r] \u21bb  Retry with Member0, Member1, Member2, Perplexity \u00b7 priced when you start\n  7. [m] \u2699  Change models\n  8. [a] ?  Ask the champion \u00b7 unavailable\n\nFinish\n  9. [w] \u25a4  Write the PRD (build spec) \u00b7 quote at start\n     [v] \u25a4  Read the result \u00b7 free\n     [q] \u2192  Back to the room \u00b7 free\n\n    Run the admitted material with the current room members\n\n\n\n\n\n\n\n\n\n\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 8,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "readback"
+    },
+    "read": true,
+    "resume_state": {
+      "action": "Rematch",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 5,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "readback",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 530,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      },
+      {
+        "name": "the-service-retains-partial-1.md",
+        "bytes": 1244,
+        "title": "# Readback: The service retains records. The operator deletes backups. The client retries requests."
+      },
+      {
+        "name": "the-service-retains-partial-2.md",
+        "bytes": 1240,
+        "title": "# Readback: The service retains records. The operator deletes backups. The client retries requests."
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213136.633254485,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213136.64661742,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213136.646742304,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213136.646865017,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213136.647015054,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213136.647163498,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213140.342972331,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213140.345529386,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213140.347665646,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213140.349900332,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213146.366967346,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "readback.interpret",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "readback.interpret",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "readback.interpret",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "readback.interpret",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "readback",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "readback",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "readback"
+    },
+    "default_action": "Rematch",
+    "result": "readback \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nSaved to the-service-retains-partial-1.md\nThe contest ended before all work finished.\nNow what?\nSuggested path: Recover \u2192 Review result \u2192 Write the PRD\nKeep going\n  1. [b] \ud83d\udca3 Blow it up \u00b7 quote at start\n  2. [n] !  Negative Nancy \u00b7 quote at start\n  3. [p] \u270e  Patch the holes \u00b7 unavailable\n  4. [g] \u2668  Grill the plan \u00b7 priced when you start\n  5. [f] \u2692  Forge it \u00b7 quote at start\n> 6. [r] \u21bb  Retry with Member0, Member1, Member2, Perplexity \u00b7 priced when you \u2026\n  7. [m] \u2699  Change models\n  8. [a] ?  Ask the champion \u00b7 unavailable\n\nFinish\n  9. [w] \u25a4  Write the PRD (build spec) \u00b7 quote at start\n     [v] \u25a4  Read the result \u00b7 free\n     [q] \u2192  Back to the room \u00b7 free\n\n    Run the admitted material with the current room members\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 8,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "readback"
+    },
+    "read": true,
+    "resume_state": {
+      "action": "Rematch",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 5,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "readback",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 530,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      },
+      {
+        "name": "the-service-retains-partial-1.md",
+        "bytes": 1244,
+        "title": "# Readback: The service retains records. The operator deletes backups. The client retries requests."
+      },
+      {
+        "name": "the-service-retains-partial-2.md",
+        "bytes": 1240,
+        "title": "# Readback: The service retains records. The operator deletes backups. The client retries requests."
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213126.246088438,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213126.256691454,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213126.256790079,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213126.256904748,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213126.257040934,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213126.257202299,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213129.962191892,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213129.964420263,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213129.966854121,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213129.969182357,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213136.145336112,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "readback.interpret",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "readback.interpret",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "readback.interpret",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "readback.interpret",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "readback",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "trace",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "trace"
+    },
+    "default_action": "Read",
+    "result": "trace \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nSaved to how-long-are-records-partial-1.md\nThe contest ended before all work finished.\nNow what?\nSuggested path: Recover \u2192 Review result \u2192 Write the PRD\n\nKeep going\n  1. [b] \ud83d\udca3 Blow it up \u00b7 unavailable\n  2. [n] !  Negative Nancy \u00b7 unavailable\n  3. [p] \u270e  Patch the holes \u00b7 unavailable\n  4. [g] \u2668  Grill the plan \u00b7 unavailable\n  5. [f] \u2692  Forge it \u00b7 unavailable\n  6. [r] \u21bb  Retry \u00b7 unavailable\n  7. [m] \u2699  Change models\n  8. [a] ?  Ask the champion \u00b7 unavailable\n\nFinish\n  9. [w] \u25a4  Write the PRD (build spec) \u00b7 unavailable\n>    [v] \u25a4  Read the result \u00b7 free\n     [q] \u2192  Back to the room \u00b7 free\n\n    Open the saved report\n\n\n\n\n\n\n\n\n\n\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 5,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "trace"
+    },
+    "read": true,
+    "resume_state": {
+      "action": "Read",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 9,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "trace",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "how-long-are-records-partial-1.md",
+        "bytes": 978,
+        "title": "# Trace: How long are records retained?"
+      },
+      {
+        "name": "how-long-are-records-partial-2.md",
+        "bytes": 974,
+        "title": "# Trace: How long are records retained?"
+      },
+      {
+        "name": "squad-export.md",
+        "bytes": 651,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213114.459339246,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.608265239,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.6083853,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.608527584,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.608612515,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213114.60873432,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213118.035171124,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213118.03749573,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213118.039709114,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213118.041970729,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213124.035731079,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "trace.extract",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "trace.extract",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "trace.extract",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "trace.extract",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "trace",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "trace",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "trace"
+    },
+    "default_action": "Read",
+    "result": "trace \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nSaved to how-long-are-records-partial-1.md\nThe contest ended before all work finished.\nNow what?\nSuggested path: Recover \u2192 Review result \u2192 Write the PRD\nKeep going\n  1. [b] \ud83d\udca3 Blow it up \u00b7 unavailable\n  2. [n] !  Negative Nancy \u00b7 unavailable\n  3. [p] \u270e  Patch the holes \u00b7 unavailable\n  4. [g] \u2668  Grill the plan \u00b7 unavailable\n  5. [f] \u2692  Forge it \u00b7 unavailable\n  6. [r] \u21bb  Retry \u00b7 unavailable\n  7. [m] \u2699  Change models\n  8. [a] ?  Ask the champion \u00b7 unavailable\n\nFinish\n  9. [w] \u25a4  Write the PRD (build spec) \u00b7 unavailable\n>    [v] \u25a4  Read the result \u00b7 free\n     [q] \u2192  Back to the room \u00b7 free\n\n    Open the saved report\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 5,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "trace"
+    },
+    "read": true,
+    "resume_state": {
+      "action": "Read",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 9,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "trace",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "how-long-are-records-partial-1.md",
+        "bytes": 978,
+        "title": "# Trace: How long are records retained?"
+      },
+      {
+        "name": "how-long-are-records-partial-2.md",
+        "bytes": 974,
+        "title": "# Trace: How long are records retained?"
+      },
+      {
+        "name": "squad-export.md",
+        "bytes": 651,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213102.337210399,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.393059364,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.393363317,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.393557884,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.393753961,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213102.393926498,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213105.967473682,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213105.971465562,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213105.976834851,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213105.981855803,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213112.02276595,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "trace.extract",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "trace.extract",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "trace.extract",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "trace.extract",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "trace",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "tune",
+    "case": "cancel",
+    "size": "120x36",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "tune"
+    },
+    "default_action": "Rematch",
+    "result": "tune \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nNo result produced \u00b7 retry, change models or leave\nThe contest ended before all work finished.\nNow what?\nNo partial tune result is available for \u2018Answer in one concise sentence\u2019. Try /export tune to inspect this contest.\n\nRecover\n> 1. [r] \u21bb  Retry with Member0, Member1, Member2, Perplexity \u00b7 quote at start\n  2. [m] \u2699  Change models\n  3. [q] \u2192  Back to the room \u00b7 free\n\n    Run the admitted material with the current room members\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 4,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "tune"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 0,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "tune",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 203,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213138.373327096,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213138.387664008,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213138.38782745,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213138.387956165,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213138.388086341,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213138.388209281,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213142.233189017,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213142.236154874,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213142.239395129,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213142.242889817,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213147.457513073,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "tune.cases",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "tune.cases",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "tune.cases",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "tune.cases",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "tune",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  },
+  {
+    "mode": "tune",
+    "case": "cancel",
+    "size": "80x24",
+    "completed": true,
+    "input_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "tune"
+    },
+    "default_action": "Rematch",
+    "result": "tune \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nNo result produced \u00b7 retry, change models or leave\nThe contest ended before all work finished.\nNow what?\nNo partial tune result is available for \u2018Answer in one concise sentence\u2019. Try\n/export tune to inspect this contest.\n\nRecover\n> 1. [r] \u21bb  Retry with Member0, Member1, Member2, Perplexity \u00b7 quote at start\n  2. [m] \u2699  Change models\n  3. [q] \u2192  Back to the room \u00b7 free\n\n    Run the admitted material with the current room members\n\n\n\n\n\n\n\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+    "result_help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "result-menu"
+    },
+    "mode_help": {
+      "filter_length": 4,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "scroll": 0,
+      "selected": 0,
+      "topic": "tune"
+    },
+    "read": false,
+    "resume_state": {
+      "action": "Rematch",
+      "cursor": 0,
+      "help": null,
+      "id": "decision.ready",
+      "input_length": 0,
+      "menu_selected": 0,
+      "mode": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "decision",
+      "theme_selected": null
+    },
+    "contests": [
+      {
+        "kind": "tune",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ],
+    "files": [
+      {
+        "name": "squad-export.md",
+        "bytes": 203,
+        "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1213136.637473367,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213136.647435924,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member0",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213136.647561826,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/judge",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213136.647663577,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member3",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213136.647813991,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member2",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213136.647933952,
+        "path": "/api/v1/chat/completions",
+        "mode": "happy",
+        "model": "fixture/member1",
+        "stream": false,
+        "status": 200
+      },
+      {
+        "t": 1213140.508909938,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member0",
+        "stream": true
+      },
+      {
+        "t": 1213140.510801572,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member2",
+        "stream": true
+      },
+      {
+        "t": 1213140.513840046,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member3",
+        "stream": true
+      },
+      {
+        "t": 1213140.517481202,
+        "path": "/api/v1/chat/completions",
+        "mode": "cancelled",
+        "model": "fixture/member1",
+        "stream": true
+      },
+      {
+        "t": 1213145.742099484,
+        "path": "/api/v1/models",
+        "mode": "happy",
+        "model": null,
+        "stream": false,
+        "status": 200
+      }
+    ],
+    "work_audit": [
+      {
+        "kind": "tune.cases",
+        "target": "member0",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "tune.cases",
+        "target": "member1",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "tune.cases",
+        "target": "member2",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      },
+      {
+        "kind": "tune.cases",
+        "target": "perplexity",
+        "status": "cancelled",
+        "error": "",
+        "count": 1
+      }
+    ],
+    "contest_audit": [
+      {
+        "kind": "tune",
+        "active": 0,
+        "state": "STOPPED"
+      }
+    ]
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "kind": "forecast.state",
+    "payload": {
+      "artifactEventIds": [
+        "01a23bd7-def5-777f-9d4e-a7dfb5e12413",
+        "01a23bd8-3e16-74e1-b835-74295f51610f",
+        "01a23bd8-3e18-730a-9311-0e5befb30589",
+        "01a23bd8-3e19-73a9-9156-fe4d0920a76f",
+        "01a23bd8-c036-7785-b01d-f16fa061954e",
+        "01a23bd8-c038-7159-8b1c-3ca43d2bf666",
+        "01a23bd8-c03a-7220-b91d-7426dc5d35a6",
+        "01a23bd9-0a19-71b1-995b-1a0e5d122d23"
+      ],
+      "contestId": "01a23bd7-deef-71fc-b1e0-b9d0747e5efd",
+      "round": 0,
+      "state": "COMPLETE",
+      "stateVersion": 13,
+      "stepId": "01a23bd9-0a18-72fc-a079-f8f28b41caca",
+      "terminalReason": "complete"
+    }
+  },
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "judge",
+      "artifactKind": "forecast.frame",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "forecastable": true,
+        "question": "Will the PocketNotes team publish a downloadable beta by 2027-01-31 23:59 UTC?",
+        "reason": "The packet defines a dated yes/no outcome: a public release page must offer an installable beta by the stated deadline. No probability is given.",
+        "resolutionCriteria": "Resolve YES only if, by 2027-01-31 23:59 UTC, the official PocketNotes public release page offers an installable beta download. Otherwise resolve NO.",
+        "resolutionDate": "2027-02-01",
+        "resolutionSource": "Official PocketNotes public release/download page",
+        "voidRule": "Void if no canonical official public release page exists, the page is unavailable at resolution, or the offered download is too ambiguous to classify as an installable beta."
+      },
+      "contestId": "01a23bd7-deef-71fc-b1e0-b9d0747e5efd",
+      "data": {
+        "forecastable": true,
+        "question": "Will the PocketNotes team publish a downloadable beta by 2027-01-31 23:59 UTC?",
+        "reason": "The packet defines a dated yes/no outcome: a public release page must offer an installable beta by the stated deadline. No probability is given.",
+        "resolutionCriteria": "Resolve YES only if, by 2027-01-31 23:59 UTC, the official PocketNotes public release page offers an installable beta download. Otherwise resolve NO.",
+        "resolutionDate": "2027-02-01",
+        "resolutionSource": "Official PocketNotes public release/download page",
+        "voidRule": "Void if no canonical official public release page exists, the page is unavailable at resolution, or the offered download is too ambiguous to classify as an installable beta."
+      },
+      "kind": "forecast",
+      "round": 0,
+      "sourceRefs": [],
+      "stepId": "01a23bd7-def3-7764-855d-52facbcecc32",
+      "workId": "01a23bd7-def5-777f-9d4e-a7dfb5e12413"
+    }
+  }
+]

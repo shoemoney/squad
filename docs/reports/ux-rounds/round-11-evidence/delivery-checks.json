@@ -1,0 +1,17 @@
+{
+  "reviewed_commit": "3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a",
+  "binary_sha256": "60abd7032cf66d2315ed57b62928f2a9a6fb54e3bce50a1a8c807e15f0fe5763",
+  "suite_cases": 178,
+  "recorded_owned_windows": 264,
+  "remaining_owned_windows": [],
+  "cargo_target_removed": true,
+  "archived_binary_matches_built_binary": true,
+  "selected_evidence_hashes_verified": 357,
+  "evidence_bytes": 36224122,
+  "staged_paths_docs_only": true,
+  "staged_file_count": 361,
+  "report_sha256": "4dc1f63c92f137e1ab862f571164875c63b1be2a64507c0a465b987d275a1234",
+  "branch": "docs/ux-round-11",
+  "report_and_launcher_whitespace_check": "passed",
+  "coverage_limits": "See report; full Cartesian theme coverage and live assistive technology are not assessed."
+}

@@ -1,0 +1,259 @@
+Squad v0.7.0 context-fit refusal repair
+
+Scope and reproduction
+----------------------
+Verified source commit: 97bb7e8a3985bca74ea29366583ec7bc10146de5.
+Evidence source commit: ea943652b78b5945e44a938f4f33a589308e8cc1
+(adds the updated capture assertion; Rust source is unchanged).
+Branch: fix/v0.7.0-context-fit-refusal, based on rc3 732358bd.
+
+No real or paid provider calls were made. Tests use loopback fixtures only.
+The incident supplies Nemo's 131,072 context and the prompt's character count,
+not the original prompt, other four context lengths, or the separate judge.
+The reproducible numerical example uses 744 ASCII bytes, an empty room history,
+the default prompt pack, and the five named model slugs. Other contexts and
+prices in the execution regression are explicitly synthetic. This report does
+not claim to reconstruct unknown production values or live-tokenizer counts.
+
+Cause
+-----
+Squad estimates input with UTF-8 bytes plus message framing, one byte per token.
+It cannot safely substitute the English average of four bytes per token across
+arbitrary OpenRouter tokenizers. The old reservation used four bytes per output
+token, then 25% projection padding, then a repair resend. It also included every
+entrant's plan in every voter prompt, assumed high reasoning even for Nemo,
+and added future peer feedback to the first entry before any feedback existed.
+
+The old first entry also needs 148,813 under this fixture: its 90,803-byte
+input includes 83,200 bytes of future feedback, then admission adds a 35,072-byte
+reply-repair resend, 16,384 output tokens and 6,554 safety. That already exceeds
+Nemo by 17,741. Its round-four requirement reaches 250,957. The supplied incident
+message does not establish which loop iteration refused the actual private run;
+both entry and ballot bounds were problematic, and both are corrected.
+
+The 40K-input assumption belongs to the separate paid-selection harness forecast;
+it is not this admission check. Rounds multiply call counts and costs; they do
+not multiply a ballot's input. Earlier own answers DO remain in entry history.
+Only the immediately preceding own result/critique remains, rather than every
+round's critiques. The original question is intentionally present in setup
+history and the current entry task; a ballot contains it once.
+
+First-round Nemo vote, 744-byte fixture
+--------------------------------------
+Term                                         Before          After
+Question JSON + data frame                   746+512         746+512
+Entry allowance                             8192*4          8192*4
+Frame per embedded entry                         256             256
+Entry projection factor                         1.25            1.00
+Number of entries                                  5               4
+Total data                                   207658          133354
+Templates (judge system + judge task + voter)   4493            4549
+Ranking schema                                  509             509
+Message framing                                 160             160
+First-attempt input bound                    212820          138572
+Repair output + frame + diagnostics           18688           18442
+Visible ballot output                           4096            4096
+Reasoning output (Nemo does not support it)      8192               0
+Safety = max(1024, ceil(131072/20))              6554            6554
+Total fit requirement                        250350          167664
+Excess above 131072                           119278           36592
+
+The default repair term is 16,384 rejected-output bytes + 256 artifact framing
++ 777 actual repair-template bytes + 1 newline + 1,024 diagnostic bytes = 18,442.
+An overridden repair template reserves its actual length, rather than a fixed
+2,048-byte assumption. Both rejected output and diagnostics are capped.
+
+The maximum accepted four-plan ballot fixture actually measures 136,928 bytes
+plus message framing, below its 138,572 bound by 1,644. This demonstrates that
+simply dividing the old bound by four would not preserve this estimator's
+safety guarantee. Full 8,192-token plans remain conservatively refused for Nemo.
+The largest computed whole-256-token allowance for all five is 5,888 tokens
+(about 2,944 words); its Nemo vote fit requirement is 130,800. Removing Nemo
+leaves four fitting entrants in the regression. Both choices are re-priced,
+receive a fresh confirmation, run to completion, and preserve ledger equality.
+
+Judge and later-round entry terms
+---------------------------------
+The blind judge sees every survivor: at most five plans in round one, then four,
+three and two. Its maximum input is 3,710 template bytes + 509 schema bytes +
+160 message-frame bytes + 1,258 question/data bytes + 5*(32,768+256) entry bytes
+= 170,757. A repair adds 18,442; visible and supported reasoning output are
+reserved separately, as is the model's safety margin. Before, five projected
+artifacts contributed 206,400 instead of 165,120.
+
+An entry input includes frozen templates/system expansion, exact existing
+history plus per-message framing, twice the question, up to round-1 earlier own
+accepted answers for peer voting, and one latest result. Single-judge rounds
+permit a full replay: abandoned answers remain, so the replay bound reserves
+2*(round-1)+1 own answers (seven in round four), including the current round
+first attempt. Its reply reminder does not embed a
+rejected answer. A judge result allows 571 template bytes + 512 framing/summary
+bytes + 1,024 critique bytes = 2,107. A peer result allows 571+512 +
+5*(1,024+64) = 6,523, including voter labels and an optional judge critique.
+For peer round four with five original entrants, the member input is 4,927 templates
++ 160 framing + 2*1,258 question/data + 3*(32,768+256) own answers + 6,523 latest
+result = 113,198, plus any frozen system expansion and pre-existing history.
+Nemo then needs 113,198 + 8,192 visible output + 0 reasoning + 6,554 safety
+= 127,944 (with zero prior history/system expansion), so its entry fits even
+though its ballot does not. Supported reasoning for other entrants is priced
+at their actual frozen effort; ballots/fallback judging use high reasoning.
+All generated text entering these terms has an enforced serialized-byte
+allowance, including JSON escaping and anonymization.
+
+Safety and behavior
+-------------------
+- Accepted entry text and its anonymized form must each fit four serialized
+  bytes per authorized visible token. An oversized provider answer becomes an
+  explicit 'Did not answer: ... exceeded ...' label; it is not silently trimmed.
+  Its original usage and charge remain intact.
+- Each critique must fit 1,024 JSON-encoded bytes or be repaired. If identity
+  redaction expands anonymous feedback past that allowance, the raw ballot is
+  retained in the report and a visible allowance message replaces that feedback.
+- Ordinary room history is frozen at submission, including its maximum position.
+  Pending ordinary replies may finish in the room but cannot grow this contest
+  input after admission. Prior tournaments are excluded, matching the reader.
+- Repair evidence and diagnostics also have enforced finite allowances.
+- The daily-cap admission, dynamic per-call top-ups, actual provider receipts,
+  permitted-attempt counts and retry accounting remain. No money-safety
+  assertion or tolerance was weakened. The tournament expected bound changed
+  because it no longer reserves nonexistent reply-repair text or padded plans,
+  and now includes abandoned replay answers. The default single-judge golden
+  reservation is $43.27, with its original one-percent tolerance unchanged.
+  The seven-entrant MCP happy-path cap is $4 instead of $3 because the corrected
+  reservation is $3.107671. Its forecast < cap < worst-case assertions remain;
+  dedicated tiny-cap refusal tests are unchanged.
+- A run option appears only after the complete alternate plan passes the same
+  context, price and rolling-reservation checks. A roster below three or an
+  allowance below 256 tokens is never offered. A tiny context offers no
+  impossible shorter-plan run. Every decision includes model selection and/or
+  editing plus explicit cancellation; one option is preselected.
+- 'Enter but not vote' is intentionally not offered. The current peer quorum
+  uses the original roster; silently removing a voter would change that rule.
+
+Refusals changed
+----------------
+1. Context: all priced contest modes now name every affected model and work
+   kind, show context, complete required bound and excess, and expose each
+   numeric term in contextFailures. Tournament recovery additionally computes
+   smaller-roster and shorter-plan runs.
+2. Budget: existing spent/cap/reservation diagnostics are preserved and now
+   show other held reservations and actual available money, with labelled
+   edit/retry and cancel choices.
+3. Member counts: tournament diagnostics give the selected count and required
+   minimum; count refusals across contest modes have edit and cancel choices.
+4. Missing judge/member: legacy debate planning now preserves the underlying
+   diagnostic and marks pre-start errors even after assigning a contest id;
+   its zero eligible judges / one required / two debaters appear in the decision.
+   Tournament messages name missing entrants, or report
+   zero available judges and one required judge; model selection/cancel work.
+5. Missing prices: the priced model, target and step are named; model selection
+   and cancellation replace the generic accounting dead end for pre-start work.
+6. Rate limits: pre-start rate-limit errors have edit/retry and cancel choices;
+   existing provider wait and running-work recovery remain separate.
+7. Generic notice: 'Read the error details; use /help for available actions' is
+   replaced by explicit Esc/draft-edit/Enter/model-selection directions.
+8. CLI and MCP: structured errors preserve recovery options, details, numeric
+   diagnostics and optional smaller entry allowances, without entering a prompt.
+   CLI uses --tournament-entry-tokens; MCP start_tournament uses entry_tokens.
+9. Invalid commands/references, missing quoted sources, unsupported model
+   parameters, unavailable catalogs/models, stale/expired plans and busy-contest
+   pre-start errors also receive explicit edit/model-selection and cancel choices.
+10. Model selection now carries the editor and quote selection through the room
+   restart. The restored tournament draft requests a fresh estimate before work.
+   Literal @, $, backslash and backtick text survives a roster change.
+
+Verification and 80-column text
+------------------------------
+Required gate exited 0 on dev3: 2,612 reported passes, 0 failures, 14 ignored,
+368 summaries. CARGO_BUILD_JOBS=8; RUST_TEST_THREADS was unset (default parallel).
+The four requested color/theme variables were unset. Formatting and all-target
+workspace Clippy with warnings denied passed. Command:
+
+CARGO_BUILD_JOBS=8 env -u RUST_TEST_THREADS -u NO_COLOR -u COLORTERM \
+-u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check &&
+cargo clippy --workspace --all-targets -- -D warnings &&
+cargo test --workspace --no-fail-fast'
+
+Gate log on dev3: /tmp/context-fit-passing-gate.log.
+The original 30 tournament workflows and the nine new context-fit regressions
+run as separate integration-test binaries, each with default parallel tests.
+They share the identical ledger equalities, 20-ms cadence and 15-second deadline.
+No serial test mode, larger deadline, or timeout multiplier was introduced.
+The maximum-entry regression also supplies maximum-size accepted critiques,
+checks all captured requests against frozen bounds and costs against shares,
+and observes the fourth round. Roster recovery preserves literal brief text.
+Model selection preserves the draft/quotes and forces a fresh tournament review.
+
+80-column x 24-row render, with a deliberately long diagnostic model name:
+
+
+
+ Request cannot start as configured
+
+ mistralai/extremely-long-model-name-with-a-version-and-suffix cannot fit its
+ peer ballot. Context 131072 tokens; bound 167664; over by 36592. Bound uses
+ UTF-8 bytes plus framing, not tokenizer counts.
+
+
+
+
+
+
+
+
+
+
+
+
+
+ > 1. Shorter plans for all five entrants (5888 tokens, about 2944 words)
+   2. Choose different models
+   Esc. Cancel; keep the draft
+ ↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit
+
+80-column x 24-row captured legacy no-judge refusal:
+
+
+ Request cannot start as configured
+
+ A debate needs a judge that is not debating. Add a third model with /models.
+ Eligible judges: 0; required: 1 for 2 debaters.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ > 1. Choose different models
+   Esc. Cancel; keep the draft
+ ↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit
+
+Final capture and limits
+------------------------
+The final on-ramp driver exited 0 at source ea943652b78b5945e44a938f4f33a589308e8cc1.
+All 312/312 cases reached their assertions, producing 318 PNGs. The run took
+563.3 seconds, including a 9.7-second build. cleanup.json confirms the private
+tmux server is gone, xterm was reaped, and the synthetic fixture was terminated.
+The driver now requires the numeric no-judge decision and its selected action,
+cancel and keyboard controls, rather than the superseded generic failure text.
+
+No real tournament was rerun: the original brief and four context lengths were
+not supplied. Live catalog/pricing/tokenizer measurements were intentionally
+not fetched. There were no real or paid model calls. Full-size Nemo plans remain
+refused by the byte estimator; both computed runnable alternatives are tested.
+The branch is for release review; no merge, tag or force push was performed.
+
+Final cargo clean removed 121,371 files / 181.4 GiB from this worktree.
+
+Provider rejection follow-up: docs/reports/provider-rejection-followup.txt
+records the later Reflection 400 investigation, changed-request recovery and
+final validation of that related repair on this same branch.

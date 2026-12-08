@@ -1,0 +1,49 @@
+{
+  "policy-red": {
+    "log": "/tmp/paid-r18-policy-red.log",
+    "summaries": [
+      "test result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s"
+    ]
+  },
+  "core-mode-behavior-red": {
+    "log": "/tmp/paid-r18-core-mode-behavior-red.log",
+    "summaries": [
+      "test result: FAILED. 12 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.01s"
+    ]
+  },
+  "all-recommendations-red-on-5ec": {
+    "log": "/tmp/paid-r18-all-recommendations-red-on-5ec.log",
+    "summaries": [
+      "test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.03s"
+    ]
+  },
+  "focused-second": {
+    "log": "/tmp/paid-r18-focused-second.log",
+    "summaries": [
+      "test result: FAILED. 25 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s",
+      "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.96s",
+      "test result: FAILED. 14 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.98s",
+      "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s",
+      "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s"
+    ]
+  },
+  "fixture-class-green": {
+    "log": "/tmp/paid-r18-fixture-class-green.log",
+    "summaries": [
+      "test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s",
+      "test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.03s"
+    ]
+  },
+  "policy-table-and-roles": {
+    "log": "/tmp/paid-r18-policy-table-and-roles.log",
+    "summaries": [
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.00s"
+    ]
+  },
+  "two-acceptances": {
+    "log": "/tmp/paid-r18-two-acceptances.log",
+    "summaries": [
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 82 filtered out; finished in 36.53s"
+    ]
+  }
+}

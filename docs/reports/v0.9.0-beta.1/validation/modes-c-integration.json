@@ -1,0 +1,23 @@
+{
+  "source": "b9b17b5b",
+  "worker_gate_source": "9b0b2ad6",
+  "merge": "75d50f28",
+  "worker_gate": {
+    "passed": 3121,
+    "failed": 0,
+    "ignored": 16,
+    "targets": 406,
+    "exit": 0
+  },
+  "parent_focused": {
+    "core": 74,
+    "tui": 182,
+    "saved_artifacts": 24,
+    "python": 3,
+    "distinct_passed": 283,
+    "failed": 0,
+    "format_exit": 0,
+    "help_audit_exit": 0
+  },
+  "handoffs": "Parent already closes default/trail H1, Enter-Wait H3, Tune syntax H8 and Ctrl+C wording H12. Evidence reader, typed Probe export, Crosscheck selection and explicit human-choice controllers remain larger shared handoffs. Worker UI acceptance failures are not waived by execution/gate passes."
+}

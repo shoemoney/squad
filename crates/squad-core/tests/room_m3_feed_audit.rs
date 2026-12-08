@@ -65,7 +65,7 @@ async fn grill_feed_preserves_committed_payloads_and_order_without_private_conte
     let history = room.page_events(None, 500).await.unwrap();
     let last = history.last().unwrap().commit.seq;
     let mut delivered = Vec::new();
-    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+    squad_test_support::timeout(std::time::Duration::from_secs(5), "room_m3_feed_audit.rs::grill_feed_preserves_committed_payloads_and_order_without_private_context", async {
         loop {
             if let FeedItem::Committed(event) = feed.recv().await.unwrap() {
                 let done = event.commit.seq == last;

@@ -1,0 +1,49 @@
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.59s
+     Running tests/pty.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/pty-17135b159294df63)
+
+running 1 test
+
+thread 'fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster' (3357950) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster' (3357955) panicked at crates/squad-cli/tests/pty.rs:249:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; fresh key-only native model setup; screen was:
+Squad 0.6.0 added @perplexity to the default roster and every @all reply.
+Sonar Pro Search: $0.018 per request (internal searches included), plus $3/M input and $15/M output tokens. Retries cost
+another request.
+To remove it, explicitly list your members in your environment file, leaving out SQUAD_MODEL_PERPLEXITY. For the
+previous six defaults:
+SQUAD_MODEL_CLAUDE=~anthropic/claude-opus-latest
+SQUAD_MODEL_FABLE=~anthropic/claude-fable-latest
+SQUAD_MODEL_OPENAI=~openai/gpt-sol-latest
+SQUAD_MODEL_GEMINI=google/gemini-4-neon
+SQUAD_MODEL_GROK=~x-ai/grok-latest
+SQUAD_MODEL_MUSE=meta/muse-wonder
+
+Enter to continue · Ctrl+C to quit
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster ... FAILED
+
+failures:
+
+failures:
+    fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 56 filtered out; finished in 30.06s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster ... FAILED
+
+failures:
+
+failures:
+    fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 56 filtered out; finished in 30.09s
+
+error: test failed, to rerun pass `-p squad-cli --test pty`

@@ -1,0 +1,6 @@
+usage: tui.py [-h] [--output OUTPUT] [--source-commit SOURCE_COMMIT]
+              [--workers {1,2,3}] [--fast] [--pty-harness PTY_HARNESS]
+              [--only ONLY [ONLY ...]]
+              [--modes {tournament,forge,debate,decide,forecast,bass_ackwards_prd,negotiate,rank,survey,census,blow_it_up,negative_nancy,grill,debug,trace,probe,crosscheck,readback,tune} [{tournament,forge,debate,decide,forecast,bass_ackwards_prd,negotiate,rank,survey,census,blow_it_up,negative_nancy,grill,debug,trace,probe,crosscheck,readback,tune} ...]]
+              binary
+tui.py: error: Build squad with review-state and example mock_openrouter beside it

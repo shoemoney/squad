@@ -1,0 +1,182 @@
+{
+  "cases": [
+    {
+      "case": "after/120x36-dark/bass_ackwards_prd",
+      "end_scroll": 15,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/120x36-dark/forge",
+      "end_scroll": 1,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/120x36-dark/rank",
+      "end_scroll": 4,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/120x36-dark/tournament",
+      "end_scroll": 12,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/120x36-light/bass_ackwards_prd",
+      "end_scroll": 15,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/120x36-light/forge",
+      "end_scroll": 1,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/120x36-light/rank",
+      "end_scroll": 4,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/120x36-light/tournament",
+      "end_scroll": 12,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/80x24-dark/bass_ackwards_prd",
+      "end_scroll": 29,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/80x24-dark/forge",
+      "end_scroll": 13,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/80x24-dark/rank",
+      "end_scroll": 16,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/80x24-dark/tournament",
+      "end_scroll": 28,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/80x24-light/bass_ackwards_prd",
+      "end_scroll": 29,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/80x24-light/forge",
+      "end_scroll": 13,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/80x24-light/rank",
+      "end_scroll": 16,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    },
+    {
+      "case": "after/80x24-light/tournament",
+      "end_scroll": 28,
+      "page_down_at_end_stable": true,
+      "home_end_g_G": true,
+      "offline": true,
+      "terminal_restored": true,
+      "end_body_visible": true,
+      "end_and_help_cues_visible": true,
+      "html_tags_hidden": true
+    }
+  ],
+  "native_pngs": 260,
+  "all_passed": true
+}

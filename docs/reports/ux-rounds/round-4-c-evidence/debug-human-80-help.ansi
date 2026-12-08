@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+[0m┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────┐
+│Human review                                                                  │
+│RUN THE TEST                                                                  │
+│/answer O1 the test returned no output                                        │
+│Example above: replace the text with your own observation or decision.        │
+│/continue records an unknown test result and advances the investigation.      │
+│/stop stops this contest · Ctrl+C exits the room                              │
+│RUN THE TEST                                                                  │
+│Read the resolver response                                                    │
+│Effort: minutes · Safety: read only                                           │
+│/answer O1 <what you saw>                                                     │
+│1. O1: DNS fails                                                              │
+│2. O2: DNS works                                                              │
+│Outcomes: O1, O2                                                              │
+│/answer <your observation or decision>: Respond to the pending step using its │
+│example above                                                                 │
+│/continue: Advance the pending step; read its consequence above               │
+│/help: Open contextual help                                                   │
+│The contest is waiting for your observation or decision. Read your pending    │
+│Topics: Human review · / search · Tab index                                   │
+│1-18 of 23 · PgDn more                                                        │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

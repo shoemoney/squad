@@ -1,0 +1,15 @@
+{
+  "rust_source": "b66b2240c923f6f7ed6fd25ca82ff81ab72e73a1",
+  "capture_driver_source": "b218d392",
+  "rust_changes_after_gate": false,
+  "cargo_build_jobs": 6,
+  "test_parallelism": "default",
+  "reported_passed": 2737,
+  "failed": 0,
+  "ignored": 15,
+  "format_clippy_exit": 0,
+  "setup_exit": 0,
+  "doctor_exit": 0,
+  "shellcheck_exit": 0,
+  "provider": "loopback fixtures only"
+}

@@ -1,0 +1,40 @@
+2026-11-29T20:30:08-06:00
+dev3
+57
+ 20:30:08 up 11 days,  5:38,  1 user,  load average: 39.06, 30.94, 27.55
+80x24 startup_ms=818.587
+80x24: rss_elapsed_s=0 VmHWM:	  175880 kB, VmRSS:	  174824 kB
+80x24: rss_elapsed_s=60 VmHWM:	  184792 kB, VmRSS:	  184236 kB
+80x24: rss_elapsed_s=120 VmHWM:	  185776 kB, VmRSS:	  185776 kB
+80x24: rss_elapsed_s=180 VmHWM:	  186212 kB, VmRSS:	  186212 kB
+80x24: rss_elapsed_s=240 VmHWM:	  184792 kB, VmRSS:	  179924 kB
+80x24: rss_elapsed_s=300 VmHWM:	  184792 kB, VmRSS:	  180648 kB
+80x24: rss_elapsed_s=360 VmHWM:	  184792 kB, VmRSS:	  180640 kB
+80x24: rss_elapsed_s=420 VmHWM:	  184792 kB, VmRSS:	  179780 kB
+80x24: rss_elapsed_s=480 VmHWM:	  184792 kB, VmRSS:	  179528 kB
+80x24: rss_elapsed_s=540 VmHWM:	  184792 kB, VmRSS:	  178720 kB
+80x24: rss_elapsed_s=600 VmHWM:	  184792 kB, VmRSS:	  175524 kB
+80x24: rss_elapsed_s=660 VmHWM:	  184792 kB, VmRSS:	  175372 kB
+80x24: rss_elapsed_s=720 VmHWM:	  184792 kB, VmRSS:	  175408 kB
+80x24: rss_elapsed_s=780 VmHWM:	  184792 kB, VmRSS:	  174472 kB
+80x24: rss_elapsed_s=840 VmHWM:	  184792 kB, VmRSS:	  173940 kB
+80x24: rss_elapsed_s=900 VmHWM:	  184792 kB, VmRSS:	  173964 kB
+80x24: rss_elapsed_s=960 VmHWM:	  184792 kB, VmRSS:	  174012 kB
+80x24: rss_elapsed_s=1020 VmHWM:	  184792 kB, VmRSS:	  174060 kB
+80x24: rss_elapsed_s=1080 VmHWM:	  184792 kB, VmRSS:	  174116 kB
+80x24: rss_elapsed_s=1140 VmHWM:	  184792 kB, VmRSS:	  177768 kB
+80x24: rss_elapsed_s=1200 VmHWM:	  184792 kB, VmRSS:	  177772 kB
+80x24: rss_elapsed_s=1260 VmHWM:	  184792 kB, VmRSS:	  177780 kB
+80x24: rss_elapsed_s=1320 VmHWM:	  184792 kB, VmRSS:	  177696 kB
+80x24: rss_elapsed_s=1380 VmHWM:	  184792 kB, VmRSS:	  177764 kB
+80x24: rss_elapsed_s=1440 VmHWM:	  184792 kB, VmRSS:	  177764 kB
+80x24: rss_elapsed_s=1500 VmHWM:	  184792 kB, VmRSS:	  177764 kB
+80x24: rss_elapsed_s=1560 VmHWM:	  184792 kB, VmRSS:	  177764 kB
+80x24: rss_elapsed_s=1620 VmHWM:	  184792 kB, VmRSS:	  177700 kB
+80x24: rss_elapsed_s=1680 VmHWM:	  184792 kB, VmRSS:	  177700 kB
+80x24: rss_elapsed_s=1740 VmHWM:	  184792 kB, VmRSS:	  177700 kB
+80x24: rss_elapsed_s=1800 VmHWM:	  184792 kB, VmRSS:	  177700 kB
+80x24: resize_count=360 resize_call_p95_ms=0.091 resize_frame_p95_ms=301.672 resize_frame_max_ms=536.503 visible_verdict_frames=13093 historical=false
+80x24: key_p99_ms=116.041 frame_max_ms=536.503
+80x24: elapsed=1800.102s frames=105078 deltas=864012 draw_p95_ms=1.097 draw_p99_ms=2.064 key_p95_ms=16.716 cpu_one_core_pct=5.397 VmHWM:	  184792 kB, VmRSS:	  177892 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=1.162 reducer_plus_draw_p99_ms=2.185 load_start=39.06 30.94 27.55 32/2174 2870783 load_end=3.08 7.28 15.89 8/1951 3264133

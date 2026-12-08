@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Diagnostics                                                                                      ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ F12 shows diagnostic state and full identities. draws counts rendered frames; feed_items counts  ┃
+          ┃ received feed events; max_feed_batch is the largest event batch. Error codes and provider status ┃
+          ┃ help diagnose failures. Esc / q / F12 close and return to the room.                              ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F12: Diagnostics                                                                                 ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Queued: This reply is queued. Wait for the result or stop it. Queued work can already be in      ┃
+          ┃ provider execution.                                                                              ┃
+          ┃ Running: This reply is in progress. Wait for the result or stop it.                              ┃
+          ┃ Completed: This reply completed. Read, quote or copy it. Final billing may settle later.         ┃
+          ┃ Failed: This reply failed. Read its cause. Only an ordinary reply that still offers retry can be ┃
+          ┃ retried with t after focusing it.                                                                ┃
+          ┃ Cancelled: This work was cancelled. Recall or edit the original message to start again. A        ┃
+          ┃ cancelled reply cannot use retry.                                                                ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Diagnostics · / search · Tab index                                                       ┃
+          ┃ 1-20 of 20 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

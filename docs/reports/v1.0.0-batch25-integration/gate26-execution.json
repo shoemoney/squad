@@ -1,0 +1,3907 @@
+{
+  "source": "3ba9f3101513da1ca0816c255b40b4192112bb72",
+  "status": "COMPLETED EXPLORATORY RED; not a qualification",
+  "by_package": {
+    "squad-agents": {
+      "targets": 30,
+      "passed": 246,
+      "failed": 0,
+      "ignored": 0
+    },
+    "squad-cli": {
+      "targets": 52,
+      "passed": 793,
+      "failed": 3,
+      "ignored": 2
+    },
+    "squad-core": {
+      "targets": 133,
+      "passed": 1118,
+      "failed": 0,
+      "ignored": 0
+    },
+    "squad-protocol": {
+      "targets": 35,
+      "passed": 1191,
+      "failed": 0,
+      "ignored": 0
+    },
+    "squad-store": {
+      "targets": 40,
+      "passed": 167,
+      "failed": 0,
+      "ignored": 1
+    },
+    "squad-test-support": {
+      "targets": 3,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "squad-tui": {
+      "targets": 189,
+      "passed": 1566,
+      "failed": 1,
+      "ignored": 14
+    }
+  },
+  "targets": [
+    {
+      "package": "squad-agents",
+      "target": "Running unittests src/lib.rs",
+      "line": 763,
+      "passed": 54,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_attribution.rs",
+      "line": 823,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_bass_ackwards_prd.rs",
+      "line": 831,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_blow_it_up.rs",
+      "line": 839,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_census.rs",
+      "line": 847,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_context.rs",
+      "line": 855,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_debugging.rs",
+      "line": 864,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_decide.rs",
+      "line": 871,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_forecast.rs",
+      "line": 878,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_forge.rs",
+      "line": 887,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_integration.rs",
+      "line": 894,
+      "passed": 42,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_judge.rs",
+      "line": 942,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_negotiate.rs",
+      "line": 959,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_openrouter.rs",
+      "line": 966,
+      "passed": 37,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_rank.rs",
+      "line": 1009,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_readback.rs",
+      "line": 1016,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_registry.rs",
+      "line": 1023,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_resolver.rs",
+      "line": 1034,
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_survey.rs",
+      "line": 1059,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_trace.rs",
+      "line": 1066,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_tune.rs",
+      "line": 1075,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_wire_schema.rs",
+      "line": 1083,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/agents_worker.rs",
+      "line": 1097,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/attempt_tracing_audit.rs",
+      "line": 1109,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/catalog.rs",
+      "line": 1116,
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/isolation.rs",
+      "line": 1139,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/openrouter_contract.rs",
+      "line": 1358,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/probe_price_ceiling.rs",
+      "line": 1375,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Running tests/retirement_choices.rs",
+      "line": 1388,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running unittests src/lib.rs",
+      "line": 1395,
+      "passed": 144,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running unittests src/main.rs",
+      "line": 1545,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/accessibility_scripting.rs",
+      "line": 1560,
+      "passed": 60,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/admission_recovery.rs",
+      "line": 1626,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/alias_cache_offline.rs",
+      "line": 1633,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/attack_chain.rs",
+      "line": 1640,
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/catalog.rs",
+      "line": 1671,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/cli_errors.rs",
+      "line": 1684,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/cli_surface.rs",
+      "line": 1697,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/commands.rs",
+      "line": 1711,
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/configuration.rs",
+      "line": 1739,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/doctor.rs",
+      "line": 1747,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/e2e_inventory.rs",
+      "line": 1769,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/e2e_mcp_data_inventory.rs",
+      "line": 1790,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/export.rs",
+      "line": 1798,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/foundations_audit.rs",
+      "line": 1814,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/free_judge.rs",
+      "line": 1821,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/lifecycle.rs",
+      "line": 1830,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/m3_diagnostics_audit.rs",
+      "line": 1838,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/m3_output_audit.rs",
+      "line": 1845,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/m6_credential_safety.rs",
+      "line": 1852,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/m6_observability.rs",
+      "line": 1859,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/m6_output_safety.rs",
+      "line": 1869,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/m6_performance.rs",
+      "line": 1878,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/m6_setup.rs",
+      "line": 1885,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/mcp.rs",
+      "line": 1892,
+      "passed": 41,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/mcp_shutdown.rs",
+      "line": 1939,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/models.rs",
+      "line": 1947,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/offline_fixture.rs",
+      "line": 1956,
+      "passed": 68,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/offline_launcher.rs",
+      "line": 2031,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/onboarding.rs",
+      "line": 2042,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/onramp.rs",
+      "line": 2062,
+      "passed": 54,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/output.rs",
+      "line": 2122,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/property_arguments.rs",
+      "line": 2137,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/pty.rs",
+      "line": 2147,
+      "passed": 80,
+      "failed": 2,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/real_room.rs",
+      "line": 2338,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/release.rs",
+      "line": 2351,
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/retired_proof.rs",
+      "line": 2416,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/save_artifacts.rs",
+      "line": 2423,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/send.rs",
+      "line": 2455,
+      "passed": 24,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/send_commands.rs",
+      "line": 2485,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/send_no_wait.rs",
+      "line": 2498,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/session_lifecycle.rs",
+      "line": 2506,
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/sessions.rs",
+      "line": 2533,
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/stage_admission.rs",
+      "line": 2558,
+      "passed": 6,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/streaming_memory_audit.rs",
+      "line": 2585,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/themes.rs",
+      "line": 2592,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/ux_r4_cli.rs",
+      "line": 2600,
+      "passed": 31,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/ux_r4_recovery.rs",
+      "line": 2637,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/ux_r4_setup.rs",
+      "line": 2655,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Running tests/ux_r5_install.rs",
+      "line": 2663,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running unittests src/lib.rs",
+      "line": 2670,
+      "passed": 156,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/agent_retry_audit.rs",
+      "line": 2835,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/agents_accounting.rs",
+      "line": 2843,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/agents_integration.rs",
+      "line": 2857,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/agents_judge.rs",
+      "line": 2867,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/agents_worker.rs",
+      "line": 2881,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/attack_demo_replies.rs",
+      "line": 2895,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/banner.rs",
+      "line": 2904,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/bass_ackwards_prd_export.rs",
+      "line": 2918,
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/bass_ackwards_prd_tallies.rs",
+      "line": 2939,
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/bass_ackwards_prd_workflows.rs",
+      "line": 2964,
+      "passed": 29,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/blow_it_up_export.rs",
+      "line": 2999,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/blow_it_up_tallies.rs",
+      "line": 3010,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/blow_it_up_workflows.rs",
+      "line": 3019,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/captured_c_budget.rs",
+      "line": 3038,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/census_export.rs",
+      "line": 3045,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/census_tally.rs",
+      "line": 3054,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/census_workflows.rs",
+      "line": 3069,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/committed_progress.rs",
+      "line": 3088,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/contest_engine.rs",
+      "line": 3096,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/contest_reservations.rs",
+      "line": 3106,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/contest_storage.rs",
+      "line": 3121,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/contest_watchdog.rs",
+      "line": 3135,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/context_fit.rs",
+      "line": 3142,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/crosscheck_policy.rs",
+      "line": 3157,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/crosscheck_room.rs",
+      "line": 3175,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/debugging_export.rs",
+      "line": 3223,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/debugging_tallies.rs",
+      "line": 3232,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/debugging_workflows.rs",
+      "line": 3242,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/decide_export.rs",
+      "line": 3255,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/decide_tallies.rs",
+      "line": 3263,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/decide_workflows.rs",
+      "line": 3273,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/dispatch_reservations.rs",
+      "line": 3285,
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/e2e_room.rs",
+      "line": 3306,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/executor_call.rs",
+      "line": 3349,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/export.rs",
+      "line": 3361,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/export_file.rs",
+      "line": 3378,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/followup_recovery_property.rs",
+      "line": 3387,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/font_licences_audit.rs",
+      "line": 3404,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/forecast_export.rs",
+      "line": 3411,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/forecast_tallies.rs",
+      "line": 3420,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/forecast_workflows.rs",
+      "line": 3429,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/forge_export.rs",
+      "line": 3443,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/forge_tallies.rs",
+      "line": 3450,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/forge_workflows.rs",
+      "line": 3460,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/free_pass_blow_contract.rs",
+      "line": 3477,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/free_pass_judging.rs",
+      "line": 3484,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/grill_isolation.rs",
+      "line": 3492,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/grill_saved_result.rs",
+      "line": 3503,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/grill_script.rs",
+      "line": 3512,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/grill_workflows.rs",
+      "line": 3522,
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/guided_chain_forecast.rs",
+      "line": 3544,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/human_step.rs",
+      "line": 3552,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/isolation.rs",
+      "line": 3561,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/judge_case_projection.rs",
+      "line": 3580,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/lease_renewal.rs",
+      "line": 3588,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/limits_new_modes.rs",
+      "line": 3596,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/live_mode_regressions.rs",
+      "line": 3608,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/m5_debate_audit.rs",
+      "line": 3624,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/m5_judge_fixtures_audit.rs",
+      "line": 3636,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/m5b_debate_audit.rs",
+      "line": 3643,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/m5b_replay_audit.rs",
+      "line": 3655,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/m6_debate_recovery.rs",
+      "line": 3662,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/m6_limits.rs",
+      "line": 3672,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/m6_operational.rs",
+      "line": 3681,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/mode_recovery.rs",
+      "line": 3699,
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/negative_nancy_workflows.rs",
+      "line": 3725,
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/negotiate_export.rs",
+      "line": 3747,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/negotiate_tallies.rs",
+      "line": 3757,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/negotiate_workflows.rs",
+      "line": 3767,
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/new_mode_counts.rs",
+      "line": 3788,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/no_panics.rs",
+      "line": 3795,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/orchestrator.rs",
+      "line": 3815,
+      "passed": 47,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/prd_demo_c_replies.rs",
+      "line": 3868,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/pre_provider_release.rs",
+      "line": 3876,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/privacy_injection.rs",
+      "line": 3884,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/probe_export.rs",
+      "line": 3891,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/probe_workflows.rs",
+      "line": 3898,
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/prompt_pack_manifest.rs",
+      "line": 3919,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/prompt_requests.rs",
+      "line": 3927,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/prompt_requests_crosscheck.rs",
+      "line": 3945,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/prompt_requests_grill.rs",
+      "line": 3955,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/prompt_requests_modes.rs",
+      "line": 3966,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/prompt_requests_probe.rs",
+      "line": 3974,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/property_exports.rs",
+      "line": 3984,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/provenance_prompts.rs",
+      "line": 3992,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/provider_rejections.rs",
+      "line": 4001,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/rank_export.rs",
+      "line": 4011,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/rank_saved_result.rs",
+      "line": 4021,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/rank_tallies.rs",
+      "line": 4030,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/rank_workflows.rs",
+      "line": 4043,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/readback_export.rs",
+      "line": 4058,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/readback_tallies.rs",
+      "line": 4066,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/readback_workflows.rs",
+      "line": 4076,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/recovered_prd_summary.rs",
+      "line": 4094,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/recovery.rs",
+      "line": 4112,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/replay.rs",
+      "line": 4131,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/result_readability.rs",
+      "line": 4138,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/retired_catalog.rs",
+      "line": 4147,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_actions.rs",
+      "line": 4158,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_clear.rs",
+      "line": 4169,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_export.rs",
+      "line": 4179,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_feed.rs",
+      "line": 4187,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_history.rs",
+      "line": 4198,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_judge.rs",
+      "line": 4211,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_lifecycle.rs",
+      "line": 4220,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_m3_feed_audit.rs",
+      "line": 4236,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_requests.rs",
+      "line": 4243,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_state.rs",
+      "line": 4258,
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/room_support.rs",
+      "line": 4279,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/router_debates.rs",
+      "line": 4285,
+      "passed": 23,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/router_fencing.rs",
+      "line": 4314,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/router_store.rs",
+      "line": 4323,
+      "passed": 18,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/router_validation.rs",
+      "line": 4347,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/save_result.rs",
+      "line": 4361,
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/summary_counts.rs",
+      "line": 4388,
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/survey_saved_result.rs",
+      "line": 4419,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/survey_tallies.rs",
+      "line": 4427,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/survey_workflows.rs",
+      "line": 4439,
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/tournament_deadlines.rs",
+      "line": 4538,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/tournament_export.rs",
+      "line": 4551,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/tournament_jury.rs",
+      "line": 4559,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/tournament_scoped_stop.rs",
+      "line": 4576,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/tournament_workflows.rs",
+      "line": 4586,
+      "passed": 31,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/trace_export.rs",
+      "line": 4623,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/trace_tallies.rs",
+      "line": 4630,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/trace_workflows.rs",
+      "line": 4645,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/tune_export.rs",
+      "line": 4659,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/tune_tallies.rs",
+      "line": 4667,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/tune_workflows.rs",
+      "line": 4680,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/ux_r4_artifacts.rs",
+      "line": 4699,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Running tests/verbatim.rs",
+      "line": 4710,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running unittests src/lib.rs",
+      "line": 4718,
+      "passed": 82,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/bass_ackwards_prd.rs",
+      "line": 4806,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/blow_it_up.rs",
+      "line": 4819,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/census.rs",
+      "line": 4830,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/config.rs",
+      "line": 4841,
+      "passed": 27,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/contests.rs",
+      "line": 4874,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/contract_regressions.rs",
+      "line": 4892,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/crosscheck.rs",
+      "line": 4909,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/debugging.rs",
+      "line": 4921,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/decide.rs",
+      "line": 4932,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/envelopes.rs",
+      "line": 4942,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/evidence.rs",
+      "line": 4952,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/forecast.rs",
+      "line": 4962,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/forge.rs",
+      "line": 4972,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/foundations_audit.rs",
+      "line": 4981,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/grill.rs",
+      "line": 4988,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/identities.rs",
+      "line": 5003,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/negative_nancy.rs",
+      "line": 5012,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/negotiate.rs",
+      "line": 5022,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/no_panics.rs",
+      "line": 5034,
+      "passed": 841,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/probe.rs",
+      "line": 5881,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/property_artifacts.rs",
+      "line": 5892,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/property_boundaries.rs",
+      "line": 5910,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/property_semantics.rs",
+      "line": 5921,
+      "passed": 85,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/rank.rs",
+      "line": 6012,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/readback.rs",
+      "line": 6021,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/reasoning_budget.rs",
+      "line": 6030,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/saved_followups.rs",
+      "line": 6038,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/survey.rs",
+      "line": 6051,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/tournament.rs",
+      "line": 6062,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/trace.rs",
+      "line": 6071,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/tune.rs",
+      "line": 6081,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/verdict.rs",
+      "line": 6092,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Running tests/work.rs",
+      "line": 6101,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running unittests src/lib.rs",
+      "line": 6113,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/alias_cache.rs",
+      "line": 6133,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/attempt_recovery.rs",
+      "line": 6140,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/bass_ackwards_prd.rs",
+      "line": 6151,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/blow_it_up.rs",
+      "line": 6159,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/census.rs",
+      "line": 6169,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/clear.rs",
+      "line": 6177,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/contest_boundaries.rs",
+      "line": 6185,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/crash_recovery.rs",
+      "line": 6194,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/crosscheck.rs",
+      "line": 6201,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/daily_spend.rs",
+      "line": 6212,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/debugging.rs",
+      "line": 6229,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/decide.rs",
+      "line": 6239,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/event_pages.rs",
+      "line": 6248,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/followup_migration.rs",
+      "line": 6263,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/forecast.rs",
+      "line": 6270,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/forge.rs",
+      "line": 6279,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/grill.rs",
+      "line": 6290,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/guided_nancy_migration.rs",
+      "line": 6298,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/m6_failures.rs",
+      "line": 6305,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/mode_migrations.rs",
+      "line": 6315,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/negotiate.rs",
+      "line": 6325,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/new_mode_visibility.rs",
+      "line": 6338,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/no_panics.rs",
+      "line": 6349,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/permissions.rs",
+      "line": 6361,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/probe.rs",
+      "line": 6373,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/property_events.rs",
+      "line": 6381,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/rank.rs",
+      "line": 6397,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/readback.rs",
+      "line": 6406,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/readers.rs",
+      "line": 6416,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/refusal_precision.rs",
+      "line": 6430,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/schema.rs",
+      "line": 6437,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/storage_lifecycle.rs",
+      "line": 6453,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/survey.rs",
+      "line": 6460,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/tournament_migration.rs",
+      "line": 6468,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/trace.rs",
+      "line": 6477,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/tune.rs",
+      "line": 6486,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/ux_r5_storage.rs",
+      "line": 6496,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Running tests/wal_connection_lifecycle.rs",
+      "line": 6505,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-test-support",
+      "target": "Running unittests src/lib.rs",
+      "line": 6521,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-test-support",
+      "target": "Running tests/multiplier.rs",
+      "line": 6527,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running unittests src/lib.rs",
+      "line": 6534,
+      "passed": 78,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/accessibility.rs",
+      "line": 6620,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/actions_retry_stop.rs",
+      "line": 6632,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/actions_shell.rs",
+      "line": 6643,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/app_shell.rs",
+      "line": 6653,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/banners.rs",
+      "line": 6669,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/bass_ackwards_prd_view.rs",
+      "line": 6680,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/blind_c.rs",
+      "line": 6687,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/blind_c_r2.rs",
+      "line": 6699,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/blow_it_up_view.rs",
+      "line": 6708,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/budget.rs",
+      "line": 6719,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/census.rs",
+      "line": 6728,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/chain_b.rs",
+      "line": 6736,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/chain_d.rs",
+      "line": 6752,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/clipboard.rs",
+      "line": 6767,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/composer_editor.rs",
+      "line": 6774,
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/composer_grow.rs",
+      "line": 6799,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/contest_actions.rs",
+      "line": 6816,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/contest_completion_runtime.rs",
+      "line": 6836,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/context_recovery.rs",
+      "line": 6847,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/crosscheck.rs",
+      "line": 6879,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/dead_end.rs",
+      "line": 6887,
+      "passed": 28,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/debugging_view.rs",
+      "line": 6921,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/decide_view.rs",
+      "line": 6931,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/dirty_cards.rs",
+      "line": 6940,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/e2e_inventory.rs",
+      "line": 6950,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/event_loop_shell.rs",
+      "line": 6958,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 2
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/failed_work.rs",
+      "line": 6981,
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/forecast_view.rs",
+      "line": 7009,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/forge_view.rs",
+      "line": 7018,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/frame_scheduling.rs",
+      "line": 7026,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/free_quota.rs",
+      "line": 7041,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/free_room_wording.rs",
+      "line": 7049,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_banner.rs",
+      "line": 7059,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_bubble.rs",
+      "line": 7072,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_caps.rs",
+      "line": 7083,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_census.rs",
+      "line": 7096,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_chrome.rs",
+      "line": 7105,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_command.rs",
+      "line": 7115,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_crosscheck.rs",
+      "line": 7124,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_debate.rs",
+      "line": 7133,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_dispatch.rs",
+      "line": 7142,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_filter.rs",
+      "line": 7151,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_governor.rs",
+      "line": 7159,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_grill.rs",
+      "line": 7171,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_invariants.rs",
+      "line": 7180,
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_meter.rs",
+      "line": 7216,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_palette.rs",
+      "line": 7229,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_particles.rs",
+      "line": 7247,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_pick.rs",
+      "line": 7257,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_probe.rs",
+      "line": 7267,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_status.rs",
+      "line": 7276,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_survey.rs",
+      "line": 7285,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_tournament.rs",
+      "line": 7295,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/fx_verdict.rs",
+      "line": 7309,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/grill_runtime.rs",
+      "line": 7327,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/guided_chain_forecast.rs",
+      "line": 7334,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/guided_confirmation_limit.rs",
+      "line": 7345,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/guided_footer.rs",
+      "line": 7360,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/guided_menus.rs",
+      "line": 7368,
+      "passed": 41,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/guided_safe_highlight.rs",
+      "line": 7415,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/guided_visibility.rs",
+      "line": 7423,
+      "passed": 4,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/help_coverage.rs",
+      "line": 7484,
+      "passed": 94,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/help_live_review.rs",
+      "line": 7584,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/help_paid_words.rs",
+      "line": 7594,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/input.rs",
+      "line": 7604,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/layout.rs",
+      "line": 7620,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/legacy_theme_snapshot.rs",
+      "line": 7629,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/live_review_navigation.rs",
+      "line": 7636,
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4_expansion.rs",
+      "line": 7662,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4_incomplete.rs",
+      "line": 7673,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4_paging.rs",
+      "line": 7682,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4_reply_keys.rs",
+      "line": 7693,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4_search_copy.rs",
+      "line": 7705,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4a_audit.rs",
+      "line": 7715,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4a_conversation_audit.rs",
+      "line": 7726,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4b_conversation_audit.rs",
+      "line": 7735,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4b_debate_audit.rs",
+      "line": 7743,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4b_export_audit.rs",
+      "line": 7752,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4b_fx_input_audit.rs",
+      "line": 7759,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4b_fx_integration_audit.rs",
+      "line": 7767,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4b_pty_e2e_audit.rs",
+      "line": 7774,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4b_recovery_audit.rs",
+      "line": 7785,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4b_session_audit.rs",
+      "line": 7793,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m4b_tournament_runtime_audit.rs",
+      "line": 7801,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m6_effects.rs",
+      "line": 7808,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/m6_terminal_safety.rs",
+      "line": 7816,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/markdown.rs",
+      "line": 7827,
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/memory_audit.rs",
+      "line": 7854,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/mode_summaries.rs",
+      "line": 7862,
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/negative_nancy_view.rs",
+      "line": 7887,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/negotiate_view.rs",
+      "line": 7896,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/no_debug_leaks.rs",
+      "line": 7906,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/now_what.rs",
+      "line": 7914,
+      "passed": 79,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/now_what_workflows.rs",
+      "line": 7999,
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ordinary_failure_choices.rs",
+      "line": 8025,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ordinary_replacement.rs",
+      "line": 8035,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/owned_limit_scope.rs",
+      "line": 8050,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/paid_dispatch.rs",
+      "line": 8061,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/paid_visibility.rs",
+      "line": 8074,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/palette.rs",
+      "line": 8090,
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/palette_safety.rs",
+      "line": 8118,
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/participants.rs",
+      "line": 8139,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/peer_display.rs",
+      "line": 8150,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/pick_live_roster.rs",
+      "line": 8161,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/picker_current_status.rs",
+      "line": 8168,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/picker_footer_count.rs",
+      "line": 8182,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/plan_chains.rs",
+      "line": 8192,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/polish_d.rs",
+      "line": 8212,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/polish_e.rs",
+      "line": 8226,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/polish_f.rs",
+      "line": 8236,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/polish_g.rs",
+      "line": 8246,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/prd_stage_retirement.rs",
+      "line": 8256,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/preflight.rs",
+      "line": 8269,
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/preflight_cancel.rs",
+      "line": 8292,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/preflight_warning_words.rs",
+      "line": 8306,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/probe.rs",
+      "line": 8320,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/property_markdown.rs",
+      "line": 8332,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/property_theme.rs",
+      "line": 8344,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/proven_models.rs",
+      "line": 8352,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/quota_completed_preflight.rs",
+      "line": 8364,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/quota_help_contract.rs",
+      "line": 8372,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/quota_quote_visibility.rs",
+      "line": 8385,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/quoted_followup_visibility.rs",
+      "line": 8405,
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/rank_view.rs",
+      "line": 8432,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/readback_view.rs",
+      "line": 8441,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/refusal_precision.rs",
+      "line": 8451,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/render_budget.rs",
+      "line": 8459,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/render_path.rs",
+      "line": 8468,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/replacement_identity.rs",
+      "line": 8475,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/resize_modal_redraw.rs",
+      "line": 8485,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/review_chain_recovery.rs",
+      "line": 8495,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/review_help_views.rs",
+      "line": 8503,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/review_r2.rs",
+      "line": 8512,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/room_adapter.rs",
+      "line": 8523,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/room_ux.rs",
+      "line": 8530,
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/round6_status.rs",
+      "line": 8558,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/save.rs",
+      "line": 8569,
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/screens.rs",
+      "line": 8594,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/search.rs",
+      "line": 8602,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/selection.rs",
+      "line": 8610,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/session_lifecycle.rs",
+      "line": 8619,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/session_limit_words.rs",
+      "line": 8627,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/session_shell.rs",
+      "line": 8637,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/setup_small_terminals.rs",
+      "line": 8650,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/setup_vocabulary.rs",
+      "line": 8668,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/setup_words.rs",
+      "line": 8686,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/shutdown_signal.rs",
+      "line": 8694,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/snapshots.rs",
+      "line": 8702,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/stage_bound_meaning.rs",
+      "line": 8710,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/stale_preflight.rs",
+      "line": 8718,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/startup_cleanup.rs",
+      "line": 8750,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/survey.rs",
+      "line": 8757,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/terminal.rs",
+      "line": 8766,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/terminal_states.rs",
+      "line": 8776,
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/text_cell_columns.rs",
+      "line": 8814,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/text_menu_handoff.rs",
+      "line": 8825,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/text_safety.rs",
+      "line": 8832,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/text_surfaces.rs",
+      "line": 8846,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/theme_contrast.rs",
+      "line": 8856,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/theme_detection.rs",
+      "line": 8866,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/theme_render.rs",
+      "line": 8886,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/tournament.rs",
+      "line": 8903,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/trace_view.rs",
+      "line": 8910,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/transcript.rs",
+      "line": 8920,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/tui_expected_failures.rs",
+      "line": 8931,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/tune_view.rs",
+      "line": 8940,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/typeahead.rs",
+      "line": 8948,
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ui_composed.rs",
+      "line": 8976,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/untrusted_render_paths.rs",
+      "line": 8986,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ux_c_layout.rs",
+      "line": 8993,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ux_r10_flow.rs",
+      "line": 9009,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ux_r4_help.rs",
+      "line": 9024,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ux_r4_interactions.rs",
+      "line": 9040,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ux_r4_modes.rs",
+      "line": 9054,
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ux_r4_outcomes.rs",
+      "line": 9096,
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ux_r4_speed.rs",
+      "line": 9121,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 4
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ux_r4_terminal.rs",
+      "line": 9134,
+      "passed": 37,
+      "failed": 0,
+      "ignored": 4
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ux_r5_findings.rs",
+      "line": 9181,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/ux_r5_polish.rs",
+      "line": 9200,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/validation_shell.rs",
+      "line": 9212,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/widget_banner.rs",
+      "line": 9222,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/widget_case.rs",
+      "line": 9230,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/widget_debate.rs",
+      "line": 9240,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/widget_grill.rs",
+      "line": 9257,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/widget_pick.rs",
+      "line": 9268,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/widget_tournament.rs",
+      "line": 9279,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Running tests/widget_verdict.rs",
+      "line": 9292,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-agents",
+      "target": "Doc-tests squad_agents",
+      "line": 9304,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-cli",
+      "target": "Doc-tests squad_cli",
+      "line": 9310,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-core",
+      "target": "Doc-tests squad_core",
+      "line": 9316,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-protocol",
+      "target": "Doc-tests squad_protocol",
+      "line": 9322,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-store",
+      "target": "Doc-tests squad_store",
+      "line": 9328,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-test-support",
+      "target": "Doc-tests squad_test_support",
+      "line": 9334,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "package": "squad-tui",
+      "target": "Doc-tests squad_tui",
+      "line": 9340,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "raw_log_sha256": "113709e44cd29631c484064c020951f55a491e8c47bd951ed7a0b7e441c146f0"
+}

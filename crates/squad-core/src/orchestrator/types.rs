@@ -50,6 +50,8 @@ pub struct FrozenModel {
     pub nick: Option<MemberNick>,
     pub resolved_slug: String,
     pub context_tokens: u64,
+    #[serde(default)]
+    pub fixed_usd_per_call: f64,
     pub input_usd_per_million: f64,
     pub output_usd_per_million: f64,
     pub reasoning_tokens: u32,

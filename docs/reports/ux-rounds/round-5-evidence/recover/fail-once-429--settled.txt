@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b7f-f70d-7580-9a6d-d15d8f1b1c22
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │me · complete
+idle W0 L0       │  Why test software?
+member1 · 1
+idle W0 L0       │member0 · incomplete · failed
+member2 · 2      │  Error: PROVIDER_ERROR (HTTP 429): Synthetic fixture
+idle W0 L0       │  failure; retry-after: 0 seconds
+member3 · 3      │  Rate limited. Wait for the provider retry-after time, then
+idle W0 L0       │  F6, then ↑/↓ to this reply, then t to retry.
+member4 · 4      │  — Output stopped: this reply did not finish.
+idle W0 L0
+member5 · 5      │member1 · complete
+idle W0 L0       │  SOURCE_fixture/member1
+perplexity · son
+idle W0 L0
+
+Your terminal did not report its background colour, so the dark theme is in use.
+If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).
+Next: Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to
+… F1 for details · Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

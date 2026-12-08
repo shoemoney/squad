@@ -1,0 +1,8 @@
+{
+  "command": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast",
+  "source_at_start": "77172000d364d7098db6eca6bc594d0873eb115f",
+  "source_at_end": "92fdf9aace172a698aa3a89700b0c422512f3102",
+  "exit_code": 101,
+  "seconds": 1349.7894468307495,
+  "note": "Completed diagnostic run before the four mode-local compatibility corrections; no assertions were removed."
+}

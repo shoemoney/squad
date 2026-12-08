@@ -1,0 +1,26 @@
+{
+  "source_head": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+  "passed": 2598,
+  "failed": 0,
+  "ignored": 14,
+  "build_jobs": 6,
+  "test_parallelism": "default",
+  "environment_unsets": [
+    "NO_COLOR",
+    "COLORTERM",
+    "SQUAD_THEME",
+    "COLORFGBG"
+  ],
+  "captures_reached": 42,
+  "captures_total": 42,
+  "capture_commits": [
+    "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b"
+  ],
+  "cargo_clean": "Removed 90099 files, 36.4GiB total",
+  "wiki_commit": "63e9258a6743c566e9cf4ae022fc9da8ab2f04ee",
+  "capture_cleanup": {
+    "private_tmux_gone": true,
+    "fixture_exit": -15,
+    "xterm_reaped": true
+  }
+}

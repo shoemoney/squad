@@ -1,0 +1,16 @@
+{
+  "run_id": 47172394066,
+  "head_sha": "79a3953bd2ce6bcae396b218832f2f8584905713",
+  "platforms": {
+    "ubuntu-latest": {
+      "count": 3732,
+      "exact_names_equal": true,
+      "canonical_sha256": "0f963ebed787ff4d4d5cdb36d6733db818fc8e900ff863699ea2281fcd96a589"
+    },
+    "macos-latest": {
+      "count": 3730,
+      "exact_names_equal": true,
+      "canonical_sha256": "f8e4ad545da4268783f25f09ee3b93bd2fcbff9d9f122fd04abb649a7cc0579a"
+    }
+  }
+}

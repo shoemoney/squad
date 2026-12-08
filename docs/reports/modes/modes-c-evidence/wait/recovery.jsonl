@@ -1,0 +1,12 @@
+{"t": 1796244920.474248, "run": "debug-cancel-120x36", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796244920.4816134, "run": "debug-cancel-80x24", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796244954.8392987, "run": "trace-cancel-120x36", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796244954.8487325, "run": "trace-cancel-80x24", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796244967.478076, "run": "probe-cancel-120x36", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796244967.489364, "run": "probe-cancel-80x24", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796245002.0566142, "run": "crosscheck-cancel-120x36", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796245002.0681148, "run": "crosscheck-cancel-80x24", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796245026.3474426, "run": "readback-cancel-120x36", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796245026.3583329, "run": "readback-cancel-80x24", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796245050.9877496, "run": "tune-cancel-120x36", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}
+{"t": 1796245050.9980586, "run": "tune-cancel-80x24", "key": "Escape", "purpose": "dismiss empty-Enter refusal after cancellation"}

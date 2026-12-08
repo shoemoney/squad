@@ -1,0 +1,67 @@
+run=1 date=2026-11-30T03:12:00-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:12:00 up 11 days,  6:56,  1 user,  load average: 27.61, 35.55, 29.58
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3490175 viewport=80x24 mode=typing
+typing samples=100 p99_upper_bound_ms=41.094 max_ms=45.198
+reaped_probe_pid=3490175
+exit_code=0
+run=2 date=2026-11-30T03:12:07-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:12:08 up 11 days,  6:56,  1 user,  load average: 28.12, 35.52, 29.60
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3493575 viewport=80x24 mode=typing
+typing samples=100 p99_upper_bound_ms=28.509 max_ms=227.446
+exit_code=0
+run=3 date=2026-11-30T03:12:16-06:00 host=dev2
+cargo_rustc_processes=5
+ 03:12:16 up 11 days,  6:57,  1 user,  load average: 25.80, 34.78, 29.42
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3497286 viewport=80x24 mode=typing
+typing samples=100 p99_upper_bound_ms=40.354 max_ms=45.172
+reaped_probe_pid=3497286
+exit_code=0
+run=4 date=2026-11-30T03:12:25-06:00 host=dev2
+cargo_rustc_processes=5
+ 03:12:25 up 11 days,  6:57,  1 user,  load average: 23.53, 34.00, 29.22
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3500374 viewport=80x24 mode=typing
+typing samples=100 p99_upper_bound_ms=27.851 max_ms=31.483
+reaped_probe_pid=3500374
+exit_code=0
+run=5 date=2026-11-30T03:12:32-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:12:32 up 11 days,  6:57,  1 user,  load average: 22.69, 33.65, 29.14
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3503281 viewport=80x24 mode=typing
+reaped_probe_pid=3503281
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 50, in <module>
+    if time.monotonic() - started > 2: raise RuntimeError(f'typing {marker} not visible: ' + tmux('capture-pane', '-p', '-t', 'room', capture_output=True, text=True).stdout)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: typing key092 not visible:  SQUAD   / Resumed session 01a22b7d-254a-76c9-915a-c9aa21a53a4f · 500 messages
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+idle W0 L0       │me · complete
+member1 · 1      │  Historical message 391: evidence and 世界. Historical
+idle W0 L0       │  message 391: evidence and 世界. Historical message 391:
+member2 · 2      │  evidence and 世界. Historical message 391: evidence and 世
+idle W0 L0       │  界. Historical message 391: evidence and 世界. Historical
+member3 · 3      │  message 391: evidence and 世界. Historical message 391:
+idle W0 L0       │  evidence and 世界. Historical message 391: evidence and 世
+member4 · 4      │  界. Historical message 391: evidence and 世界. Historical
+idle W0 L0       │  message 391: evidence and 世界. Historical message 391:
+member5 · 5      │  evidence and 世界. Historical message 391: evidence and 世
+idle W0 L0       │  界. Historical message 391: evidence and 世界. Historical
+perplexity · son │  message 391: evidence and 世界. Historical message 391:
+idle W0 L0       │  evidence and 世界. Historical message 391: evidence and 世
+                 │  界. Historical message 391: evidence and 世界. Historical
+                 │  message 391: evidence and 世界. Historical message 391:
+                 │  evidence and 世界. Historical message 391: evidence and 世
+                 │  界.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+exit_code=1

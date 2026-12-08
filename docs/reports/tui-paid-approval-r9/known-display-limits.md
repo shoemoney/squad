@@ -1,0 +1,35 @@
+# Known display limits after review 6
+
+The coordinator accepts review-6 rows 11–14, 16 and 21–23 as nonblocking for this words lane. Required precision consistency is within one linked widget/message, not a universal normalization of every amount across a screen or saved document. These are source-inspection limits, not newly executed failures. Numeric admission, ledger fields and machine outputs remain unchanged.
+
+The local fixes are separate from these limits: budget repeated balances reuse their group; Store preview text reuses its leading maximum; CLI diagnostics link actual and maximum; the guided tournament headline reuses a linked stage token only when its raw stage/plan reservation matches. Those particular defects are no longer listed as open. A fractional likely estimate no longer disables the reserve/available comparison. Display precision is capped at six decimals; positive amounts below one microdollar use `<$0.000001` rather than arbitrarily long decimal strings.
+
+| Current source | Accepted remaining boundary |
+|---|---|
+| `crates/squad-tui/src/session.rs:58` | The secondary/undersized-terminal session projection subtracts f64 amounts before grouping. Binary subtraction can produce a nonintegral-micro remainder and prevent the integer sum refinement. Normal room accounting uses recovered integer microdollars. |
+| `crates/squad-store/src/accounting.rs:242`, `:256`, `:281` | Preview expected cost/reservation and appended held/available prose are separate formatting groups. Reusing the maximum fixes its repeated token; it does not establish one universal group for every amount in this longer message. |
+| `crates/squad-core/src/router/budget_recovery.rs:68`, `:83`; `crates/squad-core/src/router/prd_recovery.rs:311`, `:383` | An alternative's price is paired with its own checked balance, while the main refusal describes the original quote. Repeated funds across those separate option/message groups can carry different precision. Checked affordability and submit identity remain raw authority. |
+| `crates/squad-protocol/src/human_money.rs:290`, `:311`, `:338` | Arbitrary fractional-micro f64 values and nonmatching raw parts/total do not have an exact integral-micro sum contract. Canonical or bounded fallback display is retained; no balanced sum or exact ordering below the six-place display resolution is promised. |
+| `crates/squad-tui/src/guided_chain_review.rs:306`, `:423` | Complete integral-micro stage sums are linked. Fractional/nonmatching totals and partial stage lists lack that exact sum contract; first-pass bounds and other stage comparisons can remain separate. Guarded headline/stage reservation-token reuse does not normalize unrelated forecasts. |
+| `crates/squad-tui/src/app.rs:960`; `crates/squad-core/src/router/bounds.rs:688`; `crates/squad-core/src/router/tournaments.rs:557` | Core warnings, capped-budget disclosures and tournament-recovery prose can be appended beside another quote group. They are not rewritten globally to share every repeated token with the surrounding widget or historical text. |
+| `crates/squad-cli/src/output.rs:215` | Human CLI output writes a whole preflight line; terminal wrapping is not width-aware. Long financial lines can exceed 80 columns. TUI fit/visibility guards are independent of this line-output boundary. |
+| `crates/squad-cli/src/send.rs:650`; `crates/squad-cli/src/plan.rs:84`; `crates/squad-cli/src/diagnostics.rs:19` | Send/plan usage totals are standalone charges. Refusal prose and diagnostics are not a full ledger-component equation across separate lines. Diagnostics' actual/max pair is linked; raw numeric totals and logs stay exact. |
+
+## Separate owners and terminal boundaries
+
+- `crates/squad-tui/src/app.rs:2635`: native Enter can take the transcript-focus path before the financial handler. This focus/navigation issue belongs to wick; this lane does not claim it fixed.
+- `crates/squad-tui/src/paid_disclosure.rs:205`: the inherited confirmation policy compares the likely estimate with the confirmation threshold, and the reservation with available funds. Whether the threshold instead constrains the ceiling belongs to the admission owner; display changes do not change that rule.
+- `crates/squad-cli/src/main.rs:1039`: the human CLI confirmation uses line input. Pasted `y`/`yes` followed by newline is indistinguishable from entered line text; no raw-key modifier or unbracketed-paste guarantee is claimed.
+- Setup scan consent is now covered by the same fresh plain-Press helper: only the advertised plain `a` or selected plain Enter can include paid models. The production edit is restricted to `wizard.rs:1058`–`:1059`, with real consent-loop and CSI-u decoder tests at both sizes.
+
+Static policy examples, configuration commands, historical observations and saved text are not additional numeric formatters. This note does not authorize changing them, expanding scope or weakening financial/identity assertions.
+
+Modified Enter is consumed before visible owned financial handling can change focus, open readers or mutate review state; higher visible modal owners retain their routing. Plain native transcript-focus Enter remains the separate navigation boundary above.
+
+## Review-8 recovery and setup boundaries at the current source freeze
+
+- Review-8 row1: `crates/squad-tui/src/recovery.rs:245–250` and `crates/squad-tui/src/app.rs:2688–2694` retain the focused ordinary Retry path as a separate boundary: the visible ordinary recovery key is r, while transcript Retry binding t can route outside guarded Submit handling. The saved-recipe navigation work is not proof that this ordinary Retry alias is closed.
+- Review-8 row2: `crates/squad-cli/src/wizard.rs:994` and `:1080` describe persisted paid-scan consent. The fresh-Press/modifier guard is fixed; it does not itself compare an already-paid scan default against the confirmation threshold. Session-budget admission is a separate limit. No broader scan-default policy change is claimed.
+- Review-8 row4: `crates/squad-tui/src/recovery.rs:115–129` guard shared/direct spending Submit by printed key, fresh Press and modifiers. Printed numeric keys remain deliberate choices. Enter navigation to a mandatory guided review is distinct from financial approval; the raw path exists at `:48`, and the saved-recipe extension now opens the same mandatory review. A blocked-action saved repair without a matching numeric received quote uses `FollowupStart` on Enter; the printed explicit key can retain its Core option authority. Unknown/stale authority remains safe Back when no such mandatory-review path applies.
+
+These notes are source boundaries. Review-nine rows1/2 pass44 focused cases after eight genuine reds; protected Enter-only and resumed paid PRD journeys pass. Source freeze5ec90dad1 completed71/71 affected commands. Composite3,972 passed/4 known host-condition failures/17 ignored still awaits integrator union qualification. See [sent-key audit](sent-enter-audit.md) for complete navigation/approval tracing.

@@ -1,0 +1,31 @@
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-c-outcomes-110e1281937e384d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.71s
+     Running tests/ux_r4_outcomes.rs (target/debug/deps/ux_r4_outcomes-ab696bcec20462de)
+
+running 1 test
+test report_presentation_removes_repeated_topic_headings_and_negative_zero ... FAILED
+
+failures:
+
+---- report_presentation_removes_repeated_topic_headings_and_negative_zero stdout ----
+
+thread 'report_presentation_removes_repeated_topic_headings_and_negative_zero' (2381745) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:384:5:
+assertion `left == right` failed: Retention
+
+
+### Retention
+
+Records persist thirty days.
+
+1. Repair (score -0.00; 3–3)
+  left: 2
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    report_presentation_removes_repeated_topic_headings_and_negative_zero
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test ux_r4_outcomes`

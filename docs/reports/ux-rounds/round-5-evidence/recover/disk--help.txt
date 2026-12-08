@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b83-b465-7216-8e78-09599e3e3148
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Errors and recovery                                                                               │
+idle W0 L0          │Read the error details; use /help for available actions.                                          │
+28 tok · $0.000     │Storage operation failed                                                                          │
+member1 · 1         │/help: Open contextual help                                                                       │
+idle W0 L0          │Read the diagnostic before retrying. Only failed ordinary replies that have not been retried offer│
+n/a tok · n/a       │t; cancelled replies: send again (Up recalls it); contest work: rerun the contest; /help lists    │
+member2 · 2         │recovery topics.                                                                                  │
+idle W0 L0          │Tip: 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected    │
+n/a tok · n/a       │--env-file (default .env) or environment.                                                         │
+member3 · 3         │Tip: 429: rate limited; wait for any provider retry-after detail before retrying.                 │
+idle W0 L0          │Tip: 5xx or network: temporary provider problem; retry or ask another member.                     │
+n/a tok · n/a       │Tip: Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.              │
+member4 · 4         │Tip: Malformed contest output: rerun the contest command.                                         │
+idle W0 L0          │Tip: Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived;       │
+n/a tok · n/a       │accounting settles later. Esc dismisses the accounting notice after current errors and other      │
+member5 · 5         │overlays.                                                                                         │
+idle W0 L0          │Local keys                                                                                        │
+n/a tok · n/a       │F1: Help                                                                                          │
+perplexity · sonar-p│F6: Focus                                                                                         │
+idle W0 L0          │Up: Previous                                                                                      │
+n/a tok · n/a       │Down: Next                                                                                        │
+                    │t: Retry reply                                                                                    │
+                    │g: Global keys                                                                                    │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Storage operation fa│                                                                                                  │
+Next: Read the error│                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Errors and recovery · / search · Tab index                                                │
+─ Input · To @member│1-23 of 23 · end                                                                                  │────────────────────
+> @member0 after ful└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

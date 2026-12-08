@@ -1,0 +1,333 @@
+Updating and loading repositories:
+ Fedora 45 openh264 (From Cisco) - x86_ 100% | 468.0   B/s |   5.3 KiB |  00m12s
+ Fedora 45 - x86_64                     100% |   3.4 MiB/s |  46.8 MiB |  00m14s
+ Fedora 45 - x86_64 - Updates           100% |   1.0 MiB/s |  16.4 MiB |  00m16s
+Repositories loaded.
+Package "bash-5.3.15-2.fc45.x86_64" is already installed.
+Package "curl-8.21.0-8.fc45.x86_64" is already installed.
+Package "xz-1:5.8.3-2.fc45.x86_64" is already installed.
+Package "ca-certificates-2026.2.92_v9.0.319-2.fc45.noarch" is already installed.
+Package "shadow-utils-2:4.20.0-2.fc45.x86_64" is already installed.
+
+Package                     Arch   Version                   Repository      Size
+Installing:
+ git                        x86_64 0:2.56.1-1.fc45           updates     57.7 KiB
+ python3                    x86_64 0:3.15.2-1.fc45           updates     28.7 KiB
+ python3-pip                noarch 0:26.1.2-5.fc45           fedora      12.1 MiB
+ util-linux                 x86_64 0:2.42.4-1.fc45           fedora       3.7 MiB
+Installing dependencies:
+ expat                      x86_64 0:2.9.0-1.fc45            updates    349.6 KiB
+ git-core                   x86_64 0:2.56.1-1.fc45           updates     27.7 MiB
+ git-core-doc               noarch 0:2.56.1-1.fc45           updates     19.1 MiB
+ groff-base                 x86_64 0:1.24.1-2.fc45           fedora       4.2 MiB
+ less                       x86_64 0:710-2.fc45              updates    488.7 KiB
+ libedit                    x86_64 0:3.1-60.20260512cvs.fc45 fedora     248.3 KiB
+ libfdisk                   x86_64 0:2.42.4-1.fc45           fedora     392.3 KiB
+ libgit2_1.9                x86_64 0:1.9.7-3.fc45            fedora       1.4 MiB
+ liblastlog2                x86_64 0:2.42.4-1.fc45           fedora      37.6 KiB
+ libssh2                    x86_64 0:1.11.1-10.fc45          fedora     334.6 KiB
+ llhttp                     x86_64 0:9.4.4-1.fc45            updates     97.2 KiB
+ mpdecimal                  x86_64 0:4.0.1-4.fc45            fedora     221.2 KiB
+ ncurses                    x86_64 0:6.6-3.fc45              fedora     611.5 KiB
+ oniguruma                  x86_64 0:6.9.10-5.fc45           fedora     771.0 KiB
+ openssh                    x86_64 0:10.6p1-1.fc45           updates      1.6 MiB
+ openssh-clients            x86_64 0:10.6p1-1.fc45           updates      2.6 MiB
+ perl-AutoLoader            noarch 0:5.74-527.fc45           fedora      20.6 KiB
+ perl-B                     x86_64 0:1.92-527.fc45           fedora     513.5 KiB
+ perl-Carp                  noarch 0:1.54-527.fc45           fedora      46.6 KiB
+ perl-Class-Struct          noarch 0:0.68-527.fc45           fedora      25.4 KiB
+ perl-Data-Dumper           x86_64 0:2.192-528.fc45          fedora     115.5 KiB
+ perl-Digest                noarch 0:1.20-527.fc45           fedora      35.2 KiB
+ perl-Digest-MD5            x86_64 0:2.59-527.fc45           fedora      59.5 KiB
+ perl-DynaLoader            x86_64 0:1.57-527.fc45           fedora      32.1 KiB
+ perl-Encode                x86_64 4:3.24-527.fc45           fedora       4.7 MiB
+ perl-Errno                 x86_64 0:1.39-527.fc45           fedora       8.4 KiB
+ perl-Error                 noarch 1:0.17030-4.fc45          fedora      76.8 KiB
+ perl-Exporter              noarch 0:5.79-527.fc45           fedora      54.2 KiB
+ perl-Fcntl                 x86_64 0:1.20-527.fc45           fedora      44.7 KiB
+ perl-File-Basename         noarch 0:2.86-527.fc45           fedora      14.0 KiB
+ perl-File-Path             noarch 0:2.18-527.fc45           fedora      63.4 KiB
+ perl-File-Temp             noarch 1:0.231.200-527.fc45      fedora     163.7 KiB
+ perl-File-stat             noarch 0:1.15-527.fc45           fedora      13.7 KiB
+ perl-FileHandle            noarch 0:2.05-527.fc45           fedora       9.4 KiB
+ perl-Getopt-Long           noarch 1:2.58-527.fc45           fedora     144.5 KiB
+ perl-Getopt-Std            noarch 0:1.15-527.fc45           fedora      12.5 KiB
+ perl-Git                   noarch 0:2.56.1-1.fc45           updates     64.4 KiB
+ perl-HTTP-Tiny             noarch 0:0.096-528.fc45          fedora     162.4 KiB
+ perl-IO                    x86_64 0:1.56-527.fc45           fedora     147.3 KiB
+ perl-IO-Socket-IP          noarch 0:0.44-527.fc45           fedora     100.5 KiB
+ perl-IO-Socket-SSL         noarch 0:2.099-2.fc45            fedora     726.9 KiB
+ perl-IPC-Open3             noarch 0:1.24-527.fc45           fedora      27.7 KiB
+ perl-MIME-Base32           noarch 0:1.303-26.fc45           fedora      30.7 KiB
+ perl-MIME-Base64           x86_64 0:3.16-527.fc45           fedora      41.9 KiB
+ perl-Net-SSLeay            x86_64 0:1.96-5.fc45             fedora       1.3 MiB
+ perl-POSIX                 x86_64 0:2.26-527.fc45           fedora     229.3 KiB
+ perl-PathTools             x86_64 0:3.95-527.fc45           fedora     180.0 KiB
+ perl-Pod-Escapes           noarch 1:1.07-527.fc45           fedora      24.9 KiB
+ perl-Pod-Perldoc           noarch 0:3.28.01-527.fc45        fedora     163.8 KiB
+ perl-Pod-Simple            noarch 1:3.48-527.fc45           fedora     565.2 KiB
+ perl-Pod-Usage             noarch 4:2.05-527.fc45           fedora      86.3 KiB
+ perl-Scalar-List-Utils     x86_64 5:1.70-527.fc45           fedora     144.8 KiB
+ perl-SelectSaver           noarch 0:1.03-527.fc45           fedora       2.1 KiB
+ perl-Socket                x86_64 4:2.043-1.fc45            fedora     121.7 KiB
+ perl-Storable              x86_64 1:3.41-527.fc45           fedora     234.9 KiB
+ perl-Symbol                noarch 0:1.09-527.fc45           fedora       6.8 KiB
+ perl-Term-ANSIColor        noarch 0:5.01-527.fc45           fedora      97.5 KiB
+ perl-Term-Cap              noarch 0:1.18-527.fc45           fedora      29.3 KiB
+ perl-TermReadKey           x86_64 0:2.38-29.fc45            fedora      63.8 KiB
+ perl-Text-ParseWords       noarch 0:3.31-527.fc45           fedora      13.6 KiB
+ perl-Text-Tabs+Wrap        noarch 0:2024.001-527.fc45       fedora      22.6 KiB
+ perl-Time-HiRes            x86_64 4:1.9780-527.fc45         fedora     115.6 KiB
+ perl-Time-Local            noarch 2:1.350-527.fc45          fedora      69.0 KiB
+ perl-URI                   noarch 0:5.40-1.fc45             updates    278.2 KiB
+ perl-Unicode-Normalize     x86_64 0:1.32-527.fc45           fedora     486.1 KiB
+ perl-base                  noarch 0:2.27-527.fc45           fedora      12.6 KiB
+ perl-constant              noarch 0:1.33-528.fc45           fedora      26.3 KiB
+ perl-if                    noarch 0:0.61.000-527.fc45       fedora       5.8 KiB
+ perl-interpreter           x86_64 4:5.44.0-527.fc45         fedora     119.8 KiB
+ perl-lib                   x86_64 0:0.65-527.fc45           fedora       8.5 KiB
+ perl-libnet                noarch 0:3.17-1.fc45             updates    292.8 KiB
+ perl-libs                  x86_64 4:5.44.0-527.fc45         fedora      12.0 MiB
+ perl-locale                noarch 0:1.13-527.fc45           fedora       6.1 KiB
+ perl-mro                   x86_64 0:1.30-527.fc45           fedora      41.4 KiB
+ perl-overload              noarch 0:1.40-527.fc45           fedora      71.6 KiB
+ perl-overloading           noarch 0:0.03-527.fc45           fedora       4.8 KiB
+ perl-parent                noarch 1:0.244-527.fc45          fedora      10.3 KiB
+ perl-podlators             noarch 1:6.1.1-1.fc45            fedora     327.2 KiB
+ perl-vars                  noarch 0:1.05-527.fc45           fedora       3.9 KiB
+ python-pip-wheel           noarch 0:26.1.2-5.fc45           fedora       1.2 MiB
+ python3-libs               x86_64 0:3.15.2-1.fc45           updates     48.3 MiB
+Installing weak dependencies:
+ 7zip                       x86_64 0:26.06-1.fc45            updates      3.3 MiB
+ bat                        x86_64 0:0.26.1-4.fc45           fedora       5.3 MiB
+ less-color                 x86_64 0:710-2.fc45              updates      2.4 KiB
+ perl-NDBM_File             x86_64 0:1.18-527.fc45           fedora      28.3 KiB
+ python-unversioned-command noarch 0:3.15.2-1.fc45           updates     23.0   B
+ python3-html2text          noarch 0:2025.4.15-8.fc45        fedora     290.6 KiB
+ unzip                      x86_64 0:6.0-71.fc45             fedora     441.8 KiB
+
+Transaction Summary:
+ Installing:        92 packages
+
+Total size of inbound packages is 41 MiB. Need to download 41 MiB.
+After this operation, 159 MiB extra will be used (install 159 MiB, remove 0 B).
+[ 1/92] perl-File-Basename-0:2.86-527.f 100% | 112.3 KiB/s |  16.8 KiB |  00m00s
+[ 2/92] git-0:2.56.1-1.fc45.x86_64      100% | 223.7 KiB/s |  41.2 KiB |  00m00s
+[ 3/92] perl-Getopt-Long-1:2.58-527.fc4 100% | 338.0 KiB/s |  63.2 KiB |  00m00s
+[ 4/92] perl-PathTools-0:3.95-527.fc45. 100% | 661.6 KiB/s |  88.0 KiB |  00m00s
+[ 5/92] python3-pip-0:26.1.2-5.fc45.noa 100% |   5.1 MiB/s |   2.7 MiB |  00m01s
+[ 6/92] perl-TermReadKey-0:2.38-29.fc45 100% | 369.7 KiB/s |  35.1 KiB |  00m00s
+[ 7/92] perl-interpreter-4:5.44.0-527.f 100% | 920.0 KiB/s |  72.7 KiB |  00m00s
+[ 8/92] perl-IPC-Open3-0:1.24-527.fc45. 100% |  66.8 KiB/s |  23.7 KiB |  00m00s
+[ 9/92] perl-lib-0:0.65-527.fc45.x86_64 100% | 150.7 KiB/s |  14.6 KiB |  00m00s
+[10/92] git-core-0:2.56.1-1.fc45.x86_64 100% |  11.2 MiB/s |   5.8 MiB |  00m01s
+[11/92] perl-Carp-0:1.54-527.fc45.noarc 100% | 408.0 KiB/s |  28.6 KiB |  00m00s
+[12/92] perl-Exporter-0:5.79-527.fc45.n 100% | 437.3 KiB/s |  30.6 KiB |  00m00s
+[13/92] perl-Pod-Usage-4:2.05-527.fc45. 100% | 576.9 KiB/s |  40.4 KiB |  00m00s
+[14/92] perl-Text-ParseWords-0:3.31-527 100% | 231.3 KiB/s |  16.2 KiB |  00m00s
+[15/92] perl-base-0:2.27-527.fc45.noarc 100% | 198.7 KiB/s |  15.9 KiB |  00m00s
+[16/92] perl-constant-0:1.33-528.fc45.n 100% | 291.4 KiB/s |  22.7 KiB |  00m00s
+[17/92] perl-overload-0:1.40-527.fc45.n 100% | 628.3 KiB/s |  45.2 KiB |  00m00s
+[18/92] perl-Fcntl-0:1.20-527.fc45.x86_ 100% | 376.7 KiB/s |  29.4 KiB |  00m00s
+[19/92] perl-IO-0:1.56-527.fc45.x86_64  100% |   1.2 MiB/s |  83.0 KiB |  00m00s
+[20/92] perl-POSIX-0:2.26-527.fc45.x86_ 100% |   1.2 MiB/s |  96.6 KiB |  00m00s
+[21/92] perl-Symbol-0:1.09-527.fc45.noa 100% | 178.1 KiB/s |  13.9 KiB |  00m00s
+[22/92] perl-Errno-0:1.39-527.fc45.x86_ 100% | 212.1 KiB/s |  14.6 KiB |  00m00s
+[23/92] perl-Scalar-List-Utils-5:1.70-5 100% | 962.6 KiB/s |  75.1 KiB |  00m00s
+[24/92] perl-libs-4:5.44.0-527.fc45.x86 100% |  21.3 MiB/s |   2.6 MiB |  00m00s
+[25/92] perl-DynaLoader-0:1.57-527.fc45 100% | 366.9 KiB/s |  25.7 KiB |  00m00s
+[26/92] perl-vars-0:1.05-527.fc45.noarc 100% | 176.0 KiB/s |  12.7 KiB |  00m00s
+[27/92] perl-Error-1:0.17030-4.fc45.noa 100% | 593.7 KiB/s |  40.4 KiB |  00m00s
+[28/92] perl-Pod-Perldoc-0:3.28.01-527. 100% |   1.1 MiB/s |  84.7 KiB |  00m00s
+[29/92] perl-podlators-1:6.1.1-1.fc45.n 100% |   1.7 MiB/s | 132.4 KiB |  00m00s
+[30/92] perl-mro-0:1.30-527.fc45.x86_64 100% | 404.4 KiB/s |  29.5 KiB |  00m00s
+[31/92] perl-overloading-0:0.03-527.fc4 100% | 174.1 KiB/s |  12.5 KiB |  00m00s
+[32/92] perl-File-stat-0:1.15-527.fc45. 100% | 235.5 KiB/s |  17.2 KiB |  00m00s
+[33/92] perl-SelectSaver-0:1.03-527.fc4 100% | 157.5 KiB/s |  11.3 KiB |  00m00s
+[34/92] perl-Socket-4:2.043-1.fc45.x86_ 100% | 783.4 KiB/s |  55.6 KiB |  00m00s
+[35/92] perl-locale-0:1.13-527.fc45.noa 100% | 164.8 KiB/s |  13.2 KiB |  00m00s
+[36/92] groff-base-0:1.24.1-2.fc45.x86_ 100% |  13.5 MiB/s |   1.2 MiB |  00m00s
+[37/92] perl-File-Temp-1:0.231.200-527. 100% | 731.8 KiB/s |  59.3 KiB |  00m00s
+[38/92] perl-HTTP-Tiny-0:0.096-528.fc45 100% | 821.9 KiB/s |  58.4 KiB |  00m00s
+[39/92] perl-Pod-Simple-1:3.48-527.fc45 100% |   3.1 MiB/s | 222.0 KiB |  00m00s
+[40/92] perl-parent-1:0.244-527.fc45.no 100% | 201.8 KiB/s |  14.7 KiB |  00m00s
+[41/92] perl-Term-ANSIColor-0:5.01-527. 100% | 648.4 KiB/s |  47.3 KiB |  00m00s
+[42/92] perl-Term-Cap-0:1.18-527.fc45.n 100% | 297.5 KiB/s |  21.7 KiB |  00m00s
+[43/92] perl-Class-Struct-0:0.68-527.fc 100% | 306.4 KiB/s |  21.8 KiB |  00m00s
+[44/92] perl-File-Path-0:2.18-527.fc45. 100% | 490.6 KiB/s |  34.8 KiB |  00m00s
+[45/92] perl-IO-Socket-SSL-0:2.099-2.fc 100% |   2.9 MiB/s | 236.2 KiB |  00m00s
+[46/92] perl-MIME-Base64-0:3.16-527.fc4 100% | 416.6 KiB/s |  29.6 KiB |  00m00s
+[47/92] perl-Net-SSLeay-0:1.96-5.fc45.x 100% |   4.6 MiB/s | 378.2 KiB |  00m00s
+[48/92] perl-Time-HiRes-4:1.9780-527.fc 100% | 799.6 KiB/s |  56.8 KiB |  00m00s
+[49/92] perl-Time-Local-2:1.350-527.fc4 100% | 468.8 KiB/s |  34.2 KiB |  00m00s
+[50/92] perl-Pod-Escapes-1:1.07-527.fc4 100% | 271.6 KiB/s |  19.6 KiB |  00m00s
+[51/92] perl-Text-Tabs+Wrap-0:2024.001- 100% | 299.3 KiB/s |  21.5 KiB |  00m00s
+[52/92] perl-if-0:0.61.000-527.fc45.noa 100% | 190.0 KiB/s |  13.7 KiB |  00m00s
+[53/92] ncurses-0:6.6-3.fc45.x86_64     100% |   5.2 MiB/s | 430.9 KiB |  00m00s
+[54/92] perl-IO-Socket-IP-0:0.44-527.fc 100% | 583.8 KiB/s |  42.0 KiB |  00m00s
+[55/92] perl-AutoLoader-0:5.74-527.fc45 100% | 290.8 KiB/s |  20.9 KiB |  00m00s
+[56/92] python3-0:3.15.2-1.fc45.x86_64  100% | 255.6 KiB/s |  27.9 KiB |  00m00s
+[57/92] perl-Git-0:2.56.1-1.fc45.noarch 100% | 322.1 KiB/s |  37.7 KiB |  00m00s
+[58/92] mpdecimal-0:4.0.1-4.fc45.x86_64 100% |   1.3 MiB/s |  98.5 KiB |  00m00s
+[59/92] python-pip-wheel-0:26.1.2-5.fc4 100% |  13.2 MiB/s |   1.2 MiB |  00m00s
+[60/92] util-linux-0:2.42.4-1.fc45.x86_ 100% |  13.7 MiB/s |   1.3 MiB |  00m00s
+[61/92] git-core-doc-0:2.56.1-1.fc45.no 100% |   7.7 MiB/s |   3.2 MiB |  00m00s
+[62/92] libfdisk-0:2.42.4-1.fc45.x86_64 100% |   2.1 MiB/s | 169.6 KiB |  00m00s
+[63/92] expat-0:2.9.0-1.fc45.x86_64     100% |   1.9 MiB/s | 136.2 KiB |  00m00s
+[64/92] python3-libs-0:3.15.2-1.fc45.x8 100% |  21.3 MiB/s |  11.2 MiB |  00m01s
+[65/92] less-0:710-2.fc45.x86_64        100% |   2.7 MiB/s | 231.7 KiB |  00m00s
+[66/92] libedit-0:3.1-60.20260512cvs.fc 100% |   1.3 MiB/s | 110.0 KiB |  00m00s
+[67/92] liblastlog2-0:2.42.4-1.fc45.x86 100% | 151.5 KiB/s |  24.8 KiB |  00m00s
+[68/92] openssh-0:10.6p1-1.fc45.x86_64  100% |   4.5 MiB/s | 378.9 KiB |  00m00s
+[69/92] perl-Encode-4:3.24-527.fc45.x86 100% |  11.4 MiB/s |   1.1 MiB |  00m00s
+[70/92] perl-Getopt-Std-0:1.15-527.fc45 100% | 174.5 KiB/s |  15.4 KiB |  00m00s
+[71/92] perl-Storable-1:3.41-527.fc45.x 100% |   1.2 MiB/s | 100.6 KiB |  00m00s
+[72/92] openssh-clients-0:10.6p1-1.fc45 100% |   2.4 MiB/s | 830.4 KiB |  00m00s
+[73/92] perl-URI-0:5.40-1.fc45.noarch   100% |   1.7 MiB/s | 151.9 KiB |  00m00s
+[74/92] perl-Data-Dumper-0:2.192-528.fc 100% | 633.8 KiB/s |  56.4 KiB |  00m00s
+[75/92] perl-Unicode-Normalize-0:1.32-5 100% |   1.0 MiB/s |  73.8 KiB |  00m00s
+[76/92] perl-MIME-Base32-0:1.303-26.fc4 100% | 192.9 KiB/s |  20.4 KiB |  00m00s
+[77/92] perl-libnet-0:3.17-1.fc45.noarc 100% |   1.6 MiB/s | 129.9 KiB |  00m00s
+[78/92] perl-Digest-MD5-0:2.59-527.fc45 100% | 450.3 KiB/s |  35.6 KiB |  00m00s
+[79/92] perl-Digest-0:1.20-527.fc45.noa 100% | 348.8 KiB/s |  24.8 KiB |  00m00s
+[80/92] perl-FileHandle-0:2.05-527.fc45 100% | 130.9 KiB/s |  15.2 KiB |  00m00s
+[81/92] perl-NDBM_File-0:1.18-527.fc45. 100% | 311.6 KiB/s |  22.1 KiB |  00m00s
+[82/92] python-unversioned-command-0:3. 100% | 140.6 KiB/s |  10.0 KiB |  00m00s
+[83/92] unzip-0:6.0-71.fc45.x86_64      100% |   2.4 MiB/s | 199.6 KiB |  00m00s
+[84/92] 7zip-0:26.06-1.fc45.x86_64      100% |  16.1 MiB/s |   1.3 MiB |  00m00s
+[85/92] python3-html2text-0:2025.4.15-8 100% |   1.1 MiB/s |  81.2 KiB |  00m00s
+[86/92] perl-B-0:1.92-527.fc45.x86_64   100% | 552.5 KiB/s | 181.8 KiB |  00m00s
+[87/92] less-color-0:710-2.fc45.x86_64  100% | 134.5 KiB/s |  10.9 KiB |  00m00s
+[88/92] bat-0:0.26.1-4.fc45.x86_64      100% |  23.4 MiB/s |   2.5 MiB |  00m00s
+[89/92] libssh2-0:1.11.1-10.fc45.x86_64 100% |   2.1 MiB/s | 148.9 KiB |  00m00s
+[90/92] oniguruma-0:6.9.10-5.fc45.x86_6 100% |   1.4 MiB/s | 223.0 KiB |  00m00s
+[91/92] llhttp-0:9.4.4-1.fc45.x86_64    100% | 550.4 KiB/s |  38.5 KiB |  00m00s
+[92/92] libgit2_1.9-0:1.9.7-3.fc45.x86_ 100% |   1.7 MiB/s | 612.0 KiB |  00m00s
+--------------------------------------------------------------------------------
+[92/92] Total                           100% |   6.3 MiB/s |  41.2 MiB |  00m07s
+Running transaction
+[ 1/94] Verify package files            100% | 560.0   B/s |  92.0   B |  00m00s
+[ 2/94] Prepare transaction             100% |   1.4 KiB/s |  92.0   B |  00m00s
+[ 3/94] Installing less-0:710-2.fc45.x8 100% |   8.3 MiB/s | 492.0 KiB |  00m00s
+[ 4/94] Installing expat-0:2.9.0-1.fc45 100% |   8.2 MiB/s | 351.7 KiB |  00m00s
+[ 5/94] Installing llhttp-0:9.4.4-1.fc4 100% |   5.1 MiB/s |  98.6 KiB |  00m00s
+[ 6/94] Installing libssh2-0:1.11.1-10. 100% |  18.2 MiB/s | 336.3 KiB |  00m00s
+[ 7/94] Installing libgit2_1.9-0:1.9.7- 100% |  51.8 MiB/s |   1.4 MiB |  00m00s
+[ 8/94] Installing oniguruma-0:6.9.10-5 100% |  44.4 MiB/s | 773.1 KiB |  00m00s
+[ 9/94] Installing openssh-0:10.6p1-1.f 100% |  45.7 MiB/s |   1.6 MiB |  00m00s
+[10/94] Installing libedit-0:3.1-60.202 100% |  13.6 MiB/s | 250.0 KiB |  00m00s
+[11/94] Installing openssh-clients-0:10 100% |  38.0 MiB/s |   2.6 MiB |  00m00s
+[12/94] Installing git-core-0:2.56.1-1. 100% | 210.1 MiB/s |  27.7 MiB |  00m00s
+[13/94] Installing git-core-doc-0:2.56. 100% | 520.9 MiB/s |  19.3 MiB |  00m00s
+[14/94] Installing liblastlog2-0:2.42.4 100% |   1.3 MiB/s |  39.7 KiB |  00m00s
+[15/94] Installing libfdisk-0:2.42.4-1. 100% |  24.0 MiB/s | 393.2 KiB |  00m00s
+[16/94] Installing python-pip-wheel-0:2 100% |  73.3 MiB/s |   1.2 MiB |  00m00s
+[17/94] Installing mpdecimal-0:4.0.1-4. 100% |   8.4 MiB/s | 222.7 KiB |  00m00s
+[18/94] Installing python3-libs-0:3.15. 100% | 124.2 MiB/s |  48.7 MiB |  00m00s
+[19/94] Installing python3-0:3.15.2-1.f 100% | 691.8 KiB/s |  30.4 KiB |  00m00s
+[20/94] Installing ncurses-0:6.6-3.fc45 100% |  10.8 MiB/s | 618.1 KiB |  00m00s
+[21/94] Installing groff-base-0:1.24.1- 100% |  39.0 MiB/s |   4.2 MiB |  00m00s
+[22/94] Installing perl-Digest-0:1.20-5 100% |   2.8 MiB/s |  37.0 KiB |  00m00s
+[23/94] Installing perl-Digest-MD5-0:2. 100% |   3.2 MiB/s |  61.4 KiB |  00m00s
+[24/94] Installing perl-FileHandle-0:2. 100% | 612.3 KiB/s |   9.8 KiB |  00m00s
+[25/94] Installing perl-B-0:1.92-527.fc 100% |  25.2 MiB/s | 516.9 KiB |  00m00s
+[26/94] Installing perl-libnet-0:3.17-1 100% |  17.1 MiB/s | 298.2 KiB |  00m00s
+[27/94] Installing perl-Data-Dumper-0:2 100% |   6.7 MiB/s | 117.4 KiB |  00m00s
+[28/94] Installing perl-Unicode-Normali 100% |  28.1 MiB/s | 488.4 KiB |  00m00s
+[29/94] Installing perl-MIME-Base32-0:1 100% |   1.7 MiB/s |  32.2 KiB |  00m00s
+[30/94] Installing perl-URI-0:5.40-1.fc 100% |  11.0 MiB/s | 292.0 KiB |  00m00s
+[31/94] Installing perl-AutoLoader-0:5. 100% |   1.2 MiB/s |  21.0 KiB |  00m00s
+[32/94] Installing perl-IO-Socket-IP-0: 100% |   5.5 MiB/s | 102.3 KiB |  00m00s
+[33/94] Installing perl-IO-Socket-SSL-0 100% |  35.7 MiB/s | 731.0 KiB |  00m00s
+[34/94] Installing perl-Net-SSLeay-0:1. 100% |  50.1 MiB/s |   1.4 MiB |  00m00s
+[35/94] Installing perl-if-0:0.61.000-5 100% | 367.2 KiB/s |   6.2 KiB |  00m00s
+[36/94] Installing perl-Text-Tabs+Wrap- 100% |   1.2 MiB/s |  23.9 KiB |  00m00s
+[37/94] Installing perl-Pod-Escapes-1:1 100% |   1.1 MiB/s |  25.9 KiB |  00m00s
+[38/94] Installing perl-Time-Local-2:1. 100% |   3.4 MiB/s |  70.6 KiB |  00m00s
+[39/94] Installing perl-Time-HiRes-4:1. 100% |   6.0 MiB/s | 117.7 KiB |  00m00s
+[40/94] Installing perl-File-Path-0:2.1 100% |   3.7 MiB/s |  64.4 KiB |  00m00s
+[41/94] Installing perl-locale-0:1.13-5 100% | 327.1 KiB/s |   6.5 KiB |  00m00s
+[42/94] Installing perl-HTTP-Tiny-0:0.0 100% |   7.3 MiB/s | 164.5 KiB |  00m00s
+[43/94] Installing perl-Pod-Simple-1:3. 100% |  26.7 MiB/s | 574.8 KiB |  00m00s
+[44/94] Installing perl-File-Temp-1:0.2 100% |   8.5 MiB/s | 165.5 KiB |  00m00s
+[45/94] Installing perl-Class-Struct-0: 100% |   1.3 MiB/s |  25.9 KiB |  00m00s
+[46/94] Installing perl-IPC-Open3-0:1.2 100% |   1.5 MiB/s |  28.5 KiB |  00m00s
+[47/94] Installing perl-Term-Cap-0:1.18 100% |   1.6 MiB/s |  30.6 KiB |  00m00s
+[48/94] Installing perl-Term-ANSIColor- 100% |   5.1 MiB/s |  99.1 KiB |  00m00s
+[49/94] Installing perl-POSIX-0:2.26-52 100% |   9.4 MiB/s | 230.5 KiB |  00m00s
+[50/94] Installing perl-Pod-Perldoc-0:3 100% |   2.9 MiB/s | 169.4 KiB |  00m00s
+[51/94] Installing perl-podlators-1:6.1 100% |   7.2 MiB/s | 331.1 KiB |  00m00s
+[52/94] Installing perl-File-stat-0:1.1 100% | 568.6 KiB/s |  14.2 KiB |  00m00s
+[53/94] Installing perl-Socket-4:2.043- 100% |   8.6 MiB/s | 123.8 KiB |  00m00s
+[54/94] Installing perl-SelectSaver-0:1 100% | 149.1 KiB/s |   2.5 KiB |  00m00s
+[55/94] Installing perl-Symbol-0:1.09-5 100% | 453.4 KiB/s |   7.3 KiB |  00m00s
+[56/94] Installing perl-Pod-Usage-4:2.0 100% |   1.8 MiB/s |  87.8 KiB |  00m00s
+[57/94] Installing perl-IO-0:1.56-527.f 100% |   7.0 MiB/s | 151.5 KiB |  00m00s
+[58/94] Installing perl-overloading-0:0 100% | 343.5 KiB/s |   5.5 KiB |  00m00s
+[59/94] Installing perl-mro-0:1.30-527. 100% |   2.4 MiB/s |  42.5 KiB |  00m00s
+[60/94] Installing perl-Fcntl-0:1.20-52 100% |   2.6 MiB/s |  45.8 KiB |  00m00s
+[61/94] Installing perl-base-0:2.27-527 100% | 721.4 KiB/s |  13.0 KiB |  00m00s
+[62/94] Installing perl-Text-ParseWords 100% | 633.8 KiB/s |  14.6 KiB |  00m00s
+[63/94] Installing perl-File-Basename-0 100% | 187.1 KiB/s |  14.6 KiB |  00m00s
+[64/94] Installing perl-Getopt-Long-1:2 100% |   1.7 MiB/s | 147.2 KiB |  00m00s
+[65/94] Installing perl-Storable-1:3.41 100% |   2.1 MiB/s | 236.5 KiB |  00m00s
+[66/94] Installing perl-Getopt-Std-0:1. 100% | 188.7 KiB/s |  13.0 KiB |  00m00s
+[67/94] Installing perl-MIME-Base64-0:3 100% | 512.7 KiB/s |  44.1 KiB |  00m00s
+[68/94] Installing perl-parent-1:0.244- 100% | 119.3 KiB/s |  11.0 KiB |  00m00s
+[69/94] Installing perl-overload-0:1.40 100% |   1.1 MiB/s |  72.0 KiB |  00m00s
+[70/94] Installing perl-vars-0:1.05-527 100% |  38.7 KiB/s |   4.3 KiB |  00m00s
+[71/94] Installing perl-Scalar-List-Uti 100% |   1.8 MiB/s | 148.6 KiB |  00m00s
+[72/94] Installing perl-Errno-0:1.39-52 100% | 119.3 KiB/s |   8.8 KiB |  00m00s
+[73/94] Installing perl-constant-0:1.33 100% | 307.9 KiB/s |  27.4 KiB |  00m00s
+[74/94] Installing perl-Encode-4:3.24-5 100% |  31.1 MiB/s |   4.7 MiB |  00m00s
+[75/94] Installing perl-DynaLoader-0:1. 100% | 401.1 KiB/s |  32.5 KiB |  00m00s
+[76/94] Installing perl-PathTools-0:3.9 100% |   2.0 MiB/s | 184.5 KiB |  00m00s
+[77/94] Installing perl-Exporter-0:5.79 100% | 841.6 KiB/s |  55.5 KiB |  00m00s
+[78/94] Installing perl-Carp-0:1.54-527 100% | 611.7 KiB/s |  47.7 KiB |  00m00s
+[79/94] Installing perl-libs-4:5.44.0-5 100% |  49.7 MiB/s |  12.1 MiB |  00m00s
+[80/94] Installing perl-interpreter-4:5 100% |   1.1 MiB/s | 121.4 KiB |  00m00s
+[81/94] Installing perl-TermReadKey-0:2 100% | 623.2 KiB/s |  66.1 KiB |  00m00s
+[82/94] Installing perl-lib-0:0.65-527. 100% | 372.6 KiB/s |   8.9 KiB |  00m00s
+[83/94] Installing perl-Error-1:0.17030 100% |   2.1 MiB/s |  80.0 KiB |  00m00s
+[84/94] Installing git-0:2.56.1-1.fc45. 100% |   1.3 MiB/s |  59.0 KiB |  00m00s
+[85/94] Installing perl-Git-0:2.56.1-1. 100% |   1.6 MiB/s |  65.4 KiB |  00m00s
+[86/94] Installing perl-NDBM_File-0:1.1 100% | 702.0 KiB/s |  29.5 KiB |  00m00s
+[87/94] Installing python3-pip-0:26.1.2 100% |  62.6 MiB/s |  12.3 MiB |  00m00s
+[88/94] Installing python-unversioned-c 100% |  11.2 KiB/s | 424.0   B |  00m00s
+[89/94] Installing python3-html2text-0: 100% |   4.2 MiB/s | 299.2 KiB |  00m00s
+[90/94] Installing util-linux-0:2.42.4- 100% |  14.0 MiB/s |   3.8 MiB |  00m00s
+[91/94] Installing bat-0:0.26.1-4.fc45. 100% |  35.1 MiB/s |   5.3 MiB |  00m00s
+[92/94] Installing less-color-0:710-2.f 100% |  63.2 KiB/s |   2.7 KiB |  00m00s
+[93/94] Installing 7zip-0:26.06-1.fc45. 100% |  47.0 MiB/s |   3.3 MiB |  00m00s
+[94/94] Installing unzip-0:6.0-71.fc45. 100% | 149.7 KiB/s | 445.3 KiB |  00m03s
+Complete!
+Cloning into '/repo'...
+Updating files:  26% (6265/23531)Updating files:  27% (6354/23531)Updating files:  28% (6589/23531)Updating files:  29% (6824/23531)Updating files:  30% (7060/23531)Updating files:  31% (7295/23531)Updating files:  32% (7530/23531)Updating files:  33% (7766/23531)Updating files:  34% (8001/23531)Updating files:  35% (8236/23531)Updating files:  36% (8472/23531)Updating files:  37% (8707/23531)Updating files:  38% (8942/23531)Updating files:  39% (9178/23531)Updating files:  40% (9413/23531)Updating files:  41% (9648/23531)Updating files:  42% (9884/23531)Updating files:  43% (10119/23531)Updating files:  43% (10139/23531)Updating files:  44% (10354/23531)Updating files:  45% (10589/23531)Updating files:  46% (10825/23531)Updating files:  47% (11060/23531)Updating files:  48% (11295/23531)Updating files:  49% (11531/23531)Updating files:  50% (11766/23531)Updating files:  51% (12001/23531)Updating files:  52% (12237/23531)Updating files:  53% (12472/23531)Updating files:  54% (12707/23531)Updating files:  55% (12943/23531)Updating files:  56% (13178/23531)Updating files:  57% (13413/23531)Updating files:  58% (13648/23531)Updating files:  59% (13884/23531)Updating files:  60% (14119/23531)Updating files:  61% (14354/23531)Updating files:  62% (14590/23531)Updating files:  63% (14825/23531)Updating files:  64% (15060/23531)Updating files:  65% (15296/23531)Updating files:  66% (15531/23531)Updating files:  67% (15766/23531)Updating files:  68% (16002/23531)Updating files:  69% (16237/23531)Updating files:  70% (16472/23531)Updating files:  71% (16708/23531)Updating files:  72% (16943/23531)Updating files:  72% (17044/23531)Updating files:  73% (17178/23531)Updating files:  74% (17413/23531)Updating files:  75% (17649/23531)Updating files:  76% (17884/23531)Updating files:  77% (18119/23531)Updating files:  78% (18355/23531)Updating files:  79% (18590/23531)Updating files:  80% (18825/23531)Updating files:  81% (19061/23531)Updating files:  82% (19296/23531)Updating files:  83% (19531/23531)Updating files:  84% (19767/23531)Updating files:  85% (20002/23531)Updating files:  86% (20237/23531)Updating files:  87% (20472/23531)Updating files:  88% (20708/23531)Updating files:  89% (20943/23531)Updating files:  90% (21178/23531)Updating files:  91% (21414/23531)Updating files:  92% (21649/23531)Updating files:  93% (21884/23531)Updating files:  94% (22120/23531)Updating files:  95% (22355/23531)Updating files:  96% (22590/23531)Updating files:  97% (22826/23531)Updating files:  98% (23061/23531)Updating files:  99% (23296/23531)Updating files: 100% (23531/23531)Updating files: 100% (23531/23531), done.
+Collecting pyte==0.8.2
+  Downloading pyte-0.8.2-py3-none-any.whl.metadata (3.0 kB)
+Collecting pillow==12.3.0
+  Downloading pillow-12.3.0-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.1 kB)
+Collecting wcwidth (from pyte==0.8.2)
+  Downloading wcwidth-0.9.6-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (26 kB)
+Downloading pyte-0.8.2-py3-none-any.whl (31 kB)
+Downloading pillow-12.3.0-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (6.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.9/6.9 MB 32.0 MB/s  0:00:00
+Downloading wcwidth-0.9.6-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (827 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 827.3/827.3 kB 5.0 MB/s  0:00:00
+Installing collected packages: wcwidth, pillow, pyte
+
+Successfully installed pillow-12.3.0 pyte-0.8.2 wcwidth-0.9.6
+
+[notice] A new release of pip is available: 26.1.2 -> 26.3
+[notice] To update, run: /tools/bin/python3 -m pip install --upgrade pip
+sources: PASS: separate detached worktrees; source SHAs in summary.json
+checksum: PASS: 0ef921e8d5d431b40f0d7fe07b580dc34a5cdb5564e40f827fcd34bce0e04c13
+install: PASS: installed bytes match independently verified release archive
+version: PASS: squad 0.9.0-beta.1
+help: PASS: exit 0; see smoke log
+doctor: PASS: exit 1; missing-key diagnostic expected
+first-screen: PASS: 80x24 controlling PTY rendered Squad; Esc, q exited 0 (130 means setup cancelled)
+offline-saved-result: PASS: Complete tournament state and private offline-result.md; loopback provider only
+Running suite: cli
+binary-integrity-cli: PASS: 384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd
+Running suite: tui

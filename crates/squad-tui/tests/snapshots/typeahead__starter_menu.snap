@@ -2,27 +2,27 @@
 source: crates/squad-tui/tests/typeahead.rs
 expression: "screen(&mut app, 80)"
 ---
- SQUAD   /   main   ·   six minds, one room
-$0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-···· · grok-reso ┌Start here───────────────────────────────────────────────────┐
-idle W0 L0       │Ask everyone: @all <question>                                │
-········ · deeps │Ask one: @grok …                                             │
-idle W0 L0       │Run a contest: type $ to see 18 modes                        │
-······· · debora │F1 help · Ctrl+C quit                                        │
-idle W0 L0       │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
+ SQUAD / New room
+Free · Session limit $0.00 · paid requests disabled · request limits apply
+Members · grok · deepseek · deborah
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @grok …                                                         │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+╰──────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
   @all  Every room member
   @grok  vendor/grok-resolved
-Ne@deepseek  vendor/deepseek-resolved
+  @deepseek  vendor/deepseek-resolved
   @deborah  vendor/deborah-resolved
+  $tournament  Elimination rounds to choose a winner
   $debate  Head-to-head arguments and a judge
-Es$tournament  Elimination rounds to choose a winner
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-
-
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
+Next: Write @all and a question, then press Enter. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

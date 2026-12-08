@@ -1,0 +1,22 @@
+{
+  "source": "b64a4c0cbb24009294041aea1f9055a87cac6675",
+  "merge": "37fb8332",
+  "focused_pass_instances": 169,
+  "failed_final": 0,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "review_fixes": {
+    "private_cache_locator": "removed before public report write; report bytes and chained requests tested",
+    "recovery_payload": "argument object bounded at2048 serialized bytes, independent of1MiB material ceiling;900KB invalid and conflicting cases tested",
+    "cleanup": "drop submissions tracked and scoped ContestStop handles allfive direct engines; injected armed errors durable on process exit"
+  },
+  "additional_repairs": [
+    "HTTP task isolation binds within child and awaits listening address",
+    "Scoped stop cancels only target contest work"
+  ],
+  "initial_results": "37 passes/two failures; then private helper compile error; all preserved separately. No relaxed assertions/deadlines.",
+  "limits": [
+    "Worker SDK and Inspector receipts are not independently parent reproduced",
+    "Inspector one-shot cancellation remains unverified",
+    "No live providers, OAuth issuer or remote TLS proxy tested"
+  ]
+}

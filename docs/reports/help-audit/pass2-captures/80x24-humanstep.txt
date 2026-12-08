@@ -1,0 +1,24 @@
+                                                                                
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Human review                                                                 ┃
+┃ What can I do here?                                                          ┃
+┃ How long should records be kept?                                             ┃
+┃ /answer 1: your own reading                                                  ┃
+┃ Example above: replace the text with your own observation or decision.       ┃
+┃ /continue leaves unanswered entries OPEN and proceeds with the review.       ┃
+┃ /stop stops this contest · Ctrl+C exits the room                             ┃
+┃ 1. Retention                                                                 ┃
+┃ The contest is waiting for your observation or decision. Read your pending   ┃
+┃ question, answer example and the effect of /continue below.                  ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ /help: Open contextual help                                                  ┃
+┃ If this went wrong                                                           ┃
+┃ readback · step 01900000-0000-7000-8000-000000000002 · version 1             ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃ Topics: Human review · / search · Tab index                                  ┃
+┃ 1-18 of 18 · end                                                             ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+                                                                                

@@ -1,0 +1,24 @@
+ SQUAD   /   01a2316f-1d5c-75aa-a426-eeb3028f40cf                               
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00                      
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something · cost preview before start                                  │
+│ > 1/[a] blow it up: Attack a plan and rank its holes · preview               │
+│   2/[b] grill: Cross-examine one model's plan · preview                      │
+│   3/[c] debug: Narrow a failure with tests you run · preview                 │
+│   4/[d] trace: Check claims against source text · preview                    │
+│   5/[e] probe: Investigate evidence and hypotheses · preview                 │
+│   6/[f] crosscheck: Audit a plan for gaps and risks · preview                │
+│   7/[g] readback: Find ambiguity in a specification · preview                │
+│   8/[h] tune: Improve a prompt against test cases · preview                  │
+│   0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                       │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

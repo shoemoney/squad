@@ -1,0 +1,24 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+Free models: no charge · 2 replies in progress
+ernie · FREE     │  total; first visible output within 600 s. Before any
+ready            │  response: stop after 90 s of silence. After a response:
+super · FREE     │  stop after 30 s without provider activity. Model cooldown
+thinking         │  can add up to 180 s per attempt.
+ultra · FREE     │  ultra · recorded call limits: Each attempt: up to 600 s
+thinking         │  total; first visible output within 600 s. Before any
+lightning · FREE │  response: stop after 90 s of silence. After a response:
+ready            │  stop after 30 s without provider activity. Model cooldown
+gemma · FREE     │  can add up to 180 s per attempt.
+ready            │  ernie · attempt 2 · code PROVIDER_ERROR (HTTP 429):
+particle · FREE  │  PROVIDER_ERROR (HTTP 429): OpenRouter HTTP 429: Provider
+ready            │  returned error; rate-limit retries exhausted: 3; retry-
+                 │  after: 1 seconds
++3 more · scroll
+Working 0:08 · each model has up to 10 min · ▶ Wait · /stop cancels
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost
+unknown: pending is a held reserve, unknown counts calls without a final cost.
+Use /help participants for the budget terms before another run.
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
