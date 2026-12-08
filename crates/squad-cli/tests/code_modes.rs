@@ -823,7 +823,11 @@ async fn plan_my_idea_never_carries_a_pack_even_after_a_code_run() {
         .unwrap();
     let events = rig.priced(Kind::Members).await;
     let (_, notes) = quote_of(&events);
-    assert!(notes.is_empty(), "no pack, no cache note: {notes:?}");
+    assert!(
+        notes.iter().all(|n| n.starts_with("Typical cost")),
+        "no pack, no cache note: {notes:?}"
+    );
+    assert_eq!(notes.len(), 1, "plan mode still gets its typical: {notes:?}");
     rig.writers(6).await;
     // A format repair call has no system message; the writers do.
     for body in server

@@ -2034,7 +2034,11 @@ mod tests {
     fn a_readme_promise_with_no_code_is_not_found_in_the_code() {
         let dir = tempfile::tempdir().unwrap();
         let r = dir.path();
-        write(r, "README.md", "# Demo\nThere is a logout route for users.\n");
+        write(
+            r,
+            "README.md",
+            "# Demo\nThere is a logout route for users.\n",
+        );
         write(r, "src/main.rs", "fn main() {\n    login();\n}\n");
         let pack = build(r, &PackOptions::default()).unwrap();
         assert!(!pack.mentions("logout route"));

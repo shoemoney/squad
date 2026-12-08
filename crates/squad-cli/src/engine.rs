@@ -1356,7 +1356,7 @@ impl Shared {
         let ctx = self.ctx();
         let mut notes = Vec::new();
         if let Some(ctx) = &ctx {
-        notes.push(format!(
+            notes.push(format!(
             "{}: {} files, {} lines, about {} tokens at most ({}); read by {} call{} in this step, sent first so it can be cached.",
             if ctx.job.mode == Mode::Design {
                 "Evidence pack"
@@ -1374,13 +1374,13 @@ impl Shared {
             calls.len(),
             if calls.len() == 1 { "" } else { "s" },
         ));
-        if !ctx.images.is_empty() {
-            notes.push(format!(
+            if !ctx.images.is_empty() {
+                notes.push(format!(
                 "Screenshots: {} images go with every call. The worst case adds each model's listed price per image, and counts up to {} prompt tokens per image.",
                 ctx.images.len(),
                 money::IMAGE_TOKENS_WORST
             ));
-        }
+            }
         }
         let warm = self.warm.lock().map(|w| w.clone()).unwrap_or_default();
         let mut seen: Vec<&str> = Vec::new();
