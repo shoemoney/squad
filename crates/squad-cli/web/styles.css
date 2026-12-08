@@ -392,3 +392,54 @@ h1 > .icon, h2 > .icon, h3 > .icon, h4 > .icon, .winner > .icon { margin-right: 
   .meta { gap: .3rem .8rem; }
   .lane-model { display: none; }
 }
+
+/* ---- the squad at work: calls in flight (see createRail in fx.js) ---- */
+.rail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; margin: 0; }
+.rail[data-open="true"] { grid-template-rows: 1fr; margin: 0 0 .75rem; }
+.rail-in { position: relative; min-height: 0; overflow: hidden; }
+.rail-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.rail-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .4rem; position: relative; z-index: 0; }
+.rail-grid li.wide { grid-column: 1 / -1; }
+.rail-cell { width: 100%; text-align: left; display: grid; gap: .1rem; align-content: start; min-height: 4.1rem; padding: .35rem .6rem 1.1rem; font: inherit; font-size: .9rem; color: var(--text); cursor: pointer;
+  background: color-mix(in srgb, var(--sig) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--sig) 38%, var(--line)); border-left: 4px solid var(--sig); border-radius: 8px; }
+.rail-cell.wide { min-height: 5.2rem; }
+.rail-top { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.rail-nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-meta { color: var(--dim-text); font-variant-numeric: tabular-nums; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--sig); flex: none; }
+.rail-cell[data-st="waiting"] { opacity: .65; border-style: dashed; }
+.rail-cell[data-st="waiting"] .rail-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--sig); }
+.rail-cell[data-st="thinking"] .rail-meta, .rail-cell[data-st="writing"] .rail-meta { color: var(--text); }
+.rail-cell[data-st="writing"] { background: color-mix(in srgb, var(--sig) 13%, var(--surface)); }
+.rail-cell[data-st="landed"] .rail-meta { color: var(--sig-text, var(--text)); }
+.rail-cell[data-st="failed"] { border-left-color: var(--red); }
+.rail-cell[data-st="failed"] .rail-meta { color: var(--red); }
+:root[data-motion="full"] .rail-cell[data-st="thinking"] .rail-dot, :root[data-motion="full"] .rail-cell[data-st="writing"] .rail-dot { animation: breathe 1.4s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .55; } }
+/* A live call keeps a mark that does not move, so reduced motion still tells live from done: a hollow ring and a hatched edge. */
+:root[data-motion="reduced"] .rail-cell[data-st="thinking"] .rail-dot, :root[data-motion="reduced"] .rail-cell[data-st="writing"] .rail-dot { background: transparent; box-shadow: inset 0 0 0 3px var(--sig); }
+:root[data-motion="reduced"] .rail-cell[data-st="thinking"], :root[data-motion="reduced"] .rail-cell[data-st="writing"] { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sig) 16%, transparent) 0 6px, transparent 6px 12px); }
+@media (max-width: 760px) { .rail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rail-grid[data-n="1"] { grid-template-columns: 1fr; } }
+.wait-clock { margin-left: .6rem; font-family: var(--mono); color: var(--text); }
+/* The squad bar: one segment per worker, fixed at the top of the viewport, so the work shows even when scrolled away. */
+.squadbar { position: fixed; top: 0; left: 0; right: 0; height: 4px; display: flex; gap: 2px; z-index: 45; pointer-events: none; }
+.sb-seg { flex: 1; position: relative; overflow: hidden; background: color-mix(in srgb, var(--sig) 18%, transparent); }
+.sb-seg[data-st="done"] { background: var(--sig); }
+.sb-seg[data-st="failed"] { background: var(--red); }
+.sb-seg[data-st="live"] { background: color-mix(in srgb, var(--sig) 40%, transparent); }
+.sb-seg[data-st="live"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--sig), transparent); transform: translateX(-100%); }
+:root[data-motion="full"] .sb-seg[data-st="live"]::after { animation: sweep 1.5s ease-in-out infinite; }
+:root[data-motion="reduced"] .sb-seg[data-st="live"] { background: repeating-linear-gradient(135deg, var(--sig) 0 4px, transparent 4px 8px); }
+@keyframes sweep { to { transform: translateX(100%); } }
+/* The open tab and its live tabs. */
+.tab[data-live="true"] { color: var(--text); }
+.tab[data-live="true"]::after { content: ""; position: absolute; left: .4rem; right: .4rem; bottom: 0; height: 3px; border-radius: 2px; background: var(--sig, var(--accent)); }
+:root[data-motion="full"] .tab[data-live="true"]::after { background: linear-gradient(90deg, color-mix(in srgb, var(--sig, var(--accent)) 25%, transparent), var(--sig, var(--accent)), color-mix(in srgb, var(--sig, var(--accent)) 25%, transparent)); background-size: 200% 100%; animation: runbar 1.3s linear infinite; }
+@keyframes runbar { to { background-position: -200% 0; } }
+.tab { position: relative; }
+.tabpanel { position: relative; }
+.tabpanel[data-alive="true"] { border-color: color-mix(in srgb, var(--sig) 55%, var(--line)); overflow: hidden; }
+.tabpanel[data-alive="true"]::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--sig); opacity: .55; }
+:root[data-motion="full"] .tabpanel[data-alive="true"]::before { background: linear-gradient(90deg, transparent, var(--sig), transparent); width: 45%; opacity: 1; animation: scan 1.8s ease-in-out infinite; }
+@keyframes scan { from { transform: translateX(-100%); } to { transform: translateX(230%); } }
+:root[data-motion="full"] .tabpanel[data-alive="true"] .stream:not([hidden]) { border-color: color-mix(in srgb, var(--sig) 60%, var(--line)); }

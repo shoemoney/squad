@@ -49,7 +49,7 @@ let device = null;
 let raf = 0;
 let frames = 0;
 let hidden = false;
-let state = { energy: 0, pulseAge: 9, pulseAmp: 0, heat: 0 };
+let state = { energy: 0, pulseAge: 9, pulseAmp: 0, heat: 0, busy: 0, beat: 0 };
 let draw = null;
 
 export const gpuBackend = () => backend + (backend.startsWith('WebGPU') && motion.reduced ? ' (still frame, effects off or reduced motion)' : '');
@@ -62,6 +62,8 @@ export function gpuLevel(delta, pct) {
   if (delta && delta.text) state.energy = Math.min(1, state.energy + Math.min(0.12, delta.text.length / 900));
   if (typeof pct === 'number') state.heat = Math.max(0, Math.min(1, pct / 100));
 }
+/** How many calls are in flight: the grid keeps a low swell while any are open, and sends a soft ring every few seconds. */
+export function gpuBusy(n) { state.busy = Math.max(0, Math.min(8, n | 0)); }
 export function gpuPulse(amp = 0.6) {
   state.pulseAge = 0;
   state.pulseAmp = Math.max(0.2, Math.min(1, amp));
@@ -153,6 +155,11 @@ export async function gpuStart(canvas, onReady) {
       acc += dt;
       if (acc < 1 / 30) return; // 30 frames a second is plenty for a background
       state.energy *= Math.exp(-acc * 0.7);
+      if (state.busy) {
+        state.energy = Math.max(state.energy, 0.18 + 0.05 * state.busy); // the calls are open: the field keeps breathing
+        state.beat += acc;
+        if (state.beat > 6) { state.beat = 0; state.pulseAge = 0; state.pulseAmp = 0.35; }
+      }
       state.pulseAge += acc;
       acc = 0;
       frames += 1;

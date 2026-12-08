@@ -471,3 +471,281 @@ export function createBattle() {
   function pinLog() { logEl.scrollTop = logEl.scrollHeight; }
   return { el, update, victory, event() {}, setCamera, refresh() {}, pinLog };
 }
+
+// ---------------------------------------------------------------- the squad at work (calls in flight)
+// The long waits are where a run used to sit still. Everything below is drawn from facts the page already has:
+// which calls are open (stage status), when each opened (the page's clock), and every streamed chunk (the delta
+// events). A cell per worker shows a trace of its real throughput; a silent call shows a flat line with a scanner
+// because the call IS open; a chunk spikes the trace; a landing flashes the cell. Canvas 2D, so iOS Safari without
+// WebGPU gets it too. Reduced motion or Effects off: no movement; the counters and the state colours still change.
+const WINDOW_S = 24; // the trace shows the last 24 seconds
+const isLiveSt = (st) => !!st && ['pricing', 'running', 'repairing'].includes(st.status);
+const shortN = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
+const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+/** The workers worth showing right now, by phase: attackers (and the leader's ruling), else the combine, else the writers. */
+function phaseWorkers(s) {
+  const ms = s.members;
+  const ruling = isLiveSt(s.blow.rule);
+  const attacking = ms.some((m) => isLiveSt(m.attack));
+  const out = [];
+  if (attacking || ruling) {
+    ms.forEach((m, i) => { if (m.attack.status !== 'idle') out.push({ target: `attack:${i}`, st: m.attack, nick: display(m.nick), color: signature(i), text: sigText(i), verb: 'attacking', tab: ms.length + 1 }); });
+    if (ruling) out.push({ target: 'blow', st: s.blow.rule, nick: 'Leader', color: cssVar('--yellow', '#f2c45a'), text: 'var(--yellow)', verb: 'ruling', tab: ms.length + 1 });
+  } else if (isLiveSt(s.combine)) {
+    out.push({ target: 'combine', st: s.combine, nick: 'Leader', color: cssVar('--accent', '#4A9EF5'), text: 'var(--accent-text)', verb: 'combining', tab: ms.length, wide: true });
+  } else if (ms.some((m) => isLiveSt(m.writer))) {
+    ms.forEach((m, i) => out.push({ target: `member:${i}`, st: m.writer, nick: display(m.nick), color: signature(i), text: sigText(i), verb: 'drafting', tab: i }));
+  }
+  return out;
+}
+
+export function createRail(onPick) {
+  const canvas = h('canvas', { class: 'rail-fx', 'aria-hidden': 'true' });
+  const grid = h('ul', { class: 'rail-grid', 'aria-label': 'Who is working right now' });
+  const bar = h('div', { class: 'squadbar', 'aria-hidden': 'true', hidden: true });
+  const inner = h('div', { class: 'rail-in' }, canvas, grid);
+  const el = h('div', { class: 'rail', 'data-open': 'false' }, inner);
+  document.body.append(bar);
+  const ctx = canvas.getContext('2d');
+  const W = new Map(); // target -> {cell, meta, since, approx, chars, ev:[{t,n}], flash, last, done, color, wide, ...}
+  let list = [];
+  let key = '';
+  let openUntil = 0;
+  let raf = 0;
+  let tick = 0;
+  let dpr = 1;
+  let cw = 0; let ch = 0;
+  let rects = [];
+  let parts = []; // packets flowing from the finished drafts into the leader
+  let first = true;
+  let sNow = null;
+
+  const anyLive = () => list.some((w) => w.live);
+  const wantLoop = () => !document.hidden && !motion.reduced && el.dataset.open === 'true';
+
+  function measure() {
+    const r = inner.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cw = r.width; ch = r.height;
+    canvas.width = Math.max(1, Math.floor(cw * dpr)); canvas.height = Math.max(1, Math.floor(ch * dpr));
+    rects = list.map((w) => { const c = w.cell.getBoundingClientRect(); return { x: c.left - r.left, y: c.top - r.top, w: c.width, h: c.height }; });
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { measure(); drawOnce(); }).observe(inner);
+
+  function build(ws) {
+    const nextKey = ws.map((w) => w.target).join('|');
+    for (const w of ws) {
+      let rec = W.get(w.target);
+      if (!rec) { rec = { target: w.target, ev: [], flash: 0, done: null, chars: 0, since: 0, live: false, approx: false }; W.set(w.target, rec); }
+      Object.assign(rec, { color: w.color, textColor: w.text, nick: w.nick, verb: w.verb, tab: w.tab, wide: !!w.wide });
+    }
+    list = ws.map((w) => W.get(w.target));
+    if (nextKey === key) return false;
+    key = nextKey;
+    grid.replaceChildren();
+    grid.dataset.n = String(ws.length);
+    for (const rec of list) {
+      rec.meta = h('span', { class: 'rail-meta' });
+      rec.name = h('strong', { class: 'rail-nick' }, rec.nick);
+      rec.cell = h('button', { type: 'button', class: 'rail-cell' + (rec.wide ? ' wide' : ''), style: `--sig:${rec.color}; --sig-text:${rec.textColor}`, onclick: () => onPick && onPick(rec.tab) },
+        h('span', { class: 'rail-top' }, h('span', { class: 'rail-dot', 'aria-hidden': 'true' }), rec.name), rec.meta);
+      grid.appendChild(h('li', { class: rec.wide ? 'wide' : '' }, rec.cell));
+    }
+    return true;
+  }
+
+  function paintCells() {
+    const now = Date.now();
+    for (const rec of list) {
+      const st = rec.st;
+      if (!st || !rec.cell) continue;
+      let line; let state;
+      if (rec.live) {
+        const ms = now - rec.since;
+        line = `${rec.approx ? '≥' : ''}${clock(ms)}${rec.chars ? ' · ' + shortN(rec.chars) : ''}`;
+        state = rec.chars ? 'writing' : 'thinking';
+      } else if (st.status === 'done') { line = `done ${rec.done != null ? clock(rec.done) : ''}`.trim(); state = 'landed'; }
+      else if (st.status === 'failed') { line = 'failed'; state = 'failed'; }
+      else { line = 'waiting'; state = 'waiting'; }
+      if (rec.meta.textContent !== line) rec.meta.textContent = line;
+      rec.cell.dataset.st = state;
+      const label = `${rec.nick}: ${state}${rec.live ? ', ' + clock(now - rec.since) : ''}. Open its tab.`;
+      if (rec.cell.getAttribute('aria-label') !== label) rec.cell.setAttribute('aria-label', label);
+    }
+    // the same clock on every "waiting" line in the panels
+    for (const node of document.querySelectorAll('[data-clock]')) {
+      const rec = W.get(node.dataset.clock);
+      const t = rec && rec.live ? `${rec.approx ? '≥' : ''}${clock(now - rec.since)}` : '';
+      if (node.textContent !== t) node.textContent = t;
+    }
+  }
+
+  // ---- squad bar: one segment per worker, fixed to the top of the viewport (always visible, even scrolled down)
+  function paintBar() {
+    const show = el.dataset.open === 'true' && list.length > 0;
+    bar.hidden = !show;
+    document.documentElement.dataset.live = show && anyLive() ? 'on' : 'off';
+    if (!show) return;
+    if (bar.children.length !== list.length) bar.replaceChildren(...list.map(() => h('span', { class: 'sb-seg' })));
+    list.forEach((rec, i) => {
+      const seg = bar.children[i];
+      seg.style.setProperty('--sig', rec.color);
+      const st = rec.live ? 'live' : rec.st && rec.st.status === 'done' ? 'done' : rec.st && rec.st.status === 'failed' ? 'failed' : 'idle';
+      if (seg.dataset.st !== st) seg.dataset.st = st;
+    });
+  }
+
+  // ---- canvas drawing
+  function prune(rec, now) { while (rec.ev.length && now - rec.ev[0].t > WINDOW_S * 1000) rec.ev.shift(); }
+  function draw(now, tSec) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    const reduced = motion.reduced;
+    const maxChars = Math.max(1, ...list.map((r) => r.chars));
+    list.forEach((rec, i) => {
+      const r = rects[i];
+      if (!r || !r.w) return;
+      const bandH = 18; const base = r.y + r.h - 7; const x0 = r.x + 8; const w = r.w - 16;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); ctx.clip();
+      // landing flash: the cell washes in its colour and fades
+      if (rec.flash > 0.01) { ctx.globalAlpha = rec.flash * 0.35; ctx.fillStyle = rec.color; ctx.fillRect(r.x, r.y, r.w, r.h); rec.flash *= 0.93; }
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = rec.color;
+      if (reduced) {
+        // No movement: a bar of how much has arrived, relative to the busiest worker. State shows in colour and text.
+        ctx.globalAlpha = 0.28; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x0 + w, base); ctx.stroke();
+        ctx.globalAlpha = rec.live || (rec.st && rec.st.status === 'done') ? 1 : 0.3;
+        ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x0 + w * Math.min(1, rec.chars / maxChars), base); ctx.stroke();
+      } else if (rec.live || rec.flash > 0.01 || (rec.st && rec.st.status === 'done')) {
+        prune(rec, now);
+        // bucket real chunks into 0.4 s columns, newest at the right edge
+        const cols = Math.max(8, Math.floor(w / 3)); const colMs = (WINDOW_S * 1000) / cols;
+        const bins = new Float32Array(cols);
+        for (const e of rec.ev) { const k = cols - 1 - Math.floor((now - e.t) / colMs); if (k >= 0 && k < cols) bins[k] += e.n; }
+        ctx.globalAlpha = rec.live ? 0.95 : 0.45; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = 0; k < cols; k++) {
+          const amp = Math.min(1, Math.sqrt(bins[k] / 90));
+          const x = x0 + (k / (cols - 1)) * w;
+          const y = base - amp * bandH;
+          if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        if (rec.live) {
+          // The call is open: a scanner travels the baseline (silence is not stillness), faster after a chunk.
+          const quiet = !rec.ev.length || now - rec.ev[rec.ev.length - 1].t > 1500;
+          const sx = x0 + ((tSec * (quiet ? 0.5 : 1.1) + i * 0.17) % 1) * w;
+          const g = ctx.createLinearGradient(sx - 26, 0, sx + 6, 0);
+          g.addColorStop(0, 'transparent'); g.addColorStop(1, rec.color);
+          ctx.globalAlpha = quiet ? 0.7 : 1; ctx.fillStyle = g; ctx.fillRect(sx - 26, base - 1.5, 32, 3);
+          ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(sx + 5, base, 3.2, 0, 6.3); ctx.fillStyle = rec.color; ctx.fill();
+        }
+      }
+      if (rec.sp && rec.sp.length) {
+        ctx.fillStyle = rec.color;
+        for (const p of rec.sp) { p.t += 1 / 60; p.vy += 90 / 60; p.y = (p.y === undefined ? base : p.y) + p.vy / 60; p.x2 = (p.x2 === undefined ? r.x + p.x * r.w : p.x2) + p.vx / 60; ctx.globalAlpha = Math.max(0, 1 - p.t / p.life); if (p.y >= r.y + r.h - 24) ctx.fillRect(p.x2 - 1.5, p.y, 3, 3); }
+        rec.sp = rec.sp.filter((p) => p.t < p.life);
+      }
+      ctx.restore();
+    });
+    // the combine: finished drafts sit at the left of the wide cell's bottom band and feed the leader node at its right,
+    // one packet per real chunk. It all stays in the band under the text, so nothing crosses a word.
+    const lead = list.find((r) => r.wide);
+    if (lead && !reduced) {
+      const r = rects[list.indexOf(lead)];
+      const drafts = sNow ? sNow.members.map((m, i) => ({ i, ok: m.writer.status === 'done' })).filter((d) => d.ok) : [];
+      const base = r.y + r.h - 9; const x0 = r.x + 10; const lx = r.x + r.w - 16;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(r.x + 1, r.y + r.h - 26, r.w - 2, 25); ctx.clip();
+      if (lead.live) { ctx.strokeStyle = lead.color; ctx.globalAlpha = 0.4; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -tSec * 28; ctx.beginPath(); ctx.moveTo(x0 + drafts.length * 14, base); ctx.lineTo(lx - 12, base); ctx.stroke(); ctx.setLineDash([]); }
+      drafts.forEach((d, k) => { ctx.globalAlpha = 1; ctx.fillStyle = signature(d.i); ctx.fillRect(x0 + k * 14, base - 5, 10, 10); lead._xs = lead._xs || []; lead._xs[d.i] = x0 + k * 14 + 5; });
+      ctx.globalAlpha = 1; ctx.fillStyle = lead.color; ctx.beginPath(); ctx.arc(lx, base, 7 + (lead.live ? Math.sin(tSec * 4) * 1.2 : 0), 0, 6.3); ctx.fill();
+      for (const p of parts) {
+        p.k += 1 / 60 / p.dur;
+        const e = p.k * p.k * (3 - 2 * p.k);
+        ctx.globalAlpha = Math.max(0, 1 - p.k * 0.5); ctx.fillStyle = p.color; ctx.fillRect(p.x0 + (lx - p.x0) * e - 3, base - 3, 6, 6);
+      }
+      parts = parts.filter((p) => p.k < 1);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawOnce() { if (cw) draw(Date.now(), performance.now() / 1000); }
+  function loop() {
+    raf = 0;
+    if (!wantLoop()) return;
+    draw(Date.now(), performance.now() / 1000);
+    raf = requestAnimationFrame(loop);
+  }
+  function kick() { if (!raf && wantLoop()) raf = requestAnimationFrame(loop); }
+
+  function sync(s) {
+    sNow = s;
+    const ws = phaseWorkers(s);
+    const now = Date.now();
+    const rebuilt = build(ws);
+    for (const rec of list) {
+      const w = ws.find((x) => x.target === rec.target);
+      const was = rec.live;
+      rec.st = w.st;
+      rec.live = isLiveSt(w.st) && w.st.status !== 'pricing';
+      rec.chars = ((w.st.text || '').length) + ((w.st.think || '').length);
+      if (rec.live && !was) { rec.since = now; rec.ev = []; rec.done = null; rec.approx = first && rec.chars > 0; } // opened mid-stream: the clock only knows since now
+      if (!rec.live && was) {
+        rec.done = now - rec.since;
+        if (w.st.status === 'done') { rec.flash = 1; landSparks(rec); }
+      }
+    }
+    first = false;
+    if (anyLive()) openUntil = now + 3500;
+    const open = list.length > 0 && (anyLive() || now < openUntil);
+    el.dataset.open = open ? 'true' : 'false';
+    grid.inert = !open;
+    if (open) { if (rebuilt || !cw) { requestAnimationFrame(() => { measure(); kick(); drawOnce(); }); } else { measure(); kick(); } }
+    clearTimeout(sync.closeT);
+    if (list.length && !anyLive() && open) sync.closeT = setTimeout(() => sync(sNow), 3600);
+    paintCells(); paintBar();
+    if (open && !tick) tick = setInterval(() => { if (!document.hidden) { paintCells(); if (motion.reduced) drawOnce(); } }, 1000);
+    if (!open && tick) { clearInterval(tick); tick = 0; }
+    if (motion.reduced && open) requestAnimationFrame(() => { measure(); drawOnce(); });
+  }
+
+  /** A draft landed: sparks leap from the cell's own bottom band (drawn in the rail, never over a word). */
+  function landSparks(rec) {
+    if (motion.reduced) return;
+    rec.sp = [];
+    for (let k = 0; k < 16; k++) rec.sp.push({ x: 0.15 + Math.random() * 0.7, vx: (Math.random() - 0.5) * 70, vy: -(20 + Math.random() * 45), t: 0, life: 0.5 + Math.random() * 0.3 });
+    kick();
+  }
+
+  /** One streamed chunk arrived for `target`: spike its trace; for the combine, send packets from the drafts into the leader. */
+  function delta(d) {
+    if (!d || !d.text) return;
+    const rec = W.get(d.target);
+    if (!rec) return;
+    const now = Date.now();
+    rec.ev.push({ t: now, n: d.text.length });
+    if (rec.ev.length > 600) rec.ev.splice(0, 200);
+    rec.flash = Math.max(rec.flash, 0.12);
+    if (rec.wide && !motion.reduced && rects.length) {
+      const idx = list.indexOf(rec); const r = rects[idx];
+      const ok = sNow ? sNow.members.map((m, i) => (m.writer.status === 'done' ? i : -1)).filter((i) => i >= 0) : [];
+      const k = Math.min(4, 1 + Math.floor(d.text.length / 40));
+      for (let j = 0; j < k && ok.length && parts.length < 60; j++) { const i = ok[Math.floor(Math.random() * ok.length)]; parts.push({ x0: (rec._xs && rec._xs[i]) || r.x + 16, color: signature(i), k: 0, dur: 0.45 + Math.random() * 0.25 }); }
+    }
+    // a chunk also ticks the tab it belongs to
+    if (!motion.reduced) {
+      const tabEl = document.getElementById(`tab-${rec.tab}`);
+      if (tabEl && (!tabEl._tk || now - tabEl._tk > 450)) { tabEl._tk = now; tabEl.animate([{ transform: 'none' }, { transform: 'translateY(-3px)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); }
+    }
+    kick();
+  }
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { paintCells(); kick(); } });
+  motion.media.addEventListener('change', () => { cancelAnimationFrame(raf); raf = 0; sNow && sync(sNow); kick(); });
+  function refresh() { cancelAnimationFrame(raf); raf = 0; if (el.dataset.open === 'true') { measure(); kick(); drawOnce(); } }
+  function dispose() { cancelAnimationFrame(raf); raf = 0; clearInterval(tick); clearTimeout(sync.closeT); bar.remove(); document.documentElement.dataset.live = 'off'; }
+  return { el, sync, delta, dispose, refresh };
+}
