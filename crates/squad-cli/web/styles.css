@@ -334,6 +334,15 @@ kbd { font-size: .9rem; border: 1px solid var(--line-strong); border-bottom-widt
   .theme-box .select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; }
   .theme-box:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
   .switch { padding-right: .6rem; }
+  .budget-num { white-space: nowrap; font-size: .85rem; }
+  .budget-of { font-size: .8rem; }
+  .consent .totals { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1rem; padding: .5rem 0; }
+  .consent .totals .big { font-size: 1.45rem; }
+  .consent .totals .dim { font-size: .9rem; }
+  .consent .lead { margin-bottom: .4rem; }
+  .consent h2 { font-size: 1.15rem; margin-bottom: .2rem; }
+  .card.panel { padding: .8rem; }
+  .opts { margin: .6rem 0; }
 }
 @media (pointer: coarse) { .btn kbd, .kbd-hint, .fine kbd { display: none; } }
 
