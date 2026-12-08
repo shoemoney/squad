@@ -25,6 +25,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- **Web debate Stop matches the terminal.** The button promised a judge but stopped with none. It now opens the terminal's choices: Keep going (recommended), Finish this turn then judge what exists, or Stop without a judge and go back to the menu.
+- **A code-pack test no longer depends on inode reuse.** The swapped-file test holds the checked file's inode with a hard link, so Linux cannot hand the same number to the replacement (it failed on the ubuntu CI runner).
 - **Empty files are in the code pack.** An empty `__init__.py` is now sent as a header with no body (`=== path (0 lines, empty file) ===`), so reviews stop calling existing files missing. The code prompts also tell writers that files listed as left out exist but were not sent. Binaries and lockfiles stay out.
 - **The ruling tally counts each attack ID once.** A row "B-D1 + C-D1" plus a later row "C-D1 | MERGE into B-D1" no longer counts C-D1 twice (the habit-tracker ruling showed 24 found from 22 distinct IDs). When rows disagree the strongest verdict wins: ACCEPT, then MERGE, then REJECT.
 - **Typical cost no longer underestimates the combine.** The typical output sizes are re-derived from the real run files (writer 4.6k, combine stage 11.5k, ruling 11.3k tokens) and the attackers and ruling are priced on the Ultimate PRD's real size. Typical stays display-only and never above the worst case.

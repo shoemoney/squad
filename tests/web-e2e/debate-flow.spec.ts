@@ -77,19 +77,26 @@ test.describe('debates', () => {
 test.describe('a debate that is stopped', () => {
   test.use({ stackOptions: { mock: { MOCK_DELAY: '0.08' } } });
 
-  test('Stop ends the turns early, keeps what was said and offers to save it', async ({ app }) => {
+  test('Stop offers the terminal choices: keep going, or finish this turn and let the judge rule', async ({ app }) => {
     await menuOption(app, 5).click();
     await app.locator('#question').fill(QUESTION);
     await app.locator('#question').press('Enter');
     await approve(app);
     // Let two turns finish, so there is something for the judge to rule on; the slow mock leaves four to go.
     await waitState(app, 'two turns done', (s) => s.debate.turns.filter((t: { status: string }) => t.status === 'done').length >= 2);
-    await app.getByRole('button', { name: 'Stop the debate and judge what was said' }).click();
-    await waitState(app, 'stopped', (s) => s.debate.status === 'stopped');
+    // Keep going closes the choices and changes nothing.
+    await app.getByRole('button', { name: 'Stop the debate…' }).click();
+    await expect(app.getByRole('button', { name: /Keep going \(recommended\)/ })).toBeVisible();
+    await app.getByRole('button', { name: /Keep going \(recommended\)/ }).click();
+    await expect(app.getByRole('button', { name: 'Stop the debate…' })).toBeVisible();
+    expect((await state(app)).debate.status).toBe('running');
+    // Finish this turn, then judge: the debate ends early and the judge rules on what exists.
+    await app.getByRole('button', { name: 'Stop the debate…' }).click();
+    await app.getByRole('button', { name: 'Finish this turn, then judge what exists' }).click();
+    await waitState(app, 'finished with a judge', (s) => s.debate.status === 'finished');
     expect((await state(app)).debate.turns.filter((t: { status: string }) => t.status === 'done').length).toBeLessThan(6);
-    // The page offers the next steps, and what was argued so far can still be saved.
+    // The page offers the next steps, and the debate can still be saved.
     await expect(app.getByRole('button', { name: /Save the log \(recommended\)/ })).toBeVisible();
-    await expect(app.getByRole('button', { name: 'Start another debate' })).toBeVisible();
-    await expect(app.getByRole('button', { name: 'Stop the debate and judge what was said' })).toHaveCount(0);
+    await expect(app.getByRole('button', { name: 'Stop the debate…' })).toHaveCount(0);
   });
 });

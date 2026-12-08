@@ -18,6 +18,7 @@ export function mount() {
   let peek = false;
   let saved = null;
   let wasDone = false;
+  let askStop = false; // the "Stop the debate?" choices are open
   const pick = { list: null }; // the option list on screen, for the number keys and Enter
 
   function sideModel(side) {
@@ -39,6 +40,23 @@ export function mount() {
         h('p', { class: 'dim' }, `Judge: ${friendly(setup.judge)} · ${setup.rounds} round${setup.rounds === 1 ? '' : 's'}`)),
       store.state.notice ? h('p', { class: 'notice', role: 'status' }, store.state.notice) : null,
       store.state.debate.failure ? h('p', { class: 'error', role: 'alert' }, store.state.debate.failure) : null);
+  }
+
+  // The terminal's Esc choices: keep going, finish this turn and judge, or stop without a judge.
+  function stopBox() {
+    if (!askStop) {
+      return h('div', { class: 'row' }, button({ label: 'Stop the debate…', icon: 'pause', onclick: () => { askStop = true; paint(); } }));
+    }
+    const close = () => { askStop = false; paint(); };
+    const items = [
+      { label: 'Keep going (recommended)', icon: 'back', act: close },
+      { label: 'Finish this turn, then judge what exists', icon: 'scale', act: () => { askStop = false; act({ type: 'debate_decide', decision: 'end' }).catch(() => {}); } },
+      { label: 'Stop without a judge and go back to the menu', icon: 'pause', act: async () => { askStop = false; try { await act({ type: 'debate_stop' }); await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } },
+    ];
+    const list = optionList({ label: 'Stop the debate? Every call already sent is paid for.', items });
+    pick.list = list;
+    setTimeout(() => list.focusSelected(), 0);
+    return list;
   }
 
   function decisionBox(turn) {
@@ -180,7 +198,7 @@ export function mount() {
       const over = d.status === 'finished' || d.status === 'stopped';
       // Over: the result and what to do next come first; the long rounds follow.
       body = [over ? verdictLine() : null, over ? afterBox() : null, over ? judgeBox() : null, rounds(), over ? null : judgeBox(), over ? null : afterBox(),
-        d.status === 'running' ? h('div', { class: 'row' }, button({ label: 'Stop the debate and judge what was said', icon: 'pause', onclick: () => act({ type: 'debate_stop' }).catch(() => {}) })) : null,
+        d.status === 'running' ? stopBox() : null,
         d.status === 'idle' ? h('div', { class: 'row' }, button({ label: 'Back to the menu', icon: 'back', onclick: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } })) : null,
         d.status === 'running' ? h('aside', { class: 'next compact', role: 'status' }, h('p', null, 'The debaters take turns, then the judge scores every round. Nothing needs your answer right now. If a turn fails, the choices appear on its card.')) : null];
     }
