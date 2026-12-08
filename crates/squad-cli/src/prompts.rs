@@ -1153,7 +1153,7 @@ mod combine_tests {
 #[cfg(test)]
 mod blow_tests {
     use super::*;
-    const TALLY: (usize, usize, usize, usize, usize) = (24, 14, 4, 6, 0);
+    const TALLY: (usize, usize, usize, usize, usize) = (22, 14, 4, 4, 0);
 
     #[test]
     fn the_real_leader_answer_without_changed_sections_is_tallied_and_spliced() {

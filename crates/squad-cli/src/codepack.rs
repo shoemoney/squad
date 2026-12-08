@@ -313,7 +313,11 @@ fn is_doc_path(path: &str) -> bool {
 }
 
 fn parse_header(line: &str) -> Option<(String, usize)> {
-    let inner = line.strip_prefix("=== ")?.strip_suffix(" lines) ===")?;
+    let inner = line.strip_prefix("=== ")?;
+    if let Some(path) = inner.strip_suffix(" (0 lines, empty file) ===") {
+        return Some((path.to_owned(), 0));
+    }
+    let inner = inner.strip_suffix(" lines) ===")?;
     let (path, count) = inner.rsplit_once(" (")?;
     Some((path.to_owned(), count.parse().ok()?))
 }
@@ -1121,7 +1125,10 @@ pub fn build_cancellable(
             continue;
         };
         if bytes.is_empty() {
-            skipped.push(skip("empty file".to_owned()));
+            // Kept as a header with no body, so a model sees the file exists (an empty
+            // `__init__.py` is real and must not be called missing).
+            total_read += meta.len();
+            kept.push((class, path, String::new(), meta.len()));
             continue;
         }
         if bytes.contains(&0) {
@@ -1162,7 +1169,11 @@ pub fn build_cancellable(
     for (class, path, text, bytes) in kept {
         use std::fmt::Write as _;
         let count = text.lines().count();
-        let _ = writeln!(body, "=== {path} ({count} lines) ===");
+        if text.is_empty() {
+            let _ = writeln!(body, "=== {path} (0 lines, empty file) ===");
+        } else {
+            let _ = writeln!(body, "=== {path} ({count} lines) ===");
+        }
         for (i, line) in text.lines().enumerate() {
             let _ = writeln!(body, "{:>5}| {line}", i + 1);
         }
@@ -1377,19 +1388,31 @@ mod tests {
         assert!(why(&pack, "big.txt").starts_with("over 200 KB"));
         assert!(why(&pack, "blob.dat").starts_with("binary"));
         assert!(why(&pack, "nul.txt").contains("NUL"));
-        assert!(why(&pack, "empty.txt").contains("empty"));
+        assert!(pack.skipped.iter().all(|s| s.path != "empty.txt"));
         let kept: Vec<&str> = pack.files.iter().map(|f| f.path.as_str()).collect();
         assert_eq!(
             kept,
             [
                 "README.md",
                 "Cargo.toml",
+                "empty.txt",
                 "src/lib.rs",
                 "src/main.rs",
                 "tests/it.rs"
             ],
             "README, manifests, source, then tests"
         );
+    }
+
+    #[test]
+    fn empty_text_files_are_in_the_pack_as_a_bodiless_header() {
+        let dir = sample();
+        let pack = build(dir.path(), &PackOptions::default()).unwrap();
+        assert!(pack.text.contains("=== empty.txt (0 lines, empty file) ===\n\n"));
+        assert!(pack.files.iter().any(|f| f.path == "empty.txt" && f.lines == 0));
+        let saved = Pack::from_saved("x", dir.path(), (*pack.text).clone());
+        assert!(saved.files.iter().any(|f| f.path == "empty.txt" && f.lines == 0));
+        assert!(pack.files.iter().all(|f| f.path != "blob.dat" && f.path != "Cargo.lock"));
     }
 
     #[test]

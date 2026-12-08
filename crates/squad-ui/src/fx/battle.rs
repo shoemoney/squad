@@ -189,11 +189,22 @@ impl Tally {
     }
 }
 
-/// Count the verdict of every row in the leader's ruling table; header and separator rows are
-/// not findings.
+/// Count the verdict of every finding in the leader's ruling table; header and separator rows
+/// are not findings. Each distinct attack ID counts once, however many rows name it (a row
+/// "B-D1 + C-D1" and a later row "C-D1 | MERGE into B-D1" are one C-D1). When rows disagree on
+/// an ID the strongest verdict wins: ACCEPT > MERGE > REJECT > anything else.
 pub fn tally_rulings(rulings: &str) -> Tally {
-    let mut t = Tally::default();
-    for row in rulings.lines().filter(|l| l.trim_start().starts_with('|')) {
+    // 3 accepted, 2 merged, 1 rejected, 0 other.
+    let mut ids: Vec<(String, u8)> = Vec::new();
+    let mut put = |id: String, rank: u8| match ids.iter_mut().find(|(k, _)| *k == id) {
+        Some((_, r)) => *r = (*r).max(rank),
+        None => ids.push((id, rank)),
+    };
+    for (row_no, row) in rulings
+        .lines()
+        .filter(|l| l.trim_start().starts_with('|'))
+        .enumerate()
+    {
         let cells: Vec<&str> = row
             .trim()
             .trim_matches('|')
@@ -225,22 +236,36 @@ pub fn tally_rulings(rulings: &str) -> Tally {
         };
         let rest = cells[2..].join(" ").to_uppercase();
         // "B-D3, C-D1" is two findings in one row.
-        let n = cells[0]
+        let mut row_ids: Vec<String> = cells[0]
             .split([',', '/', '&', ';', '+'])
-            .filter(|id| !id.trim().is_empty())
-            .count()
-            .max(1);
-        if verdict.contains("ACCEPT") {
-            // "ACCEPT (merged)" on "B-D1 + C-D1": the first stands, the rest folded into it.
-            let folded = if dup(&verdict) { n - 1 } else { 0 };
-            t.accepted += n - folded;
-            t.merged += folded;
-        } else if dup(&verdict) || (verdict.contains("REJECT") && dup(&rest)) {
-            t.merged += n;
-        } else if verdict.contains("REJECT") {
-            t.rejected += n;
-        } else {
-            t.other += n;
+            .map(|id| id.trim().to_uppercase())
+            .filter(|id| !id.is_empty())
+            .collect();
+        if row_ids.is_empty() {
+            // No readable ID: the row still counts once, as its own finding.
+            row_ids.push(format!("#row{row_no}"));
+        }
+        for (i, id) in row_ids.into_iter().enumerate() {
+            let rank = if verdict.contains("ACCEPT") {
+                // "ACCEPT (merged)" on "B-D1 + C-D1": the first stands, the rest folded into it.
+                if dup(&verdict) && i > 0 { 2 } else { 3 }
+            } else if dup(&verdict) || (verdict.contains("REJECT") && dup(&rest)) {
+                2
+            } else if verdict.contains("REJECT") {
+                1
+            } else {
+                0
+            };
+            put(id, rank);
+        }
+    }
+    let mut t = Tally::default();
+    for (_, rank) in ids {
+        match rank {
+            3 => t.accepted += 1,
+            2 => t.merged += 1,
+            1 => t.rejected += 1,
+            _ => t.other += 1,
         }
     }
     t
@@ -1608,6 +1633,22 @@ mod tests {
         );
         assert_eq!((t.accepted, t.rejected, t.merged), (2, 6, 2), "{t:?}");
         assert_eq!(t.found(), 10);
+    }
+
+    #[test]
+    fn a_repeated_id_counts_once_with_accept_over_merge_over_reject() {
+        let t = tally_rulings(
+            "| ID | Verdict | Reason |\n|---|---|---|\n\
+             | B-D1 + C-D1 | ACCEPT (merged) | x |\n\
+             | C-D1 | MERGE into B-D1 | same |\n\
+             | D-D1 | REJECT | no |\n\
+             | D-D1 | MERGE into A-D1 | dup |\n\
+             | E-D1 | REJECT | no |\n\
+             | E-D1 | ACCEPT | yes |",
+        );
+        // B-D1 accepted, C-D1 merged (once), D-D1 merged, E-D1 accepted.
+        assert_eq!((t.accepted, t.rejected, t.merged, t.other), (2, 0, 2, 0), "{t:?}");
+        assert_eq!(t.found(), 4);
     }
 
     /// Width and height axes for the render sweeps. The default run keeps the

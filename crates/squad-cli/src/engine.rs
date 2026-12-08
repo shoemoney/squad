@@ -2373,7 +2373,7 @@ impl Shared {
             for info in &member_infos {
                 usd += money::typical_call_usd(
                     info,
-                    prompt + money::TYPICAL_COMBINE_OUT,
+                    prompt + money::TYPICAL_ULTIMATE_TOKENS,
                     pack,
                     true,
                     money::TYPICAL_ATTACK_OUT,
@@ -2381,7 +2381,7 @@ impl Shared {
             }
             usd += money::typical_call_usd(
                 leader,
-                prompt + money::TYPICAL_COMBINE_OUT + n * money::TYPICAL_ATTACK_OUT,
+                prompt + money::TYPICAL_ULTIMATE_TOKENS + n * money::TYPICAL_ATTACK_OUT,
                 pack,
                 true,
                 money::TYPICAL_RULING_OUT,

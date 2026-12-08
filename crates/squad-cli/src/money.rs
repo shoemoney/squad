@@ -65,23 +65,32 @@ pub fn input_tokens(chars: usize) -> u64 {
 
 // Typical output sizes, for the "Typical cost" line only. They are display numbers: never used
 // for approval, holds, max_usd or the daily cap, which all stay on the worst case.
-// Source: the PRDs and replies of the evidence runs under docs/notes (code-review-squad,
-// feature-web-squad, cook r0 runs) are 2k-9k tokens for a writer, 3k-12k for a combine or ruling,
-// 1k-3k for an attack; these are round upper-middle values. Retries are not part of "typical".
+// Source (re-derived 2026-12-07): the two evidence runs in
+// docs/notes/cook/code-modes/evidence/r1/runs/ (habit-tracker-code-review and
+// add-weekly-email-digests...), word counts of the saved files at 1.4 tokens per word:
+//   writer PRDs (dsflash, gemflash, mini; 6 files)      avg 3.3k words  -> 4.6k tokens
+//   Ultimate PRD (4,943 and 6,202 words)                avg 5.6k words  -> 7.8k tokens
+//   combine stage = analysis + Ultimate PRD + audit     6.9k and 9.5k words -> 9.7k and 13.3k, avg 11.5k
+//   ruling stage = blow-it-up rulings + v2 PRD          7.9k and 8.2k words -> 11.0k and 11.5k, avg 11.3k
+// The old 10k combine figure showed about half the real combine stage ($0.025-$0.031 measured in
+// run.json). Attack replies are not saved in those folders, so that figure is unchanged.
+// Retries are not part of "typical".
 /// A writer's PRD.
-pub const TYPICAL_WRITER_OUT: u64 = 8_000;
-/// The combine into the Ultimate PRD.
-pub const TYPICAL_COMBINE_OUT: u64 = 10_000;
+pub const TYPICAL_WRITER_OUT: u64 = 4_600;
+/// The combine stage: analysis, the Ultimate PRD and the audit.
+pub const TYPICAL_COMBINE_OUT: u64 = 11_500;
 /// One attack (the defect list).
 pub const TYPICAL_ATTACK_OUT: u64 = 3_000;
 /// The ruling plus the v2 PRD.
-pub const TYPICAL_RULING_OUT: u64 = 12_000;
+pub const TYPICAL_RULING_OUT: u64 = 11_300;
 /// Hidden reasoning a reasoning model adds at the low effort Squad asks for.
 pub const TYPICAL_REASONING_OUT: u64 = 2_000;
 /// System prompt, idea and framing around the pack or the PRDs.
 pub const TYPICAL_PROMPT_TOKENS: u64 = 3_000;
-/// A PRD read back by a later stage.
-pub const TYPICAL_PRD_TOKENS: u64 = 8_000;
+/// A writer's PRD read back by the combine.
+pub const TYPICAL_PRD_TOKENS: u64 = 4_600;
+/// The Ultimate PRD read back by the attackers and the ruling.
+pub const TYPICAL_ULTIMATE_TOKENS: u64 = 7_800;
 
 /// What one call typically costs, in dollars: `rest_tokens` of prompt, `pack_tokens` of cached
 /// pack (read at the cache-read price when `hot`, else written at the cache-write price), and
