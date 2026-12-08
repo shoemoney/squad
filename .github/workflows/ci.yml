@@ -48,7 +48,8 @@ jobs:
 
   web-e2e:
     name: web interface end-to-end (Playwright)
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is now 26.04, and Playwright has no Chromium build for it yet.
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
