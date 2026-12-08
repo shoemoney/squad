@@ -86,7 +86,7 @@ function themeSelect() {
   const add = (value, label) => select.appendChild(h('option', { value }, label));
   add('squad-dark', 'Squad dark');
   add('squad-light', 'Squad light');
-  const proper = (slug) => { const w = String(slug).replace(/[-_]+/g, ' ').trim(); return w.charAt(0).toUpperCase() + w.slice(1); };
+  const proper = (slug) => { const w = String(slug).replace(/[-_]+/g, ' ').trim(); return (w.charAt(0).toUpperCase() + w.slice(1)).replace(/^Github/, 'GitHub'); };
   for (const t of (store.themes ? store.themes.themes : [])) add(t.name, proper(t.name));
   if (![...select.options].some((o) => o.value === name)) name = 'squad-dark';
   select.value = name;
