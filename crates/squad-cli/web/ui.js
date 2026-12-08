@@ -133,7 +133,7 @@ export function optionList({ items, label, selected = 0, onKey = true }) {
  * Type-ahead text input. `source(query)` returns a promise of strings. Arrow keys move through the
  * suggestions, Enter or Tab take the highlighted one, Esc closes the list.
  */
-export function combobox({ id, label, value = '', placeholder = '', source, onInput, onPick, help }) {
+export function combobox({ id, label, value = '', placeholder = '', source, onInput, onPick, help, openOnFocus = false }) {
   const input = h('input', {
     id, class: 'input', type: 'text', value, placeholder, autocomplete: 'off', spellcheck: 'false',
     role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': id + '-list',
@@ -174,7 +174,7 @@ export function combobox({ id, label, value = '', placeholder = '', source, onIn
     paint();
   };
   input.addEventListener('input', () => { onInput && onInput(input.value); refresh(); });
-  input.addEventListener('focus', () => { if (source) refresh(); });
+  if (openOnFocus) input.addEventListener('focus', () => { if (source) refresh(); });
   input.addEventListener('blur', () => setTimeout(close, 120));
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); at = (at + 1) % items.length; paint(); }
@@ -184,6 +184,35 @@ export function combobox({ id, label, value = '', placeholder = '', source, onIn
   });
   wrap.input = input;
   return wrap;
+}
+
+/** The page has one h1: shift every heading in a rendered document down a level (h1 becomes h2, and so on). */
+export function demoteHeadings(root) {
+  const level = (el) => +el.tagName[1];
+  for (const el of [...root.querySelectorAll('h1,h2,h3,h4,h5')].reverse()) {
+    const next = document.createElement('h' + (level(el) + 1));
+    next.append(...el.childNodes);
+    for (const a of el.attributes) next.setAttribute(a.name, a.value);
+    el.replaceWith(next);
+  }
+}
+
+/** An inline error for a field: shows the message under it, marks the field invalid, clears on the next edit. */
+export function fieldError(input, id) {
+  const p = h('p', { class: 'error field-error', id, role: 'alert', hidden: true });
+  const clear = () => { p.hidden = true; p.textContent = ''; input.removeAttribute('aria-invalid'); };
+  input.addEventListener('input', clear);
+  return {
+    el: p,
+    clear,
+    show(text) {
+      p.textContent = text; p.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      const d = (input.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+      if (!d.includes(id)) input.setAttribute('aria-describedby', [...d, id].join(' '));
+      input.focus();
+    },
+  };
 }
 
 /** A button with an icon and a visible keyboard hint. */
@@ -199,10 +228,11 @@ export function spinner(text) {
 /** Whether the viewer asked for less motion, or turned effects off here. */
 export const motion = {
   media: window.matchMedia('(prefers-reduced-motion: reduce)'),
-  forceOff: false,
+  forceOff: (() => { try { return localStorage.getItem('squad-effects') === 'off'; } catch { return false; } })(),
   get reduced() { return this.media.matches || this.forceOff; },
 };
-export function setMotionOff(off) {
+export function setMotionOff(off, remember = false) {
   motion.forceOff = off;
+  if (remember) { try { localStorage.setItem('squad-effects', off ? 'off' : 'on'); } catch { /* private window: fine */ } }
   document.documentElement.dataset.motion = motion.reduced ? 'reduced' : 'full';
 }

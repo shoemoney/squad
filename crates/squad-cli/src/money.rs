@@ -435,6 +435,10 @@ impl Ledger {
             _ => 0,
         }
     }
+    /// Money held for calls still in flight today (already counted inside `spent`).
+    pub fn held(&self) -> Micros {
+        self.holds.get(&self.now()).copied().unwrap_or(0)
+    }
     /// Run `change(day_total) -> new_total` under the exclusive lock and persist it atomically.
     /// Returns what `change` returned.
     fn locked<T>(

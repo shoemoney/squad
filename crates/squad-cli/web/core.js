@@ -102,7 +102,7 @@ function merge(name, data) {
     case 'pricing': s.pricing = data.kind; break;
     case 'fit': s.fit = data.fit; break;
     case 'pack': s.pack = data; break;
-    case 'started': s.folder = data.folder; s.screen = 'run'; break;
+    case 'started': s.folder = data.folder; s.screen = 'run'; ui.tab = 0; ui.finaleClosed = false; break;
     case 'saved': if (s.members[data.index]) s.members[data.index].writer.path = data.path; break;
     case 'blow': s.blow = data; break;
     case 'finale': s.finished = true; break;
@@ -131,6 +131,9 @@ export function connect() {
         merge(name, data);
         if (name === 'stage' || name === 'blow' || name === 'finale' || name === 'failed') refreshDaily();
         if (name === 'stage' && /^(turn|judge|summary)/.test(data.target) && /done|failed/.test(data.stage.status)) syncSoon();
+        // Saved file paths only travel in a snapshot: fetch them when a stage lands, so Read and Build work at once.
+        if (name === 'stage' && /^(member|combine|blow)/.test(data.target) && data.stage.status === 'done') syncPaths(3);
+        if (name === 'blow' || name === 'finale') syncPaths(3);
       }
       if (name === 'failed') toast(data.message, 'error');
       emit('event', { name, data });
@@ -156,6 +159,28 @@ function syncSoon() {
       }
     } catch { /* the stream carries on */ }
   }, 250);
+}
+
+/** Copy the saved-file paths (and the Blow it up result) from the server's own state into the local copy. */
+let pathsTimer = 0;
+function syncPaths(retries) {
+  clearTimeout(pathsTimer);
+  pathsTimer = setTimeout(async () => {
+    try {
+      const fresh = await api('/api/state');
+      const s = store.state;
+      if (!s) return;
+      fresh.members.forEach((m, i) => { if (s.members[i] && m.writer.path) s.members[i].writer.path = m.writer.path; });
+      if (fresh.combine.path) s.combine.path = fresh.combine.path;
+      if (fresh.blow) {
+        for (const k of ['v2_path', 'findings_path', 'v2', 'tally', 'kept_v1']) if (fresh.blow[k] !== undefined && fresh.blow[k] !== null) s.blow[k] = fresh.blow[k];
+      }
+      s.daily = fresh.daily;
+      emit('event', { name: 'sync', data: {} });
+      const missing = (s.combine.status === 'done' && !s.combine.path) || (s.blow.rule.status === 'done' && s.blow.v2 && !s.blow.v2_path);
+      if (missing && retries > 0) syncPaths(retries - 1);
+    } catch { /* the stream carries on */ }
+  }, retries === 3 ? 200 : 700);
 }
 
 let dailyTimer = 0;

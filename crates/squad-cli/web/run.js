@@ -2,11 +2,12 @@
 // the finale with the hand-off prompt, and the reader. Streaming text is shown with textContent;
 // finished documents are the server's own rendered Markdown.
 import { store, ui, api, act, go, openReader, openHandoff, closeOverlay, isLocal, stageOf } from './core.js';
-import { h, button, optionList, toast, money, display, spinner, setServerHtml, relPath, copyText, chars, announce } from './ui.js';
+import { h, button, optionList, toast, money, display, spinner, setServerHtml, relPath, copyText, chars, announce, demoteHeadings } from './ui.js';
 import { icon } from './icons.js';
 import { pricingPanel, consentPanel, fitPanel } from './views.js';
-import { createBattle, setBattle, signature } from './fx.js';
+import { createBattle, setBattle, signature, setFxZone } from './fx.js';
 
+const root_ = { finaleEl: null }; // the finale card on screen, so the Next list can copy from it
 const MODE_LABEL = { plan: 'Plan My Idea', feature: 'Plan a New Feature', review: 'Code Review', design: 'Design Review' };
 
 // ---------------------------------------------------------------- derived facts
@@ -46,9 +47,9 @@ function docView(stage, fallbackLabel) {
   const plain = () => box.replaceChildren(h('pre', { class: 'stream' }, stage.text || ''));
   if (!rel) { plain(); return box; }
   const key = rel + ':' + (stage.text || '').length;
-  if (docCache.has(key)) { setServerHtml(box, docCache.get(key)); return box; }
+  if (docCache.has(key)) { setServerHtml(box, docCache.get(key)); demoteHeadings(box); return box; }
   box.replaceChildren(spinner('Opening the document'));
-  api('/api/doc?path=' + encodeURIComponent(rel)).then((d) => { docCache.set(key, d.html); setServerHtml(box, d.html); }).catch(plain);
+  api('/api/doc?path=' + encodeURIComponent(rel)).then((d) => { docCache.set(key, d.html); setServerHtml(box, d.html); demoteHeadings(box); }).catch(plain);
   return box;
 }
 
@@ -164,11 +165,11 @@ function nextOptions() {
   }
   if (blowDone()) {
     const doc = s.blow.v2 ? 'v2' : 'Ultimate';
-    const o = [{ label: `Build it with your coding agent (${doc}) (recommended)`, icon: 'build', hint: 'A ready-to-paste prompt for Claude Code, Codex or Cursor', act: () => openFinalHandoff() }];
+    const o = [{ label: `Copy the build prompt (${doc}) (recommended)`, icon: 'copy', hint: 'A ready-to-paste prompt for Claude Code, Codex or Cursor', act: () => (root_.finaleEl ? root_.finaleEl.copyNow() : openFinalHandoff()) }];
     if (s.blow.v2_path) o.push({ label: 'Read v2', icon: 'book', act: () => openDoc('Ultimate v2', s.blow.v2_path) });
     else if (s.combine.path) o.push({ label: 'Read the Ultimate', icon: 'book', act: () => openDoc('Ultimate PRD', s.combine.path) });
     if (s.blow.findings_path) o.push({ label: 'Read findings', icon: 'book', act: () => openDoc('Findings', s.blow.findings_path) });
-    o.push(newPlan);
+    o.push({ label: 'Open the hand-off page (copy or download)', icon: 'build', act: () => openFinalHandoff() }, newPlan);
     return o;
   }
   if (s.combine.status === 'done') {
@@ -227,13 +228,18 @@ function runView() {
   let lastBlow = 'idle';
   let finaleShown = false;
 
+  // The head is built once and never moved, so the milestone zone inside it keeps its animation while the page repaints.
+  const zone = h('div', { class: 'fx-zone', 'aria-live': 'off' });
+  const headText = h('div', { class: 'run-head' });
+  const headWrap = h('div', { class: 'run-head-grid' }, headText, zone);
+  setFxZone(zone);
   function head() {
     const s = store.state;
     const sp = (st) => (st.cost_micros || 0) + (st.banked_micros || 0);
     const total = s.earlier_micros + members().reduce((a, m) => a + sp(m.writer) + sp(m.attack), 0) + sp(s.combine) + sp(s.blow.rule);
-    return h('div', { class: 'run-head' },
+    return [
       h('p', { class: 'eyebrow' }, MODE_LABEL[s.mode] || 'Squad', s.from_disk ? ' (opened from disk)' : ''),
-      h('h1', { class: 'idea' }, s.idea || 'Your plan'),
+      h('h1', { class: 'idea', title: s.idea || '' }, s.idea || 'Your plan'),
       h('div', { class: 'meta' },
         h('span', null, icon('coin'), `Spent on this run: ${money(total)}`),
         s.folder && relPath(s.folder) ? h('span', { class: 'dim' }, icon('folder'), relPath(s.folder)) : null,
@@ -241,7 +247,7 @@ function runView() {
         s.yolo.run ? h('span', { class: 'chip running' }, icon('bolt'), 'YOLO is approving prices for this run') : null,
         s.yolo.paused ? h('span', { class: 'chip failed' }, 'YOLO paused') : null),
       s.notice ? h('p', { class: 'notice', role: 'status', 'data-kind': /stopped|cannot|fail/i.test(s.notice) ? 'warn' : 'info' }, s.notice) : null,
-      s.pack ? packLine(s.pack) : null);
+      s.pack ? packLine(s.pack) : null];
   }
   function packLine(p) {
     return h('p', { class: 'dim packline' }, icon('folder'), `${p.name}: ${p.files.toLocaleString()} files read, ${p.skipped} skipped, ${p.lines.toLocaleString()} lines, about ${p.tokens.toLocaleString()} tokens`);
@@ -274,7 +280,6 @@ function runView() {
   }
   function selectTab(i, focus) {
     ui.tab = i;
-    ui.camera = i === blowTab() ? ui.camera : ui.camera;
     paint();
     if (focus) root.querySelector(`#tab-${i}`)?.focus();
   }
@@ -307,7 +312,7 @@ function runView() {
     }
     const list = optionList({ label: 'Next', items: opts, selected: 0 });
     root.nextList = list;
-    return h('aside', { class: 'next', 'aria-label': 'Next steps' }, h('h2', { class: 'next-title' }, 'Next', h('span', { class: 'dim' }, ' · Enter takes 1 · or press a number')), list);
+    return h('aside', { class: 'next decision', 'aria-label': 'Next steps' }, h('h2', { class: 'next-title' }, 'Next'), h('p', { class: 'help kbd-hint' }, 'Press a number, or Enter for the first choice.'), list);
   }
 
   function finale() {
@@ -316,8 +321,7 @@ function runView() {
     const t = b.tally;
     const path = b.v2_path || s.combine.path;
     const box = h('section', { class: 'card finale', 'aria-labelledby': 'finale-title' },
-      h('p', { class: 'eyebrow' }, icon('trophy'), 'Done'),
-      h('h2', { id: 'finale-title' }, 'Your plan is ready'),
+      h('h2', { id: 'finale-title' }, icon('trophy'), 'Your plan is ready'),
       t ? h('p', { class: 'lead' }, `${t.found} finding${t.found === 1 ? '' : 's'}: ${t.accepted} accepted, ${t.rejected} rejected${t.merged ? `, ${t.merged} merged` : ''}. ${b.v2 ? `${t.patched} section${t.patched === 1 ? '' : 's'} of v2 changed.` : 'No section needed changing, so v1 stays.'}` ) : null,
       b.kept_v1 ? h('p', { class: 'warn' }, b.kept_v1) : null);
     const prompt = h('pre', { class: 'stream small', tabindex: '0', 'aria-label': 'The hand-off prompt' }, 'Loading the prompt…');
@@ -326,10 +330,11 @@ function runView() {
     if (path) {
       api('/api/handoff?path=' + encodeURIComponent(relPath(path) || path)).then((r) => { promptText = r.prompt; prompt.textContent = r.prompt; }).catch((e) => { prompt.textContent = e.message; });
     }
-    const copy = button({ label: 'Copy the prompt (recommended)', kind: 'primary', icon: 'copy', key: 'c', onclick: async () => {
-      if (!promptText) return;
+    const copy = button({ label: 'Copy the prompt', kind: 'ghost', icon: 'copy', key: 'c', onclick: async () => {
+      if (!promptText) { toast('The prompt is still loading. Try again in a second.'); return; }
       const ok = await copyText(promptText);
       status.textContent = ok ? 'Copied. Paste it into Claude Code, Codex or Cursor in an empty folder.' : 'Your browser blocked copying. Select the text above and copy it by hand.';
+      toast(ok ? 'Prompt copied. Paste it into your coding agent.' : 'Your browser blocked copying. Select the text and copy it by hand.', ok ? 'info' : 'error');
       if (ok) announce('Prompt copied to the clipboard.');
     } });
     box.append(
@@ -347,6 +352,7 @@ function runView() {
   function paint() {
     const s = store.state;
     liveEls.clear();
+    root.fit = null; root.nextList = null; root_.finaleEl = null;
     // The battle follows the run even while another tab is open, so nothing replays when you come back.
     if (!battle && (s.blow.rule.status !== 'idle' || members().some((m) => m.attack.status !== 'idle'))) { battle = createBattle(); setBattle(battle); }
     if (battle) battle.update(s);
@@ -365,16 +371,28 @@ function runView() {
     } else {
       key = 'tabs';
       const showFinale = blowDone() && !ui.finaleClosed;
-      body = [tabs(), tabPanel(), showFinale ? (root.finaleEl = finale()) : null, nextBox()];
+      const nextEl = nextBox();
+      const decision = nextEl && nextEl.classList.contains('decision');
+      // A decision goes above the documents so it is never below the fold; a status line stays below them.
+      body = [decision ? nextEl : null, tabs(), tabPanel(), showFinale ? (root_.finaleEl = finale()) : null, decision ? null : nextEl];
     }
     panelKey = key;
-    root.replaceChildren(head(), ...body.filter(Boolean));
+    headText.replaceChildren(...head());
+    if (root.firstChild !== headWrap) root.prepend(headWrap);
+    while (headWrap.nextSibling) headWrap.nextSibling.remove();
+    root.append(...body.filter(Boolean));
+    const sel = root.querySelector('.tabs [aria-selected=true]');
+    const strip = sel && sel.parentElement;
+    if (strip && (sel.offsetLeft < strip.scrollLeft || sel.offsetLeft + sel.offsetWidth > strip.scrollLeft + strip.clientWidth)) strip.scrollLeft = Math.max(0, sel.offsetLeft - 32);
     const f = root.querySelector('.fit-focus');
     if (f) f.focus();
   }
 
   const focusFirst = () => {
-    const el = root.nextList || (consent && consent.el.querySelector('.opt')) || (root.fit && root.fit.el.querySelector('.opt')) || root.querySelector('[role=tab][aria-selected=true]');
+    const s = store.state;
+    if (s.quote && s.quote.scope === 'run' && consent) { consent.focus(); return; }
+    if (s.fit && root.fit) { const o = root.fit.el.querySelector('.opt'); o && o.focus({ preventScroll: true }); return; }
+    const el = root.nextList || root.querySelector('[role=tab][aria-selected=true]');
     el && (el.focusSelected ? el.focusSelected() : el.focus({ preventScroll: true }));
   };
 
@@ -402,14 +420,15 @@ function runView() {
     event(name) {
       if (name === 'stage' || name === 'blow') battle && battle.refresh && battle.refresh();
     },
-    dispose() { setBattle(null); liveEls.clear(); },
+    dispose() { setBattle(null); setFxZone(null); liveEls.clear(); },
     keys: [
       ['Left, Right', 'Switch tab'], ['Enter', 'Take the first Next choice'], ['1 to 9', 'Pick a Next choice'], ['d', 'Show or hide thinking'], ['p', 'Show or hide the prompt'],
-      ['o', 'Read the document on this tab'], ['r', 'Retry a failed writer'], ['a', 'Open the hand-off prompt'], ['f', 'Read the findings'], ['c', 'Battle camera on or off'], ['n', 'Start a new plan'], ['x', 'Pause YOLO'],
+      ['o', 'Read the document on this tab'], ['r', 'Retry a failed writer'], ['a', 'Open the hand-off prompt'], ['f', 'Read the findings'], ['v', 'Battle camera on or off'], ['c', 'Copy the hand-off prompt when the plan is ready'], ['n', 'Start a new plan'], ['x', 'Pause YOLO'],
     ],
     onKey(e) {
       const s = store.state;
-      if (s.quote || s.fit) return root.fit && root.fit.onKey ? root.fit.onKey(e) : consent && consent.onKey ? consent.onKey(e) : false;
+      if (s.quote && s.quote.scope === 'run') return consent && consent.onKey ? consent.onKey(e) : false;
+      if (s.fit) return root.fit && root.fit.onKey ? root.fit.onKey(e) : false;
       if (e.key === 'ArrowRight') { selectTab((ui.tab + 1) % tabCount(), true); return true; }
       if (e.key === 'ArrowLeft') { selectTab((ui.tab + tabCount() - 1) % tabCount(), true); return true; }
       if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { const o = nextOptions(); if (o[0] && !o[0].disabled) { o[0].act(); return true; } }
@@ -417,7 +436,8 @@ function runView() {
       switch (e.key) {
         case 'd': ui.details = !ui.details; paint(); return true;
         case 'p': ui.prompt = !ui.prompt; paint(); return true;
-        case 'c': ui.camera = !ui.camera; battle && battle.setCamera(ui.camera); toast(`Battle camera ${ui.camera ? 'on' : 'off'}.`); return true;
+        case 'c': if (root_.finaleEl) { root_.finaleEl.copyNow(); return true; } return false;
+        case 'v': ui.camera = !ui.camera; battle && battle.setCamera(ui.camera); toast(`Battle camera ${ui.camera ? 'on' : 'off'}.`); return true;
         case 'o': {
           if (ui.tab < members().length) { const m = members()[ui.tab]; if (m.writer.path) openDoc(`${display(m.nick)}'s PRD`, m.writer.path); }
           else if (ui.tab === combineTab() && s.combine.path) openDoc('Ultimate PRD', s.combine.path);
@@ -434,7 +454,7 @@ function runView() {
     },
     back() {
       const s = store.state;
-      if (s.quote && consent) { consent.decline(); return true; }
+      if (s.quote && s.quote.scope === 'run' && consent) { consent.decline(); return true; }
       if (s.fit) { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }
       if (!runBusy()) { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }
       return false;
@@ -455,6 +475,7 @@ function readerView() {
     try {
       const d = await api('/api/doc?path=' + encodeURIComponent(relPath(docs[at].path) || docs[at].path));
       setServerHtml(body, d.html);
+      demoteHeadings(body);
     } catch (e) { body.replaceChildren(h('p', { class: 'error', role: 'alert' }, e.message)); }
   };
   const tabsEl = docs.length > 1 ? h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Documents' }, ...docs.map((d, i) => h('button', { type: 'button', role: 'tab', class: 'tab', 'aria-selected': String(i === at), onclick: () => { at = i; [...tabsEl.children].forEach((b, j) => b.setAttribute('aria-selected', String(j === i))); load(); } }, h('span', { class: 'tab-label' }, d.label)))) : null;

@@ -596,9 +596,13 @@ impl WebHub {
     }
 
     fn daily(&self) -> Value {
-        let spent = self.ledger.lock().map_or(0, |l| l.spent());
+        let (spent, held) = self
+            .ledger
+            .lock()
+            .map_or((0, 0), |l| (l.spent(), l.held()));
         json!({
             "spent_micros": spent,
+            "held_micros": held.min(spent),
             "spent": crate::app::fmt_spent(spent),
             "cap_usd": self.cfg.cap_usd,
         })
@@ -752,6 +756,7 @@ impl WebHub {
                 if mode == Mode::Design {
                     // The page address is checked here so a typo is a plain message, not a failed run.
                     let url = crate::design::validate_url(&feature).map_err(HubError::Bad)?;
+                    crate::design::refuse_metadata_host(&url).map_err(HubError::Bad)?;
                     let root = if repo.trim().is_empty() {
                         PathBuf::new()
                     } else {

@@ -474,7 +474,10 @@ async fn open_folder(State(app): State<Shared>, body: axum::body::Bytes) -> Resp
 /// What the page needs to know about where it runs: the working folder (the repository picker
 /// starts there), whether "open folder" works, and the version.
 async fn info(State(app): State<Shared>) -> Json<Value> {
-    let start = crate::codepack::find_root(&app.base);
+    let base = app.base.clone();
+    let start = tokio::task::spawn_blocking(move || crate::codepack::find_root(&base))
+        .await
+        .unwrap_or_else(|_| app.base.clone());
     let start = if app.allow.iter().any(|root| start.starts_with(root)) {
         start
     } else {

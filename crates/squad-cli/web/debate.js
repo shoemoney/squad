@@ -17,6 +17,7 @@ export function mount() {
   const reveal = { at: 0, beat: 99, timer: 0, seenJudge: false, started: 0 };
   let peek = false;
   let saved = null;
+  const pick = { list: null }; // the option list on screen, for the number keys and Enter
 
   function sideModel(side) {
     const d = store.state.debate;
@@ -46,7 +47,9 @@ export function mount() {
       ...(turn.can_fallback ? [{ label: 'Use the fallback model', icon: 'skip', act: () => act({ type: 'debate_decide', decision: 'fallback' }).catch(() => {}) }] : []),
       { label: 'End the debate here and judge what was said', icon: 'scale', act: () => act({ type: 'debate_decide', decision: 'end' }).catch(() => {}) },
     ];
-    return optionList({ label: 'This turn failed. What next?', items });
+    const list = optionList({ label: 'This turn failed. What next?', items });
+    pick.list = list;
+    return list;
   }
 
   function turnCard(side, round) {
@@ -137,7 +140,9 @@ export function mount() {
     if (canSave && d.summary.status !== 'done') items.push({ label: 'Summarize (price shown first)', icon: 'list', hint: 'A research summary of what each side said', act: () => act({ type: 'debate_summary' }).catch(() => {}) });
     items.push({ label: 'Start another debate', icon: 'debate', act: async () => { try { await act({ type: 'reset' }); go('quick'); } catch { /* shown */ } } });
     items.push({ label: 'Back to the menu', icon: 'back', act: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } });
-    const kids = [h('h2', null, 'Next'), optionList({ label: 'What next', items })];
+    const nextList = optionList({ label: 'What next', items });
+    if (!pick.list) pick.list = nextList;
+    const kids = [h('h2', { class: 'next-title' }, 'Next'), h('p', { class: 'help kbd-hint' }, 'Press a number, or Enter for the first choice.'), nextList];
     if (saved) kids.push(h('p', { class: 'ok', role: 'status' }, 'Saved: '), ...saved.map((p) => h('p', null, button({ label: `Read ${p.split('/').pop()}`, icon: 'book', onclick: () => openReader('Saved debate', relPath(p) || p) }))));
     if (d.summary.status === 'done') kids.push(h('details', { class: 'fold', open: true }, h('summary', null, 'Summary'), h('div', { class: 'turn-text' }, d.summary.text)));
     if (live(d.summary)) kids.push(h('p', { class: 'wait' }, spinner('Writing the summary')));
@@ -151,6 +156,7 @@ export function mount() {
     const s = store.state;
     const d = s.debate;
     clearLive();
+    pick.list = null;
     let body;
     if (s.quote && s.quote.scope === 'debate') {
       const key = 'q' + s.quote.key.seq;
@@ -170,19 +176,21 @@ export function mount() {
 
   return {
     el: root,
-    focus: () => { const o = consent ? consent.el.querySelector('.opt') : root.querySelector('.opt'); (o || root.querySelector('h1'))?.focus({ preventScroll: true }); },
+    focus: () => { if (store.state.quote && store.state.quote.scope === 'debate' && consent) { consent.focus(); return; } const o = pick.list ? pick.list.buttons[0] : null; (o || root.querySelector('h1'))?.focus({ preventScroll: true }); },
     update(s) {
       if (s.debate.verdict && s.debate.judge.status === 'done') startReveal(s.debate.verdict);
       paint();
     },
     delta() { queueLive(); },
     dispose() { clearInterval(reveal.timer); clearLive(); },
-    keys: [['t', 'Peek at the judge while it weighs'], ['Enter', 'Show the whole verdict'], ['s', 'Save the log'], ['Esc', 'Back']],
+    keys: [['t', 'Peek at the judge while it weighs'], ['Enter', 'Show the whole verdict, then take the first Next choice'], ['1 to 4', 'Pick a Next choice'], ['s', 'Save the log'], ['Esc', 'Back']],
     onKey(e) {
       const s = store.state;
       if (s.quote && consent && consent.onKey) return consent.onKey(e);
       if (e.key === 't') { peek = !peek; paint(); return true; }
       if (e.key === 'Enter' && reveal.beat < 4 && document.activeElement === document.body) { skipReveal(); return true; }
+      if (pick.list && /^[1-9]$/.test(e.key)) { pick.list.pick(+e.key - 1); return true; }
+      if (pick.list && e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { pick.list.pick(0); return true; }
       if (e.key === 's' && (s.debate.status === 'finished' || s.debate.status === 'stopped')) { save(); return true; }
       return false;
     },

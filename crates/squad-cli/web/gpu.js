@@ -52,7 +52,10 @@ let hidden = false;
 let state = { energy: 0, pulseAge: 9, pulseAmp: 0, heat: 0 };
 let draw = null;
 
-export const gpuBackend = () => backend;
+export const gpuBackend = () => backend + (backend.startsWith('WebGPU') && motion.reduced ? ' (still frame, effects off or reduced motion)' : '');
+let rerun = null;
+/** Call after Effects is turned on or off: stops the GPU loop (one calm frame stays) or starts it again. */
+export function gpuRefresh() { rerun && rerun(); }
 
 /** Real activity stirs the field: pass a text delta, or a budget percentage as the second argument. */
 export function gpuLevel(delta, pct) {
@@ -97,6 +100,8 @@ export async function gpuStart(canvas, onReady) {
   let adapter;
   try { adapter = await navigator.gpu.requestAdapter(); } catch { adapter = null; }
   if (!adapter) return fallback(canvas, 'no WebGPU adapter', onReady);
+  // A software adapter (SwiftShader and the like) draws nothing useful at this size: treat it as no GPU.
+  if (adapter.isFallbackAdapter || (adapter.info && adapter.info.isFallbackAdapter)) return fallback(canvas, 'only a software adapter', onReady);
   try {
     device = await adapter.requestDevice();
     const ctx = canvas.getContext('webgpu');
@@ -161,11 +166,12 @@ export async function gpuStart(canvas, onReady) {
     };
     document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (!hidden) run(); });
     motion.media.addEventListener('change', run);
+    rerun = run;
     window.addEventListener('resize', () => { if (motion.reduced) draw(4.0, 0.15); });
     window.addEventListener('pagehide', () => { cancelAnimationFrame(raf); device && device.destroy(); });
     canvas.dataset.backend = 'webgpu';
     document.documentElement.dataset.bg = 'webgpu';
-    backend = `WebGPU${adapterInfo.description ? ' on ' + adapterInfo.description : adapterInfo.vendor ? ' on ' + adapterInfo.vendor : ''}${motion.reduced ? ' (still frame, reduced motion)' : ''}`;
+    backend = `WebGPU${adapterInfo.description ? ' on ' + adapterInfo.description : adapterInfo.vendor ? ' on ' + adapterInfo.vendor : ''}`;
     onReady && onReady();
     run();
   } catch (e) {

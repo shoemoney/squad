@@ -2,7 +2,7 @@
 // Every effect is tied to something that happened (a writer landed, an attacker finished, the leader ruled).
 // With prefers-reduced-motion (or Effects off) nothing moves: the same facts show as static text and marks.
 import { store, ui } from './core.js';
-import { h, motion, chars, display } from './ui.js';
+import { h, motion, chars, display, announce } from './ui.js';
 import { icon } from './icons.js';
 
 const DEFAULT_SIGS = ['#e0825a', '#a78bfa', '#19c39a', '#5b9bff', '#e6e9ef', '#ff4fa3', '#acd64c'];
@@ -110,8 +110,14 @@ class Sparks {
 let layer = null;
 let banner = null;
 let card = null;
+let zone = null;
 let activeBattle = null;
 export function setBattle(b) { activeBattle = b; }
+/** Milestone banners and title cards live in this reserved zone (inside the run header), never over the page. */
+export function setFxZone(el) {
+  zone = el;
+  if (zone && banner) zone.append(banner, card);
+}
 
 export function fxStart(canvas) {
   layer = new Sparks(canvas);
@@ -120,13 +126,14 @@ export function fxStart(canvas) {
   window.addEventListener('resize', fit);
   banner = h('div', { class: 'banner', role: 'status', hidden: true });
   card = h('div', { class: 'titlecard', 'aria-hidden': 'true', hidden: true });
-  document.body.append(banner, card);
+  if (zone) zone.append(banner, card);
 }
 
 let bannerTimer = 0;
 let cardTimer = 0;
 function showBanner(text, ms, title) {
   if (!banner) return;
+  if (!zone || !banner.isConnected) { announce(text); return; }
   banner.textContent = text;
   banner.hidden = false;
   banner.classList.remove('in'); void banner.offsetWidth; banner.classList.add('in');
@@ -175,7 +182,7 @@ export function createBattle() {
   const targetEl = h('div', { class: 'target card', 'aria-labelledby': 'target-title' });
   const arena = h('div', { class: 'arena' }, canvas, lanesEl, targetEl);
   const logEl = h('ol', { class: 'storylog', role: 'log', 'aria-live': 'polite', 'aria-label': 'What is happening in the fight' });
-  const cam = h('button', { type: 'button', class: 'btn ghost', 'aria-pressed': String(ui.camera), onclick: () => setCamera(!ui.camera) }, icon('camera'), h('span', null, 'Camera'), h('kbd', { 'aria-hidden': 'true' }, 'c'));
+  const cam = h('button', { type: 'button', class: 'btn ghost', 'aria-pressed': String(ui.camera), onclick: () => setCamera(!ui.camera) }, icon('camera'), h('span', null, 'Camera'), h('kbd', { 'aria-hidden': 'true' }, 'v'));
   const verdict = h('div', { class: 'verdict' });
   const el = h('div', { class: 'battle' },
     h('div', { class: 'row between' }, h('h3', null, 'Blow it up'), cam),
@@ -196,7 +203,8 @@ export function createBattle() {
   function log(text, tone = 'info') {
     logEl.appendChild(h('li', { class: `tone-${tone}` }, text));
     while (logEl.children.length > 40) logEl.firstChild.remove();
-    if (el.isConnected) logEl.lastChild.scrollIntoView({ block: 'nearest' });
+    // Scroll the log box itself; the page only moves when the camera is on (see the lane focus below).
+    logEl.scrollTop = logEl.scrollHeight;
   }
 
   function layout(s) {

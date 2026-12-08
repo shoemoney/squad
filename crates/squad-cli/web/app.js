@@ -7,11 +7,12 @@ import * as views from './views.js';
 import * as run from './run.js';
 import * as debate from './debate.js';
 import { fxStart, fxEvent } from './fx.js';
-import { gpuStart, gpuPulse, gpuLevel, gpuBackend } from './gpu.js';
+import { gpuStart, gpuPulse, gpuLevel, gpuBackend, gpuRefresh } from './gpu.js';
 
 const view = document.getElementById('view');
 let current = null; // {key, v}
 let scheduled = false;
+let scrollMemo = null; // {key, y}: where the screen was scrolled to before a reader or hand-off page opened
 
 // ---------------------------------------------------------------- themes
 
@@ -23,12 +24,19 @@ const lum = (hex) => {
 };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
-/** Pull `fg` toward `toward` until it reads at 4.5:1 on `bg`. */
-function readable(fg, bg, toward) {
+/** Pull `fg` toward `toward` until it reads at 4.5:1 on every colour in `bgs` (one colour or a list). */
+function readable(fg, bgs, toward) {
+  const list = Array.isArray(bgs) ? bgs : [bgs];
+  const ok = (c) => list.every((b) => contrast(c, b) >= 4.5);
   let out = fg;
-  for (let t = 0.1; contrast(out, bg) < 4.5 && t <= 1; t += 0.1) out = mix(fg, toward, t);
+  for (let t = 0.05; !ok(out) && t <= 1.0001; t += 0.05) out = mix(fg, toward, t);
   return out;
 }
+/** The best of a few candidate colours for text on `bg`. */
+function bestOn(bg, candidates) {
+  return candidates.reduce((best, c) => (contrast(c, bg) > contrast(best, bg) ? c : best));
+}
+const TEXT_SLOTS = ['red', 'yellow', 'green', 'blue', 'purple', 'cyan', 'orange'];
 
 function applyTheme(name) {
   const root = document.documentElement;
@@ -45,9 +53,14 @@ function applyTheme(name) {
   const c = Object.fromEntries(SLOTS.map((s, i) => [s, custom.colors[i]]));
   for (const s of SLOTS) root.style.setProperty('--' + s, c[s]);
   const away = custom.light ? '#000000' : '#ffffff';
-  root.style.setProperty('--accent-text', readable(c.accent, c.bg, away));
-  root.style.setProperty('--dim-text', readable(c.dim, c.surface, away));
-  root.style.setProperty('--on-accent', contrast(c.bg, c.accent) >= contrast('#ffffff', c.accent) ? c.bg : '#ffffff');
+  const both = [c.bg, c.surface];
+  // Every colour that carries text must read at 4.5:1 on the page and on cards, whatever the theme author picked.
+  root.style.setProperty('--text', readable(c.text, both, away));
+  root.style.setProperty('--accent-text', readable(c.accent, both, away));
+  root.style.setProperty('--dim', readable(c.dim, both, away));
+  root.style.setProperty('--dim-text', readable(c.dim, both, away));
+  for (const slot of TEXT_SLOTS) root.style.setProperty('--' + slot, readable(c[slot], both, away));
+  root.style.setProperty('--on-accent', bestOn(c.accent, [c.bg, '#ffffff', '#000000']));
 }
 
 function themeSelect() {
@@ -80,7 +93,7 @@ function header() {
     h('a', { class: 'brand', href: '/', 'aria-label': 'Squad, start menu', onclick: (e) => { e.preventDefault(); toMenu(); } },
       h('span', { class: 'mark', 'aria-hidden': 'true' }, 'S'), h('span', { class: 'brand-name' }, 'Squad')),
     budget, yolo,
-    h('div', { class: 'theme-box' }, h('label', { for: 'theme', class: 'sr-only' }, 'Colour theme'), themeSelect()));
+    h('div', { class: 'theme-box' }, h('label', { for: 'theme', class: 'sr-only' }, 'Colour theme'), icon('palette'), themeSelect()));
   return bar;
 }
 
@@ -98,17 +111,28 @@ function paintBudget() {
   const s = store.state;
   if (!box || !s || !s.daily) return;
   const cap = s.daily.cap_usd || 0;
-  const spent = (s.daily.spent_micros || 0) / 1e6;
-  const pct = cap > 0 ? Math.min(100, (spent / cap) * 100) : 0;
-  const level = pct >= 90 ? 'hot' : pct >= 70 ? 'warm' : 'ok';
+  const total = (s.daily.spent_micros || 0) / 1e6;
+  const heldMicros = s.daily.held_micros || 0;
+  const held = heldMicros / 1e6;
+  const settled = Math.max(0, total - held);
+  const pctSpent = cap > 0 ? Math.min(100, (settled / cap) * 100) : 0;
+  const pctHeld = cap > 0 ? Math.min(100 - pctSpent, (held / cap) * 100) : 0;
+  const pctAll = pctSpent + pctHeld;
+  const level = pctAll >= 90 ? 'hot' : pctAll >= 70 ? 'warm' : 'ok';
+  const capText = `$${cap.toFixed(2)}`;
+  const spentText = money(Math.round(settled * 1e6));
+  const heldText = money(heldMicros);
+  const text = held > 0 ? `${spentText} spent, ${heldText} held, of ${capText} today` : `${spentText} spent of ${capText} today`;
+  box.title = text;
   box.replaceChildren(
     h('span', { class: 'budget-label', id: 'budget-label' }, 'Spent today'),
-    h('span', { class: 'budget-num' }, `${s.daily.spent}`, h('span', { class: 'budget-of' }, ` of $${cap.toFixed(2)}`)),
-    h('span', { class: `meter ${level}`, role: 'meter', 'aria-labelledby': 'budget-label', 'aria-valuemin': '0', 'aria-valuemax': String(cap), 'aria-valuenow': spent.toFixed(2), 'aria-valuetext': `${s.daily.spent} of $${cap.toFixed(2)} spent today` },
-      h('span', { class: 'meter-fill', 'data-pct': String(Math.round(pct)) })));
-  const fill = box.querySelector('.meter-fill');
-  fill.style.width = pct + '%';
-  gpuLevel(null, pct);
+    h('span', { class: 'budget-num' }, spentText, h('span', { class: 'budget-of' }, ` of ${capText}`)),
+    held > 0 ? h('span', { class: 'budget-held' }, `${heldText} held for calls in flight`) : null,
+    h('span', { class: `meter ${level}`, role: 'meter', 'aria-labelledby': 'budget-label', 'aria-valuemin': '0', 'aria-valuemax': String(cap), 'aria-valuenow': settled.toFixed(2), 'aria-valuetext': text },
+      h('span', { class: 'meter-fill', 'data-pct': String(Math.round(pctSpent)) }), h('span', { class: 'meter-held', 'data-pct': String(Math.round(pctHeld)) })));
+  box.querySelector('.meter-fill').style.width = pctSpent + '%';
+  box.querySelector('.meter-held').style.width = pctHeld + '%';
+  gpuLevel(null, pctAll);
 }
 
 function paintYolo() {
@@ -133,9 +157,9 @@ function paintHeader() { paintBudget(); paintYolo(); }
 // ---------------------------------------------------------------- footer and dialogs
 
 function footer() {
-  const fx = h('button', { type: 'button', class: 'link', id: 'fx-toggle', onclick: () => { setMotionOff(!motion.forceOff); paintFooter(); } });
+  const fx = h('button', { type: 'button', class: 'link', id: 'fx-toggle', onclick: () => { setMotionOff(!motion.forceOff, true); gpuRefresh(); paintFooter(); } });
   const keys = h('button', { type: 'button', class: 'link', onclick: () => showKeys() }, 'Keyboard shortcuts ', h('kbd', null, '?'));
-  const bar = h('footer', { class: 'foot' }, h('span', { id: 'foot-info' }), fx, keys, h('span', { id: 'foot-bg' }));
+  const bar = h('footer', { class: 'foot' }, h('span', { id: 'foot-info' }), fx, keys);
   return bar;
 }
 function paintFooter() {
@@ -143,8 +167,6 @@ function paintFooter() {
   if (info) info.textContent = `Squad web${store.info ? ' v' + store.info.version : ''}`;
   const fx = $('#fx-toggle');
   if (fx) fx.textContent = motion.media.matches ? 'Effects: calm (system setting)' : motion.forceOff ? 'Effects: off (turn on)' : 'Effects: on (turn off)';
-  const bg = $('#foot-bg');
-  if (bg) bg.textContent = 'Background: ' + gpuBackend();
 }
 
 const GLOBAL_KEYS = [['?', 'Show this list'], ['Y', 'Turn YOLO on or off'], ['Esc', 'Back, or close what is open']];
@@ -159,6 +181,7 @@ function showKeys() {
   d.replaceChildren(
     h('h2', { id: 'keys-title' }, 'Keyboard shortcuts'),
     h('dl', { class: 'keylist' }, ...list.flatMap(([k, t]) => [h('dt', null, h('kbd', null, k)), h('dd', null, t)])),
+    h('p', { class: 'help' }, 'Background: ' + gpuBackend() + '.'),
     h('div', { class: 'row end' }, button({ label: 'Close', kind: 'primary', onclick: () => d.close() })));
   d.showModal();
 }
@@ -185,6 +208,10 @@ function render() {
   if (!s) return;
   const route = routeFor(s);
   if (!current || current.key !== route.key) {
+    const overlay = route.name === 'reader' || route.name === 'handoff';
+    // Reading a document or the hand-off page is a detour: remember where the run screen was scrolled to.
+    if (current && overlay && !/^(reader|handoff):/.test(current.key)) scrollMemo = { key: current.key, y: window.scrollY };
+    else if (!overlay && scrollMemo && scrollMemo.key !== route.key) scrollMemo = null;
     if (current && current.v.dispose) current.v.dispose();
     const v = route.mod.mount(route.name);
     current = { key: route.key, v };
@@ -195,6 +222,7 @@ function render() {
     if (v.focus) v.focus(); else if (heading) heading.focus({ preventScroll: true });
   }
   if (current.v.update) current.v.update(s);
+  if (scrollMemo && scrollMemo.key === current.key) { window.scrollTo({ top: scrollMemo.y }); scrollMemo = null; }
   paintHeader();
   const conn = $('#conn');
   if (conn) conn.hidden = store.connected || !store.wasConnected;
