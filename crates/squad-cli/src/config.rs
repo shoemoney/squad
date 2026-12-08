@@ -153,7 +153,7 @@ fn config_dir(env: &BTreeMap<String, String>) -> Option<PathBuf> {
         .filter(|p| p.is_absolute())
         .or_else(|| home.map(|h| h.join(".config")))
 }
-fn data_dir(env: &BTreeMap<String, String>) -> Option<PathBuf> {
+pub fn data_dir(env: &BTreeMap<String, String>) -> Option<PathBuf> {
     if let Some(dir) = env.get("SQUAD_DATA_DIR").filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(dir));
     }
