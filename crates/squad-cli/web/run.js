@@ -5,7 +5,7 @@ import { store, ui, api, act, go, openReader, openHandoff, closeOverlay, isLocal
 import { h, button, optionList, toast, money, display, spinner, setServerHtml, relPath, copyText, chars, announce, demoteHeadings } from './ui.js';
 import { icon } from './icons.js';
 import { pricingPanel, consentPanel, fitPanel } from './views.js';
-import { createBattle, createRail, setBattle, signature, setFxZone } from './fx.js';
+import { createBattle, createRail, setBattle, signature, sigMark, clockText, setFxZone } from './fx.js';
 import { gpuBusy } from './gpu.js';
 
 const root_ = { finaleEl: null }; // the finale card on screen, so the Next list can copy from it
@@ -15,6 +15,7 @@ const root_ = { finaleEl: null }; // the finale card on screen, so the Next list
 const members = () => store.state.members;
 const doneCount = () => members().filter((m) => m.writer.status === 'done').length;
 const settled = (st) => st.status === 'done' || st.status === 'failed';
+const working = (st) => st.status === 'running' || st.status === 'repairing'; // a price check is not a call in flight
 const live = (st) => ['pricing', 'running', 'repairing'].includes(st.status);
 const unlocked = () => doneCount() >= 2 && members().every((m) => settled(m.writer));
 const blowBusy = () => live(store.state.blow.rule) || members().some((m) => live(m.attack));
@@ -122,7 +123,7 @@ function stageBody(stage, target, label) {
     const pre = h('pre', { class: 'stream', tabindex: '0', 'aria-label': `${label}, streaming` });
     bindLive(pre, target, 'text');
     pre.hidden = !stage.text; // no empty dark bar before the first word
-    if (live(stage) && !stage.text) kids.push(h('p', { class: 'wait' }, spinner(stage.think ? 'Thinking' : 'Waiting for the first words'), h('span', { class: 'wait-clock', 'data-clock': target })));
+    if (live(stage) && !stage.text) kids.push(h('p', { class: 'wait' }, spinner(stage.think ? 'Thinking' : 'Waiting for the first words'), h('span', { class: 'wait-clock', 'data-clock': target }, clockText(target))));
     kids.push(pre);
   }
   kids.push(...folds(stage, target));
@@ -133,7 +134,7 @@ function writerPanel(i) {
   const m = members()[i];
   const w = m.writer;
   const head = h('div', { class: 'panel-head' },
-    h('span', { class: 'swatch', 'data-sig': i, style: `--sig:${signature(i)}`, 'aria-hidden': 'true' }),
+    h('span', { class: 'swatch', 'data-sig': i, style: `--sig:${sigMark(i)}`, 'aria-hidden': 'true' }),
     h('h2', { id: `tab-title-${i}` }, `${display(m.nick)}`),
     h('span', { class: 'dim' }, m.model.replace(/^~/, '')),
     h('span', { class: `chip ${w.status}` }, statusWord(w)),
@@ -255,7 +256,7 @@ function runView() {
   const headText = h('div', { class: 'run-head' });
   const headWrap = h('div', { class: 'run-head-grid' }, headText, zone);
   setFxZone(zone);
-  const rail = createRail((i) => selectTab(i));
+  const rail = createRail((i) => selectTab(i, true));
   function head() {
     const s = store.state;
     const sp = (st) => (st.cost_micros || 0) + (st.banked_micros || 0);
@@ -291,9 +292,9 @@ function runView() {
     const list = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Writers and results' });
     const btns = items.map((it, i) => {
       const locked = (i === combineTab() && s.combine.status === 'idle' && !unlocked()) || (i === blowTab() && s.combine.status !== 'done' && s.blow.rule.status === 'idle');
-      const b = h('button', { type: 'button', role: 'tab', id: `tab-${i}`, class: 'tab' + (locked ? ' locked' : ''), 'aria-selected': String(i === ui.tab), 'aria-controls': 'tabpanel', tabindex: i === ui.tab ? '0' : '-1', 'data-tab': i, 'data-live': live(it.stage) && it.stage.status !== 'pricing' ? 'true' : undefined, style: it.sig !== undefined ? `--sig:${signature(it.sig)}` : undefined,
+      const b = h('button', { type: 'button', role: 'tab', id: `tab-${i}`, class: 'tab' + (locked ? ' locked' : ''), 'aria-selected': String(i === ui.tab), 'aria-controls': 'tabpanel', tabindex: i === ui.tab ? '0' : '-1', 'data-tab': i, 'data-live': live(it.stage) && it.stage.status !== 'pricing' ? 'true' : undefined, style: it.sig !== undefined ? `--sig:${sigMark(it.sig)}` : undefined,
         onclick: () => selectTab(i) },
-      it.sig !== undefined ? h('span', { class: 'swatch', style: `--sig:${signature(it.sig)}`, 'aria-hidden': 'true' }) : icon(it.icon),
+      it.sig !== undefined ? h('span', { class: 'swatch', style: `--sig:${sigMark(it.sig)}`, 'aria-hidden': 'true' }) : icon(it.icon),
       h('span', { class: 'tab-label' }, it.label), mark(it.stage), locked ? h('span', { class: 'sr-only' }, '(locked)') : null);
       return b;
     });
@@ -322,7 +323,7 @@ function runView() {
     const s = store.state;
     const panel = h('div', { class: 'tabpanel', id: 'tabpanel', role: 'tabpanel', 'aria-labelledby': `tab-${ui.tab}` });
     const shown = ui.tab < members().length ? members()[ui.tab].writer : ui.tab === combineTab() ? s.combine : null;
-    if (shown && live(shown) && shown.status !== 'pricing') { panel.dataset.alive = 'true'; panel.style.setProperty('--sig', ui.tab < members().length ? signature(ui.tab) : 'var(--accent)'); }
+    if (shown && live(shown) && shown.status !== 'pricing') { panel.dataset.alive = 'true'; panel.style.setProperty('--sig', ui.tab < members().length ? sigMark(ui.tab) : 'var(--accent-text)'); }
     if (ui.tab < members().length) panel.append(...writerPanel(ui.tab));
     else if (ui.tab === combineTab()) panel.append(...combinePanel());
     else {
@@ -407,7 +408,7 @@ function runView() {
     if (!battle && (s.blow.rule.status !== 'idle' || members().some((m) => m.attack.status !== 'idle'))) { battle = createBattle(); setBattle(battle); }
     if (battle) battle.update(s);
     rail.sync(s);
-    gpuBusy(members().filter((m) => live(m.writer) || live(m.attack)).length + (live(s.combine) ? 1 : 0) + (live(s.blow.rule) ? 1 : 0));
+    gpuBusy(members().filter((m) => working(m.writer) || working(m.attack)).length + (working(s.combine) ? 1 : 0) + (working(s.blow.rule) ? 1 : 0));
     let body;
     let key;
     if (s.quote && s.quote.scope === 'run') {

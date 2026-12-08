@@ -397,30 +397,46 @@ h1 > .icon, h2 > .icon, h3 > .icon, h4 > .icon, .winner > .icon { margin-right: 
 .rail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; margin: 0; }
 .rail[data-open="true"] { grid-template-rows: 1fr; margin: 0 0 .75rem; }
 .rail-in { position: relative; min-height: 0; overflow: hidden; }
+/* The canvas draws only inside each cell's bottom band (which holds no text), so it sits over the cells and never over a word. */
 .rail-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-.rail-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .4rem; position: relative; z-index: 0; }
+.rail-cap { display: none; margin: 0 0 .3rem; font-size: .8rem; color: var(--dim-text); }
+.rail-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .4rem; position: relative; z-index: 0; }
 .rail-grid li.wide { grid-column: 1 / -1; }
-.rail-cell { width: 100%; text-align: left; display: grid; gap: .1rem; align-content: start; min-height: 4.1rem; padding: .35rem .6rem 1.1rem; font: inherit; font-size: .9rem; color: var(--text); cursor: pointer;
-  background: color-mix(in srgb, var(--sig) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--sig) 38%, var(--line)); border-left: 4px solid var(--sig); border-radius: 8px; }
-.rail-cell.wide { min-height: 5.2rem; }
+@media (min-width: 761px) { .rail-grid[data-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rail-grid[data-n="7"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Fixed heights: a cell never changes size when its state changes, so the page below never jumps. */
+.rail-cell { width: 100%; height: 4.1rem; text-align: left; display: grid; gap: .1rem; align-content: start; padding: .35rem .6rem 1.1rem; font: inherit; font-size: .9rem; line-height: 1.25; color: var(--text); cursor: pointer;
+  background: color-mix(in srgb, var(--sig) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--sig) 38%, var(--line)); border-left: 4px solid var(--sig); border-radius: 8px; transition: background-color .6s ease; }
+.rail-cell.wide { height: 5.2rem; }
 .rail-top { display: flex; align-items: center; gap: .4rem; min-width: 0; }
-.rail-nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rail-verb { margin-left: auto; flex: none; font-size: .75rem; color: var(--text); }
 .rail-meta { color: var(--dim-text); font-variant-numeric: tabular-nums; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail-dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--sig); flex: none; }
-.rail-cell[data-st="waiting"] { opacity: .65; border-style: dashed; }
+.rail-cell[data-st="waiting"] { border-style: dashed; background: var(--surface); }
 .rail-cell[data-st="waiting"] .rail-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--sig); }
-.rail-cell[data-st="thinking"] .rail-meta, .rail-cell[data-st="writing"] .rail-meta { color: var(--text); }
+.rail-cell[data-st="thinking"] .rail-meta, .rail-cell[data-st="writing"] .rail-meta, .rail-cell[data-st="landed"] .rail-meta { color: var(--text); }
 .rail-cell[data-st="writing"] { background: color-mix(in srgb, var(--sig) 13%, var(--surface)); }
-.rail-cell[data-st="landed"] .rail-meta { color: var(--sig-text, var(--text)); }
+/* A landed draft keeps a fixed tint (no fade to wait for), so its text reads the same however the page was reached. */
+.rail-cell[data-st="landed"] { background: color-mix(in srgb, var(--sig) 14%, var(--surface)); }
 .rail-cell[data-st="failed"] { border-left-color: var(--red); }
 .rail-cell[data-st="failed"] .rail-meta { color: var(--red); }
 :root[data-motion="full"] .rail-cell[data-st="thinking"] .rail-dot, :root[data-motion="full"] .rail-cell[data-st="writing"] .rail-dot { animation: breathe 1.4s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .55; } }
 /* A live call keeps a mark that does not move, so reduced motion still tells live from done: a hollow ring and a hatched edge. */
+:root[data-motion="reduced"] .rail-cell { transition: none; }
 :root[data-motion="reduced"] .rail-cell[data-st="thinking"] .rail-dot, :root[data-motion="reduced"] .rail-cell[data-st="writing"] .rail-dot { background: transparent; box-shadow: inset 0 0 0 3px var(--sig); }
 :root[data-motion="reduced"] .rail-cell[data-st="thinking"], :root[data-motion="reduced"] .rail-cell[data-st="writing"] { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sig) 16%, transparent) 0 6px, transparent 6px 12px); }
-@media (max-width: 760px) { .rail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rail-grid[data-n="1"] { grid-template-columns: 1fr; } }
-.wait-clock { margin-left: .6rem; font-family: var(--mono); color: var(--text); }
+/* Phone: one slim row per worker (name, then clock and count), two to a row, a thin trace along the bottom edge. */
+@media (max-width: 760px) {
+  .rail-cap { display: block; margin: 0 0 .2rem; line-height: 1.2; }
+  .rail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
+  .rail-grid[data-n="1"] { grid-template-columns: 1fr; }
+  .rail-cell, .rail-cell.wide { height: 1.6rem; display: flex; align-items: center; gap: .35rem; padding: 0 .4rem .15rem .45rem; font-size: .7rem; line-height: 1.1; }
+  .rail-top { flex: 1 1 auto; gap: .3rem; }
+  .rail-verb { display: none; }
+  .rail-meta { flex: none; font-size: .65rem; }
+}
+.wait-clock { margin-left: .6rem; font-family: var(--mono); color: var(--text); font-variant-numeric: tabular-nums; vertical-align: baseline; }
 /* The squad bar: one segment per worker, fixed at the top of the viewport, so the work shows even when scrolled away. */
 .squadbar { position: fixed; top: 0; left: 0; right: 0; height: 4px; display: flex; gap: 2px; z-index: 45; pointer-events: none; }
 .sb-seg { flex: 1; position: relative; overflow: hidden; background: color-mix(in srgb, var(--sig) 18%, transparent); }
@@ -438,8 +454,8 @@ h1 > .icon, h2 > .icon, h3 > .icon, h4 > .icon, .winner > .icon { margin-right: 
 @keyframes runbar { to { background-position: -200% 0; } }
 .tab { position: relative; }
 .tabpanel { position: relative; }
-.tabpanel[data-alive="true"] { border-color: color-mix(in srgb, var(--sig) 55%, var(--line)); overflow: hidden; }
-.tabpanel[data-alive="true"]::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--sig); opacity: .55; }
-:root[data-motion="full"] .tabpanel[data-alive="true"]::before { background: linear-gradient(90deg, transparent, var(--sig), transparent); width: 45%; opacity: 1; animation: scan 1.8s ease-in-out infinite; }
-@keyframes scan { from { transform: translateX(-100%); } to { transform: translateX(230%); } }
+.tabpanel[data-alive="true"] { border-color: color-mix(in srgb, var(--sig) 55%, var(--line)); }
+.tabpanel[data-alive="true"]::before { content: ""; position: absolute; left: 0; right: var(--radius); top: 0; height: 3px; background: var(--sig); opacity: .55; pointer-events: none; }
+:root[data-motion="full"] .tabpanel[data-alive="true"]::before { background: linear-gradient(90deg, transparent 0 35%, var(--sig) 50%, transparent 65% 100%); background-size: 300% 100%; opacity: 1; animation: scan 2.2s ease-in-out infinite; }
+@keyframes scan { from { background-position: 100% 0; } to { background-position: 0 0; } }
 :root[data-motion="full"] .tabpanel[data-alive="true"] .stream:not([hidden]) { border-color: color-mix(in srgb, var(--sig) 60%, var(--line)); }
