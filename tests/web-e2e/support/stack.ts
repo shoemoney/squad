@@ -42,7 +42,8 @@ export type Stack = {
   /** The text of every message of every request, joined (for "was the text sent as typed"). */
   sentText(): string[];
   stderr(): string;
-  stop(): void;
+  /** Stops the two processes this stack started (by PID), waits for them to be gone, and deletes its folder. */
+  stop(): Promise<void>;
 };
 
 function lines(child: ChildProcess, stream: 'stdout' | 'stderr', sink: (line: string) => void) {
@@ -91,9 +92,15 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
   const logFile = path.join(root, 'mock-requests.jsonl');
   const children: ChildProcess[] = [];
   let stderrText = '';
-  const stop = () => {
-    for (const c of children) if (c.exitCode === null) c.kill('SIGTERM');
-    rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+  const stop = async () => {
+    const gone = (c: ChildProcess) => new Promise<void>((resolve) => {
+      if (c.exitCode !== null || c.signalCode !== null) { resolve(); return; }
+      const hard = setTimeout(() => c.kill('SIGKILL'), 3000); // a run in flight can take a moment to wind down
+      c.once('exit', () => { clearTimeout(hard); resolve(); });
+      c.kill('SIGTERM');
+    });
+    await Promise.all(children.map(gone));
+    try { rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); } catch { /* a temp folder: the system clears it */ }
   };
   try {
     const mock = spawn('python3', [mockScript, '--port', '0'], {
@@ -158,7 +165,7 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
       stop,
     };
   } catch (e) {
-    stop();
+    await stop();
     throw e;
   }
 }

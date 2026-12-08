@@ -14,7 +14,7 @@ export const test = base.extend<Fixtures>({
   stackOptions: [{}, { option: true }],
   stack: async ({ stackOptions }, use) => {
     const stack = await startStack(stackOptions);
-    try { await use(stack); } finally { stack.stop(); }
+    try { await use(stack); } finally { await stack.stop(); }
   },
   consoleErrors: async ({}, use) => { await use([]); },
   app: async ({ page, stack, consoleErrors }, use) => {

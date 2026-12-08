@@ -129,7 +129,7 @@ test.describe('squad -w all', () => {
       await page.reload();
       await expect(menuHeading(page)).toBeVisible();
       await ctx.close();
-    } finally { stack.stop(); }
+    } finally { await stack.stop(); }
   });
 
   test('squad -y -w all: YOLO is on, no price screen, the whole run goes through', async ({ browser }) => {
@@ -149,6 +149,6 @@ test.describe('squad -w all', () => {
       await waitState(page, 'finished without a price screen', (s) => s.blow.rule.status === 'done');
       expect(await page.locator('#consent-title').count()).toBe(0);
       await ctx.close();
-    } finally { stack.stop(); }
+    } finally { await stack.stop(); }
   });
 });
