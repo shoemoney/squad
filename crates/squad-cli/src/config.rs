@@ -574,10 +574,7 @@ mod tests {
         assert_eq!(nicks, ["gemini", "gpt", "grok", "haiku", "kimi"]);
         assert_eq!(cfg.leader, "~anthropic/claude-opus-latest");
         assert_eq!(cfg.format_model, "~anthropic/claude-haiku-latest");
-        assert_eq!(
-            cfg.fallback_models,
-            ["~anthropic/claude-haiku-latest"]
-        );
+        assert_eq!(cfg.fallback_models, ["~anthropic/claude-haiku-latest"]);
         assert_eq!(cfg.daily_max_usd, 150.0);
     }
 
