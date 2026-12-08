@@ -467,5 +467,7 @@ export function createBattle() {
     }
   }
 
-  return { el, update, victory, event() {}, setCamera, refresh() {} };
+  /** The panel is re-attached on every repaint, which resets the log's scroll: put the last line back in view. */
+  function pinLog() { logEl.scrollTop = logEl.scrollHeight; }
+  return { el, update, victory, event() {}, setCamera, refresh() {}, pinLog };
 }

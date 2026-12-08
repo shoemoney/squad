@@ -429,6 +429,7 @@ function runView() {
     if (root.firstChild !== headWrap) root.prepend(headWrap);
     while (headWrap.nextSibling) headWrap.nextSibling.remove();
     root.append(...body.filter(Boolean));
+    if (battle && ui.tab === blowTab()) battle.pinLog();
     const sel = root.querySelector('.tabs [aria-selected=true]');
     const strip = sel && sel.parentElement;
     if (strip) {
