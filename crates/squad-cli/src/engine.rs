@@ -1,4 +1,4 @@
-//! The step 1 flow: price, ask, write six PRDs at once, repair format if needed, combine.
+//! The step 1 flow: price, ask, write the PRDs at once, repair format if needed, combine.
 //!
 //! The engine runs as one task. The screen sends [`Cmd`]s and receives [`Ev`]s; neither
 //! side shares state. A failed call is tried up to 3 times, then on each fallback model (members only).

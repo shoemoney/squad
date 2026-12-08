@@ -455,6 +455,11 @@ impl Palette {
         })
     }
     fn slot_index(nick: &str, roster_slot: usize) -> usize {
+        // Default-lineup nicknames keep a signature colour of their own family.
+        let nick = match nick {
+            "haiku" | "opus" => "claude",
+            other => other,
+        };
         MEMBERS
             .iter()
             .position(|member| *member == nick)

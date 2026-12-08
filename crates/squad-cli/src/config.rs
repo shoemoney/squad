@@ -6,18 +6,17 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub const DEFAULT_MODELS: [(&str, &str); 6] = [
+pub const DEFAULT_MODELS: [(&str, &str); 5] = [
     ("gemini", "~google/gemini-neon-latest"),
-    ("opus", "~anthropic/claude-opus-latest"),
     ("gpt", "~openai/gpt-sol-latest"),
     ("grok", "~x-ai/grok-latest"),
-    ("deepseek", "~deepseek/deepseek-flash-latest"),
+    ("haiku", "~anthropic/claude-haiku-latest"),
     ("kimi", "~moonshotai/kimi-pro-latest"),
 ];
-pub const DEFAULT_LEADER: &str = "~anthropic/claude-fable-latest";
+pub const DEFAULT_LEADER: &str = "~anthropic/claude-opus-latest";
 /// Tried in order when a member's own model fails three times.
-pub const DEFAULT_FALLBACK_MODELS: &str = "minimax/minimax-m4,meta/muse-ember";
-pub const DEFAULT_FORMAT_MODEL: &str = "~deepseek/deepseek-flash-latest";
+pub const DEFAULT_FALLBACK_MODELS: &str = "~anthropic/claude-haiku-latest";
+pub const DEFAULT_FORMAT_MODEL: &str = "~anthropic/claude-haiku-latest";
 pub const DEFAULT_BASE_URL: &str = "https://openrouter.ai/api/v1/";
 pub const DEFAULT_DAILY_MAX_USD: f64 = 150.0;
 pub const MAX_MEMBERS: usize = 12;
@@ -568,16 +567,16 @@ mod tests {
     }
 
     #[test]
-    fn defaults_are_the_six_latest_aliases() {
+    fn defaults_are_the_five_latest_aliases() {
         let cfg =
             from_entries(&[], &env(&[("OPENROUTER_API_KEY", "sk-or-abcdefgh")]), None).unwrap();
         let nicks: Vec<_> = cfg.members.iter().map(|m| m.nick.as_str()).collect();
-        assert_eq!(nicks, ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]);
-        assert_eq!(cfg.leader, "~anthropic/claude-fable-latest");
-        assert_eq!(cfg.format_model, "~deepseek/deepseek-flash-latest");
+        assert_eq!(nicks, ["gemini", "gpt", "grok", "haiku", "kimi"]);
+        assert_eq!(cfg.leader, "~anthropic/claude-opus-latest");
+        assert_eq!(cfg.format_model, "~anthropic/claude-haiku-latest");
         assert_eq!(
             cfg.fallback_models,
-            ["minimax/minimax-m4", "meta/muse-ember"]
+            ["~anthropic/claude-haiku-latest"]
         );
         assert_eq!(cfg.daily_max_usd, 150.0);
     }
@@ -692,9 +691,9 @@ mod tests {
         let text = crate::setup::env_text(&[], "sk-or-abcdefgh");
         let entries = parse_env(&text, Path::new(".env")).unwrap();
         let cfg = from_entries(&entries, &env(&[]), None).unwrap();
-        assert_eq!(cfg.members.len(), 6);
+        assert_eq!(cfg.members.len(), 5);
         assert_eq!(cfg.api_key.expose(), "sk-or-abcdefgh");
-        assert!(text.contains("SQUAD_FORMAT_MODEL=~deepseek/deepseek-flash-latest"));
+        assert!(text.contains("SQUAD_FORMAT_MODEL=~anthropic/claude-haiku-latest"));
         // A user's own team survives setup.
         let kept = crate::setup::env_text(
             &[("SQUAD_MODEL_ONE".into(), "~a/b-latest".into())],

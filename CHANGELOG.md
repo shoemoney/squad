@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - **New web icon: the crew.** The header's "S" tile and the browser-tab favicon are now the group mark (one person in front, two behind), drawn with `createElementNS` in `web/icons.js` (`brandMark()`) and as a data-URL SVG that passes the page's CSP. The terminal is unchanged.
 
 ### Added
@@ -360,6 +361,7 @@ Squad now does one thing. You type what you want to build; six models write a PR
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - **Dead code removed from `squad-ui`.** Six modules nothing used (`fx/bubble`, `fx/governor`, `fx/meter`, `fx/banner`, `human_money`, `theme/filter`; 1,362 lines) and the unused `serde` dependency are gone. History keeps them.
 - **Render-grid tests are cheaper.** The four size sweeps (milestone and battle effects, code and debate screens) now run the boundary sizes, including 80x24 and 160x45, by default. The full 10..=60 by 5..=30 grid is an `#[ignore]`d twin test run nightly by `.github/workflows/nightly-sweeps.yml`. No assertion changed.
 
@@ -1186,6 +1188,7 @@ Changes since v0.9.0-beta.1.
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - Seed dated v0.8.0 model proofs from live provider checks; ship three proven free entrants and a separate proven judge, and keep free picker defaults and fallbacks within the proven set.
 
 - Ctrl+C cancels active work in place, retaining partial output and the recovery menu; idle quit confirms unsaved drafts only.
@@ -1396,6 +1399,7 @@ Read these if you are coming from 0.6.0.
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - **Model checks and billing.** Startup and model-check reservations now carry their attempt identity. A call that fails without a generation ID, or a scan you cancel, releases its hold immediately; an unknown receipt that has a generation ID keeps its budget protection and settles once when the receipt arrives. A zero-dollar paid cap no longer blocks a debate whose complete reservation costs zero, while plans that need paid credit are still refused. Free fixture replies and judge results report zero cost.
 - **Tournament cost previews** forecast a normal first pass across the real roster instead of charging every slot at the most expensive member's limit, calibrated from recent successful calls for the same model; the all-retry upper bound is a separate `worstCaseUsd`. Admission reserves the forecast plus one full bounded attempt and grows the reservation only after checking the daily cap. Daily-budget refusals over MCP now say the expected cost, the reservation, the limit and what to do next.
 - **Default selections** tick only successful free models, up to 12, even with a funded key. Paid models need explicit ticks. The picker always shows the selected count and 12-member limit, says when more rows are below, and shows the highlighted model’s full name.
@@ -1456,6 +1460,7 @@ Read these if you are coming from 0.6.0.
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - Version outer CLI JSON records with `schemaVersion: 1`, preserving shared event payloads.
 - Align installer fixtures with runtime-only defaults and missing-key onboarding while retaining development-tool opt-in and genuine doctor-failure checks.
 - Saved results link to their exact contest export in the original room, omit empty decorative sections and blank Debug limits, and explain Debate opening turns, score totals and Tournament replay counts.
@@ -1556,6 +1561,7 @@ Read these if you are coming from 0.6.0.
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - A selected line break is drawn as a reverse-video block, so a multi-line selection is visible with and without colour.
 - A paste over the size limit says `Paste refused`, names the limit and that nothing was inserted.
 - Colour depth: `COLORTERM=truecolor|24bit` selects true colour, a TERM with 16 or fewer colours (`xterm-16color`, `linux`, `vt100`, `screen`…) selects the ANSI-16 mapping, and any other TERM gets the 256-colour palette. RGB is never emitted below true colour.
@@ -1651,6 +1657,7 @@ Read these if you are coming from 0.6.0.
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - Search says what it could not find (`No matches for "dns" · edit or Esc`) and its hint lists every navigation key from the key table: `Enter/Down Next · Up/Shift+Enter Prev · Esc Close`.
 - Every CLI failure now prints one sentence, a `Fix:` line and no raw debug text (`Some(..)`, `os error N`, `Http(503)`). A catalog outage explains the cause, that it is usually temporary, the exact retry command and `squad doctor --online`. A table test covers every error code.
 - Leaving the TUI prints one tidy line, `Resume this session: squad -r <short-id> · a bare squad starts a new one.`, and a failed launch no longer prints a resume line.
@@ -1698,6 +1705,7 @@ Read these if you are coming from 0.6.0.
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - **Breaking:** A bare `squad` now starts a new session. `squad -r` resumes the newest one and `squad -r <id>` a specific one. Your previous room becomes the first session.
 - Each launch creates a new session without deleting older transcripts. Use
   `squad -r` / `--resume` for the last opened session, or `squad -r <session-id>`
@@ -1763,6 +1771,7 @@ Read these if you are coming from 0.6.0.
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - The composer clears as soon as a request is accepted for sending and keeps it in history
   (recall with Up). A rejected request restores the text and shows the reason.
 - A request refused by the daily cap no longer claims its request id, so a retry after
@@ -1927,6 +1936,7 @@ Interface and tooling
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - Add a manually dispatched macOS performance-gate workflow on the dedicated
   hueb runner.
 
@@ -1944,6 +1954,7 @@ Interface and tooling
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - Resolve startup aliases and identity probes in parallel. In the measured
   12-seat fresh startup, first frame improved from 5.26 s to 0.008 s and room
   readiness from 5.26 s to 2.23 s.
@@ -1959,6 +1970,7 @@ Interface and tooling
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - The default `SQUAD_DAILY_MAX_USD` is now `150` (was `20`). Worst-case up-front
   reservations with the default Opus-class roster sit far above real spend (a
   plain `@all` question reserves about $39.60 for about $0.17 actual; survey and
@@ -2036,6 +2048,7 @@ of 0.1.0, plus the fixes their tests exposed.
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - Workspace version is 0.1.1.
 
 ## [0.1.0] - 2026-11-25
@@ -2089,6 +2102,7 @@ are attached to the GitHub Release with SHA-256 checksums.
 
 ### Changed
 
+- **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
 - SQLite upgraded to 3.51.3 through `rusqlite` 0.39 to prevent WAL lifecycle
   deadlocks.
 - Surveys report a `DEGRADED` status for degraded cycles, with clearer revote

@@ -1,6 +1,6 @@
 # Squad
 
-Squad asks one question, **"What do you want to plan?"**, then sends your idea to six AI models at the same time. Each writes a complete product requirements document (PRD). The Squad Leader reads them all and writes one Ultimate PRD that takes the best of each.
+Squad asks one question, **"What do you want to plan?"**, then sends your idea to five AI models at the same time. Each writes a complete product requirements document (PRD). The Squad Leader reads them all and writes one Ultimate PRD that takes the best of each.
 
 Everything is saved as Markdown in the folder you started Squad from.
 
@@ -11,7 +11,7 @@ Everything is saved as Markdown in the folder you started Squad from.
 3. Run `squad setup` and paste your key. It writes `~/.config/squad/.env` (private to you).
 4. Run `squad`. The start menu has eight options: **💡 Plan My Idea** (1, recommended and preselected), **🧩 Plan a New Feature** (2: plan a feature against the real code of a repository), **🔍 Code Review** (3: every model reads all of a repository and reviews it), **🎨 Design Review** (4: models look at screenshots of a page and review its design, see below), **🥊 Start Debate** (5: two models argue a question and a third judges them, with the defaults, see below), **🔧 Custom debate** (6: pick the models and rounds first), **📂 Open a saved plan or debate** (7: a type-ahead list of your `./squad-prds/` plans, 🔍 reviews, 🧩 feature plans and 🥊 `./squad-debates/` debates, newest first) and **🚪 Quit** (8 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
 
-Squad first shows the **worst-case price** and asks before spending anything. A typical idea costs a few dollars: about $2-4 for the six PRDs and $2-4 for the combine, at today's OpenRouter prices.
+Squad first shows the **worst-case price** and asks before spending anything. A typical idea costs a few dollars: about $2-4 for the five PRDs and $2-4 for the combine, at today's OpenRouter prices.
 
 ## Using it
 
@@ -183,15 +183,14 @@ Squad reads `./.env`, else `~/.config/squad/.env` (macOS: `~/Library/Application
 
 ```dotenv
 OPENROUTER_API_KEY=
-SQUAD_JUDGE_MODEL=~anthropic/claude-fable-latest
+SQUAD_JUDGE_MODEL=~anthropic/claude-opus-latest
 SQUAD_MODEL_GEMINI=~google/gemini-neon-latest
-SQUAD_MODEL_OPUS=~anthropic/claude-opus-latest
 SQUAD_MODEL_GPT=~openai/gpt-sol-latest
 SQUAD_MODEL_GROK=~x-ai/grok-latest
-SQUAD_MODEL_DEEPSEEK=~deepseek/deepseek-flash-latest
+SQUAD_MODEL_HAIKU=~anthropic/claude-haiku-latest
 SQUAD_MODEL_KIMI=~moonshotai/kimi-pro-latest
-SQUAD_FORMAT_MODEL=~deepseek/deepseek-flash-latest
-# SQUAD_FALLBACK_MODELS=minimax/minimax-m4,meta/muse-ember
+SQUAD_FORMAT_MODEL=~anthropic/claude-haiku-latest
+# SQUAD_FALLBACK_MODELS=~anthropic/claude-haiku-latest
 # SQUAD_DAILY_MAX_USD=150
 # SQUAD_CHROME=/path/to/chrome   # Design Review's browser; found on its own when unset
 ```
@@ -200,7 +199,7 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 
 ## Money
 
-- The worst case (every allowed output token at the listed price) is shown, and your approval asked, before the six calls and before the combine.
+- The worst case (every allowed output token at the listed price) is shown, and your approval asked, before the five calls and before the combine.
 - The real cost is shown afterwards. It is usually well under the worst case.
 - `SQUAD_DAILY_MAX_USD` (default 150) is a hard daily cap; Squad refuses to start work that would pass it.
 - An attempt whose outcome is unknown (a dropped connection) is counted at its maximum.
