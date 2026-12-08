@@ -190,6 +190,7 @@ function showBanner(text, ms, title) {
   banner.classList.remove('in'); void banner.offsetWidth; banner.classList.add('in');
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => { banner.hidden = true; }, ms + 300);
+  if (!title || motion.reduced) { clearTimeout(cardTimer); card.hidden = true; } // never leave the last card up under a new banner
   if (title && !motion.reduced) {
     card.textContent = sentence(title);
     card.hidden = false;
@@ -254,6 +255,9 @@ export function createBattle() {
   let events = [];
   let lane = [];
   let counter = null;
+  let shown = 0; // what the counter shows right now
+  let countRaf = 0;
+  let pendingLands = 0; // strikes whose bolt is still in the air
   let primed = false;
   let lastLaid = '';
   let started = false;
@@ -266,6 +270,7 @@ export function createBattle() {
     while (logEl.children.length > 40) logEl.firstChild.remove();
     // Scroll the log box itself; the page only moves when the camera is on (see the lane focus below).
     logEl.scrollTop = logEl.scrollHeight;
+    requestAnimationFrame(() => { logEl.scrollTop = logEl.scrollHeight; }); // once layout has settled, the last line is in view
   }
 
   function layout(s) {
@@ -290,7 +295,9 @@ export function createBattle() {
   function paintTarget(s) {
     const b = s.blow;
     const t = b.tally;
-    counter = h('span', { class: 'big count', 'aria-live': 'off' }, String(total));
+    // Settle on the total only when nothing is counting and no bolt is in flight; otherwise keep counting from what is shown.
+    if (!countRaf && pendingLands === 0) shown = total;
+    counter = h('span', { class: 'big count', 'aria-live': 'off' }, String(shown));
     const kids = [
       h('h4', { id: 'target-title' }, icon('target'), 'The Ultimate PRD'),
       h('p', { class: 'dim' }, 'Findings landed'), counter,
@@ -340,16 +347,19 @@ export function createBattle() {
     const tpl = hits === 0 ? WHIFF : STRIKE;
     log(fill(tpl[pick(m.nick, events[i], tpl.length)], n, hits), hits === 0 ? 'dim' : 'hit');
     hitsBy[i] = hits;
-    const before = total;
     total = hitsBy.reduce((x, y) => x + y, 0);
     const ln = lane[i];
     if (!ln) return;
     ln.node.classList.remove('spot');
     ln.node.classList.add('struck');
+    let landed = false;
     const land = () => {
+      if (landed) return;
+      landed = true;
+      pendingLands = Math.max(0, pendingLands - 1);
       targetEl.classList.remove('hit'); void targetEl.offsetWidth;
       if (!motion.reduced) targetEl.classList.add('hit');
-      countUp(before, total);
+      countUp(total);
       if (el.isConnected && !motion.reduced && hits > 0) {
         const t = rect(targetEl, arena);
         fxc.burst(t.x + 8, t.y + Math.min(t.h - 10, 40 + Math.random() * 40), { color: signature(i), count: 12 + Math.min(30, hits * 3), speed: 300, angle: Math.PI, spread: Math.PI * 0.8, gravity: 300 });
@@ -360,21 +370,27 @@ export function createBattle() {
       const vertical = arena.classList.contains('stacked') || window.innerWidth < 760;
       const from = vertical ? { x: a.x + a.w / 2, y: a.y + a.h } : { x: a.x + a.w, y: a.y + a.h / 2 };
       const to = vertical ? { x: t.x + t.w / 2, y: t.y } : { x: t.x, y: t.y + Math.min(t.h - 20, 50 + i * 12) };
+      pendingLands += 1;
       fxc.bolt(from.x, from.y, to.x, to.y, signature(i), 0.32, land);
+      setTimeout(land, 1500); // never leave the counter waiting on a bolt
     } else land();
     laneStatus(i, m);
   }
 
-  function countUp(from, to) {
-    if (!counter) return;
-    if (motion.reduced || from === to) { counter.textContent = String(to); return; }
+  /** One counting loop at a time, from the number on screen up to `to`; a new strike takes over the running one. */
+  function countUp(to) {
+    cancelAnimationFrame(countRaf); countRaf = 0;
+    if (motion.reduced || shown >= to) { shown = Math.max(shown, to); if (counter) counter.textContent = String(shown); return; }
+    const from = shown;
     const start = performance.now();
     const step = (t) => {
       const k = Math.min(1, (t - start) / 420);
-      counter.textContent = String(Math.round(from + (to - from) * k));
-      if (k < 1 && counter.isConnected) requestAnimationFrame(step);
+      shown = Math.max(shown, Math.round(from + (to - from) * k));
+      if (counter) counter.textContent = String(shown);
+      countRaf = k < 1 && el.isConnected ? requestAnimationFrame(step) : 0;
+      if (!countRaf) shown = Math.max(shown, to);
     };
-    requestAnimationFrame(step);
+    countRaf = requestAnimationFrame(step);
   }
 
   function sizeCanvas() {

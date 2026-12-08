@@ -86,7 +86,8 @@ function themeSelect() {
   const add = (value, label) => select.appendChild(h('option', { value }, label));
   add('squad-dark', 'Squad dark');
   add('squad-light', 'Squad light');
-  for (const t of (store.themes ? store.themes.themes : [])) add(t.name, t.name);
+  const proper = (slug) => { const w = String(slug).replace(/[-_]+/g, ' ').trim(); return w.charAt(0).toUpperCase() + w.slice(1); };
+  for (const t of (store.themes ? store.themes.themes : [])) add(t.name, proper(t.name));
   if (![...select.options].some((o) => o.value === name)) name = 'squad-dark';
   select.value = name;
   applyTheme(name);
@@ -142,7 +143,8 @@ function paintBudget() {
   box.replaceChildren(...[
     h('span', { class: 'budget-label', id: 'budget-label' }, 'Spent today'),
     h('span', { class: 'budget-num' }, spentText, h('span', { class: 'budget-of' }, h('span', { class: 'of-word' }, ' of '), capText)),
-    held > 0 ? h('span', { class: 'budget-held' }, `${heldText} held for calls in flight`) : null,
+    // Always present, so the header keeps its height when money is held; hidden from view and from screen readers when nothing is.
+    h('span', { class: 'budget-held' + (held > 0 ? '' : ' none'), 'aria-hidden': held > 0 ? null : 'true' }, held > 0 ? `${heldText} held for calls in flight` : '\u00a0'),
     h('span', { class: `meter ${level}`, role: 'meter', 'aria-labelledby': 'budget-label', 'aria-valuemin': '0', 'aria-valuemax': String(cap), 'aria-valuenow': settled.toFixed(2), 'aria-valuetext': text },
       h('span', { class: 'meter-fill', 'data-pct': String(Math.round(pctSpent)) }), h('span', { class: 'meter-held', 'data-pct': String(Math.round(pctHeld)) }))].filter(Boolean));
   box.querySelector('.meter-fill').style.width = pctSpent + '%';
@@ -157,10 +159,10 @@ function paintYolo() {
   const y = s.yolo;
   const sw = h('button', {
     type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(y.on), id: 'yolo-switch', 'aria-describedby': 'yolo-help',
-    title: 'Y toggles YOLO', onclick: () => act({ type: 'yolo', on: !y.on }).catch(() => {}),
-  }, h('span', { class: 'knob', 'aria-hidden': 'true' }), h('span', { class: 'switch-text' }, 'YOLO ', h('b', null, y.on ? 'on' : 'off')));
+    title: 'Y toggles YOLO', 'aria-keyshortcuts': 'Shift+Y', onclick: () => act({ type: 'yolo', on: !y.on }).catch(() => {}),
+  }, h('span', { class: 'knob', 'aria-hidden': 'true' }), h('span', { class: 'switch-text' }, h('span', { class: 'yw' }, 'YOLO '), h('b', null, y.on ? 'on' : 'off')));
   const extra = [];
-  if (y.run) extra.push(button({ label: 'Pause', icon: 'pause', key: 'x', title: 'Pause YOLO', onclick: () => act({ type: 'yolo_pause' }).catch(() => {}) }));
+  if (y.run) extra.push((() => { const b = button({ label: 'Pause', icon: 'pause', key: 'x', title: 'Pause YOLO (key x)', onclick: () => act({ type: 'yolo_pause' }).catch(() => {}) }); b.setAttribute('aria-keyshortcuts', 'x'); return b; })());
   else if (y.paused) extra.push(button({ label: 'Resume YOLO', icon: 'play', title: 'Resume YOLO', onclick: () => act({ type: 'yolo_resume' }).catch(() => {}) }));
   box.replaceChildren(sw, ...extra,
     h('span', { id: 'yolo-help', class: 'sr-only' }, 'YOLO approves every price for the run you start next, with no price screen. Retries still ask. The daily cap always applies.'));
@@ -269,7 +271,16 @@ function render() {
   paintHeader();
   document.title = pageTitle(s, route);
   const conn = $('#conn');
-  if (conn) conn.hidden = store.connected || !store.wasConnected;
+  if (conn) {
+    conn.hidden = store.connected || !store.wasConnected;
+    const want = store.restarted ? 'restarted' : 'lost';
+    if (conn.dataset.kind !== want) {
+      conn.dataset.kind = want;
+      conn.replaceChildren(store.restarted
+        ? h('span', null, 'Squad restarted. Open the new link it printed in the terminal.')
+        : spinner('Lost the connection. Reconnecting. Nothing is lost: Squad keeps running.'));
+    }
+  }
 }
 function schedule() { if (!scheduled) { scheduled = true; requestAnimationFrame(render); } }
 

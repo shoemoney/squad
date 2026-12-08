@@ -55,7 +55,13 @@ export function when(seconds) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export const display = (nick) => (nick ? nick[0].toUpperCase() + nick.slice(1) : 'Someone');
+const ACRONYMS = /^(gpt|glm|llm|ai)(?![a-z])/i;
+/** A writer's nickname as a name: "kimi" is "Kimi", "gpt" is "GPT". */
+export const display = (nick) => {
+  if (!nick) return 'Someone';
+  const m = ACRONYMS.exec(nick);
+  return m ? m[0].toUpperCase() + nick.slice(m[0].length) : nick[0].toUpperCase() + nick.slice(1);
+};
 
 /** Path of a saved file relative to the data folder, which is what /api/doc wants. */
 export function relPath(path) {

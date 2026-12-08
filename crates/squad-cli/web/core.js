@@ -1,7 +1,7 @@
 // Shared state: the server snapshot, the small amount of page-only state, the API and the event stream.
 import { toast, announce } from './ui.js';
 
-export const store = { state: null, info: null, csrf: '', themes: null, connected: false, wasConnected: false };
+export const store = { state: null, info: null, csrf: '', themes: null, connected: false, wasConnected: false, restarted: false };
 
 /** Page-only state: which local screen is open, form values, which tab is looked at. */
 export const ui = {
@@ -131,6 +131,7 @@ export function connect() {
       if (name === 'snapshot' || name === 'resync' || name === 'state') {
         const daily = data.daily || (store.state && store.state.daily);
         store.state = data;
+        if (data.screen === 'debate' || data.screen === 'run') clearForms();
         if (daily) store.state.daily = daily;
         // `state` events do not carry the daily total; ask for it now and then.
         if (name === 'state') refreshDaily();
@@ -148,9 +149,18 @@ export function connect() {
   }
   source.onopen = () => {
     if (store.wasConnected && !store.connected) announce('Reconnected.');
-    store.connected = true; store.wasConnected = true; emit('conn');
+    store.connected = true; store.wasConnected = true; store.restarted = false; emit('conn');
   };
-  source.onerror = () => { store.connected = false; emit('conn'); };
+  source.onerror = async () => {
+    store.connected = false;
+    // A restarted Squad forgets every session: the old tab can never reconnect, and must not claim it will.
+    try {
+      const r = await fetch('/api/session', { credentials: 'same-origin' });
+      store.restarted = r.status === 401;
+    } catch { store.restarted = false; }
+    emit('conn');
+    if (!store.restarted && source.readyState === 2) setTimeout(connect, 3000);
+  };
 }
 
 // Turn details (the model that answered, whether a fallback is possible) only travel in a snapshot.
@@ -212,6 +222,14 @@ export function go(view, extra = {}) {
   ui.handoff = null;
   Object.assign(ui, extra);
   emit('nav');
+}
+/** Leave an input screen. While the server still holds the idea screen (after a cancelled price) it is reset first, or the router would pull the page back. */
+export async function leave(view) {
+  const s = store.state;
+  if (s && s.screen !== 'menu' && s.screen !== 'run' && s.screen !== 'debate') {
+    try { await act({ type: 'reset' }, { quiet: true }); } catch { /* go anyway */ }
+  }
+  go(view);
 }
 window.addEventListener('popstate', (e) => {
   ui.reader = null; ui.handoff = null;

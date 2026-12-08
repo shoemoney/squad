@@ -30,10 +30,13 @@ function statusWord(st) {
   return { idle: 'waiting', pricing: 'pricing', running: 'writing', repairing: 'repairing', done: 'done', failed: 'failed' }[st.status] || st.status;
 }
 function mark(st) {
-  if (live(st)) return h('span', { class: 'spin', 'aria-hidden': 'true' });
-  if (st.status === 'done') return icon('check');
-  if (st.status === 'failed') return icon('x');
-  return h('span', { class: 'dot-empty', 'aria-hidden': 'true' });
+  let glyph;
+  if (live(st)) glyph = h('span', { class: 'spin', 'aria-hidden': 'true' });
+  else if (st.status === 'done') glyph = icon('check');
+  else if (st.status === 'failed') glyph = icon('x');
+  else glyph = h('span', { class: 'dot-empty', 'aria-hidden': 'true' });
+  // The glyph is only a picture: screen readers get the state as a word.
+  return h('span', { class: 'mk' }, glyph, h('span', { class: 'sr-only' }, ` ${statusWord(st)}`));
 }
 
 // ---------------------------------------------------------------- document rendering
@@ -76,6 +79,7 @@ function paintLive() {
     for (const el of set) {
       if (!el.isConnected) { set.delete(el); continue; }
       const text = (st && st[field]) || '';
+      if (el.classList.contains('stream') && el.hidden === !!text) el.hidden = !text;
       if (el.textContent !== text) {
         const pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
         el.textContent = text;
@@ -116,6 +120,7 @@ function stageBody(stage, target, label) {
   else if (live(stage) || stage.text) {
     const pre = h('pre', { class: 'stream', tabindex: '0', 'aria-label': `${label}, streaming` });
     bindLive(pre, target, 'text');
+    pre.hidden = !stage.text; // no empty dark bar before the first word
     if (live(stage) && !stage.text) kids.push(h('p', { class: 'wait' }, spinner(stage.think ? 'Thinking' : 'Waiting for the first words')));
     kids.push(pre);
   }
@@ -153,51 +158,55 @@ function combinePanel() {
 function nextOptions() {
   const s = store.state;
   const act1 = (a) => () => act(a).catch(() => {});
-  const newPlan = { label: 'New plan', icon: 'idea', act: async () => { try { await act({ type: 'reset' }); go('plan'); } catch { /* shown */ } } };
+  const menuOpt = { label: 'Back to the menu', icon: 'back', act: () => root_.leave && root_.leave('menu') };
+  const newPlan = { label: 'New plan', icon: 'idea', act: () => (root_.leave ? root_.leave('plan') : null) };
   const retryOpt = (i, suffix = '') => ({ label: `Retry ${display(members()[i].nick)}${suffix}`, icon: 'retry', hint: 'Price shown first', act: act1({ type: 'prepare_retry', index: i }) });
   if (runBusy() && !s.fit) return [];
   const here = members()[ui.tab];
   if (here && here.writer.status === 'failed' && s.combine.status === 'idle' && !blowBusy()) {
     const alive = members().filter((m) => ['done', 'running', 'repairing'].includes(m.writer.status)).length;
     const without = { label: `Continue without ${display(here.nick)}`, icon: 'skip', act: act1({ type: 'prepare_combine' }), disabled: doneCount() < 2 };
-    if (alive >= 2) return [{ ...without, label: without.label + ' (recommended)' }, retryOpt(ui.tab), newPlan];
-    return [{ ...retryOpt(ui.tab), label: `Retry ${display(here.nick)} (recommended)` }, newPlan];
+    if (alive >= 2) return [{ ...without, label: without.label + ' (recommended)' }, retryOpt(ui.tab), newPlan, menuOpt];
+    return [{ ...retryOpt(ui.tab), label: `Retry ${display(here.nick)} (recommended)` }, newPlan, menuOpt];
   }
   if (blowDone()) {
     const doc = s.blow.v2 ? 'v2' : 'Ultimate';
-    const o = [{ label: `Copy the build prompt (${doc}) (recommended)`, icon: 'copy', hint: 'A ready-to-paste prompt for Claude Code, Codex or Cursor', act: () => (root_.finaleEl ? root_.finaleEl.copyNow() : openFinalHandoff()) }];
+    const o = [{ label: `Copy the build prompt for ${doc} (recommended)`, icon: 'copy', hint: 'A ready-to-paste prompt for Claude Code, Codex or Cursor', act: () => (root_.finaleEl ? root_.finaleEl.copyNow() : openFinalHandoff()) }];
     if (s.blow.v2_path) o.push({ label: 'Read v2', icon: 'book', act: () => openDoc('Ultimate v2', s.blow.v2_path) });
     else if (s.combine.path) o.push({ label: 'Read the Ultimate', icon: 'book', act: () => openDoc('Ultimate PRD', s.combine.path) });
     if (s.blow.findings_path) o.push({ label: 'Read findings', icon: 'book', act: () => openDoc('Findings', s.blow.findings_path) });
-    o.push({ label: 'Open the hand-off page (copy or download)', icon: 'build', act: () => openFinalHandoff() }, newPlan);
+    o.push({ label: 'Open the hand-off page (copy or download)', icon: 'build', act: () => openFinalHandoff() }, newPlan, menuOpt);
     return o;
   }
   if (s.combine.status === 'done') {
     return [
-      { label: 'Blow it up (price shown first) (recommended)', icon: 'boom', hint: 'Other models attack the Ultimate; the leader rules on every finding', act: act1({ type: 'prepare_blow' }) },
+      { label: 'Blow it up, price first (recommended)', icon: 'boom', hint: 'Other models attack the Ultimate; the leader rules on every finding', act: act1({ type: 'prepare_blow' }) },
       { label: 'Build it with your coding agent (Ultimate)', icon: 'build', act: () => openFinalHandoff() },
       { label: 'Read the Ultimate', icon: 'book', act: () => openDoc('Ultimate PRD', s.combine.path) },
-      newPlan,
+      newPlan, menuOpt,
     ];
   }
   if (s.combine.status === 'failed') {
     return [
-      { label: 'Try the combine again (price shown first) (recommended)', icon: 'retry', act: act1({ type: 'prepare_combine' }) },
-      ...(doneCount() ? [{ label: 'Read a PRD', icon: 'book', act: () => openFirstDone() }] : []), newPlan];
+      { label: 'Try the combine again, price first (recommended)', icon: 'retry', act: act1({ type: 'prepare_combine' }) },
+      ...(doneCount() ? [{ label: 'Read a PRD', icon: 'book', act: () => openFirstDone() }] : []), newPlan, menuOpt];
   }
   if (unlocked()) {
-    const o = [{ label: 'Combine into the Ultimate PRD (price shown first) (recommended)', icon: 'star', hint: 'One model reads every draft and writes the best single plan', act: act1({ type: 'prepare_combine' }) }];
-    members().forEach((m, i) => { if (m.writer.status === 'failed') o.push(retryOpt(i, ' first (price shown first)')); });
-    o.push({ label: 'Read a PRD', icon: 'book', act: () => openFirstDone() }, newPlan);
+    const o = [{ label: 'Combine into the Ultimate PRD, price first (recommended)', icon: 'star', hint: 'One model reads every draft and writes the best single plan', act: act1({ type: 'prepare_combine' }) }];
+    members().forEach((m, i) => { if (m.writer.status === 'failed') o.push(retryOpt(i, ' first, price shown first')); });
+    o.push({ label: 'Read a PRD', icon: 'book', act: () => openFirstDone() }, newPlan, menuOpt);
     return o;
   }
   // Writers still working, or a writer failed while others run.
   const failed = members().findIndex((m) => m.writer.status === 'failed');
   if (failed >= 0 && !members().some((m) => live(m.writer))) {
-    return [{ ...retryOpt(failed), label: `Retry ${display(members()[failed].nick)} (recommended)` }, newPlan];
+    return [{ ...retryOpt(failed), label: `Retry ${display(members()[failed].nick)} (recommended)` }, newPlan, menuOpt];
   }
   return [];
 }
+
+/** The idea as a heading: markdown code ticks removed. */
+const plainIdea = (t) => String(t || '').replace(/`/g, '');
 
 function openDoc(title, path) { openReader(title, relPath(path) || path); }
 function openFirstDone() {
@@ -229,6 +238,16 @@ function runView() {
   let lastAttack = false;
   let shownTab = -1;
   let finaleShown = false;
+  let confirming = null; // 'menu' or 'plan' while the "leave this run?" question is open
+  let fitKey = '';
+
+  /** Leave the run. Drafts that were never combined are kept in Saved, but a stray key must not throw them off screen without asking. */
+  const unfinished = () => { const s = store.state; return !runBusy() && members().some((m) => m.writer.status === 'done') && s.combine.status === 'idle'; };
+  const doLeave = (where) => { confirming = null; act({ type: 'reset' }).then(() => go(where)).catch(() => {}); };
+  root_.leave = (where) => {
+    if (unfinished()) { confirming = where; paint(); const l = root.querySelector('.leave-ask .opt[data-selected=true]'); l && l.focus({ preventScroll: true }); return; }
+    doLeave(where);
+  };
 
   // The head is built once and never moved, so the milestone zone inside it keeps its animation while the page repaints.
   const zone = h('div', { class: 'fx-zone', 'aria-live': 'off' });
@@ -240,7 +259,7 @@ function runView() {
     const sp = (st) => (st.cost_micros || 0) + (st.banked_micros || 0);
     const total = s.earlier_micros + members().reduce((a, m) => a + sp(m.writer) + sp(m.attack), 0) + sp(s.combine) + sp(s.blow.rule);
     return [
-      h('h1', { class: 'idea', title: s.idea || '' }, s.idea || 'Your plan'),
+      h('h1', { class: 'idea', title: plainIdea(s.idea) }, plainIdea(s.idea) || 'Your plan'),
       h('div', { class: 'meta' },
         h('span', null, icon('coin'), `Spent on this run: ${money(total)}`),
         s.from_disk ? h('span', { class: 'chip' }, 'Opened from disk') : null,
@@ -311,7 +330,21 @@ function runView() {
     return panel;
   }
 
+  function leaveBox() {
+    const where = confirming;
+    const list = optionList({ label: 'Leave this run?', selected: 1, items: [
+      { label: 'Leave this run (it stays in Saved)', icon: 'back', act: () => doLeave(where) },
+      { label: 'Stay (recommended)', icon: 'check', act: () => { confirming = null; paint(); const t = root.querySelector('.tabs [aria-selected=true]'); t && t.focus({ preventScroll: true }); } },
+    ] });
+    root.leaveList = list;
+    return h('aside', { class: 'next decision leave-ask', role: 'group', 'aria-label': 'Leave this run?' },
+      h('h2', { class: 'next-title' }, 'Leave this run?'),
+      h('p', { class: 'help' }, `The ${doneCount()} finished draft${doneCount() === 1 ? '' : 's'} stay in Saved, but they are not combined yet.`), list);
+  }
+
   function nextBox() {
+    if (confirming && unfinished()) return leaveBox();
+    confirming = null;
     const opts = nextOptions();
     const s = store.state;
     if (opts.length === 0) {
@@ -365,7 +398,7 @@ function runView() {
   function paint() {
     const s = store.state;
     liveEls.clear();
-    root.fit = null; root.nextList = null; root_.finaleEl = null;
+    root.fit = null; root.nextList = null; root.leaveList = null; root_.finaleEl = null;
     // The battle follows the run even while another tab is open, so nothing replays when you come back.
     if (!battle && (s.blow.rule.status !== 'idle' || members().some((m) => m.attack.status !== 'idle'))) { battle = createBattle(); setBattle(battle); }
     if (battle) battle.update(s);
@@ -413,12 +446,16 @@ function runView() {
     }
     const f = root.querySelector('.fit-focus');
     if (f) f.focus();
+    // The fit check opens with its recommended choice focused, so Enter works at once.
+    if (s.fit && root.fit && fitKey !== key) { fitKey = key; root.fit.focus(); }
+    else if (!s.fit) fitKey = '';
   }
 
   const focusFirst = () => {
     const s = store.state;
     if (s.quote && s.quote.scope === 'run' && consent) { consent.focus(); return; }
-    if (s.fit && root.fit) { const o = root.fit.el.querySelector('.opt'); o && o.focus({ preventScroll: true }); return; }
+    if (s.fit && root.fit) { root.fit.focus(); return; }
+    if (root.leaveList) { root.leaveList.focusSelected(); return; }
     const el = root.nextList || root.querySelector('[role=tab][aria-selected=true]');
     el && (el.focusSelected ? el.focusSelected() : el.focus({ preventScroll: true }));
   };
@@ -450,7 +487,7 @@ function runView() {
     event(name) {
       if (name === 'stage' || name === 'blow') battle && battle.refresh && battle.refresh();
     },
-    dispose() { setBattle(null); setFxZone(null); liveEls.clear(); },
+    dispose() { setBattle(null); setFxZone(null); liveEls.clear(); root_.leave = null; },
     keys: [
       ['Left, Right', 'Switch tab'], ['Enter', 'Take the first Next choice'], ['1 to 9', 'Pick a Next choice'], ['d', 'Show or hide thinking'], ['p', 'Show or hide the prompt'],
       ['o', 'Read the document on this tab'], ['r', 'Retry a failed writer'], ['a', 'Open the hand-off prompt'], ['f', 'Read the findings'], ['v', 'Battle camera on or off'], ['c', 'Copy the hand-off prompt when the plan is ready'], ['n', 'Start a new plan'], ['x', 'Pause YOLO'],
@@ -459,6 +496,7 @@ function runView() {
       const s = store.state;
       if (s.quote && s.quote.scope === 'run') return consent && consent.onKey ? consent.onKey(e) : false;
       if (s.fit) return root.fit && root.fit.onKey ? root.fit.onKey(e) : false;
+      if (confirming) { if (/^[12]$/.test(e.key) && root.leaveList) { root.leaveList.pick(+e.key - 1); return true; } return e.key === 'Enter' && document.activeElement === document.body; }
       if (e.key === 'ArrowRight') { selectTab((ui.tab + 1) % tabCount(), true); return true; }
       if (e.key === 'ArrowLeft') { selectTab((ui.tab + tabCount() - 1) % tabCount(), true); return true; }
       if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { const o = nextOptions(); if (o[0] && !o[0].disabled) { o[0].act(); return true; } }
@@ -477,7 +515,7 @@ function runView() {
         case 'r': { const i = members()[ui.tab]?.writer.status === 'failed' ? ui.tab : members().findIndex((m) => m.writer.status === 'failed'); if (i >= 0 && !runBusy()) act({ type: 'prepare_retry', index: i }).catch(() => {}); return true; }
         case 'f': if (s.blow.findings_path) { openDoc('Findings', s.blow.findings_path); return true; } return false;
         case 'a': { const p = s.blow.v2_path || s.combine.path; if (p) { openHandoff('Build it with your coding agent', relPath(p) || p); return true; } return false; }
-        case 'n': if (!runBusy()) { act({ type: 'reset' }).then(() => go('plan')).catch(() => {}); return true; } return false;
+        case 'n': if (!runBusy()) { root_.leave('plan'); return true; } return false;
         case 'x': if (s.yolo.run) { act({ type: 'yolo_pause' }).catch(() => {}); return true; } return false;
         default: return false;
       }
@@ -485,8 +523,9 @@ function runView() {
     back() {
       const s = store.state;
       if (s.quote && s.quote.scope === 'run' && consent) { consent.decline(); return true; }
-      if (s.fit) { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }
-      if (!runBusy()) { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }
+      if (confirming) { confirming = null; paint(); return true; }
+      if (s.fit) { doLeave('menu'); return true; }
+      if (!runBusy()) { root_.leave('menu'); return true; }
       return false;
     },
   };

@@ -1,6 +1,6 @@
 // The screens before and around a run: start menu, idea, repository, design, saved picker, debate setup,
 // and the two money screens (fit check, price) that the run and debate views reuse.
-import { store, ui, api, act, go, openReader, clearForms } from './core.js';
+import { store, ui, api, act, go, leave, openReader } from './core.js';
 import { h, button, optionList, combobox, toast, money, when, display, spinner, relPath, fieldError } from './ui.js';
 import { icon } from './icons.js';
 
@@ -111,14 +111,14 @@ function plan() {
     const idea = ui.form.idea.trim();
     if (!idea) { field.err.show('Type your idea first, then get the price.'); return; }
     busy(go1, true);
-    try { await act({ type: 'submit', idea }); clearForms(); field.ta.value = ''; } catch { busy(go1, false); }
+    try { await act({ type: 'submit', idea }); } catch { busy(go1, false); }
   }
-  const back = button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => go('menu') });
+  const back = button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => leave('menu') });
   const el = h('section', { class: 'screen narrow' },
     h('h1', null, 'What do you want to plan?'), n.box, field,
     submitRow(go1, back),
     next('You see the price first. Nothing is sent and nothing is spent yet.', 'You approve it or cancel. Writers then draft your PRD in parallel, usually in 1 to 4 minutes.', 'Then you can combine the drafts into one Ultimate PRD, and try to break it.'));
-  return { el, focus: () => field.ta.focus(), update: (s) => { n.paint(s); if (s.screen === 'idea') busy(go1, false); }, back: () => { go('menu'); return true; }, escapeInInput: true, keys: [['Enter', 'Get the price'], ['Shift+Enter', 'New line'], ['Esc', 'Back']] };
+  return { el, focus: () => field.ta.focus(), update: (s) => { n.paint(s); if (s.screen === 'idea') busy(go1, false); }, back: () => { leave('menu'); return true; }, escapeInInput: true, keys: [['Enter', 'Get the price'], ['Shift+Enter', 'New line'], ['Esc', 'Back']] };
 }
 
 // ---------------------------------------------------------------- repository (feature and review)
@@ -160,7 +160,7 @@ function repo() {
     }
     if (mine === seq) paint();
   }
-  const back = () => { go('menu'); return true; };
+  const back = () => { leave('menu'); return true; };
   let skippedBox = null;
   let list = null;
   async function showSkipped() {
@@ -254,9 +254,9 @@ function feature() {
     const text = ui.form.feature.trim();
     if (!text) { field.err.show('Describe the feature first, then get the price.'); return; }
     busy(go1, true);
-    try { await act({ type: 'submit_code', mode: 'feature', repo: ui.form.repo.trim(), feature: text, use_earlier_review: !!ui.form.useReview }); clearForms(); field.ta.value = ''; } catch { busy(go1, false); }
+    try { await act({ type: 'submit_code', mode: 'feature', repo: ui.form.repo.trim(), feature: text, use_earlier_review: !!ui.form.useReview }); } catch { busy(go1, false); }
   }
-  const back = () => { go('repo'); return true; };
+  const back = () => { leave('repo'); return true; };
   const el = h('section', { class: 'screen narrow' },
     h('h1', null, `What should ${scan.name || 'this repository'} do that it cannot do now?`), n.box, field, earlier,
     submitRow(go1, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: back })),
@@ -282,9 +282,9 @@ function design() {
   async function submit() {
     if (!ui.form.design.trim()) { urlErr.show('Type the address of the page first, then get the price.'); return; }
     busy(go1, true);
-    try { await act({ type: 'submit_code', mode: 'design', feature: ui.form.design.trim(), repo: ui.form.designRepo.trim() }); clearForms(); urlInput.value = ''; combo.input.value = ''; } catch { busy(go1, false); }
+    try { await act({ type: 'submit_code', mode: 'design', feature: ui.form.design.trim(), repo: ui.form.designRepo.trim() }); } catch { busy(go1, false); }
   }
-  const back = () => { go('menu'); return true; };
+  const back = () => { leave('menu'); return true; };
   const el = h('section', { class: 'screen narrow' },
     h('h1', null, 'Which page should the squad review?'), n.box, url, combo,
     submitRow(go1, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: back })),
@@ -367,14 +367,14 @@ function quick() {
   async function submit() {
     if (!ui.form.question.trim()) { field.err.show('Type the question first, then get the price.'); return; }
     busy(go1, true);
-    try { await act({ type: 'debate_prepare', prompt: ui.form.question.trim() }); clearForms(); field.ta.value = ''; } catch { busy(go1, false); }
+    try { await act({ type: 'debate_prepare', prompt: ui.form.question.trim() }); } catch { busy(go1, false); }
   }
   const el = h('section', { class: 'screen narrow' },
     h('h1', null, 'Pick a fight'), n.box,
     h('p', { class: 'lead' }, `Debater A: ${friendly(d.a)}. Debater B: ${friendly(d.b)}. Judge: ${friendly(d.judge)}. ${d.rounds} rounds.`),
-    field, submitRow(go1, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => go('menu') })),
+    field, submitRow(go1, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => leave('menu') })),
     next('You see the price first. Nothing is sent before you approve it.', 'The two debaters take turns. The judge stays quiet until the end.', 'Then you reveal the verdict, save the log, or ask for a summary.'));
-  return { el, focus: () => field.ta.focus(), update: (s) => { n.paint(s); if (s.screen === 'menu') busy(go1, false); }, back: () => { go('menu'); return true; }, escapeInInput: true, keys: [['Enter', 'Get the price'], ['Esc', 'Back']] };
+  return { el, focus: () => field.ta.focus(), update: (s) => { n.paint(s); if (s.screen === 'menu') busy(go1, false); }, back: () => { leave('menu'); return true; }, escapeInInput: true, keys: [['Enter', 'Get the price'], ['Esc', 'Back']] };
 }
 
 function dsetup() {
@@ -411,13 +411,13 @@ function dsetup() {
     if (!ui.form.question.trim()) { field.err.show('Type the question first, then get the price.'); return; }
     if (form.a === form.b) { toast('Pick two different debaters.', 'error'); return; }
     busy(go1, true);
-    try { await act({ type: 'debate_prepare', prompt: ui.form.question.trim(), a: form.a, b: form.b, judge: form.judge, rounds: +form.rounds }); clearForms(); field.ta.value = ''; } catch { busy(go1, false); }
+    try { await act({ type: 'debate_prepare', prompt: ui.form.question.trim(), a: form.a, b: form.b, judge: form.judge, rounds: +form.rounds }); } catch { busy(go1, false); }
   }
   act({ type: 'debate_catalog' }, { quiet: true }).catch(() => {});
   const el = h('section', { class: 'screen narrow' },
     h('h1', null, 'Choose the models and the rounds'), n.box, status, a, b, j,
     h('div', { class: 'field' }, h('label', { class: 'label', for: 'rounds' }, 'Rounds'), rounds), field,
-    submitRow(go1, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => go('menu') })),
+    submitRow(go1, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => leave('menu') })),
     next('You see the price first, with every model listed. Nothing is sent before you approve it.', 'Each round is one turn for A and one for B. The judge scores every round at the end.'));
   return {
     el, focus: () => a.input.focus(),
@@ -428,7 +428,7 @@ function dsetup() {
       [a, b, j].forEach((c) => c.refreshHint());
       if (s.screen === 'menu') busy(go1, false);
     },
-    back: () => { go('menu'); return true; }, escapeInInput: true, keys: [['Esc', 'Back']],
+    back: () => { leave('menu'); return true; }, escapeInInput: true, keys: [['Esc', 'Back']],
   };
 }
 
@@ -496,7 +496,7 @@ export function consentPanel(q) {
     try { await act({ type: approveType, key: q.key }); } catch { sending = false; approveBtn.disabled = false; }
   };
   const decline = async () => { try { await act({ type: declineType, key: q.key }); } catch { /* shown */ } };
-  const approveLabel = kind === 'retry' ? (q.free ? 'Call it again (free) (recommended)' : 'Approve this price and call it again (recommended)') : q.free ? 'Start (free) (recommended)' : 'Approve this price and start (recommended)';
+  const approveLabel = kind === 'retry' ? (q.free ? 'Call it again, free (recommended)' : 'Approve this price and call it again (recommended)') : q.free ? 'Start, free (recommended)' : 'Approve this price and start (recommended)';
   const list = optionList({ label: 'Approve or cancel', selected: 0, items: [
     { label: approveLabel, icon: 'check', hint: 'Enter', act: approve },
     { label: 'Cancel. Nothing is sent.', icon: 'x', hint: 'Esc', act: decline },
@@ -546,14 +546,25 @@ export function consentPanel(q) {
 /** The fit check: some models cannot hold the code. */
 export function fitPanel(fit) {
   const swap = (fit.swap_to || []).length > 0;
+  // `swap_to` names the writer by model id; the table beside it knows the nickname.
+  const nickOf = (who) => {
+    const hit = fit.too_small.find((r) => r.who === who || r.model === who);
+    if (hit && hit.who && !/[/~]/.test(hit.who)) return display(hit.who);
+    const bare = String(who).replace(/^~/, '').replace(/^[^/]*\//, '').split(/[-_]/)[0];
+    return display(bare);
+  };
+  const shortModel = (m) => friendly(m).replace(/^[^/]*\//, '');
+  // Trimming only helps when the code is most of what each call needs.
+  const trimHelps = fit.too_small.every((r) => fit.needed - fit.pack_tokens < r.context * 0.9);
   const items = [];
   let pathsBox = null;
-  if (swap) items.push({ label: 'Swap in models that fit (recommended)', icon: 'retry', hint: fit.swap_to.map(([who, model]) => `${display(who)} uses ${friendly(model)}`).join('; '), act: () => act({ type: 'fit_swap' }).catch(() => {}) });
-  if (fit.can_trim && fit.has_tests) items.push({ label: 'Leave out the tests', icon: 'skip', act: () => act({ type: 'fit_no_tests' }).catch(() => {}) });
-  if (fit.can_trim) items.push({ label: 'Limit to some folders or files (type-ahead)', icon: 'list', act: () => { pathsBox.hidden = false; pathsBox.querySelector('input').focus(); } });
+  if (swap) items.push({ label: 'Swap in models that fit (recommended)', icon: 'retry', hint: fit.swap_to.map(([who, model]) => `${nickOf(who)} uses ${shortModel(model)}`).join('; '), act: () => act({ type: 'fit_swap' }).catch(() => {}) });
+  if (fit.can_trim && trimHelps && fit.has_tests) items.push({ label: 'Leave out the tests', icon: 'skip', act: () => act({ type: 'fit_no_tests' }).catch(() => {}) });
+  if (fit.can_trim && trimHelps) items.push({ label: 'Limit to some folders or files (type-ahead)', icon: 'list', act: () => { pathsBox.hidden = false; pathsBox.querySelector('input').focus(); } });
   items.push({ label: 'Cancel. Nothing is sent.', icon: 'x', act: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } });
   if (!swap) { const first = items[0]; if (!first.label.startsWith('Cancel')) first.label += ' (recommended)'; }
   const list = optionList({ label: 'How to make the code fit', selected: 0, items });
+  const firstFocus = () => list.focusSelected();
   let files = null;
   const filesSource = async (q) => {
     if (!files) {
@@ -580,7 +591,7 @@ export function fitPanel(fit) {
       h('tbody', null, ...fit.too_small.map((r) => h('tr', null, h('th', { scope: 'row' }, display(r.who)), h('td', { class: 'dim' }, friendly(r.model)), h('td', { class: 'num' }, r.context.toLocaleString()))))),
     list, pathsBox,
     h('p', { class: 'help' }, 'Nothing has been sent. After you choose, Squad checks again and shows the price.'));
-  return { el, focus: () => list.focusSelected(), onKey(e) { if (/^[1-9]$/.test(e.key)) { list.pick(+e.key - 1); return true; } return false; } };
+  return { el, focus: firstFocus, onKey(e) { if (/^[1-9]$/.test(e.key)) { list.pick(+e.key - 1); return true; } return false; } };
 }
 
 // ---------------------------------------------------------------- registry
