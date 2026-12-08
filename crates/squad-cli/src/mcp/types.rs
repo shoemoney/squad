@@ -32,7 +32,9 @@ pub enum FitChoice {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct PlanIdeaArgs {
     /// What to plan, exactly as you would type it in the TUI.
-    pub idea: String,
+    #[serde(default)]
+    #[schemars(with = "String")]
+    pub idea: Option<String>,
     /// Have every writer attack the Ultimate PRD, then rule and write v2 (default true).
     pub blow_it_up: Option<bool>,
     /// Hard ceiling in USD for the complete worst case. Omit it to get a quote only.
@@ -50,9 +52,13 @@ pub struct PlanIdeaArgs {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct PlanFeatureArgs {
     /// The repository folder (inside the server's allowed paths).
-    pub repo_path: String,
+    #[serde(default)]
+    #[schemars(with = "String")]
+    pub repo_path: Option<String>,
     /// The feature to plan, in plain words.
-    pub feature: String,
+    #[serde(default)]
+    #[schemars(with = "String")]
+    pub feature: Option<String>,
     /// Offer the writers the newest earlier code review of this repo as context (default false).
     pub include_review: Option<bool>,
     /// Attack and rule on the result (default true).
@@ -70,7 +76,9 @@ pub struct PlanFeatureArgs {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct CodeReviewArgs {
     /// The repository folder (inside the server's allowed paths).
-    pub repo_path: String,
+    #[serde(default)]
+    #[schemars(with = "String")]
+    pub repo_path: Option<String>,
     /// Optional repo-relative files or folders; only these are read.
     pub focus: Option<Vec<String>>,
     /// Check the merged review against the code (default true).
@@ -88,7 +96,9 @@ pub struct CodeReviewArgs {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct DesignReviewArgs {
     /// The page to review: an http or https address, or localhost (for example `localhost:3000`).
-    pub url: String,
+    #[serde(default)]
+    #[schemars(with = "String")]
+    pub url: Option<String>,
     /// Optional repository folder (inside the server's allowed paths); findings then cite `path:line`.
     pub repo_path: Option<String>,
     /// Check the merged review against the screenshots (default true).
@@ -106,7 +116,9 @@ pub struct DesignReviewArgs {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct DebateArgs {
     /// The question to argue. "X or Y" gives each side one option; otherwise A argues for, B against.
-    pub question: String,
+    #[serde(default)]
+    #[schemars(with = "String")]
+    pub question: Option<String>,
     /// Model for Debater A (default: the TUI's default, or SQUAD_DEBATE_MODEL_A).
     pub model_a: Option<String>,
     /// Model for Debater B.

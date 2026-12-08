@@ -222,7 +222,10 @@ impl RunHandle {
     }
     pub fn status_json(&self, max_micros_note: bool) -> Value {
         let _ = max_micros_note;
+        let requested = self.cancel_requested();
         self.with(|i| {
+            // From the moment a cancel is accepted until the drain ends, never report "running".
+            let cancelling = requested && i.status == Status::Running;
             let lane = |l: &Lane| json!({"nick": l.nick, "model": l.model, "state": l.state});
             let tail: Vec<Value> = i
                 .log
@@ -235,8 +238,8 @@ impl RunHandle {
             json!({
                 "runId": self.id,
                 "tool": self.tool,
-                "status": i.status.word(),
-                "phase": i.phase,
+                "status": if cancelling { "cancelling" } else { i.status.word() },
+                "phase": if cancelling { "cancelling" } else { i.phase.as_str() },
                 "startedAt": self.started,
                 "finishedAt": i.finished,
                 "writers": i.writers.iter().map(lane).collect::<Vec<_>>(),
