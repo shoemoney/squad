@@ -1259,3 +1259,78 @@ fn a_writer_skipped_before_any_call_does_not_claim_every_attempt_was_tried() {
         );
     }
 }
+
+#[test]
+fn the_finale_paths_show_their_whole_file_names_at_both_sizes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut app = finale_of_saved_run(tmp.path(), "review", "/work/demo");
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        for name in [
+            "demo-code-run-ultimate-v2.prd.md",
+            "demo-code-run-blow-it-up.md",
+        ] {
+            assert!(
+                text.lines().any(|l| l.contains(name)),
+                "{name} not whole at {w}x{h}\n{text}"
+            );
+        }
+        let path_rows: Vec<&str> = text
+            .lines()
+            .filter(|l| {
+                l.contains("squad-prds") || l.contains(".prd.md") || l.contains("blow-it-up")
+            })
+            .collect();
+        assert!(
+            path_rows.iter().all(|l| !l.contains('…')),
+            "{w}x{h}\n{text}"
+        );
+        clean(&text, "finale");
+    }
+}
+
+#[test]
+fn a_writer_with_a_model_not_in_the_catalogue_shows_as_skipped_with_no_retry() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, mut rx) = app_in(&root, Look::plain());
+    to_price(&mut app);
+    app.update(price_quote("Six PRDs", &["gemini"]));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Started {
+        folder: tmp.path().join("squad-prds/demo-code-review"),
+    }));
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Failed {
+            reason: "x/y is not in OpenRouter's model list, so its price is unknown and no call was made.".into(),
+            cost: Cost::default(),
+        },
+    )));
+    while rx.try_recv().is_ok() {}
+    let nick = app.members[0].member.nick.clone();
+    for (w, h) in SIZES {
+        app.tab = 1;
+        let other = screen(&mut app, w, h);
+        let flat = other.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            flat.contains(&format!("{nick} skipped")),
+            "{w}x{h}\n{other}"
+        );
+        assert!(!flat.contains(&format!("× {nick}")), "{w}x{h}\n{other}");
+        assert!(!flat.contains("Retry failed"), "{w}x{h}\n{other}");
+        assert!(!flat.contains("1 failed"), "{w}x{h}\n{other}");
+        app.tab = 0;
+        let own = screen(&mut app, w, h);
+        let flat = own.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(flat.contains("Continue without"), "{w}x{h}\n{own}");
+        assert!(flat.contains("(recommended)"), "{w}x{h}\n{own}");
+        assert!(flat.contains("Change"), "{w}x{h}\n{own}");
+        assert!(flat.contains("Quit"), "{w}x{h}\n{own}");
+        assert!(!flat.contains("Retry "), "{w}x{h}\n{own}");
+        assert!(!flat.contains("r: retry"), "{w}x{h}\n{own}");
+        clean(&own, "skipped");
+    }
+    app.update(key(KeyCode::Char('r')));
+    assert!(rx.try_recv().is_err(), "r must not retry a skipped writer");
+}

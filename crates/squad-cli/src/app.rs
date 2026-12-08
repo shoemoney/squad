@@ -372,6 +372,8 @@ enum NextAct {
     Quit,
     Retry(usize),
     Without(usize),
+    /// A skipped writer's model is not in the catalogue: say where to change it.
+    ChangeModel(usize),
     RetryCombine,
 }
 
@@ -2960,16 +2962,14 @@ impl App {
             KeyCode::End => self.pane_mut().view.end(),
             KeyCode::Char('r') => {
                 // On a failed writer's tab it retries that writer; elsewhere, the first failed one.
-                let here = matches!(
-                    self.members.get(self.tab).map(|m| &m.state),
-                    Some(State::Failed { .. })
-                );
+                let retryable = |m: &MemberView| {
+                    matches!(m.state, State::Failed { .. }) && !state_is_skipped(&m.state)
+                };
+                let here = self.members.get(self.tab).is_some_and(retryable);
                 let target = if here {
                     Some(self.tab)
                 } else {
-                    self.members
-                        .iter()
-                        .position(|m| matches!(m.state, State::Failed { .. }))
+                    self.members.iter().position(retryable)
                 };
                 if let Some(i) = target {
                     self.send(Cmd::PrepareRetry(i));
@@ -3187,6 +3187,19 @@ impl App {
                     )
                 })
                 .count();
+            if state_is_skipped(&self.members[i].state) {
+                return vec![
+                    opt(
+                        &format!("Continue without {nick} (recommended)"),
+                        NextAct::Without(i),
+                    ),
+                    opt(
+                        &format!("Change {nick}'s model in settings"),
+                        NextAct::ChangeModel(i),
+                    ),
+                    opt("Quit", NextAct::Quit),
+                ];
+            }
             let retry = opt(&format!("Retry {nick} ({price})"), NextAct::Retry(i));
             let without = opt(&format!("Continue without {nick}"), NextAct::Without(i));
             let quit = opt("Quit", NextAct::Quit);
@@ -3395,6 +3408,12 @@ impl App {
             }
             NextAct::Quit => self.quit = true,
             NextAct::Retry(i) => self.send(Cmd::PrepareRetry(i)),
+            NextAct::ChangeModel(i) => {
+                let nick = self.members[i].member.nick.clone();
+                self.notice = Some(format!(
+                    "Change {nick}'s model with `squad setup`: press q here, fix it, then run again. Nothing was charged."
+                ));
+            }
             NextAct::Without(i) => {
                 if matches!(
                     self.members[i].state,
@@ -4137,6 +4156,13 @@ impl App {
             State::Waiting => ("·", theme.quiet_chrome()),
             State::Running { .. } | State::Repairing => ("…", theme.accent()),
             State::Done { .. } => ("✓", theme.success()),
+            State::Failed { .. } if state_is_skipped(&view.state) => {
+                let glyph = if self.look.no_color { "-" } else { "⤼" };
+                return (
+                    format!("{glyph} {} skipped", view.member.nick),
+                    theme.warning(),
+                );
+            }
             State::Failed { .. } => ("×", theme.error()),
         };
         let name = match &view.via {
@@ -4201,7 +4227,7 @@ impl App {
         let failed = self
             .members
             .iter()
-            .any(|m| matches!(m.state, State::Failed { .. }));
+            .any(|m| matches!(m.state, State::Failed { .. }) && !state_is_skipped(&m.state));
         let options = self.next_options();
         // The footer never advertises what the Next list lacks, and never repeats it: the coding
         // agent is a Next option wherever `a` works, and `n` shows where the list offers a new plan.
@@ -4297,13 +4323,20 @@ impl App {
         let failed = self
             .members
             .iter()
-            .filter(|m| matches!(m.state, State::Failed { .. }))
+            .filter(|m| matches!(m.state, State::Failed { .. }) && !state_is_skipped(&m.state))
             .count();
-        let failed_note = if failed > 0 {
-            format!(", {failed} failed")
-        } else {
-            String::new()
-        };
+        let skipped = self
+            .members
+            .iter()
+            .filter(|m| state_is_skipped(&m.state))
+            .count();
+        let mut failed_note = String::new();
+        if failed > 0 {
+            failed_note.push_str(&format!(", {failed} failed"));
+        }
+        if skipped > 0 {
+            failed_note.push_str(&format!(", {skipped} skipped"));
+        }
         if let BlowState::Done { .. } = self.blow {
             return if self.v2.is_some() {
                 "v2 ready".to_owned()
@@ -5146,15 +5179,23 @@ impl App {
         } else {
             "Combine price: shown first, nothing is sent until you approve it."
         }));
-        lines.push(Line::from(vec![
-            Span::styled("Next: ", theme.chrome()),
-            Span::raw(if pricing || self.yolo_run {
-                "Tab moves to a draft · o opens the selected draft"
+        let next = if pricing || self.yolo_run {
+            "Tab moves to a draft · o opens the selected draft"
+        } else {
+            "Enter gets the combine price (recommended) · Tab moves to a draft · o opens the selected draft"
+        };
+        let mut out: Vec<Line<'static>> = lines.into_iter().map(|l| clip_line(l, width)).collect();
+        for (i, row) in wrap_words(next, width.saturating_sub(6).max(10))
+            .into_iter()
+            .enumerate()
+        {
+            out.push(if i == 0 {
+                Line::from(vec![Span::styled("Next: ", theme.chrome()), Span::raw(row)])
             } else {
-                "Enter gets the combine price (recommended) · Tab moves to a draft · o opens the selected draft"
-            }),
-        ]));
-        lines.into_iter().map(|l| clip_line(l, width)).collect()
+                Line::raw(format!("      {row}"))
+            });
+        }
+        out
     }
 
     fn detail_lines(&self, width: usize) -> Vec<Line<'static>> {
@@ -5298,7 +5339,7 @@ impl App {
                 let before_any_call = reason.contains("no call was made");
                 lines.push(Line::styled(
                     if before_any_call {
-                        "× Skipped before any call"
+                        "⤼ Skipped before any call"
                     } else {
                         "× This member failed"
                     },
@@ -5313,10 +5354,17 @@ impl App {
                 } else {
                     "The others are not affected. Every attempt and fallback was tried first."
                 }));
-                lines.push(Line::styled(
-                    "r: retry this model. Its worst-case price is shown first and nothing is sent until you approve.",
-                    theme.chrome(),
-                ));
+                if state_is_skipped(&view.state) {
+                    lines.push(Line::styled(
+                        "This model is not in the catalogue, so retrying cannot work. Continue without it, change its model with `squad setup`, or quit.",
+                        theme.chrome(),
+                    ));
+                } else {
+                    lines.push(Line::styled(
+                        "r: retry this model. Its worst-case price is shown first and nothing is sent until you approve.",
+                        theme.chrome(),
+                    ));
+                }
             }
         }
         lines
@@ -5743,22 +5791,23 @@ impl App {
             } else {
                 "Final plan: "
             };
-            lines.push(Line::from(vec![
-                Span::styled(lead, theme.quiet_chrome()),
-                Span::styled(
-                    plain::ellipsize_middle(&plan, width.saturating_sub(lead.len()).max(8)),
-                    theme.accent(),
-                ),
-            ]));
+            let mut path_rows = |lead: &str, path: &str| {
+                let room = width.saturating_sub(lead.len()).max(8);
+                for (i, row) in wrap_path(path, room, room).into_iter().enumerate() {
+                    let head = if i == 0 {
+                        lead.to_owned()
+                    } else {
+                        " ".repeat(lead.len())
+                    };
+                    lines.push(Line::from(vec![
+                        Span::styled(head, theme.quiet_chrome()),
+                        Span::styled(row, theme.accent()),
+                    ]));
+                }
+            };
+            path_rows(lead, &plan);
             if let Some(f) = findings.filter(|_| compact) {
-                let lead = "Findings:   ";
-                lines.push(Line::from(vec![
-                    Span::styled(lead, theme.quiet_chrome()),
-                    Span::styled(
-                        plain::ellipsize_middle(&f, width.saturating_sub(lead.len()).max(8)),
-                        theme.accent(),
-                    ),
-                ]));
+                path_rows("Findings:   ", &f);
             }
         }
         if steps_shown > 0 {
@@ -6219,7 +6268,17 @@ impl App {
             ),
         };
         // Options and status sit below the prompt so they are always on screen.
-        let opt_h = (options.len() as u16 + 3).min(body.height / 2);
+        let status_rows = {
+            let text: String = status
+                .spans
+                .iter()
+                .map(|s| s.content.as_ref())
+                .collect::<String>();
+            wrap_words(&text, usize::from(body.width).saturating_sub(2).max(1))
+                .len()
+                .max(1) as u16
+        };
+        let opt_h = (options.len() as u16 + status_rows + 2).min(body.height / 2 + 2);
         let [intro, prompt_area, opt_area] = Layout::vertical([
             Constraint::Length(2),
             Constraint::Min(3),
@@ -6590,6 +6649,57 @@ fn progress_text(p: &Progress) -> String {
 }
 
 /// Break a sentence at spaces so no line is wider than `width` cells.
+/// A writer skipped before any call because its model id is not in the catalogue: retrying it
+/// can never work, so it is shown as skipped, not failed.
+fn state_is_skipped(state: &State) -> bool {
+    matches!(state, State::Failed { reason, .. }
+        if reason.contains("no call was made") && reason.contains("not in OpenRouter's model list"))
+}
+
+/// Wrap a path at '/' so every segment stays readable; `first` and `rest` are the row widths.
+fn wrap_path(path: &str, first: usize, rest: usize) -> Vec<String> {
+    let mut rows: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut limit = first.max(1);
+    let segs: Vec<&str> = path.split_inclusive('/').collect();
+    for seg in segs {
+        let mut seg = seg.to_owned();
+        loop {
+            if text::display_width(&cur) + text::display_width(&seg) <= limit {
+                cur.push_str(&seg);
+                break;
+            }
+            if !cur.is_empty() {
+                rows.push(std::mem::take(&mut cur));
+                limit = rest.max(1);
+                continue;
+            }
+            // One segment longer than a row: split it by columns.
+            let mut head = String::new();
+            let mut tail = String::new();
+            for c in seg.chars() {
+                if tail.is_empty()
+                    && text::display_width(&head) + text::display_width(&c.to_string()) <= limit
+                {
+                    head.push(c);
+                } else {
+                    tail.push(c);
+                }
+            }
+            rows.push(head);
+            limit = rest.max(1);
+            seg = tail;
+            if seg.is_empty() {
+                break;
+            }
+        }
+    }
+    if !cur.is_empty() {
+        rows.push(cur);
+    }
+    rows
+}
+
 fn wrap_words(text: &str, width: usize) -> Vec<String> {
     let mut rows: Vec<String> = Vec::new();
     for word in text.split_whitespace() {
