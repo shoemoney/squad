@@ -197,7 +197,7 @@ on each machine.
 
 Tests share `squad-test-support` (a development dependency only). Set
 `SQUAD_TEST_TIMEOUT_MULTIPLIER` to a positive integer to scale completion guards.
-It defaults to **1**; malformed, zero, negative, non-Unicode and overflowing values
+It defaults to **1**, and CI sets **10** on hosted pull-request runners and the shared self-hosted Linux runner, where tournament and MCP fixtures overran the 1x guards; malformed, zero, negative, non-Unicode and overflowing values
 fail instead of silently disabling a deadline. Poll intervals, assertions,
 provider timeout contracts, fixture delays and performance limits are unchanged.
 Protected total caps, including the Enter-only8192-token chain45s cap, remain

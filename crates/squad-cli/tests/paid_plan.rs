@@ -806,7 +806,7 @@ async fn tournament_crash_resumes_only_unsent_entrants_under_the_original_reserv
         .stderr(std::fs::File::create(&stderr).unwrap())
         .spawn()
         .unwrap();
-        tokio::time::timeout(std::time::Duration::from_secs(30), async {
+        tokio::time::timeout(scaled(30), async {
             loop {
                 assert!(child.try_wait().unwrap().is_none(), "the stage exited before the crash: {} {}",
                     std::fs::read_to_string(&stdout).unwrap(), std::fs::read_to_string(&stderr).unwrap());
@@ -901,13 +901,10 @@ async fn tournament_crash_resumes_only_unsent_entrants_under_the_original_reserv
                     0
                 );
             }
-            let resumed = tokio::time::timeout(
-                std::time::Duration::from_secs(90),
-                run(root.path(), &approvals).output(),
-            )
-            .await
-            .expect("the reopened Tournament must advance")
-            .unwrap();
+            let resumed = tokio::time::timeout(scaled(90), run(root.path(), &approvals).output())
+                .await
+                .expect("the reopened Tournament must advance")
+                .unwrap();
             assert!(matches!(resumed.status.code(), Some(0 | 6)), "{resumed:?}");
             assert!(
                 records(&resumed.stdout)
@@ -1681,7 +1678,7 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
             (0, 0)
         };
         let result = tokio::time::timeout(
-            std::time::Duration::from_secs(60),
+            scaled(60),
             command(root.path(), &server)
                 .env("OPENROUTER_BASE_URL", &proxy.base)
                 .env("SQUAD_CONFIRM_USD", "0")
@@ -1786,7 +1783,7 @@ async fn yes_with_complete_ceiling_runs_paid_send_and_plan_inside_daily_limit() 
             .unwrap();
         let proxy = full_catalog(&server, false).await;
         let result = tokio::time::timeout(
-            std::time::Duration::from_secs(120),
+            scaled(120),
             command(root.path(), &server)
                 .env("OPENROUTER_BASE_URL", &proxy.base)
                 .env("SQUAD_DAILY_MAX_USD", "50000")
@@ -1832,7 +1829,7 @@ async fn yes_alone_runs_free_send_and_plan_without_any_budget() {
             .unwrap();
         let proxy = full_catalog(&server, true).await;
         let result = tokio::time::timeout(
-            std::time::Duration::from_secs(120),
+            scaled(120),
             command(root.path(), &server)
                 .env("OPENROUTER_BASE_URL", &proxy.base)
                 .env("SQUAD_DAILY_MAX_USD", "0")
@@ -1888,7 +1885,7 @@ async fn approved_work_prints_its_quote_before_the_first_charge() {
         let stdout = root.path().join("printed-quote.jsonl");
         *proxy.quote_log.lock().unwrap() = Some(stdout.clone());
         let result = tokio::time::timeout(
-            std::time::Duration::from_secs(120),
+            scaled(120),
             command(root.path(), &server)
                 .env("OPENROUTER_BASE_URL", &proxy.base)
                 .args(&args)
@@ -1970,7 +1967,7 @@ async fn yes_never_overrides_zero_run_ceiling_or_daily_limit() {
                 cmd.args(["--max-usd", "50000"]);
             }
         }
-        let result = tokio::time::timeout(std::time::Duration::from_secs(60), cmd.output())
+        let result = tokio::time::timeout(scaled(60), cmd.output())
             .await
             .unwrap()
             .unwrap();
@@ -2164,7 +2161,7 @@ async fn sigterm_mid_stage_pauses_like_sigint_and_resume_discloses_the_possible_
         cmd
     };
     let mut child = run().spawn().unwrap();
-    tokio::time::timeout(std::time::Duration::from_secs(60), async {
+    tokio::time::timeout(scaled(60), async {
         while proxy.held_entrant_posts.load(Ordering::SeqCst) == 0 {
             assert!(
                 child.try_wait().unwrap().is_none(),
@@ -2183,7 +2180,7 @@ async fn sigterm_mid_stage_pauses_like_sigint_and_resume_discloses_the_possible_
             .unwrap()
             .success()
     );
-    let paused = tokio::time::timeout(std::time::Duration::from_secs(30), child.wait())
+    let paused = tokio::time::timeout(scaled(30), child.wait())
         .await
         .expect("SIGTERM stops the run")
         .unwrap();
@@ -2495,4 +2492,8 @@ async fn prd_stage_that_fits_nowhere_names_the_model_size_and_limit() {
     assert!(message.contains("squad -r"), "{message}");
     assert!(!message.contains("Shorten the material"), "{message}");
     assert_eq!(server.chat_bodies().len(), before, "nothing may be sent");
+}
+
+fn scaled(seconds: u64) -> std::time::Duration {
+    std::time::Duration::from_secs(seconds * u64::from(squad_test_support::multiplier()))
 }
