@@ -125,6 +125,10 @@ async fn security_headers(request: Request, next: Next, hsts: bool) -> Response 
     if api {
         h.entry(header::CACHE_CONTROL)
             .or_insert(HeaderValue::from_static("no-store"));
+    } else {
+        // The page and its scripts change with every upgrade: always revalidate (ETag-less, so a plain refetch).
+        h.entry(header::CACHE_CONTROL)
+            .or_insert(HeaderValue::from_static("no-cache"));
     }
     response
 }

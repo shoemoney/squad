@@ -61,3 +61,27 @@ export function icon(name, label) {
   svg.appendChild(path);
   return svg;
 }
+
+/** Squad's brand mark: the crew (one in front, two behind). Decorative; the surrounding link carries the name. */
+export function brandMark() {
+  const el = (name, attrs, ...kids) => {
+    const n = document.createElementNS(NS, name);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    for (const kid of kids) n.appendChild(kid);
+    return n;
+  };
+  const front = () => [
+    el('circle', { cx: '12', cy: '8.6', r: '4' }),
+    el('path', { d: 'M4.4 22v-2a5.7 5.7 0 0 1 5.7-5.7h3.8a5.7 5.7 0 0 1 5.7 5.7v2z' }),
+  ];
+  const cut = el('g', { fill: '#000', stroke: '#000', 'stroke-width': '2.6', 'stroke-linejoin': 'round' }, ...front());
+  const mask = el('mask', { id: 'squad-mark-cut', maskUnits: 'userSpaceOnUse', x: '0', y: '0', width: '24', height: '24' },
+    el('rect', { width: '24', height: '24', fill: '#fff' }), cut);
+  const behind = el('g', { mask: 'url(#squad-mark-cut)' },
+    el('circle', { cx: '4.6', cy: '8.4', r: '3' }),
+    el('circle', { cx: '19.4', cy: '8.4', r: '3' }),
+    el('path', { d: 'M.6 22v-4.6a4.2 4.2 0 0 1 4.2-4.2h.4a4.2 4.2 0 0 1 4.2 4.2V22z' }),
+    el('path', { d: 'M14.6 22v-4.6a4.2 4.2 0 0 1 4.2-4.2h.4a4.2 4.2 0 0 1 4.2 4.2V22z' }));
+  return el('svg', { viewBox: '-2.5 -1.5 29 29', class: 'brand-mark', fill: 'currentColor', 'aria-hidden': 'true', focusable: 'false' },
+    el('defs', {}, mask), el('g', { fill: 'currentColor' }, behind, ...front()));
+}

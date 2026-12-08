@@ -2,7 +2,7 @@
 // Rule for the whole page: model and user text goes in with textContent, never innerHTML.
 import { store, ui, api, act, connect, on, emit, go, closeOverlay, ApiError } from './core.js';
 import { h, $, announce, toast, money, button, setMotionOff, motion, spinner } from './ui.js';
-import { icon } from './icons.js';
+import { icon, brandMark } from './icons.js';
 import * as views from './views.js';
 import * as run from './run.js';
 import * as debate from './debate.js';
@@ -107,7 +107,7 @@ function header() {
   const yolo = h('div', { class: 'yolo', id: 'yolo-box' });
   const bar = h('header', { class: 'bar' },
     h('a', { class: 'brand', href: '/', 'aria-label': 'Squad, start menu', onclick: (e) => { e.preventDefault(); toMenu(); } },
-      h('span', { class: 'mark', 'aria-hidden': 'true' }, 'S'), h('span', { class: 'brand-name' }, 'Squad')),
+      h('span', { class: 'mark', 'aria-hidden': 'true' }, brandMark()), h('span', { class: 'brand-name' }, 'Squad')),
     budget, yolo,
     h('div', { class: 'theme-box' }, h('label', { for: 'theme', class: 'sr-only' }, 'Colour theme'), icon('palette'), themeSelect()));
   return bar;
@@ -340,7 +340,12 @@ function loginForm() {
   const form = h('form', { class: 'card narrow', onsubmit: async (e) => {
     e.preventDefault();
     err.textContent = '';
-    if (await signIn(input.value)) { input.value = ''; await start(); }
+    if (await signIn(input.value)) {
+      // Reload rather than start() in place: after a restart or upgrade this tab may hold old scripts. The reload
+      // cannot loop: it only runs from a submitted form, and a failing state call after it just shows this form.
+      input.value = '';
+      location.replace(location.pathname + location.search);
+    }
     else err.textContent = 'That token is not valid. Check it and try again.';
   } },
   h('h1', null, 'Sign in to Squad'),

@@ -357,6 +357,11 @@ async fn unauthenticated_requests_get_401_and_the_shell_is_public() {
     assert_eq!(shell.status(), 200);
     let headers = shell.headers().clone();
     assert_eq!(headers["x-content-type-options"], "nosniff");
+    assert_eq!(headers["cache-control"], "no-cache", "the shell revalidates");
+    let script = plain.get(format!("{}/app.js", web.base)).send().await.unwrap();
+    assert_eq!(script.headers()["cache-control"], "no-cache", "assets revalidate");
+    let api = plain.get(format!("{}/api/state", web.base)).send().await.unwrap();
+    assert_eq!(api.headers()["cache-control"], "no-store", "the API is never cached");
     assert!(
         headers["content-security-policy"]
             .to_str()
