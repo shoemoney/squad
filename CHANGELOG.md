@@ -18,6 +18,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- The NOT IN CODE check in Blow it up now searches only code files: a README or doc that promises a feature no longer makes the finding "Missing: that feature" look present, so real attack findings survive; a genuine false NOT IN CODE is still dropped.
+- Citation-fixer notes no longer pile up across runs in one session or repeat on retries: they are cleared when a new run's writers start (and when the pack is forgotten) and kept once per PRD.
+- Money shown for a bound ("up to ... cost not reported") rounds up; money actually spent rounds half-up, in the TUI and in debate totals. MCP Plan mode `typicalUsd` (and `withCachingLikelyUsd`, now the same number) is a real typical below the worst case instead of falling back to it; documented in `docs/mcp.md`.
 - Code runs now give every bare `file.ext:line` citation its full repository path when the pack has exactly one such file: each writer's PRD (and its format repair), the Ultimate PRD and Ultimate v2. Counts of rewritten and ambiguous citations go to the combine analysis file (or the audit when there is no analysis) and the Blow it up findings.
 - The price screen's "skipped writer" heading and its "at most" token explanation now come from the engine instead of being rewritten at render time.
 - Two flaky design tests (saved evidence, oversize screenshots) no longer share a fake-browser script path and retry a "Text file busy" exec.

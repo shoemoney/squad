@@ -235,9 +235,12 @@ impl Debate {
         if self.summary_cost == Cost::default() {
             return format!("{} spent on this debate", debate.label());
         }
+        let unknown = debate.unknown || self.summary_cost.unknown;
+        // Actual spend rounds half-up like the rest of the screen; a bound rounds up.
+        let part = if unknown { shown_micros } else { spent_micros };
         let total = Cost {
-            micros: shown_micros(debate.micros) + shown_micros(self.summary_cost.micros),
-            unknown: debate.unknown || self.summary_cost.unknown,
+            micros: part(debate.micros) + part(self.summary_cost.micros),
+            unknown,
         };
         let total_label = if total.unknown {
             format!("up to {} (cost not reported)", fmt_shown(total.micros))
@@ -270,6 +273,15 @@ pub fn shown_micros(micros: crate::money::Micros) -> crate::money::Micros {
         micros.div_ceil(100) * 100
     } else {
         micros.div_ceil(10_000) * 10_000
+    }
+}
+
+/// The amount `fmt_spent` shows for money actually spent (half-up), so parts add up to the total.
+pub fn spent_micros(micros: crate::money::Micros) -> crate::money::Micros {
+    if micros < 1_000_000 {
+        (micros + 50) / 100 * 100
+    } else {
+        (micros + 5_000) / 10_000 * 10_000
     }
 }
 
@@ -1654,5 +1666,8 @@ mod review_tests {
         assert_eq!(fmt_shown(sum), "$1.0001");
         assert_eq!(fmt_shown(1_010_000), "$1.01");
         assert_eq!(fmt_shown(0), "$0.00");
+        assert_eq!(spent_micros(1_249), 1_200);
+        assert_eq!(spent_micros(1_250), 1_300);
+        assert_eq!(shown_micros(1_201), 1_300);
     }
 }

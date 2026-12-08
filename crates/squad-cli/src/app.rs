@@ -6475,11 +6475,13 @@ fn cost_text(cost: &Cost) -> String {
     if cost.unknown && cost.micros == 0 {
         "not recorded".to_owned()
     } else {
-        let shown = fmt_spent(cost.micros);
         if cost.unknown {
-            format!("up to {shown} (cost not reported)")
+            format!(
+                "up to {} (cost not reported)",
+                crate::money::fmt_usd(cost.micros)
+            )
         } else {
-            shown
+            fmt_spent(cost.micros)
         }
     }
 }
@@ -6699,5 +6701,24 @@ mod review_tests {
             },
         );
         assert_eq!(chars(&app), 0);
+    }
+}
+
+#[cfg(test)]
+mod cost_text_tests {
+    use super::*;
+
+    #[test]
+    fn a_bound_rounds_up_and_actual_spend_rounds_half_up() {
+        let bound = Cost {
+            micros: 1_201,
+            unknown: true,
+        };
+        assert_eq!(cost_text(&bound), "up to $0.0013 (cost not reported)");
+        let spent = Cost {
+            micros: 1_201,
+            unknown: false,
+        };
+        assert_eq!(cost_text(&spent), "$0.0012");
     }
 }

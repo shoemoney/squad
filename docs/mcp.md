@@ -70,7 +70,8 @@ opens in `squad --open`.
 Prices a call without sending anything or writing anything. It returns:
 
 - `worstCaseUsd`: an upper bound, not a price: the complete worst case, retries included (`stages` shows writers, combine, Blow it up). Real cost is usually far lower.
-- `withCachingLikelyUsd`: the "with caching, likely" figure, and the plain-words `notes`.
+- `typicalUsd`: what a run typically costs (typical writers plus the typical combine and Blow it up, caches warm after the first read), never above `worstCaseUsd`. Display only: nothing is held or capped against it.
+- `withCachingLikelyUsd`: the same number as `typicalUsd` (kept for older clients; it used to be a separate estimate). The plain-words `notes` are returned alongside.
 - `pack`: files, lines, tokens, SHA-256 (code tools).
 - `fit`: whether every model's window holds the pack; if not, who is too small, the proposed swap and the
   choices.

@@ -115,12 +115,18 @@ impl Pack {
     /// Only the numbered code lines (no file headers, no preamble), normalised for a word search.
     fn code_only(&self) -> &str {
         self.code_checked.get_or_init(|| {
-            let plain: Vec<&str> = self
-                .text
-                .lines()
-                .filter(|l| strip_number(l).len() != l.len())
-                .map(strip_number)
-                .collect();
+            let mut in_doc = false;
+            let mut plain: Vec<&str> = Vec::new();
+            for l in self.text.lines() {
+                if let Some((path, _)) = parse_header(l) {
+                    in_doc = is_doc_path(&path);
+                    continue;
+                }
+                let stripped = strip_number(l);
+                if stripped.len() != l.len() && !in_doc {
+                    plain.push(stripped);
+                }
+            }
             crate::prompts::normalize_for_check(&plain.join("\n"))
         })
     }
@@ -292,6 +298,18 @@ fn is_file_ext(ext: &str) -> bool {
     ];
     let e = ext.to_lowercase();
     EXTRA.contains(&e.as_str()) || (is_code(&format!("x.{e}")) && e.len() > 1)
+}
+
+/// A README or other documentation file: prose that can promise things the code does not do.
+fn is_doc_path(path: &str) -> bool {
+    let lower = path.to_lowercase();
+    let name = lower.rsplit('/').next().unwrap_or(&lower);
+    name.starts_with("readme")
+        || lower.starts_with("docs/")
+        || lower.contains("/docs/")
+        || [".md", ".markdown", ".rst", ".txt", ".adoc"]
+            .iter()
+            .any(|e| name.ends_with(e))
 }
 
 fn parse_header(line: &str) -> Option<(String, usize)> {
@@ -2010,5 +2028,28 @@ mod tests {
         assert_eq!(q.ambiguous, vec!["util.py".to_owned()]);
         // Idempotent.
         assert_eq!(pack.qualify_citations(&q.text).rewritten, 0);
+    }
+
+    #[test]
+    fn a_readme_promise_with_no_code_is_not_found_in_the_code() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "README.md", "# Demo\nThere is a logout route for users.\n");
+        write(r, "src/main.rs", "fn main() {\n    login();\n}\n");
+        let pack = build(r, &PackOptions::default()).unwrap();
+        assert!(!pack.mentions("logout route"));
+        assert!(!pack.mentions("logout"));
+        assert!(pack.mentions("login"));
+    }
+
+    #[test]
+    fn a_symbol_the_code_really_has_is_still_found() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "README.md", "# Demo\n");
+        write(r, "src/main.rs", "fn logout() {}\n");
+        let pack = build(r, &PackOptions::default()).unwrap();
+        assert!(pack.mentions("logout"));
+        assert!(pack.mentions("src/main.rs"));
     }
 }

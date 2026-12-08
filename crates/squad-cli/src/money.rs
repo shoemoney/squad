@@ -273,7 +273,7 @@ impl Cost {
         if self.unknown {
             format!("up to {} (cost not reported)", fmt_usd(self.micros))
         } else {
-            fmt_usd(self.micros)
+            crate::app::fmt_spent(self.micros)
         }
     }
 }
@@ -1141,5 +1141,19 @@ mod tests {
             "pricing": {"prompt":"0.000001","completion":"0.000002",
                 "overrides":[{"min_prompt_tokens":100000,"prompt":"cheap"}]}}]});
         assert!(crate::openrouter::parse_catalog(&listing).0.is_empty());
+    }
+
+    #[test]
+    fn spent_rounds_half_up_and_a_bound_rounds_up() {
+        let spent = Cost {
+            micros: 1_201,
+            unknown: false,
+        };
+        assert_eq!(spent.label(), "$0.0012");
+        let bound = Cost {
+            micros: 1_201,
+            unknown: true,
+        };
+        assert_eq!(bound.label(), "up to $0.0013 (cost not reported)");
     }
 }

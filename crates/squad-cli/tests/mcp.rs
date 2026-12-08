@@ -346,6 +346,10 @@ async fn a_quote_is_exact_read_only_and_carries_a_receipt() {
     assert_eq!(q["fit"]["ok"], true);
     assert!(q["dailyCap"]["fits"].as_bool().unwrap());
     assert!(q["withCachingLikelyUsd"].as_f64().unwrap() <= worst);
+    // Plan mode has no pack, yet the typical is still computed and sits below the worst case.
+    let typical = q["typicalUsd"].as_f64().unwrap();
+    assert!(typical > 0.0 && typical < worst, "{typical} vs {worst}");
+    assert_eq!(q["withCachingLikelyUsd"], q["typicalUsd"]);
     rig.nothing_sent();
     // Without Blow it up the whole run is cheaper.
     let no_blow = rig

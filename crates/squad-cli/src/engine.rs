@@ -793,6 +793,9 @@ impl Shared {
         if let Ok(mut c) = self.code.lock() {
             *c = None;
         }
+        if let Ok(mut c) = self.citations.lock() {
+            c.clear();
+        }
         if let Ok(mut s) = self.swaps.lock() {
             s.clear();
         }
@@ -1082,16 +1085,7 @@ impl Shared {
         };
         let q = ctx.pack.qualify_citations(&text);
         if let Ok(mut notes) = self.citations.lock() {
-            notes.push(format!(
-                "- {who}: {} citation(s) given a full path, {} ambiguous left as written{}",
-                q.rewritten,
-                q.ambiguous.len(),
-                if q.ambiguous.is_empty() {
-                    String::new()
-                } else {
-                    format!(" ({})", q.ambiguous.join(", "))
-                }
-            ));
+            record_citation(&mut notes, who, q.rewritten, &q.ambiguous);
         }
         q.text
     }
@@ -1359,10 +1353,10 @@ impl Shared {
         base: Micros,
         rest_chars: usize,
     ) -> Vec<String> {
-        let Some(ctx) = self.ctx() else {
-            return Vec::new();
-        };
-        let mut notes = vec![format!(
+        let ctx = self.ctx();
+        let mut notes = Vec::new();
+        if let Some(ctx) = &ctx {
+        notes.push(format!(
             "{}: {} files, {} lines, about {} tokens at most ({}); read by {} call{} in this step, sent first so it can be cached.",
             if ctx.job.mode == Mode::Design {
                 "Evidence pack"
@@ -1379,13 +1373,14 @@ impl Shared {
             },
             calls.len(),
             if calls.len() == 1 { "" } else { "s" },
-        )];
+        ));
         if !ctx.images.is_empty() {
             notes.push(format!(
                 "Screenshots: {} images go with every call. The worst case adds each model's listed price per image, and counts up to {} prompt tokens per image.",
                 ctx.images.len(),
                 money::IMAGE_TOKENS_WORST
             ));
+        }
         }
         let warm = self.warm.lock().map(|w| w.clone()).unwrap_or_default();
         let mut seen: Vec<&str> = Vec::new();
@@ -1399,7 +1394,7 @@ impl Shared {
             let one = money::usd_up(money::typical_call_usd(
                 info,
                 money::input_tokens(rest_chars),
-                ctx.pack.tokens,
+                ctx.as_ref().map_or(0, |c| c.pack.tokens),
                 hot,
                 *out,
             ));
@@ -1771,6 +1766,9 @@ impl Shared {
             folder: folder.path.clone(),
         });
         *dir = Some(folder.clone());
+        if let Ok(mut c) = self.citations.lock() {
+            c.clear();
+        }
         let system = self.system_for();
         let user = self.member_user(&prepared.idea);
         for run in prepared.runs {
@@ -3253,6 +3251,41 @@ fn join_warning(existing: Option<String>, more: String) -> String {
 fn distinct_models<'a>(models: impl Iterator<Item = &'a str>) -> Vec<bool> {
     let mut seen = std::collections::HashSet::new();
     models.map(|m| seen.insert(m)).collect()
+}
+
+/// One citation-fixer line per PRD: a retry replaces its earlier note instead of adding another.
+fn record_citation(notes: &mut Vec<String>, who: &str, rewritten: usize, ambiguous: &[String]) {
+    let prefix = format!("- {who}:");
+    notes.retain(|n| !n.starts_with(&prefix));
+    notes.push(format!(
+        "- {who}: {rewritten} citation(s) given a full path, {} ambiguous left as written{}",
+        ambiguous.len(),
+        if ambiguous.is_empty() {
+            String::new()
+        } else {
+            format!(" ({})", ambiguous.join(", "))
+        }
+    ));
+}
+
+#[cfg(test)]
+mod citation_note_tests {
+    use super::record_citation;
+
+    #[test]
+    fn a_retry_replaces_its_note_and_a_new_run_starts_clean() {
+        let mut notes = Vec::new();
+        record_citation(&mut notes, "Ada", 1, &[]);
+        record_citation(&mut notes, "Bob", 0, &["x.rs".to_owned()]);
+        record_citation(&mut notes, "Ada", 3, &[]);
+        assert_eq!(notes.len(), 2);
+        assert!(notes[1].starts_with("- Ada: 3 "));
+        // The writers stage and forget_code clear the list; the second run has only its own lines.
+        notes.clear();
+        record_citation(&mut notes, "Ada", 2, &[]);
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("2 citation(s)"));
+    }
 }
 
 #[cfg(test)]

@@ -834,8 +834,9 @@ impl Backend {
         let writers_total = writers.total();
         let worst = writers_total + combine + blow;
         // Display only: the typical writers plus the typical later stages, never above the worst case.
-        let typical = Self::typical_writers(&notes)
-            .map_or(worst, |w| w.min(writers_total) + later_typical)
+        let typical = (Self::typical_writers(&notes)
+            .map_or(writers_total, |w| w.min(writers_total))
+            + later_typical)
             .min(worst);
         let mut view = json!({
             "tool": req.tool.name(),
