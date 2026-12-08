@@ -18,6 +18,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- **Blow it up reads a leader answer that forgot `# Changed sections`.** When the heading is missing but, after the rulings, headings match the Ultimate PRD's own numbered top-level sections, those are spliced into v2 by heading as usual (unknown sections are still reported, never appended; if nothing matches, v1 stays with the same message). The rulings tally now counts `B-D1 + C-D1` as two findings and `ACCEPT (merged)` as one accepted plus the rest merged. The ruling prompts state the required shape explicitly.
 - The NOT IN CODE check in Blow it up now searches only code files: a README or doc that promises a feature no longer makes the finding "Missing: that feature" look present, so real attack findings survive; a genuine false NOT IN CODE is still dropped.
 - Citation-fixer notes no longer pile up across runs in one session or repeat on retries: they are cleared when a new run's writers start (and when the pack is forgotten) and kept once per PRD.
 - Money shown for a bound ("up to ... cost not reported") rounds up; money actually spent rounds half-up, in the TUI and in debate totals. MCP Plan mode `typicalUsd` (and `withCachingLikelyUsd`, now the same number) is a real typical below the worst case instead of falling back to it; documented in `docs/mcp.md`.

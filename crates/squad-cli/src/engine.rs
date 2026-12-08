@@ -3064,7 +3064,7 @@ impl Shared {
         let mut v2: Option<(String, PathBuf)> = None;
         let mut kept_v1: Option<String> = None;
         let mut patched = String::new();
-        match prompts::parse_ruling(&answer) {
+        match prompts::parse_ruling_for(mode, &ultimate, &answer) {
             Err(why) => kept_v1 = Some(why),
             Ok((rulings, changed)) => {
                 let ids: Vec<String> = reviewers

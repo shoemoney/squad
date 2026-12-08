@@ -226,12 +226,15 @@ pub fn tally_rulings(rulings: &str) -> Tally {
         let rest = cells[2..].join(" ").to_uppercase();
         // "B-D3, C-D1" is two findings in one row.
         let n = cells[0]
-            .split([',', '/', '&', ';'])
+            .split([',', '/', '&', ';', '+'])
             .filter(|id| !id.trim().is_empty())
             .count()
             .max(1);
         if verdict.contains("ACCEPT") {
-            t.accepted += n;
+            // "ACCEPT (merged)" on "B-D1 + C-D1": the first stands, the rest folded into it.
+            let folded = if dup(&verdict) { n - 1 } else { 0 };
+            t.accepted += n - folded;
+            t.merged += folded;
         } else if dup(&verdict) || (verdict.contains("REJECT") && dup(&rest)) {
             t.merged += n;
         } else if verdict.contains("REJECT") {

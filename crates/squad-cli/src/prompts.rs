@@ -665,13 +665,40 @@ pub fn parse_combine(answer: &str) -> CombineParts {
 }
 
 /// Split the leader's answer into the rulings table and the changed sections (may be empty).
+/// Needs the `# Changed sections` heading; see [`parse_ruling_for`] for the lenient reading.
 pub fn parse_ruling(answer: &str) -> Result<(String, String), String> {
+    parse_ruling_in(answer, None)
+}
+
+/// [`parse_ruling`], but an answer without a `# Changed sections` heading is still read when,
+/// after the rulings, a heading names one of `v1`'s own numbered top-level sections: the
+/// rewritten sections start there.
+pub fn parse_ruling_for(mode: Mode, v1: &str, answer: &str) -> Result<(String, String), String> {
+    parse_ruling_in(answer, Some((mode, v1)))
+}
+
+fn parse_ruling_in(answer: &str, known: Option<(Mode, &str)>) -> Result<(String, String), String> {
     let lines: Vec<&str> = answer.lines().collect();
     let rulings = lines.iter().position(|l| heading_is(l, "Rulings"));
     let changed = lines
         .iter()
         .enumerate()
         .position(|(i, l)| heading_is(l, "Changed sections") && rulings.is_some_and(|r| i > r));
+    // Without the heading: the first heading after the rulings that is a known section of v1.
+    let implicit = match (rulings, changed, known) {
+        (Some(r), None, Some((mode, v1))) => {
+            let sections = v1_sections(mode, v1);
+            lines
+                .iter()
+                .enumerate()
+                .skip(r + 1)
+                .find(|(_, l)| {
+                    l.trim_start().starts_with('#') && section_number(l, sections).is_some()
+                })
+                .map(|(i, _)| i)
+        }
+        _ => None,
+    };
     match (rulings, changed) {
         (Some(r), Some(v)) => {
             let table = lines[r + 1..v].join("\n").trim().to_owned();
@@ -685,6 +712,15 @@ pub fn parse_ruling(answer: &str) -> Result<(String, String), String> {
                 Err("The leader's '# Rulings' part was empty.".into())
             } else {
                 Ok((table, body))
+            }
+        }
+        (Some(r), None) if implicit.is_some() => {
+            let v = implicit.unwrap_or(r);
+            let table = lines[r + 1..v].join("\n").trim().to_owned();
+            if table.is_empty() {
+                Err("The leader's '# Rulings' part was empty.".into())
+            } else {
+                Ok((table, lines[v..].join("\n").trim().to_owned()))
             }
         }
         (None, _) => Err("The leader's answer had no '# Rulings' part.".into()),
@@ -702,6 +738,15 @@ pub struct Spliced {
     pub replaced: Vec<(usize, usize, usize)>,
     /// Patches that could not be applied, each with the reason.
     pub skipped: Vec<String>,
+}
+
+/// The section table `v1` follows: the master one when it has all of it, else the writer one.
+fn v1_sections(mode: Mode, v1: &str) -> Sections {
+    if missing_from(v1, mode.master_sections()).is_empty() {
+        mode.master_sections()
+    } else {
+        mode.writer_sections()
+    }
 }
 
 /// The section number a v1 heading line announces, by the same test as `missing_from`.
@@ -742,11 +787,7 @@ pub fn splice_sections(v1: &str, changed: &str) -> Spliced {
 
 /// [`splice_sections`] against the section tables of `mode`.
 pub fn splice_sections_for(mode: Mode, v1: &str, changed: &str) -> Spliced {
-    let sections = if missing_from(v1, mode.master_sections()).is_empty() {
-        mode.master_sections()
-    } else {
-        mode.writer_sections()
-    };
+    let sections = v1_sections(mode, v1);
     let mut skipped = Vec::new();
     // The patches: (number, text), split at headings of one level.
     let mut patches: Vec<(usize, String)> = Vec::new();
@@ -1112,6 +1153,42 @@ mod combine_tests {
 #[cfg(test)]
 mod blow_tests {
     use super::*;
+    const TALLY: (usize, usize, usize, usize, usize) = (0, 0, 0, 0, 0);
+
+    #[test]
+    fn the_real_leader_answer_without_changed_sections_is_tallied_and_spliced() {
+        let answer = include_str!("../tests/fixtures/leader-answer-no-changed-sections.md");
+        let v1 = include_str!("../tests/fixtures/habit-tracker-ultimate.prd.md");
+        assert!(parse_ruling(answer).is_err());
+        let (rulings, changed) = parse_ruling_for(Mode::Review, v1, answer).unwrap();
+        assert!(rulings.contains("B-D1 + C-D1") && !rulings.contains("Single package"));
+        assert!(changed.starts_with("# 2. Architecture as it is"));
+        let t = crate::app::blow_tally(&rulings, Some(v1), None);
+        eprintln!("TALLY {t:?}");
+        assert_eq!((t.found, t.accepted, t.rejected, t.merged, t.other), TALLY);
+        let s = splice_sections_for(Mode::Review, v1, &changed);
+        assert!(!s.replaced.is_empty(), "{:?}", s.skipped);
+        assert!(s.text.contains("Single package `habit_tracker`"));
+        assert!(guard_v2_for(Mode::Review, v1, &s.text).is_ok());
+    }
+
+    #[test]
+    fn a_ruling_without_the_changed_sections_heading_is_read_by_known_section_headings() {
+        let v1 = master_doc();
+        let (n, name) = (3, MASTER_SECTIONS[2].0);
+        let answer = format!(
+            "# Rulings\n| ID | Verdict | Reason |\n|---|---|---|\n| A-D1 | ACCEPT | ok |\n\n## {n}. {name}\n\nnew body\n"
+        );
+        let (rulings, changed) = parse_ruling_for(Mode::Plan, &v1, &answer).unwrap();
+        assert!(rulings.contains("A-D1") && !rulings.contains("new body"));
+        assert!(changed.starts_with(&format!("## {n}. {name}")));
+        let s = splice_sections(&v1, &changed);
+        assert_eq!(s.replaced.len(), 1);
+        assert!(s.text.contains("new body"));
+        // Nothing after the rulings names a section: the strict error stays.
+        let none = "# Rulings\n| A-D1 | ACCEPT | ok |\n\n## 99. Nonsense\nx";
+        assert!(parse_ruling_for(Mode::Plan, &v1, none).is_err());
+    }
 
     #[test]
     fn rulings_and_the_changed_sections_are_split_even_with_chatter_and_a_fence() {

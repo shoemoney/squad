@@ -222,7 +222,7 @@ Output exactly two parts and nothing else:
 ## {N}. {section name}
 {the complete new text of that section}
 
-Start each changed section with that section's exact original heading line, for example `## 5. Integration plan`. Leave out every section you did not change; Squad keeps those as they are. Never ask a question."####;
+Start each changed section with that section's exact original heading line, for example `## 5. Integration plan`. Leave out every section you did not change; Squad keeps those as they are. The line `# Changed sections` is required, on its own line, between the rulings table and the first rewritten section; without it Squad cannot find your rewrite and keeps v1. Rule on every finding ID, one row each. Never ask a question."####;
 
 /// The earlier code review, offered to the feature writers as context.
 pub const CONTEXT_INTRO: &str =
