@@ -12,7 +12,7 @@ pub mod state;
 mod themes;
 pub mod tls;
 
-pub use opts::{ValidatedWeb, WebBind, WebOptions, validate_options};
+pub use opts::{ValidatedWeb, WebBind, WebOptions, validate_options, web_env};
 
 use crate::{
     config::{self, Config},
@@ -34,9 +34,11 @@ use tower::ServiceExt;
 const TLS_HANDSHAKE: Duration = Duration::from_secs(10);
 /// A client has this long to send each request head, or the connection is closed.
 const HEADER_READ: Duration = Duration::from_secs(15);
-/// Open connections across every listener; past this, new ones are dropped at once.
-/// Open connections served at once; more are dropped before anything is read.
+/// Open connections served at once across every listener; more are dropped before anything is read.
 pub const MAX_CONNECTIONS: usize = 256;
+/// Open connections from one address (IPv6 by /64); more are dropped, so one client cannot use
+/// up every slot. Never above the global cap.
+pub const MAX_PER_IP: usize = 32;
 
 /// Everything `start` needs, so tests can run the server in-process.
 pub struct Params {
@@ -191,7 +193,7 @@ pub async fn start(p: Params) -> Result<Running, String> {
     }));
     let stop = CancellationToken::new();
     let acceptor = tls_config.map(tls::acceptor);
-    let slots = Arc::new(tokio::sync::Semaphore::new(p.max_connections.max(1)));
+    let slots = Arc::new(Slots::new(p.max_connections.max(1)));
     let tasks = listeners
         .into_iter()
         .map(|listener| {
@@ -263,7 +265,7 @@ async fn accept_loop(
     acceptor: Option<tokio_rustls::TlsAcceptor>,
     router: axum::Router,
     stop: CancellationToken,
-    slots: Arc<tokio::sync::Semaphore>,
+    slots: Arc<Slots>,
 ) {
     loop {
         let (stream, peer) = tokio::select! {
@@ -277,7 +279,7 @@ async fn accept_loop(
             },
         };
         // At the cap the connection is dropped before anything is read from it.
-        let Ok(permit) = slots.clone().try_acquire_owned() else {
+        let Some(permit) = slots.acquire(peer.ip()) else {
             continue;
         };
         let (router, acceptor, stop) = (router.clone(), acceptor.clone(), stop.clone());
@@ -297,6 +299,57 @@ async fn accept_loop(
                 None => serve_connection(TokioIo::new(stream), peer, router, stop).await,
             }
         });
+    }
+}
+
+/// The connection caps: one across everything, one per client address.
+struct Slots {
+    global: Arc<tokio::sync::Semaphore>,
+    per_ip: Arc<Mutex<std::collections::HashMap<IpAddr, usize>>>,
+    ip_cap: usize,
+}
+
+/// Held while a connection is open; frees both slots when dropped.
+struct Slot {
+    _global: tokio::sync::OwnedSemaphorePermit,
+    per_ip: Arc<Mutex<std::collections::HashMap<IpAddr, usize>>>,
+    key: IpAddr,
+}
+
+impl Slots {
+    fn new(max: usize) -> Self {
+        Self {
+            global: Arc::new(tokio::sync::Semaphore::new(max)),
+            per_ip: Arc::new(Mutex::new(std::collections::HashMap::new())),
+            ip_cap: MAX_PER_IP.min(max),
+        }
+    }
+
+    fn acquire(&self, ip: IpAddr) -> Option<Slot> {
+        let key = auth::rate_key(ip);
+        let mut counts = self.per_ip.lock().unwrap_or_else(|e| e.into_inner());
+        if counts.get(&key).copied().unwrap_or(0) >= self.ip_cap {
+            return None;
+        }
+        let permit = self.global.clone().try_acquire_owned().ok()?;
+        *counts.entry(key).or_insert(0) += 1;
+        Some(Slot {
+            _global: permit,
+            per_ip: self.per_ip.clone(),
+            key,
+        })
+    }
+}
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        let mut counts = self.per_ip.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(n) = counts.get_mut(&self.key) {
+            *n = n.saturating_sub(1);
+            if *n == 0 {
+                counts.remove(&self.key);
+            }
+        }
     }
 }
 
@@ -389,26 +442,35 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
             eprintln!("Squad web: could not open {}: {e:?}", folder.display());
         }
     }
-    if local && !no_open {
-        open_browser(&url);
+    let run_dir = config::data_dir(&config::process_env()).map(|d| d.join("run"));
+    if let Some(dir) = &run_dir {
+        clean_stale_redirects(dir);
     }
+    let page = if local && !no_open {
+        run_dir.and_then(|dir| open_browser(&url, &dir))
+    } else {
+        None
+    };
     crate::mcp::shutdown_signal().await;
     eprintln!("Squad web: stopping.");
     running.shutdown().await;
+    if let Some(page) = page {
+        let _ = std::fs::remove_file(page);
+    }
     Ok(0)
 }
 
 /// Open the page without the token showing in another user's process list: a private (0600)
 /// page that redirects to the link is opened instead, then deleted after a short wait.
-fn open_browser(url: &str) {
+fn open_browser(url: &str, dir: &std::path::Path) -> Option<PathBuf> {
     let program = if cfg!(target_os = "macos") {
         "open"
     } else {
         "xdg-open"
     };
-    let Some(file) = redirect_file(url) else {
+    let Some(file) = redirect_file(url, dir) else {
         eprintln!("Squad web: could not prepare the browser page; open the link above yourself.");
-        return;
+        return None;
     };
     let _ = std::process::Command::new(program)
         .arg(&file)
@@ -416,15 +478,44 @@ fn open_browser(url: &str) {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn();
+    let late = file.clone();
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_secs(30)).await;
-        let _ = std::fs::remove_file(file);
+        let _ = std::fs::remove_file(late);
     });
+    Some(file)
 }
 
-fn redirect_file(url: &str) -> Option<PathBuf> {
+/// Remove redirect pages a killed run left behind (anything over a minute old).
+fn clean_stale_redirects(dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let old = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_some_and(|age| age > Duration::from_secs(60));
+        if name.starts_with("squad-open-") && name.ends_with(".html") && old {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// The page lives under Squad's own data folder, not /tmp: snap-packaged browsers cannot read /tmp.
+fn redirect_file(url: &str, dir: &std::path::Path) -> Option<PathBuf> {
     use std::io::Write;
-    let path = std::env::temp_dir().join(format!(
+    std::fs::create_dir_all(dir).ok()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+    }
+    let path = dir.join(format!(
         "squad-open-{}.html",
         &crate::auth_token::generate()[..16]
     ));
@@ -447,7 +538,9 @@ fn redirect_file(url: &str) -> Option<PathBuf> {
 mod tests {
     #[test]
     fn the_redirect_page_is_private_and_holds_the_link() {
-        let path = super::redirect_file("http://127.0.0.1:1/#token=abc").unwrap();
+        let dir = std::env::temp_dir().join(format!("squad-run-test-{}", std::process::id()));
+        let path = super::redirect_file("http://127.0.0.1:1/#token=abc", &dir).unwrap();
+        assert!(path.starts_with(&dir));
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains("url=http://127.0.0.1:1/#token=abc"));
         #[cfg(unix)]
@@ -457,5 +550,38 @@ mod tests {
             assert_eq!(mode & 0o777, 0o600);
         }
         let _ = std::fs::remove_file(path);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn stale_redirect_pages_are_cleaned_and_fresh_ones_kept() {
+        let dir = std::env::temp_dir().join(format!("squad-stale-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let old = dir.join("squad-open-old.html");
+        let fresh = dir.join("squad-open-fresh.html");
+        let other = dir.join("notes.txt");
+        for f in [&old, &fresh, &other] {
+            std::fs::write(f, "x").unwrap();
+        }
+        let file = std::fs::File::options().write(true).open(&old).unwrap();
+        file.set_modified(std::time::SystemTime::now() - Duration::from_secs(3600))
+            .unwrap();
+        super::clean_stale_redirects(&dir);
+        assert!(!old.exists() && fresh.exists() && other.exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn one_address_cannot_take_every_connection_slot() {
+        let slots = super::Slots::new(100);
+        let a: std::net::IpAddr = "10.0.0.1".parse().unwrap();
+        let b: std::net::IpAddr = "10.0.0.2".parse().unwrap();
+        let held: Vec<_> = (0..super::MAX_PER_IP)
+            .map(|_| slots.acquire(a).unwrap())
+            .collect();
+        assert!(slots.acquire(a).is_none());
+        assert!(slots.acquire(b).is_some());
+        drop(held);
+        assert!(slots.acquire(a).is_some());
     }
 }

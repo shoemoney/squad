@@ -4,7 +4,8 @@
 use clap::Parser;
 use squad::{
     cli::Cli,
-    web::{WebBind, WebOptions, validate_options},
+    config::LoadOptions,
+    web::{WebBind, WebOptions, validate_options, web_env},
 };
 use std::{
     collections::BTreeMap,
@@ -659,7 +660,7 @@ async fn check_all(extra: &[&str], yolo: bool) {
     let hsts = https.get(format!("{origin}/healthz")).send().await.unwrap();
     assert_eq!(
         hsts.headers()["strict-transport-security"],
-        "max-age=31536000"
+        "max-age=86400"
     );
     let state: serde_json::Value = https
         .get(format!("{origin}/api/state"))
@@ -729,4 +730,73 @@ fn binary_reads_squad_web_lines_from_the_env_file_and_the_process_env_wins() {
         said.contains(&format!("http://127.0.0.1:{env_port}/")),
         "the process environment must win:\n{said}"
     );
+}
+
+// ---- which env file may set SQUAD_WEB_* ----
+
+fn env_options(work: &Path, explicit: Option<PathBuf>) -> LoadOptions {
+    LoadOptions {
+        env_file: explicit,
+        working_dir: work.to_owned(),
+    }
+}
+
+#[test]
+fn squad_web_token_is_never_read_from_any_env_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let explicit = dir.path().join("web.env");
+    std::fs::write(
+        &explicit,
+        format!("SQUAD_WEB_TOKEN={}\nSQUAD_WEB_PORT=9123\n", "t".repeat(40)),
+    )
+    .unwrap();
+    let merged = web_env(
+        &env_options(dir.path(), Some(explicit)),
+        &BTreeMap::new(),
+    );
+    assert!(!merged.contains_key("SQUAD_WEB_TOKEN"));
+    assert_eq!(merged["SQUAD_WEB_PORT"], "9123");
+    // The process environment still supplies it.
+    let mut env = BTreeMap::new();
+    env.insert("SQUAD_WEB_TOKEN".to_owned(), "p".repeat(40));
+    let merged = web_env(&env_options(dir.path(), None), &env);
+    assert_eq!(merged["SQUAD_WEB_TOKEN"], "p".repeat(40));
+}
+
+#[test]
+fn a_dot_env_in_the_working_folder_never_sets_web_options() {
+    let work = tempfile::tempdir().unwrap();
+    std::fs::write(
+        work.path().join(".env"),
+        format!("SQUAD_WEB_TOKEN={}\nSQUAD_WEB_PORT=9124\n", "t".repeat(40)),
+    )
+    .unwrap();
+    let merged = web_env(&env_options(work.path(), None), &BTreeMap::new());
+    assert!(!merged.contains_key("SQUAD_WEB_TOKEN"));
+    assert!(!merged.contains_key("SQUAD_WEB_PORT"));
+    // Named with --env-file, the same file is trusted for the options (not the token).
+    let merged = web_env(
+        &env_options(work.path(), Some(PathBuf::from(".env"))),
+        &BTreeMap::new(),
+    );
+    assert_eq!(merged["SQUAD_WEB_PORT"], "9124");
+    assert!(!merged.contains_key("SQUAD_WEB_TOKEN"));
+}
+
+#[test]
+fn the_config_folder_env_file_sets_web_options_when_dot_env_is_ignored() {
+    let work = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    std::fs::write(work.path().join(".env"), "SQUAD_WEB_PORT=1111\n").unwrap();
+    let mut env = BTreeMap::new();
+    env.insert("HOME".to_owned(), home.path().display().to_string());
+    env.insert(
+        "XDG_CONFIG_HOME".to_owned(),
+        home.path().join("cfg").display().to_string(),
+    );
+    let cfg = squad::config::default_env_file(&env).unwrap();
+    std::fs::create_dir_all(cfg.parent().unwrap()).unwrap();
+    std::fs::write(&cfg, "SQUAD_WEB_PORT=2222\n").unwrap();
+    let merged = web_env(&env_options(work.path(), None), &env);
+    assert_eq!(merged["SQUAD_WEB_PORT"], "2222");
 }

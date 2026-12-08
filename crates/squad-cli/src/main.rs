@@ -28,35 +28,16 @@ fn runtime() -> Result<tokio::runtime::Runtime, String> {
         .map_err(|_| "Cannot start the async runtime.".to_owned())
 }
 
-/// The process environment plus the lines of the env file Squad will read (`--env-file`, else
-/// `./.env`, else the config directory's). A variable already in the environment wins. A missing
-/// or broken file adds nothing here; `config::load` reports it next.
-fn with_env_file(
-    cli: &Cli,
-    env: &std::collections::BTreeMap<String, String>,
-) -> std::collections::BTreeMap<String, String> {
-    let mut merged = env.clone();
-    let Ok(options) = options(cli) else {
-        return merged;
-    };
-    if let Ok(Some(path)) = config::select_file(&options, env)
-        && let Ok(text) = std::fs::read_to_string(&path)
-        && let Ok(entries) = config::parse_env(&text, &path)
-    {
-        for (key, value) in entries {
-            merged.entry(key).or_insert(value);
-        }
-    }
-    merged
-}
-
 /// `squad -w` and `squad web`: check every option first, so a refusal names everything missing.
 fn run_web(
     cli: &Cli,
     scope: web::WebBind,
     env: &std::collections::BTreeMap<String, String>,
 ) -> Result<u8, String> {
-    let merged = with_env_file(cli, env);
+    let merged = match options(cli) {
+        Ok(o) => web::web_env(&o, env),
+        Err(_) => env.clone(),
+    };
     let validated = web::validate_options(&cli.web_options(), &merged).map_err(|problems| {
         let name = match scope {
             web::WebBind::Local => "-w local",

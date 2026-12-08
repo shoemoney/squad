@@ -576,7 +576,7 @@ impl WebHub {
         let spent = self.ledger.lock().map_or(0, |l| l.spent());
         json!({
             "spent_micros": spent,
-            "spent": fmt_usd(spent),
+            "spent": crate::app::fmt_spent(spent),
             "cap_usd": self.cfg.cap_usd,
         })
     }

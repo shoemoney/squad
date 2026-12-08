@@ -15,6 +15,7 @@ use axum::{
         IntoResponse, Response,
         sse::{Event, KeepAlive, Sse},
     },
+    Extension,
     routing::{get, post},
 };
 use futures_util::{Stream, StreamExt, stream};
@@ -102,7 +103,7 @@ async fn security_headers(request: Request, next: Next, hsts: bool) -> Response 
     if hsts {
         h.insert(
             header::STRICT_TRANSPORT_SECURITY,
-            HeaderValue::from_static("max-age=31536000"),
+            HeaderValue::from_static("max-age=86400"),
         );
     }
     if api {
@@ -140,11 +141,30 @@ async fn get_state(State(app): State<Shared>) -> Json<Value> {
     Json(app.hub.snapshot())
 }
 
-async fn events(State(app): State<Shared>, headers: HeaderMap) -> impl IntoResponse {
+async fn events(
+    State(app): State<Shared>,
+    authed: Option<Extension<auth::Authed>>,
+    headers: HeaderMap,
+) -> impl IntoResponse {
     let last = headers
         .get("last-event-id")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.trim().parse::<u64>().ok());
+    // An open stream is a tab in use: keep its session from idling out (`-w all`).
+    let keep = authed.and_then(|Extension(a)| a.session).map(|id| {
+        let stop = tokio_util::sync::CancellationToken::new();
+        let (auth, watch) = (app.auth.clone(), stop.clone());
+        tokio::spawn(async move {
+            loop {
+                auth.touch(&id);
+                tokio::select! {
+                    () = watch.cancelled() => break,
+                    () = tokio::time::sleep(Duration::from_secs(60)) => {}
+                }
+            }
+        });
+        stop.drop_guard()
+    });
     let sub = app.hub.subscribe(last);
     let hub = app.hub.clone();
     let first = stream::iter(sub.first);
@@ -167,7 +187,8 @@ async fn events(State(app): State<Shared>, headers: HeaderMap) -> impl IntoRespo
             }
             std::future::ready(fresh)
         })
-        .map(|event| {
+        .map(move |event| {
+            let _ = &keep;
             Ok::<_, Infallible>(
                 Event::default()
                     .id(event.id.to_string())

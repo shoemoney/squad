@@ -276,3 +276,31 @@ pub fn origin_string(url: &reqwest::Url) -> String {
 pub fn readable(path: &Path) -> bool {
     std::fs::File::open(path).is_ok()
 }
+
+/// The process environment plus the `SQUAD_WEB_*` lines of a file that is trusted for them:
+/// `--env-file`, else the config folder's `.env`; never the `./.env` of the working folder, which
+/// may belong to someone else's repository. `SQUAD_WEB_TOKEN` is never read from any file (the
+/// process environment or the 0600 `--web-token-file` only). A variable already in the
+/// environment wins. A missing or broken file adds nothing here; `config::load` reports it next.
+pub fn web_env(
+    options: &crate::config::LoadOptions,
+    env: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    let mut merged = env.clone();
+    let path = match &options.env_file {
+        Some(path) if path.is_absolute() => Some(path.clone()),
+        Some(path) => Some(options.working_dir.join(path)),
+        None => crate::config::default_env_file(env),
+    };
+    if let Some(path) = path
+        && let Ok(text) = std::fs::read_to_string(&path)
+        && let Ok(entries) = crate::config::parse_env(&text, &path)
+    {
+        for (key, value) in entries {
+            if key.starts_with("SQUAD_WEB_") && key != "SQUAD_WEB_TOKEN" {
+                merged.entry(key).or_insert(value);
+            }
+        }
+    }
+    merged
+}

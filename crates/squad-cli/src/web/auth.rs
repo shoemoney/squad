@@ -58,7 +58,7 @@ impl Default for Limits {
 
 /// Failures are counted per address; an IPv6 client owns a whole /64, so it cannot dodge the
 /// limit by rotating through its own prefix.
-fn rate_key(ip: IpAddr) -> IpAddr {
+pub(super) fn rate_key(ip: IpAddr) -> IpAddr {
     match ip.to_canonical() {
         IpAddr::V6(v6) => {
             let mut octets = v6.octets();
@@ -211,9 +211,12 @@ impl AuthState {
         let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
         let now = Instant::now();
         let limits = self.limits;
+        // Local mode has no way back in after an idle expiry (the bootstrap link is one-use),
+        // so only the absolute limit applies there; `-w all` also ends sessions after idling.
+        let idles = self.mode == WebBind::All;
         sessions.retain(|_, s| {
             now.duration_since(s.created) < limits.absolute
-                && now.duration_since(s.last_seen) < limits.idle
+                && (!idles || now.duration_since(s.last_seen) < limits.idle)
         });
         // Compare against every stored id so the time taken does not say how much matched.
         let mut found = None;
@@ -224,6 +227,14 @@ impl AuthState {
             }
         }
         found
+    }
+
+    /// Mark a session as in use now (an open event stream does this), unless it has expired.
+    pub fn touch(&self, id: &str) {
+        let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(s) = sessions.get_mut(id) {
+            s.last_seen = Instant::now();
+        }
     }
 
     fn drop_session(&self, id: &str) {
@@ -506,7 +517,7 @@ mod tests {
     #[test]
     fn sessions_end_after_idle_and_absolute_limits() {
         let idle = state(
-            WebBind::Local,
+            WebBind::All,
             Limits {
                 idle: Duration::from_millis(50),
                 ..Limits::default()
@@ -516,6 +527,13 @@ mod tests {
         assert_eq!(idle.session_csrf(&id), Some(csrf));
         std::thread::sleep(Duration::from_millis(80));
         assert_eq!(idle.session_csrf(&id), None);
+        // `touch` (an open event stream) keeps an idle-limited session alive.
+        let (id, csrf) = idle.new_session();
+        for _ in 0..4 {
+            std::thread::sleep(Duration::from_millis(30));
+            idle.touch(&id);
+        }
+        assert_eq!(idle.session_csrf(&id), Some(csrf));
         let absolute = state(
             WebBind::Local,
             Limits {
@@ -533,6 +551,23 @@ mod tests {
             None,
             "touching does not extend it"
         );
+    }
+
+    #[test]
+    fn local_sessions_never_idle_out_but_keep_the_absolute_limit() {
+        let local = state(
+            WebBind::Local,
+            Limits {
+                idle: Duration::from_millis(30),
+                absolute: Duration::from_millis(200),
+                ..Limits::default()
+            },
+        );
+        let (id, csrf) = local.new_session();
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(local.session_csrf(&id), Some(csrf));
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(local.session_csrf(&id), None);
     }
 
     #[test]

@@ -117,10 +117,15 @@ and a token of 32 or more characters in a private (`chmod 600`) file given as `-
 (or `SQUAD_WEB_TOKEN`). The token is never printed. Also: `--port N` (0 picks a free port), `--no-open`, and
 `--web-allow-path DIR` (repeatable; the browser may only read repositories under the launch folder and these).
 Each option has an environment variable: `SQUAD_WEB_PORT`, `SQUAD_WEB_CERT`, `SQUAD_WEB_KEY`, `SQUAD_WEB_ORIGIN`,
-`SQUAD_WEB_TOKEN_FILE`; they may also be lines in the `.env` file Squad reads (the shell environment wins over the
-file, and a flag wins over both). The local link works once and expires after 10 minutes; sessions end after 12 hours
-idle or 7 days. The browser is opened through a private temporary page, so the token never appears on a command line.
-Up to 256 connections are served at once, and a client must send its request within 15 seconds. Prices still come first: every price screen has a key, so a stale tab or a double click
+`SQUAD_WEB_TOKEN_FILE`; they may also be lines in `--env-file FILE` or the config folder's `.env` (the shell
+environment wins over the file, and a flag wins over both). The `.env` in the folder you launch from is never read for
+`SQUAD_WEB_*`, because it may belong to a repository you do not trust, and `SQUAD_WEB_TOKEN` is accepted only from the
+shell environment (use `--web-token-file` for a file). The local link works once and expires after 10 minutes; a local
+session never idles out (it ends after 7 days), and `-w all` sessions end after 12 hours idle (an open tab keeps its
+session alive) or 7 days. The browser is opened through a private page under Squad's data folder
+(`~/.local/share/squad/run`), deleted when Squad stops, so the token never appears on a command line. `-w all` sends
+HSTS for one day, without `includeSubDomains`. Up to 256 connections are served at once (32 per client address), and a
+client must send its request within 15 seconds. Prices still come first: every price screen has a key, so a stale tab or a double click
 cannot approve the wrong step.
 
 ## Blow it up

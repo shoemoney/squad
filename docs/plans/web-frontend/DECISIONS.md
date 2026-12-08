@@ -53,7 +53,12 @@ Recorded while building `feat/web-p1`. The plan is `web-frontend-grounded-prd.md
   /64. Sessions: 12 h idle, 7 days absolute; the local bootstrap token lives 10 minutes. Connections: 256 max,
   15 s to send a request head. Repo scan/files use the confined folder, never the git root above it. `SQUAD_WEB_*`
   lines in the env file are merged under the process environment before validation. The browser opens a 0600
-  redirect page, deleted after 30 s. `-w all` sends HSTS (`max-age=31536000`).
+  redirect page under the data folder (`run/`, not /tmp, which snap browsers cannot read), deleted after 30 s and at
+  shutdown, stale ones cleaned at start. `-w all` sends HSTS (`max-age=86400`, no includeSubDomains; HSTS covers every
+  port on the host). **Round 2:** `SQUAD_WEB_TOKEN` comes only from the process environment; `SQUAD_WEB_*` lines come
+  only from `--env-file` or the config folder's `.env`, never `./.env`. Local sessions never idle out (the one-use link
+  would leave no way back in); `-w all` idles at 12 h, and an open event stream keeps its session alive. 32
+  connections per client address (IPv6 by /64) inside the 256 total.
 - **Phase 3 rule:** render only server-made HTML (the `/api/doc` Markdown output) or use `textContent`; never put
   server or model text into `innerHTML`.
 - **Reopening `--open FOLDER`** is supported with `-w` by dispatching the same `open` action; the folder must be
