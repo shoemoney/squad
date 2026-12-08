@@ -132,11 +132,11 @@ These are the rules the old server proved, applied to the new engine.
    and price-rose receipts are `RECEIPT_INVALID`. A receipt is checked and marked used under one lock, so two
    simultaneous starts cannot both use it.
 
-Error codes: `INVALID_ARGUMENT`, `NOT_FOUND`, `PATH_NOT_ALLOWED`, `PRICING_FAILED`, `FIT_PROBLEM`,
+Error codes: `INVALID_ARGUMENT`, `MISSING_ARGUMENT` (a required field was left out), `NOT_FOUND`, `PATH_NOT_ALLOWED`, `PRICING_FAILED`, `FIT_PROBLEM`,
 `OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,
 `REQUEST_IN_PROGRESS`, `TOO_MANY_RUNS` (8 at once), `NOT_READY`. A refusal is a tool result with
 `isError: true`, `code`, `message` and, where useful, the quote. Every `message` ends with `Next: ...`, the step that
-fixes it (for a missing or bad `repo_path`, the allowed folders; for an unknown run id, `squad_runs_list`).
+fixes it. `NEEDS_SELF_CONFIRM` says whether lowering `max_usd` can help (only when the worst case already fits under `SQUAD_CONFIRM_USD`); otherwise it asks for a human confirmation or `--allow-self-confirm` and a smaller scope. In `squad_quote`, the notes label the writers' typical cost ("Writers: typical about $X") and give the whole run's ("Total typical ...", the same as `typicalUsd`). After `squad_run_cancel`, `squad_run_status` shows `cancelling` until the drain ends, then `cancelled` (for a missing or bad `repo_path`, the allowed folders; for an unknown run id, `squad_runs_list`).
 
 The start parameters `max_usd`, `request_id`, `receipt_id`, `wait` and `fit` have the same description in the
 schema of every start tool.

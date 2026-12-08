@@ -1354,7 +1354,10 @@ fn check_tools(list: &Value) {
         ("squad_debate", "question"),
     ] {
         let required = by(name)["inputSchema"]["required"].to_string();
-        assert!(required.contains(field), "{name} requires {field}: {required}");
+        assert!(
+            required.contains(field),
+            "{name} requires {field}: {required}"
+        );
     }
     assert!(
         by("squad_roster")["annotations"]["readOnlyHint"]
@@ -2259,10 +2262,7 @@ async fn every_start_tool_with_no_arguments_names_the_missing_field() {
         let e = rig.start(tool, json!({})).await.unwrap_err();
         assert_eq!(e.code, "MISSING_ARGUMENT", "{e:?}");
     }
-    let e = rig
-        .backend
-        .parse(Tool::CodeReview, json!({}))
-        .unwrap_err();
+    let e = rig.backend.parse(Tool::CodeReview, json!({})).unwrap_err();
     assert!(
         e.message
             .contains(&rig.cwd.path().canonicalize().unwrap().display().to_string()),
@@ -2295,7 +2295,11 @@ async fn needs_self_confirm_advice_matches_the_quote() {
         .await
         .unwrap_err();
     assert_eq!(err_code(&err), "NEEDS_SELF_CONFIRM");
-    assert!(err.message.contains("human confirmation"), "{}", err.message);
+    assert!(
+        err.message.contains("human confirmation"),
+        "{}",
+        err.message
+    );
     assert!(!err.message.contains("lower max_usd to"), "{}", err.message);
     assert_eq!(err.message.matches("Next:").count(), 1, "{}", err.message);
 }
@@ -2317,7 +2321,9 @@ async fn the_quote_labels_the_writers_typical_and_adds_the_total() {
         "{notes:?}"
     );
     assert!(
-        notes.iter().any(|n| n.starts_with("Writers: typical about $")),
+        notes
+            .iter()
+            .any(|n| n.starts_with("Writers: typical about $")),
         "{notes:?}"
     );
     let total = notes
@@ -2325,7 +2331,10 @@ async fn the_quote_labels_the_writers_typical_and_adds_the_total() {
         .find(|n| n.starts_with("Total typical for the whole run"))
         .unwrap_or_else(|| panic!("{notes:?}"));
     let typical = q["typicalUsd"].as_f64().unwrap();
-    assert!(total.contains(&format!("{typical:.2}")[..4]), "{total} vs {typical}");
+    assert!(
+        total.contains(&format!("{typical:.2}")[..4]),
+        "{total} vs {typical}"
+    );
 }
 
 #[tokio::test]
@@ -2343,7 +2352,10 @@ async fn status_is_never_running_after_a_cancel() {
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    assert_eq!(rig.backend.run_status(&run.id).unwrap()["status"], "running");
+    assert_eq!(
+        rig.backend.run_status(&run.id).unwrap()["status"],
+        "running"
+    );
     run.request_cancel();
     let s = rig.backend.run_status(&run.id).unwrap();
     assert_ne!(s["status"], "running", "{s}");
@@ -2354,5 +2366,8 @@ async fn status_is_never_running_after_a_cancel() {
     );
     let done = rig.backend.run_cancel(&run.id).await.unwrap();
     assert_eq!(done["status"], "cancelled", "{done}");
-    assert_eq!(rig.backend.run_status(&run.id).unwrap()["status"], "cancelled");
+    assert_eq!(
+        rig.backend.run_status(&run.id).unwrap()["status"],
+        "cancelled"
+    );
 }

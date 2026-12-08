@@ -553,7 +553,10 @@ impl Backend {
                 Ok(Req {
                     tool,
                     spec: Spec::Idea {
-                        idea: Self::nonempty(&Self::need(a.idea, "idea", "what to plan, in plain words")?, "idea")?,
+                        idea: Self::nonempty(
+                            &Self::need(a.idea, "idea", "what to plan, in plain words")?,
+                            "idea",
+                        )?,
                         blow: a.blow_it_up.unwrap_or(true),
                     },
                     max_usd,
@@ -569,7 +572,14 @@ impl Backend {
                     tool,
                     spec: Spec::Feature {
                         repo: self.confine(&self.need_repo(a.repo_path)?)?,
-                        feature: Self::nonempty(&Self::need(a.feature, "feature", "the feature to plan, in plain words")?, "feature")?,
+                        feature: Self::nonempty(
+                            &Self::need(
+                                a.feature,
+                                "feature",
+                                "the feature to plan, in plain words",
+                            )?,
+                            "feature",
+                        )?,
                         include_review: a.include_review.unwrap_or(false),
                         blow: a.blow_it_up.unwrap_or(true),
                         fit: a.fit.unwrap_or_default(),
@@ -600,8 +610,12 @@ impl Backend {
             Tool::DesignReview => {
                 let a: DesignReviewArgs = serde_json::from_value(args).map_err(bad)?;
                 let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
-                let url = design::validate_url(&Self::need(a.url, "url", "the page to review: an http or https address, or localhost:PORT")?)
-                    .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
+                let url = design::validate_url(&Self::need(
+                    a.url,
+                    "url",
+                    "the page to review: an http or https address, or localhost:PORT",
+                )?)
+                .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
                 design::refuse_metadata_host(&url)
                     .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
                 let repo = match a.repo_path.as_deref().map(str::trim) {
@@ -640,7 +654,10 @@ impl Backend {
                         .unwrap_or_else(|| defaults.ids[slot].clone())
                 };
                 let setup = Setup {
-                    prompt: Self::nonempty(&Self::need(a.question, "question", "the question to argue")?, "question")?,
+                    prompt: Self::nonempty(
+                        &Self::need(a.question, "question", "the question to argue")?,
+                        "question",
+                    )?,
                     a: pick(a.model_a, 0),
                     b: pick(a.model_b, 1),
                     judge: pick(a.judge, 2),
