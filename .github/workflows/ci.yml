@@ -86,8 +86,9 @@ jobs:
           printf 'NEXTEST_TEST_THREADS=%s\n' "$workers" >> "$GITHUB_ENV"
           printf 'Nextest fixture workers: %s; Rust inner threads: %s\n' "$workers" "$RUST_TEST_THREADS"
           if [[ -f /sys/fs/cgroup/cpu.max ]]; then cat /sys/fs/cgroup/cpu.max; fi
-      - name: Configure persistent macOS build storage
-        if: ${{ runner.environment == 'self-hosted' && matrix.os == 'macos-latest' }}
+      - name: Configure macOS build storage
+        # Hosted shards need it too: admission_authority requires an explicit target dir.
+        if: ${{ matrix.os == 'macos-latest' }}
         run: |
           printf 'CARGO_TARGET_DIR=%s\n' "${CARGO_TARGET_DIR:-$HOME/target/squad-ci}" >> "$GITHUB_ENV"
       - name: Bound persistent build storage
