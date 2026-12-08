@@ -6,7 +6,7 @@ use super::{
     state::{ActionRequest, HubError, WebHub},
 };
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     body::Body,
     extract::{DefaultBodyLimit, Query, Request, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
@@ -15,7 +15,6 @@ use axum::{
         IntoResponse, Response,
         sse::{Event, KeepAlive, Sse},
     },
-    Extension,
     routing::{get, post},
 };
 use futures_util::{Stream, StreamExt, stream};

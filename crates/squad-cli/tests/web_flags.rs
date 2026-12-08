@@ -658,10 +658,7 @@ async fn check_all(extra: &[&str], yolo: bool) {
     );
     let session = cookie.split(';').next().unwrap().to_owned();
     let hsts = https.get(format!("{origin}/healthz")).send().await.unwrap();
-    assert_eq!(
-        hsts.headers()["strict-transport-security"],
-        "max-age=86400"
-    );
+    assert_eq!(hsts.headers()["strict-transport-security"], "max-age=86400");
     let state: serde_json::Value = https
         .get(format!("{origin}/api/state"))
         .header("cookie", &session)
@@ -750,10 +747,7 @@ fn squad_web_token_is_never_read_from_any_env_file() {
         format!("SQUAD_WEB_TOKEN={}\nSQUAD_WEB_PORT=9123\n", "t".repeat(40)),
     )
     .unwrap();
-    let merged = web_env(
-        &env_options(dir.path(), Some(explicit)),
-        &BTreeMap::new(),
-    );
+    let merged = web_env(&env_options(dir.path(), Some(explicit)), &BTreeMap::new());
     assert!(!merged.contains_key("SQUAD_WEB_TOKEN"));
     assert_eq!(merged["SQUAD_WEB_PORT"], "9123");
     // The process environment still supplies it.
