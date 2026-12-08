@@ -67,6 +67,9 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
+      - name: Type-check the suite
+        working-directory: tests/web-e2e
+        run: npm run typecheck
       - name: Run the suite headless against the fake OpenRouter
         working-directory: tests/web-e2e
         run: npx playwright test
