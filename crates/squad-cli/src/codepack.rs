@@ -1945,6 +1945,9 @@ mod tests {
         write(outside.path(), "secret.txt", "outside");
         let full = dir.path().join("a.txt");
         let lstat = std::fs::symlink_metadata(&full).unwrap();
+        // Keep the checked file's inode in use, so no later file can be handed the same number
+        // (Linux reuses a freed inode at once, which would make the swap below look unchanged).
+        std::fs::hard_link(&full, dir.path().join("a.txt.held")).unwrap();
         assert_eq!(
             read_pinned(&full, &lstat, 100).as_deref(),
             Some(&b"inside"[..])
