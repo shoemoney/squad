@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Changed
+
+- **New web icon: the crew.** The header's "S" tile and the browser-tab favicon are now the group mark (one person in front, two behind), drawn with `createElementNS` in `web/icons.js` (`brandMark()`) and as a data-URL SVG that passes the page's CSP. The terminal is unchanged.
+
 ### Added
 
 - **🎨 Design Review (menu 4, MCP `squad_design_review`).** Type a page address (http, https or localhost; optionally the repository on line 2) and Squad captures it with an installed headless Chrome or Chromium (`SQUAD_CHROME` overrides the search): desktop 1440x900, narrow 390x844 and a tall desktop shot, saved in `design-evidence/` with an index. Vision-capable models review the screenshots (sent as `image_url` data URLs) against Picaso's eight design criteria, with every finding tied to a screenshot region; anything a still cannot show is NOT IN EVIDENCE, and Blow it up gets a new `NOT IN EVIDENCE` finding type. With a repo path the code pack is included so fixes cite `path:line`. Text-only models are swapped for the fallback on the fit screen (or skipped by the choice you make). The output is `<site>-design-review.prd.md`. Image prices (`pricing.image`, plus a 4,000-token bound per image) are in every call's worst case, so the quote, YOLO, the daily cap and the MCP `max_usd` gates cover them. A missing browser or a page that does not load stops before anything is sent, with three options.
@@ -24,6 +28,10 @@ All notable changes to Squad will be documented in this file, following
 - Mock and check tweaks for the suite: `mock-openrouter.py` takes `--port 0`, records every chat request to `MOCK_LOG`, and quotes the section it names (a short design review no longer produced findings for sections that do not exist); `overlay-check.js` reads `window.__overlaySeconds` and can be ended early with `window.__overlayFinish()`; `contrast-check.js` skips text that has faded out completely (a finished title card).
 
 ### Fixed
+
+- **Signing in after a restart loads the new scripts.** An open tab that fell back to the sign-in form after Squad restarted kept running its old JavaScript once you signed in. A successful sign-in now reloads the page (path and query, no hash); it only runs from the submitted form, so a failing state call afterwards shows the form instead of looping.
+- **The page and its scripts are revalidated.** Non-API responses now carry `Cache-Control: no-cache` (the API keeps `no-store`), so an upgrade is never hidden by a cached `app.js`.
+- **Phone top bar.** At 390 and 360 px the "Spent today $0.00/$150.00" amount no longer runs under the YOLO switch: the budget box keeps its full content width, YOLO on or off.
 - **Web front end in Safari (WebKit).** At phone width the page scrolled sideways: the screen-reader-only YOLO hint kept its single-line text width, and the invisible colour-theme select spilled past its 44 px box, so WebKit counted both as page width. Hidden text now wraps inside its 1 px box and the theme box clips its select. Also, on an empty Saved list the Filter box kept keyboard focus in Safari after it was hidden, so pressing 1 typed into it instead of picking Plan My Idea; the box is now released first. The end-to-end suite runs in Firefox and WebKit too ().
 
 - **Web debate Stop matches the terminal.** The button promised a judge but stopped with none. It now opens the terminal's choices: Keep going (recommended), Finish this turn then judge what exists, or Stop without a judge and go back to the menu.
