@@ -1750,7 +1750,10 @@ async fn every_page_file_is_served_with_its_type_and_the_page_knows_where_it_run
     for external in ["src=\"http", "href=\"http", "@import"] {
         assert!(!page.contains(external), "{external} in {page}");
     }
-    assert!(!page.contains("<style") && !page.contains(" style="), "{page}");
+    assert!(
+        !page.contains("<style") && !page.contains(" style="),
+        "{page}"
+    );
     assert_eq!(page.matches("<script").count(), 1);
     let info: Value = web
         .get("/api/info")
@@ -1762,7 +1765,12 @@ async fn every_page_file_is_served_with_its_type_and_the_page_knows_where_it_run
         .unwrap();
     assert_eq!(info["local"], true);
     assert!(info["version"].as_str().is_some_and(|v| !v.is_empty()));
-    assert!(info["base"].as_str().unwrap().contains(web.cwd.path().file_name().unwrap().to_str().unwrap()));
+    assert!(
+        info["base"]
+            .as_str()
+            .unwrap()
+            .contains(web.cwd.path().file_name().unwrap().to_str().unwrap())
+    );
     assert_eq!(
         plain
             .get(format!("{}/api/info", web.base))
@@ -1796,7 +1804,9 @@ async fn the_price_screen_has_a_typical_cost_apart_from_its_notes() {
     let state = web.wait("a price", |s| !s["quote"].is_null()).await;
     let quote = &state["quote"];
     assert!(
-        quote["typical"].as_str().is_some_and(|t| t.starts_with('$')),
+        quote["typical"]
+            .as_str()
+            .is_some_and(|t| t.starts_with('$')),
         "{quote}"
     );
     assert!(
@@ -1824,7 +1834,12 @@ async fn the_judge_is_read_on_the_server_and_a_design_review_checks_its_address_
     assert_eq!(v["scores"].as_array().unwrap().len(), 3);
     assert_eq!(v["total_a"], 17);
     assert_eq!(v["total_b"], 22);
-    assert!(v["reason"].as_str().unwrap().contains("answered every point"));
+    assert!(
+        v["reason"]
+            .as_str()
+            .unwrap()
+            .contains("answered every point")
+    );
     assert!(state["debate"]["setup"]["positions"]["a"].is_string());
     web.wait("finished", |s| s["debate"]["status"] == "finished")
         .await;
@@ -1880,5 +1895,9 @@ async fn milestones_carry_the_words_the_page_shows() {
         .collect();
     assert!(!banners.is_empty(), "a milestone fires when writers land");
     assert!(banners.iter().any(|m| m["banner"] == "A writer finished"));
-    assert!(banners.iter().all(|m| m["ms"].as_u64().unwrap() > 0 && m["short"].is_string()));
+    assert!(
+        banners
+            .iter()
+            .all(|m| m["ms"].as_u64().unwrap() > 0 && m["short"].is_string())
+    );
 }
