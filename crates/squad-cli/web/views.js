@@ -324,6 +324,8 @@ function saved() {
     if (rows.length === 0) {
       emptyList = optionList({ label: 'What now', items: [{ label: 'Plan My Idea (recommended)', icon: 'idea', act: () => go('plan') }, { label: 'Back', icon: 'back', act: () => go('menu') }] });
       listBox.replaceChildren(h('p', { class: 'lead' }, 'No saved plans or debates yet in squad-prds or squad-debates.'), emptyList);
+      // Hiding the focused filter does not release focus in Safari: the digit keys would be typed into it, not used as shortcuts.
+      if (document.activeElement === filter) filter.blur();
       filter.parentElement && (filter.parentElement.hidden = true);
       return;
     }

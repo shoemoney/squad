@@ -131,6 +131,8 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
     ].join('\n'));
 
     const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: home, SQUAD_DATA_DIR: dataDir, ...opts.env };
+    // Chrome cannot sandbox itself inside a container (the Playwright image); the runner opts out with this.
+    if (process.env.SQUAD_CHROME_NO_SANDBOX) env.SQUAD_CHROME_NO_SANDBOX = process.env.SQUAD_CHROME_NO_SANDBOX;
     delete env.SQUAD_DAILY_MAX_USD; // set in the env file
     let webArgs = ['-w', 'local', '--no-open', '--port', '0'];
     let token = '';

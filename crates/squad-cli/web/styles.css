@@ -52,7 +52,7 @@ code { font-size: .9rem; background: var(--surface2); padding: .05em .35em; bord
 kbd { font-size: .9rem; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; padding: 0 .4em; background: var(--surface2); color: var(--text); }
 .icon { width: 1.1rem; height: 1.1rem; flex: none; vertical-align: -.2em; }
 h1 > .icon, h2 > .icon, h3 > .icon, h4 > .icon, .winner > .icon { margin-right: .5rem; }
-.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: normal; border: 0; }
 .skip { position: absolute; left: 8px; top: -60px; z-index: 100; background: var(--accent); color: var(--on-accent); padding: .5rem .8rem; border-radius: 8px; }
 .skip:focus { top: 8px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
@@ -346,7 +346,7 @@ h1 > .icon, h2 > .icon, h3 > .icon, h4 > .icon, .winner > .icon { margin-right: 
   .budget-num { text-align: left; font-size: .9rem; line-height: 1.15; font-family: var(--font); font-variant-numeric: tabular-nums; }
   .yolo { flex: none; flex-wrap: nowrap; }
   .yolo .btn { padding: .3rem .5rem; }
-  .theme-box { flex: none; width: 44px; height: 44px; margin-left: 0; justify-content: center; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
+  .theme-box { overflow: hidden; flex: none; width: 44px; height: 44px; margin-left: 0; justify-content: center; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
   .theme-box .icon { display: block; width: 1.4rem; height: 1.4rem; pointer-events: none; }
   .theme-box .select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; }
   .theme-box:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -361,9 +361,9 @@ h1 > .icon, h2 > .icon, h3 > .icon, h4 > .icon, .winner > .icon { margin-right: 
   .bar { gap: .3rem; flex-wrap: nowrap; }
   /* Pause and Resume keep a 44px icon button here (the name stays for screen readers); a running YOLO drops "on" from the switch. */
   .yolo .btn { min-width: 44px; justify-content: center; padding: .3rem .55rem; }
-  .yolo .btn > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .yolo .btn > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: normal; }
   .yolo[data-run="true"] .knob { display: none; }
-  .yolo[data-run="true"] .yw { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .yolo[data-run="true"] .yw { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: normal; }
   .yolo[data-run="true"] .switch-text b { font-weight: 700; }
   .yolo[data-run="true"] .switch { padding: .2rem .7rem; background: color-mix(in srgb, var(--yellow) 18%, var(--surface)); }
   .consent .totals { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1rem; padding: .5rem 0; }

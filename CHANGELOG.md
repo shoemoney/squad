@@ -24,6 +24,7 @@ All notable changes to Squad will be documented in this file, following
 - Mock and check tweaks for the suite: `mock-openrouter.py` takes `--port 0`, records every chat request to `MOCK_LOG`, and quotes the section it names (a short design review no longer produced findings for sections that do not exist); `overlay-check.js` reads `window.__overlaySeconds` and can be ended early with `window.__overlayFinish()`; `contrast-check.js` skips text that has faded out completely (a finished title card).
 
 ### Fixed
+- **Web front end in Safari (WebKit).** At phone width the page scrolled sideways: the screen-reader-only YOLO hint kept its single-line text width, and the invisible colour-theme select spilled past its 44 px box, so WebKit counted both as page width. Hidden text now wraps inside its 1 px box and the theme box clips its select. Also, on an empty Saved list the Filter box kept keyboard focus in Safari after it was hidden, so pressing 1 typed into it instead of picking Plan My Idea; the box is now released first. The end-to-end suite runs in Firefox and WebKit too ().
 
 - **Web debate Stop matches the terminal.** The button promised a judge but stopped with none. It now opens the terminal's choices: Keep going (recommended), Finish this turn then judge what exists, or Stop without a judge and go back to the menu.
 - **A code-pack test no longer depends on inode reuse.** The swapped-file test holds the checked file's inode with a hard link, so Linux cannot hand the same number to the replacement (it failed on the ubuntu CI runner).

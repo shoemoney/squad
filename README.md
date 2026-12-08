@@ -141,7 +141,8 @@ Needs Node 20 or newer and Python 3 (for the mock). Design Review needs Chrome o
 the suite uses `SQUAD_CHROME`, then an installed Chrome or Chromium, then Playwright's own Chromium, and skips that one
 test with a clear message when none exists. On a machine Playwright has no Chromium build for, run
 `E2E_CHANNEL=chrome npx playwright test` to use the installed Google Chrome. There are no retries: a failing test is a
-real failure. After a failure, `npx playwright show-report` (or the traces in `test-results/`) shows what the page did.
+real failure. `E2E_BROWSERS=all npx playwright test` also runs it in Firefox and WebKit. Inside a container, set
+`SQUAD_CHROME_NO_SANDBOX=1` so the Design Review test can start Chrome. After a failure, `npx playwright show-report` (or the traces in `test-results/`) shows what the page did.
 
 | Command | What it does |
 |---|---|

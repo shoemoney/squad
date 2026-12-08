@@ -4,7 +4,7 @@ import { cmd, approve, approveButton, blowItUp, combine, getPlanPrice, openPlan,
 const IDEA = 'A pocket "garden" planner & <b>reminder</b> app: it nags me on rainy days, in ünïcode\nsecond line: keep it offline';
 
 test.describe('Plan My Idea', () => {
-  test('end to end: price, Enter guard, approve, writers, combine, Blow it up, finale, copy hand-off', async ({ app, stack, consoleErrors }) => {
+  test('end to end: price, Enter guard, approve, writers, combine, Blow it up, finale, copy hand-off', async ({ browserName, app, stack, consoleErrors }) => {
     await openPlan(app);
     await app.locator('#idea').fill(IDEA);
 
@@ -54,9 +54,17 @@ test.describe('Plan My Idea', () => {
     await expect(app.locator('pre[aria-label="The hand-off prompt"]')).not.toHaveText('Loading the prompt…');
     const shown = (await app.locator('pre[aria-label="The hand-off prompt"]').textContent()) ?? '';
     expect(shown.length).toBeGreaterThan(50);
+    // Record what the page hands to the clipboard (WebKit has no clipboard-read permission), then call through.
+    await app.evaluate(() => {
+      const w = window as unknown as { __copied: string[] };
+      w.__copied = [];
+      const real = navigator.clipboard.writeText.bind(navigator.clipboard);
+      navigator.clipboard.writeText = (t: string) => { w.__copied.push(t); return real(t); };
+    });
     await app.getByRole('button', { name: /^Copy the prompt$/ }).click();
     await expect(app.locator('#toasts')).toContainText('Prompt copied. Paste it into your coding agent.');
-    expect(await app.evaluate(() => navigator.clipboard.readText())).toBe(shown);
+    expect(await app.evaluate(() => (window as unknown as { __copied: string[] }).__copied)).toEqual([shown]);
+    if (browserName === 'chromium') expect(await app.evaluate(() => navigator.clipboard.readText())).toBe(shown);
 
     // The text sent to the writers is the text typed (trimmed), byte for byte.
     const typed = IDEA.trim();
