@@ -12,6 +12,7 @@ Environment:
   MOCK_DELAY   seconds between streamed chunks (default 0.03). 0 streams everything at once.
   MOCK_DUMP    folder; every request body is written there as JSON (to see what Squad really sends).
   MOCK_SMALL   comma list of model fragments given a 12,000 token window (shows the fit check on code runs).
+  MOCK_LOG     file; one JSON line per chat request ({"model", "messages"}), so a test can read what was sent.
   MOCK_FAIL    comma list of model fragments whose first writer call returns HTTP 500 (to see retries).
 """
 import argparse, hashlib, json, os, re, sys, threading, time
@@ -19,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DELAY = float(os.environ.get("MOCK_DELAY", "0.03"))
 DUMP = os.environ.get("MOCK_DUMP")
+LOG = os.environ.get("MOCK_LOG")
 SMALL = [f for f in os.environ.get("MOCK_SMALL", "").split(",") if f]
 FAIL = [f for f in os.environ.get("MOCK_FAIL", "").split(",") if f]
 HITS = {}
@@ -97,8 +99,8 @@ def prd(title, names, who, topic):
 
 
 def findings(prompt, who):
-    quotes = re.findall(r"(Section \d+ sets out the [^\n]+? for [^\n.]+)\.", prompt)
-    quotes = list(dict.fromkeys(quotes))
+    quotes = re.findall(r"(Section (\d+) sets out the [^\n]+? for [^\n.]+)\.", prompt)
+    quotes = list(dict.fromkeys(quotes))  # (text, section number): a finding names the section its quote is in
     n = min(len(quotes), (h(who) % 6) + (0 if "kimi" in who else 2))
     if "deepseek" in who:
         n = 0  # one attacker finds nothing, so the whiff line is real
@@ -107,8 +109,8 @@ def findings(prompt, who):
               "Thin on data retention", "No owner for the migration", "Unclear first-run state", "Hand-wavy performance claim"]
     out = []
     for i in range(n):
-        q = quotes[(i * 2 + h(who)) % len(quotes)]
-        out.append(f"### D{i + 1}. {topics[(h(who) + i) % len(topics)]}\n- Type: {kinds[(h(who) + i) % 3]}\n- Section: {i + 2}\n"
+        q, sec = quotes[(i * 2 + h(who)) % len(quotes)]
+        out.append(f"### D{i + 1}. {topics[(h(who) + i) % len(topics)]}\n- Type: {kinds[(h(who) + i) % 3]}\n- Section: {sec}\n"
                    f"- Quote: \"{q}\"\n- Problem: The text says what but not how anyone checks it.\n- Fix: State the check, its threshold and who runs it.\n")
     return "\n".join(out) if out else "No problems worth reporting.\n"
 
@@ -186,7 +188,7 @@ def reply_for(body):
         return summary_text(), 0.02
     if "followed by the findings that independent reviewers made" in user:
         return ruling(user), 0.06
-    if "Review it and report its most serious problems" in user:
+    if "report its most serious problems" in user:
         return findings(user, who), 0.012
     if "DEBATE QUESTION" in allp and "Debater" in allp:
         return debate_turn(allp, model), 0.004
@@ -233,6 +235,9 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(DUMP, f"{k:03d}.json"), "w") as f:
                 json.dump(body, f, indent=1)
         model = body.get("model", "")
+        if LOG:
+            with LOCK, open(LOG, "a") as f:
+                f.write(json.dumps({"model": model, "messages": body.get("messages", [])}) + "\n")
         with LOCK:
             HITS[model] = HITS.get(model, 0) + 1
             first = HITS[model] == 1
@@ -273,7 +278,7 @@ def main():
     ap.add_argument("--port", type=int, default=8765)
     args = ap.parse_args()
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print(f"mock OpenRouter on http://127.0.0.1:{args.port}/api/v1/ (delay {DELAY}s)", flush=True)
+    print(f"mock OpenRouter on http://127.0.0.1:{srv.server_address[1]}/api/v1/ (delay {DELAY}s)", flush=True)  # --port 0 picks a free port
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

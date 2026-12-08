@@ -3,8 +3,8 @@
 // element that is not the header) overlaps a text node. It also reads the spark canvases (the page-wide one and the
 // battle arena's) and counts pixels that are not transparent over any text, so sparks must never cross words.
 // `activeSamples` says how many samples saw sparks at all: a pass with none proves nothing. Prints a summary after
-// `seconds` (default 90) and leaves it in window.__overlayCheck.
-(function overlayCheck(seconds = 90) {
+// `seconds` (default 90, or window.__overlaySeconds) and leaves it in window.__overlayCheck; window.__overlayFinish() ends it early.
+(function overlayCheck(seconds = window.__overlaySeconds || 90) {
   const hits = new Map();
   const canvasHits = new Map();
   let samples = 0;
@@ -62,10 +62,16 @@
       for (const t of texts) if (!o.contains(t.el) && hit(r, t.r)) hits.set(`${o.className || o.tagName} over "${t.text}"`, (hits.get(`${o.className || o.tagName} over "${t.text}"`) || 0) + 1);
     }
   }, 250);
-  setTimeout(() => {
+  let finished = false;
+  const finish = () => {
+    if (finished) return window.__overlayCheck;
+    finished = true;
     clearInterval(timer);
     console.log(`overlay check: ${samples} samples, ${hits.size} overlaps, ${canvasHits.size} canvas overlaps, sparks seen in ${activeSamples} samples`, [...hits], [...canvasHits]);
     window.__overlayCheck = { samples, activeSamples, overlaps: [...hits], canvasOverlaps: [...canvasHits] };
-  }, seconds * 1000);
+    return window.__overlayCheck;
+  };
+  setTimeout(finish, seconds * 1000);
+  window.__overlayFinish = finish; // the end-to-end suite stops the check as soon as the run is over
   return 'overlay check running';
 })();

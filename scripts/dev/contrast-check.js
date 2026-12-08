@@ -63,6 +63,7 @@
       const box = r.getBoundingClientRect();
       if (box.width < 2 || box.height < 2) continue;
       const op = opacityOf(el);
+      if (op < 0.05) continue; // faded out (a finished banner or title card): nobody reads it
       for (const bg of grounds(el)) {
         let fg = rgba(cs.color);
         fg = over([fg[0], fg[1], fg[2], fg[3] * op], bg);

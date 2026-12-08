@@ -45,3 +45,37 @@ jobs:
       - run: scripts/test_install.sh
       - run: bash install.sh --dry-run --version v1.0.0
       - run: python3 scripts/test_release_notes.py
+
+  web-e2e:
+    name: web interface end-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: rustup show
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/web-e2e/package-lock.json
+      - name: Build the release binary
+        run: cargo build --release --locked
+      - name: Install the suite and Chromium
+        working-directory: tests/web-e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run the suite headless against the fake OpenRouter
+        working-directory: tests/web-e2e
+        run: npx playwright test
+      - name: Keep the report, traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e-failure
+          path: |
+            tests/web-e2e/playwright-report/
+            tests/web-e2e/test-results/
+          retention-days: 14
+          if-no-files-found: ignore

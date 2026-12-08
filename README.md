@@ -117,6 +117,32 @@ Squad, and the page needs no build step.
 To try it without spending anything, run `scripts/dev/web-demo.sh`: it starts a fake OpenRouter
 (`scripts/dev/mock-openrouter.py`, standard library only) and Squad against it, with a small repository to review.
 
+### Running the browser tests
+
+`tests/web-e2e/` is a Playwright suite that drives the real page against the compiled binary and the fake OpenRouter,
+so it spends nothing and needs no key. Each test starts its own mock and its own `squad -w local --no-open --port 0`
+(it reads the printed link with the one-time token), so tests share nothing and run side by side. It covers sign-in and
+reload, Plan My Idea from the price to the copied hand-off, cancel and Back, YOLO and the daily cap, a failing writer,
+the fit check, Code Review, Plan a New Feature, Design Review with real Chrome screenshots, both debates, saved runs,
+the keyboard, phone and desktop widths, reduced motion, the in-page overlay and contrast checks
+(`scripts/dev/overlay-check.js`, `scripts/dev/contrast-check.js`), and the 401 and 403 security smoke tests.
+
+```sh
+cargo build --release                      # the suite uses target/release/squad (or set SQUAD_BIN)
+cd tests/web-e2e
+npm ci
+npx playwright install chromium            # once; on Linux add --with-deps
+npx playwright test                        # headless; about a minute
+npx playwright test flags                  # one file; add --headed to watch it
+E2E_WORKERS=1 npx playwright test          # one test at a time
+```
+
+Needs Node 20 or newer and Python 3 (for the mock). Design Review needs Chrome or Chromium to take its screenshots:
+the suite uses `SQUAD_CHROME`, then an installed Chrome or Chromium, then Playwright's own Chromium, and skips that one
+test with a clear message when none exists. On a machine Playwright has no Chromium build for, run
+`E2E_CHANNEL=chrome npx playwright test` to use the installed Google Chrome. There are no retries: a failing test is a
+real failure. After a failure, `npx playwright show-report` (or the traces in `test-results/`) shows what the page did.
+
 | Command | What it does |
 |---|---|
 | `squad -w` or `squad -w local` | Listens on this computer only (`127.0.0.1:8787`). Prints a link with a one-use token and opens it. |
