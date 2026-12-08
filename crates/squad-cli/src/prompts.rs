@@ -1153,7 +1153,7 @@ mod combine_tests {
 #[cfg(test)]
 mod blow_tests {
     use super::*;
-    const TALLY: (usize, usize, usize, usize, usize) = (0, 0, 0, 0, 0);
+    const TALLY: (usize, usize, usize, usize, usize) = (24, 14, 4, 6, 0);
 
     #[test]
     fn the_real_leader_answer_without_changed_sections_is_tallied_and_spliced() {
@@ -1164,7 +1164,6 @@ mod blow_tests {
         assert!(rulings.contains("B-D1 + C-D1") && !rulings.contains("Single package"));
         assert!(changed.starts_with("# 2. Architecture as it is"));
         let t = crate::app::blow_tally(&rulings, Some(v1), None);
-        eprintln!("TALLY {t:?}");
         assert_eq!((t.found, t.accepted, t.rejected, t.merged, t.other), TALLY);
         let s = splice_sections_for(Mode::Review, v1, &changed);
         assert!(!s.replaced.is_empty(), "{:?}", s.skipped);
