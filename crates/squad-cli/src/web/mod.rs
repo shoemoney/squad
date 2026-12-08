@@ -564,7 +564,7 @@ mod tests {
             std::fs::write(f, "x").unwrap();
         }
         let file = std::fs::File::options().write(true).open(&old).unwrap();
-        file.set_modified(std::time::SystemTime::now() - Duration::from_secs(3600))
+        file.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(3600))
             .unwrap();
         super::clean_stale_redirects(&dir);
         assert!(!old.exists() && fresh.exists() && other.exists());
