@@ -18,6 +18,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- **Code-mode screens no longer cut their words at 80x24.** The hand-off panel's helper line wraps and keeps its box tall enough; the finale shows the final plan and findings paths whole (wrapped at `/`, never middle-ellipsized); the combine tab's `Next:` row wraps. A writer skipped because its model id is not in the catalogue now shows as `⤼ name skipped` in the tabs and heading (no `×`, no `r Retry` key), and its choices are Continue without it (recommended), Change the model in settings (`squad setup`) or Quit.
 - **Blow it up reads a leader answer that forgot `# Changed sections`.** When the heading is missing but, after the rulings, headings match the Ultimate PRD's own numbered top-level sections, those are spliced into v2 by heading as usual (unknown sections are still reported, never appended; if nothing matches, v1 stays with the same message). The rulings tally now counts `B-D1 + C-D1` as two findings and `ACCEPT (merged)` as one accepted plus the rest merged. The ruling prompts state the required shape explicitly.
 - The NOT IN CODE check in Blow it up now searches only code files: a README or doc that promises a feature no longer makes the finding "Missing: that feature" look present, so real attack findings survive; a genuine false NOT IN CODE is still dropped.
 - Citation-fixer notes no longer pile up across runs in one session or repeat on retries: they are cleared when a new run's writers start (and when the pack is forgotten) and kept once per PRD.

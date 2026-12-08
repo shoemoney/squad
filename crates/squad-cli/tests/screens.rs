@@ -3333,14 +3333,11 @@ fn the_handoff_helper_line_is_complete_at_both_sizes() {
             one.contains("Paste this into Claude Code, Codex or any coding agent to build"),
             "{w}x{h}\n{text}"
         );
-        let tail = one
-            .split("any coding agent to build")
-            .nth(1)
-            .unwrap_or("")
-            .split_whitespace()
-            .next()
-            .unwrap_or("");
-        assert!(tail.ends_with('.'), "sentence is cut at {w}x{h}: {tail:?}\n{text}");
+        assert!(
+            one.contains("any coding agent to build the Ultimate PRD."),
+            "sentence is cut at {w}x{h}
+{text}"
+        );
         assert!(text.contains("Esc  Back"), "{w}x{h}\n{text}");
     }
 }

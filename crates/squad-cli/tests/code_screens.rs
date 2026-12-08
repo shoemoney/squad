@@ -1266,7 +1266,10 @@ fn the_finale_paths_show_their_whole_file_names_at_both_sizes() {
     let mut app = finale_of_saved_run(tmp.path(), "review", "/work/demo");
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
-        for name in ["demo-code-run-ultimate-v2.prd.md", "demo-code-run-blow-it-up.md"] {
+        for name in [
+            "demo-code-run-ultimate-v2.prd.md",
+            "demo-code-run-blow-it-up.md",
+        ] {
             assert!(
                 text.lines().any(|l| l.contains(name)),
                 "{name} not whole at {w}x{h}\n{text}"
@@ -1274,9 +1277,14 @@ fn the_finale_paths_show_their_whole_file_names_at_both_sizes() {
         }
         let path_rows: Vec<&str> = text
             .lines()
-            .filter(|l| l.contains("squad-prds") || l.contains(".prd.md") || l.contains("blow-it-up"))
+            .filter(|l| {
+                l.contains("squad-prds") || l.contains(".prd.md") || l.contains("blow-it-up")
+            })
             .collect();
-        assert!(path_rows.iter().all(|l| !l.contains('…')), "{w}x{h}\n{text}");
+        assert!(
+            path_rows.iter().all(|l| !l.contains('…')),
+            "{w}x{h}\n{text}"
+        );
         clean(&text, "finale");
     }
 }
@@ -1305,7 +1313,10 @@ fn a_writer_with_a_model_not_in_the_catalogue_shows_as_skipped_with_no_retry() {
         app.tab = 1;
         let other = screen(&mut app, w, h);
         let flat = other.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(flat.contains(&format!("{nick} skipped")), "{w}x{h}\n{other}");
+        assert!(
+            flat.contains(&format!("{nick} skipped")),
+            "{w}x{h}\n{other}"
+        );
         assert!(!flat.contains(&format!("× {nick}")), "{w}x{h}\n{other}");
         assert!(!flat.contains("Retry failed"), "{w}x{h}\n{other}");
         assert!(!flat.contains("1 failed"), "{w}x{h}\n{other}");

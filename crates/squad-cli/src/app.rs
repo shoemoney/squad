@@ -6678,7 +6678,9 @@ fn wrap_path(path: &str, first: usize, rest: usize) -> Vec<String> {
             let mut head = String::new();
             let mut tail = String::new();
             for c in seg.chars() {
-                if tail.is_empty() && text::display_width(&head) + text::display_width(&c.to_string()) <= limit {
+                if tail.is_empty()
+                    && text::display_width(&head) + text::display_width(&c.to_string()) <= limit
+                {
                     head.push(c);
                 } else {
                     tail.push(c);
