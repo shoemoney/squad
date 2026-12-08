@@ -79,6 +79,7 @@ function paintLive() {
       if (el.textContent !== text) {
         const pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
         el.textContent = text;
+        if (text && el.parentElement) { const w = el.parentElement.querySelector(':scope > .wait'); if (w) w.remove(); }
         if (pinned) el.scrollTop = el.scrollHeight;
       }
     }
@@ -228,7 +229,8 @@ function runView() {
 
   function head() {
     const s = store.state;
-    const total = s.earlier_micros + s.session_micros;
+    const sp = (st) => (st.cost_micros || 0) + (st.banked_micros || 0);
+    const total = s.earlier_micros + members().reduce((a, m) => a + sp(m.writer) + sp(m.attack), 0) + sp(s.combine) + sp(s.blow.rule);
     return h('div', { class: 'run-head' },
       h('p', { class: 'eyebrow' }, MODE_LABEL[s.mode] || 'Squad', s.from_disk ? ' (opened from disk)' : ''),
       h('h1', { class: 'idea' }, s.idea || 'Your plan'),

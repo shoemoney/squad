@@ -303,7 +303,7 @@ export function createBattle() {
 
   function sizeCanvas() {
     const r = arena.getBoundingClientRect();
-    if (r.width && (Math.abs(fxc.w - r.width) > 1 || Math.abs(fxc.h - r.height) > 1)) fxc.size(r.width, r.height);
+    if (r.width && (!fxc.w || Math.abs(fxc.w - r.width) > 1 || Math.abs(fxc.h - r.height) > 1)) fxc.size(r.width, r.height);
   }
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(sizeCanvas).observe(arena);
 
