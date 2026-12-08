@@ -303,3 +303,23 @@ kbd { font-size: .9rem; border: 1px solid var(--line-strong); border-bottom-widt
   .tabpanel { padding: .75rem; }
   .banner { top: 6.5rem; }
 }
+
+/* ---- narrow screens: nothing may push the page sideways ---- */
+.bar > *, .view > *, .screen > *, .card, .tabpanel { min-width: 0; }
+.select { max-width: 100%; }
+@media (max-width: 760px) {
+  .bar { gap: .4rem .75rem; }
+  .budget { min-width: 0; width: 100%; order: 3; }
+  .theme-box { margin-left: auto; }
+  .prices thead { display: none; }
+  .prices tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 0 .75rem; padding: .35rem 0; border-bottom: 1px solid var(--line); }
+  .prices tbody th, .prices tbody td { border: 0; padding: .1rem 0; }
+  .prices tbody td.dim { grid-column: 1 / -1; font-size: .9rem; }
+  .prices.scores tbody tr, .prices.scores tfoot tr { grid-template-columns: 1fr auto auto; }
+  .prices.scores thead { display: table-header-group; }
+  .prices.scores thead tr { display: grid; grid-template-columns: 1fr auto auto; }
+  .totals { gap: .5rem 1.5rem; }
+  .stream { max-width: 100%; }
+  .meta { gap: .3rem .8rem; }
+  .lane-model { display: none; }
+}
