@@ -6,6 +6,26 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
+Squad 1.0 is a rebuild. Ask "What do you want to plan?", five AI models each write a complete PRD at the same time, and the Squad Leader combines them into one Ultimate PRD. One OpenRouter key runs everything.
+
+### ✨ Highlights
+
+- 💡 **Plan My Idea.** Five writers (Gemini Neon, GPT Sol, Grok, Haiku, Kimi) draft in parallel, live in tabs; Opus combines the best of each into the Ultimate PRD, and Blow it up attacks it and writes v2.
+- 🧩 **Plan a New Feature** and 🔍 **Code Review** read your whole repository first, so plans and findings cite real `path:line`.
+- 🎨 **Design Review** screenshots a page (desktop and phone) and has vision models review it.
+- 🥊 **Debates.** Two models argue a question and a third judges, with defaults or your own picks.
+- 🌐 **Web front end.** `squad -w` opens Squad in your browser; `squad -w all` serves it over HTTPS with a login token, for your phone.
+- 💸 **You see the worst-case price before anything is spent.** YOLO (`-y`) skips the price screens for a session; the daily cap (default $150) always applies.
+- 🤖 **MCP server**, so coding agents can run every mode.
+
+### ⬆️ Upgrading from 0.8.0
+
+- 1.0 replaces the 0.8 room app (rooms, chat, tournaments and sessions are gone). It does not open or delete anything 0.8 saved.
+- Plans are Markdown files in `./squad-prds/` (debates in `./squad-debates/`) under the folder you start Squad from.
+
+
 ### Changed
 
 - **New default lineup for v1.0.** Five writers (gemini, gpt, grok, haiku, kimi), Opus as the Squad Leader, and Haiku as the format fixer and the fallback. DeepSeek Flash is gone from the defaults because it returned HTTP 429 on every run, and Opus is no longer a default writer. Any OpenRouter model can still be set through `SQUAD_MODEL_*`, `SQUAD_JUDGE_MODEL`, `SQUAD_FORMAT_MODEL` and `SQUAD_FALLBACK_MODELS`.
@@ -365,7 +385,9 @@ Squad now does one thing. You type what you want to build; six models write a PR
 - **Dead code removed from `squad-ui`.** Six modules nothing used (`fx/bubble`, `fx/governor`, `fx/meter`, `fx/banner`, `human_money`, `theme/filter`; 1,362 lines) and the unused `serde` dependency are gone. History keeps them.
 - **Render-grid tests are cheaper.** The four size sweeps (milestone and battle effects, code and debate screens) now run the boundary sizes, including 80x24 and 160x45, by default. The full 10..=60 by 5..=30 grid is an `#[ignore]`d twin test run nightly by `.github/workflows/nightly-sweeps.yml`. No assertion changed.
 
-## [1.0.0] - 2026-12-05
+## [1.0.0-draft] - 2026-12-05 (never released)
+
+This section describes the pre-reset room app. It was tagged but never published with binaries; Squad was rebuilt from 2026-12-06 and shipped as 1.0.0 below. Kept for history; the commit is tagged `archive/v1.0.0-draft`.
 
 Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from 0.9.0-beta.1 plus the money-safety work below.
 
