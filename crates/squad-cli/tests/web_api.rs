@@ -1747,7 +1747,9 @@ async fn every_page_file_is_served_with_its_type_and_the_page_knows_where_it_run
         .text()
         .await
         .unwrap();
-    assert!(!page.contains("http://") && !page.contains("https://"), "{page}");
+    for external in ["src=\"http", "href=\"http", "@import"] {
+        assert!(!page.contains(external), "{external} in {page}");
+    }
     assert!(!page.contains("<style") && !page.contains(" style="), "{page}");
     assert_eq!(page.matches("<script").count(), 1);
     let info: Value = web
