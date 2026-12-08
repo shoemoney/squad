@@ -1408,11 +1408,27 @@ mod tests {
     fn empty_text_files_are_in_the_pack_as_a_bodiless_header() {
         let dir = sample();
         let pack = build(dir.path(), &PackOptions::default()).unwrap();
-        assert!(pack.text.contains("=== empty.txt (0 lines, empty file) ===\n\n"));
-        assert!(pack.files.iter().any(|f| f.path == "empty.txt" && f.lines == 0));
+        assert!(
+            pack.text
+                .contains("=== empty.txt (0 lines, empty file) ===\n\n")
+        );
+        assert!(
+            pack.files
+                .iter()
+                .any(|f| f.path == "empty.txt" && f.lines == 0)
+        );
         let saved = Pack::from_saved("x", dir.path(), (*pack.text).clone());
-        assert!(saved.files.iter().any(|f| f.path == "empty.txt" && f.lines == 0));
-        assert!(pack.files.iter().all(|f| f.path != "blob.dat" && f.path != "Cargo.lock"));
+        assert!(
+            saved
+                .files
+                .iter()
+                .any(|f| f.path == "empty.txt" && f.lines == 0)
+        );
+        assert!(
+            pack.files
+                .iter()
+                .all(|f| f.path != "blob.dat" && f.path != "Cargo.lock")
+        );
     }
 
     #[test]

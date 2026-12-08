@@ -1647,7 +1647,11 @@ mod tests {
              | E-D1 | ACCEPT | yes |",
         );
         // B-D1 accepted, C-D1 merged (once), D-D1 merged, E-D1 accepted.
-        assert_eq!((t.accepted, t.rejected, t.merged, t.other), (2, 0, 2, 0), "{t:?}");
+        assert_eq!(
+            (t.accepted, t.rejected, t.merged, t.other),
+            (2, 0, 2, 0),
+            "{t:?}"
+        );
         assert_eq!(t.found(), 4);
     }
 
