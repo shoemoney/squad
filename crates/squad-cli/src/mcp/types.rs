@@ -33,7 +33,7 @@ pub enum FitChoice {
 pub struct PlanIdeaArgs {
     /// What to plan, exactly as you would type it in the TUI.
     #[serde(default)]
-    #[schemars(with = "String")]
+    #[schemars(with = "String", required)]
     pub idea: Option<String>,
     /// Have every writer attack the Ultimate PRD, then rule and write v2 (default true).
     pub blow_it_up: Option<bool>,
@@ -53,11 +53,11 @@ pub struct PlanIdeaArgs {
 pub struct PlanFeatureArgs {
     /// The repository folder (inside the server's allowed paths).
     #[serde(default)]
-    #[schemars(with = "String")]
+    #[schemars(with = "String", required)]
     pub repo_path: Option<String>,
     /// The feature to plan, in plain words.
     #[serde(default)]
-    #[schemars(with = "String")]
+    #[schemars(with = "String", required)]
     pub feature: Option<String>,
     /// Offer the writers the newest earlier code review of this repo as context (default false).
     pub include_review: Option<bool>,
@@ -77,7 +77,7 @@ pub struct PlanFeatureArgs {
 pub struct CodeReviewArgs {
     /// The repository folder (inside the server's allowed paths).
     #[serde(default)]
-    #[schemars(with = "String")]
+    #[schemars(with = "String", required)]
     pub repo_path: Option<String>,
     /// Optional repo-relative files or folders; only these are read.
     pub focus: Option<Vec<String>>,
@@ -97,7 +97,7 @@ pub struct CodeReviewArgs {
 pub struct DesignReviewArgs {
     /// The page to review: an http or https address, or localhost (for example `localhost:3000`).
     #[serde(default)]
-    #[schemars(with = "String")]
+    #[schemars(with = "String", required)]
     pub url: Option<String>,
     /// Optional repository folder (inside the server's allowed paths); findings then cite `path:line`.
     pub repo_path: Option<String>,
@@ -117,7 +117,7 @@ pub struct DesignReviewArgs {
 pub struct DebateArgs {
     /// The question to argue. "X or Y" gives each side one option; otherwise A argues for, B against.
     #[serde(default)]
-    #[schemars(with = "String")]
+    #[schemars(with = "String", required)]
     pub question: Option<String>,
     /// Model for Debater A (default: the TUI's default, or SQUAD_DEBATE_MODEL_A).
     pub model_a: Option<String>,
