@@ -175,7 +175,7 @@ function nextOptions() {
   if (s.combine.status === 'done') {
     return [
       { label: 'Blow it up (price shown first) (recommended)', icon: 'boom', hint: 'Other models attack the Ultimate; the leader rules on every finding', act: act1({ type: 'prepare_blow' }) },
-      { label: 'Build it with your coding agent (Ultimate)', icon: 'build', act: () => openHandoff('Build it with your coding agent', s.combine.path) },
+      { label: 'Build it with your coding agent (Ultimate)', icon: 'build', act: () => openFinalHandoff() },
       { label: 'Read the Ultimate', icon: 'book', act: () => openDoc('Ultimate PRD', s.combine.path) },
       newPlan,
     ];
