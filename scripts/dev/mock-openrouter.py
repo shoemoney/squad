@@ -22,6 +22,7 @@ DUMP = os.environ.get("MOCK_DUMP")
 SMALL = [f for f in os.environ.get("MOCK_SMALL", "").split(",") if f]
 FAIL = [f for f in os.environ.get("MOCK_FAIL", "").split(",") if f]
 HITS = {}
+TURN = [0]
 LOCK = threading.Lock()
 
 MODELS = [
@@ -134,7 +135,9 @@ def ruling(prompt):
 
 
 def debate_turn(prompt, model):
-    side = "A" if "Debater A" in prompt[:400] or "debater a" in prompt[:400].lower() else "B"
+    with LOCK:
+        TURN[0] += 1
+        side = "A" if TURN[0] % 2 else "B"
     pts = {
         "A": ["Tabs let every reader choose their own width, which is an accessibility feature and not a style choice.",
               "A file uses fewer bytes with tabs, and diffs stay clean when someone re-indents a block.",

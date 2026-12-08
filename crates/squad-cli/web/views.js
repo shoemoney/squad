@@ -375,13 +375,15 @@ function dsetup() {
   };
   const source = async (q) => {
     const cat = (store.state.debate || {}).catalog || [];
-    const low = (q || '').toLowerCase();
+    let low = (q || '').toLowerCase();
+    if (cat.some((r) => r.id.toLowerCase() === low)) low = ''; // a full id is showing: offer the whole list
     return cat.filter((r) => !low || r.id.toLowerCase().includes(low) || (r.label || '').toLowerCase().includes(low)).map((r) => r.id);
   };
   const mk = (id, key, label) => {
     const c = combobox({ id, label, value: form[key], source, onInput: (v) => { form[key] = v; hint.textContent = price(v); } });
     const hint = h('p', { class: 'help' }, price(form[key]));
     c.appendChild(hint);
+    c.refreshHint = () => { hint.textContent = price(form[key]); };
     return c;
   };
   const a = mk('dm-a', 'a', 'Debater A');
@@ -409,6 +411,7 @@ function dsetup() {
       n.paint(s);
       const db = s.debate || {};
       status.replaceChildren(db.catalog_error ? `Could not load the model list: ${db.catalog_error}. You can still type model ids.` : (db.catalog || []).length ? `${db.catalog.length} models available. Type to filter.` : spinner('Loading the model list'));
+      [a, b, j].forEach((c) => c.refreshHint());
       if (s.screen === 'menu') busy(go1, false);
     },
     back: () => { go('menu'); return true; }, escapeInInput: true, keys: [['Esc', 'Back']],
