@@ -441,10 +441,12 @@ h1 > .icon, h2 > .icon, h3 > .icon, h4 > .icon, .winner > .icon { margin-right: 
   .rail-cap { display: block; margin: 0 0 .2rem; line-height: 1.2; }
   .rail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
   .rail-grid[data-n="1"] { grid-template-columns: 1fr; }
-  .rail-cell, .rail-cell.wide { height: 1.6rem; display: flex; align-items: center; gap: .35rem; padding: 0 .4rem .15rem .45rem; font-size: .7rem; line-height: 1.1; }
-  .rail-top { flex: 1 1 auto; gap: .3rem; }
+  .rail-cell, .rail-cell.wide { height: 1.6rem; display: flex; align-items: center; gap: .25rem; padding: 0 .3rem .15rem .35rem; font-size: .7rem; line-height: 1.1; }
+  .rail-top { flex: 1 1 auto; gap: .2rem; }
+  /* A regular-weight name: wide fonts (DejaVu) set a bold "Deepseek" 13px too wide for a 390px row. */
+  .rail-nick { font-weight: 500; }
   .rail-verb { display: none; }
-  .rail-meta { flex: none; font-size: .65rem; }
+  .rail-meta { flex: none; font-size: .6rem; }
 }
 .wait-clock { margin-left: .6rem; font-family: var(--mono); color: var(--text); font-variant-numeric: tabular-nums; vertical-align: baseline; }
 /* The squad bar: one segment per worker, fixed at the top of the viewport, so the work shows even when scrolled away. */

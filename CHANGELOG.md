@@ -51,6 +51,7 @@ Squad 1.0 is a rebuild. Ask "What do you want to plan?", five AI models each wri
 
 ### Fixed
 
+- **Phone rail names are no longer cut off.** With DejaVu Sans a bold "Deepseek" needed 77 px of a 64 px slot at 390 px once its clock and count showed. On phones the rail uses regular-weight names, a slightly smaller count and tighter spacing (the name now gets 70 px).
 - **The web header fits a 360 px phone with wide system fonts.** With DejaVu Sans (Linux) and a $150.00 cap the theme button sat 21 px past the screen edge. Below 381 px the header's gaps, mark and money text are a little smaller; the phone test now uses a $150 cap.
 - **A streaming smoothness test no longer fails on busy CI runners.** `six_streams_of_twenty_thousand_words_stay_smooth` keeps its 250 ms slowest-frame limit; its whole-run limit is now 60 s, enough to catch work that grows with the whole text without failing a loaded debug build (21-24 s measured on hosted runners).
 
