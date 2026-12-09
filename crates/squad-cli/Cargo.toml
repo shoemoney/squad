@@ -1,6 +1,6 @@
 [package]
 name = "squad-cli"
-description = "A terminal chat room for multiple language models through OpenRouter"
+description = "A terminal app that asks a team of OpenRouter models to write a PRD, then combines them"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,67 +8,51 @@ repository.workspace = true
 rust-version.workspace = true
 readme = "../../README.md"
 homepage = "https://github.com/shoemoney/squad"
-keywords = ["cli", "tui", "chat", "llm", "openrouter"]
+keywords = ["cli", "tui", "llm", "openrouter", "prd"]
 categories = ["command-line-utilities"]
-include = ["src/**", "tests/**", "build.rs", "Cargo.toml", "Cargo.lock"]
 
 [[bin]]
 name = "squad"
 path = "src/main.rs"
 
-[target.'cfg(unix)'.dependencies]
-signal-hook = "0.3"
-libc = "0.2"
-rustix = { version = "1", default-features = false, features = ["std", "process", "fs"] }
-
-[features]
-e2e-hooks = []
-review-state = ["squad-tui/review-state"]
+[lib]
+name = "squad"
+path = "src/lib.rs"
 
 [dependencies]
-semver = "1"
-clap_mangen = "0.3"
-squad-agents = { workspace = true }
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
-clap = { workspace = true, features = ["string"] }
-crossterm = { workspace = true }
-ratatui = "0.30"
-serde_json = { workspace = true }
-tracing = { workspace = true }
-tracing-subscriber = { workspace = true }
-squad-protocol = { workspace = true }
-squad-core = { workspace = true }
-squad-store = { workspace = true }
-serde = { workspace = true }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "signal", "time", "net", "io-util", "process"] }
-rusqlite = { version = "0.41", features = ["bundled"] }
-chrono = "0.4"
-squad-tui = { workspace = true }
+squad-ui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+crossterm.workspace = true
+ratatui = { version = "0.30", features = ["unstable-rendered-line-info"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "net", "io-util"] }
 rmcp = { version = "3.11.0", default-features = false, features = ["server", "macros", "transport-io", "transport-streamable-http-server"] }
 axum = { version = "0.8", features = ["http1", "json", "tokio"] }
-http-body = "1"
-jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
 subtle = "2"
-uuid = "1"
 tokio-util = { version = "0.7", features = ["rt"] }
 schemars = "1"
-clap_complete = "4"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+hyper = { version = "1", default-features = false, features = ["server", "http1"] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
+tower = { version = "0.5", default-features = false, features = ["util"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rustls-pemfile = "2"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+rand = "0.9"
+unicode-width = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+sha2 = "0.10"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
-proptest.workspace = true
-pulldown-cmark = { version = "0.13", default-features = false }
-regex = "1"
-unicode-width = "0.2"
-jsonschema = { version = "0.46", default-features = false }
-squad-tui = { workspace = true, features = ["review-state"] }
-squad-test-support.workspace = true
-filedescriptor = "0.8"
-wiremock = "0.6"
-insta = { workspace = true }
-tempfile = { workspace = true }
-portable-pty = "=0.9.0"
-vt100 = "=0.18.1"
-p256 = "0.13"
+tempfile.workspace = true
+rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync", "process"] }
 
 [lints]
 workspace = true

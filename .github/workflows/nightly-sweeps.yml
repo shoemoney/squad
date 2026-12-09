@@ -1,0 +1,22 @@
+name: Nightly sweeps
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  sweeps:
+    name: exhaustive render-grid sweeps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: rustup show
+      - run: cargo test --workspace --locked --release -- --ignored exhaustive

@@ -1,0 +1,296 @@
+//! `squad setup`: ask for the OpenRouter key and write the env file in the new shape.
+use crate::config::{
+    self, DEFAULT_FORMAT_MODEL, DEFAULT_LEADER, DEFAULT_MODELS, LoadOptions, Member,
+};
+use crossterm::{
+    event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
+    execute,
+    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
+};
+use ratatui::{
+    Terminal,
+    backend::CrosstermBackend,
+    layout::Rect,
+    text::Line,
+    widgets::{Paragraph, Widget, Wrap},
+};
+use squad_ui::frame::{frame, setup_theme};
+use std::{collections::BTreeMap, io::stdout, path::PathBuf};
+
+pub const KEY_URL: &str = "https://openrouter.ai/keys";
+
+/// Where setup writes: the selected file, else the config directory's `squad/.env`.
+pub fn target_file(
+    options: &LoadOptions,
+    env: &BTreeMap<String, String>,
+) -> Result<PathBuf, String> {
+    if let Ok(Some(path)) = config::select_file(options, env) {
+        return Ok(path);
+    }
+    config::default_env_file(env)
+        .ok_or_else(|| "Cannot find a config folder without HOME.".to_owned())
+}
+
+/// The env text setup writes: the user's own members if the file already has some.
+pub fn env_text(existing: &[(String, String)], api_key: &str) -> String {
+    env_text_keeping(existing, "", api_key)
+}
+
+/// Keys setup writes itself; every other line of the old file is copied back verbatim.
+fn is_managed(key: &str) -> bool {
+    matches!(
+        key,
+        "OPENROUTER_API_KEY" | "SQUAD_JUDGE_MODEL" | "SQUAD_FORMAT_MODEL"
+    ) || key.starts_with("SQUAD_MODEL_")
+}
+
+/// Setup's own comment headers, which `render_env` writes again.
+fn is_setup_comment(line: &str) -> bool {
+    let t = line.trim_start_matches('#').trim();
+    t.starts_with("Ultimate judge")
+        || t.starts_with("Squad members")
+        || t.starts_with("Cheap fast model used only to repair")
+}
+
+/// Like `env_text`, but every line of the old file that setup does not manage (the daily cap,
+/// fallbacks, YOLO, debate settings, the base URL, unknown keys, the user's comments) is kept.
+pub fn env_text_keeping(existing: &[(String, String)], old_text: &str, api_key: &str) -> String {
+    let get = |key: &str| {
+        existing
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.clone())
+    };
+    let mut members: Vec<Member> = existing
+        .iter()
+        .filter_map(|(k, v)| {
+            k.strip_prefix("SQUAD_MODEL_").map(|n| Member {
+                nick: n.to_ascii_lowercase(),
+                model: v.clone(),
+            })
+        })
+        .collect();
+    if members.is_empty() {
+        members = DEFAULT_MODELS
+            .iter()
+            .map(|(n, m)| Member {
+                nick: (*n).to_owned(),
+                model: (*m).to_owned(),
+            })
+            .collect();
+    }
+    let mut text = config::render_env(
+        api_key,
+        &members,
+        &get("SQUAD_JUDGE_MODEL").unwrap_or_else(|| DEFAULT_LEADER.to_owned()),
+        &get("SQUAD_FORMAT_MODEL").unwrap_or_else(|| DEFAULT_FORMAT_MODEL.to_owned()),
+    );
+    let mut kept = String::new();
+    for raw in old_text.trim_start_matches('\u{feff}').lines() {
+        let line = raw.trim();
+        let body = line
+            .strip_prefix("export")
+            .filter(|r| r.starts_with(char::is_whitespace))
+            .map_or(line, str::trim_start);
+        let managed = body
+            .split_once('=')
+            .is_some_and(|(k, _)| is_managed(k.trim()));
+        if line.is_empty() || managed || is_setup_comment(line) {
+            continue;
+        }
+        kept.push_str(raw);
+        kept.push('\n');
+    }
+    if !kept.is_empty() {
+        text.push('\n');
+        text.push_str(&kept);
+    }
+    text
+}
+
+struct Raw;
+impl Drop for Raw {
+    fn drop(&mut self) {
+        let _ = disable_raw_mode();
+        let _ = execute!(stdout(), LeaveAlternateScreen);
+    }
+}
+
+/// The current env file text and entries. A missing file is a fresh setup; a file that cannot be
+/// read or parsed is refused so setup never rewrites (and so loses) the user's settings.
+fn read_existing(path: &std::path::Path) -> Result<(String, Vec<(String, String)>), String> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok((String::new(), Vec::new()));
+        }
+        Err(e) => {
+            return Err(format!(
+                "Cannot read {} ({e}). Setup changed nothing; fix or move the file and run it again.",
+                path.display()
+            ));
+        }
+    };
+    let entries = config::parse_env(&text, path)
+        .map_err(|e| format!("{e} Setup changed nothing; fix that line and run it again."))?;
+    Ok((text, entries))
+}
+
+/// Returns the written path, or `None` when the user quit.
+pub fn run(
+    options: &LoadOptions,
+    env: &BTreeMap<String, String>,
+) -> Result<Option<PathBuf>, String> {
+    let path = target_file(options, env)?;
+    let (old_text, existing) = read_existing(&path)?;
+    enable_raw_mode().map_err(|e| e.to_string())?;
+    let _raw = Raw;
+    execute!(stdout(), EnterAlternateScreen).map_err(|e| e.to_string())?;
+    let mut terminal = Terminal::new(CrosstermBackend::new(stdout())).map_err(|e| e.to_string())?;
+    let theme = setup_theme(None);
+    let mut key = String::new();
+    let mut problem: Option<String> = None;
+    let key = loop {
+        terminal
+            .draw(|f| {
+                let area: Rect = f.area();
+                let buf = f.buffer_mut();
+                let body = frame(
+                    &theme,
+                    area,
+                    buf,
+                    "Squad setup · your OpenRouter key",
+                    &[("Enter", "Save"), ("Esc", "Quit")],
+                );
+                let mut lines = vec![
+                    Line::styled(
+                        "Squad needs an OpenRouter key to call the models.",
+                        theme.chrome(),
+                    ),
+                    Line::styled(
+                        format!("Create one (free) at {KEY_URL}, then paste it here."),
+                        theme.quiet_chrome(),
+                    ),
+                    Line::raw(""),
+                    Line::raw(format!("Key: {}", "•".repeat(key.chars().count().min(60)))),
+                    Line::styled(
+                        format!(
+                            "({} characters; the key is never shown)",
+                            key.chars().count()
+                        ),
+                        theme.quiet_chrome(),
+                    ),
+                ];
+                if let Some(p) = &problem {
+                    lines.push(Line::raw(""));
+                    lines.push(Line::styled(p.clone(), theme.warning()));
+                }
+                lines.push(Line::raw(""));
+                lines.push(Line::styled(
+                    format!("It will be saved to {} (private to you).", path.display()),
+                    theme.quiet_chrome(),
+                ));
+                Paragraph::new(lines)
+                    .wrap(Wrap { trim: false })
+                    .render(body, buf);
+            })
+            .map_err(|e| e.to_string())?;
+        let Event::Key(k) = event::read().map_err(|e| e.to_string())? else {
+            continue;
+        };
+        if k.kind == KeyEventKind::Release {
+            continue;
+        }
+        match k.code {
+            KeyCode::Char('c' | 'd') if k.modifiers.contains(KeyModifiers::CONTROL) => {
+                return Ok(None);
+            }
+            KeyCode::Esc => return Ok(None),
+            KeyCode::Char(c) => key.push(c),
+            KeyCode::Backspace => {
+                key.pop();
+            }
+            KeyCode::Enter => {
+                let trimmed = key.trim().to_owned();
+                if trimmed.is_empty()
+                    || trimmed.chars().any(char::is_whitespace)
+                    || trimmed.len() < 8
+                {
+                    problem = Some(
+                        "That does not look like a key. Paste the whole key, with no spaces."
+                            .into(),
+                    );
+                    key.clear();
+                } else {
+                    break trimmed;
+                }
+            }
+            _ => {}
+        }
+    };
+    drop(terminal);
+    config::write_private(&path, &env_text_keeping(&existing, &old_text, &key))
+        .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
+    drop(_raw);
+    println!("Saved {} (mode 600). Run `squad` to start.", path.display());
+    Ok(Some(path))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn setup_refuses_a_bad_line_and_leaves_the_file_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(".env");
+        let bytes = b"SQUAD_MODEL_ONE=~a/b-latest\nthis is not an assignment\n";
+        std::fs::write(&file, bytes).unwrap();
+        let err = read_existing(&file).unwrap_err();
+        assert!(err.contains("line 2") && err.contains(".env"), "{err}");
+        assert_eq!(std::fs::read(&file).unwrap(), bytes);
+    }
+
+    #[test]
+    fn setup_refuses_a_non_utf8_file_and_leaves_it_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(".env");
+        let bytes = b"OPENROUTER_API_KEY=\xff\xfe\n";
+        std::fs::write(&file, bytes).unwrap();
+        let err = read_existing(&file).unwrap_err();
+        assert!(err.contains(".env"), "{err}");
+        assert_eq!(std::fs::read(&file).unwrap(), bytes);
+    }
+
+    #[test]
+    fn setup_treats_a_missing_file_as_fresh() {
+        let dir = tempfile::tempdir().unwrap();
+        let (text, entries) = read_existing(&dir.path().join(".env")).unwrap();
+        assert!(text.is_empty() && entries.is_empty());
+    }
+
+    #[test]
+    fn setup_keeps_every_setting_it_does_not_manage() {
+        let old = "OPENROUTER_API_KEY=old\nSQUAD_DAILY_MAX_USD=7\nSQUAD_FALLBACK_MODELS=a/b,c/d\n\
+                   export SET_YOLO=1\n# mine\nSQUAD_DEBATE_TURNS=3\nOPENROUTER_BASE_URL=https://example.test/api\n\
+                   SOMETHING_UNKNOWN=\"x y\"\nSQUAD_MODEL_ONE=~a/b-latest\n";
+        let pairs = config::parse_env(old, std::path::Path::new(".env")).unwrap();
+        let text = env_text_keeping(&pairs, old, "sk-or-newkey1234");
+        for line in [
+            "SQUAD_DAILY_MAX_USD=7",
+            "SQUAD_FALLBACK_MODELS=a/b,c/d",
+            "export SET_YOLO=1",
+            "# mine",
+            "SQUAD_DEBATE_TURNS=3",
+            "OPENROUTER_BASE_URL=https://example.test/api",
+            "SOMETHING_UNKNOWN=\"x y\"",
+            "SQUAD_MODEL_ONE=~a/b-latest",
+        ] {
+            assert!(text.lines().any(|l| l == line), "{line} lost in:\n{text}");
+        }
+        assert!(text.contains("OPENROUTER_API_KEY=sk-or-newkey1234") && !text.contains("=old"));
+        // A second run changes nothing more.
+        let pairs2 = config::parse_env(&text, std::path::Path::new(".env")).unwrap();
+        assert_eq!(env_text_keeping(&pairs2, &text, "sk-or-newkey1234"), text);
+    }
+}

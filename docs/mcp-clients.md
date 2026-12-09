@@ -1,66 +1,83 @@
 # Pasteable MCP client setup
 
-Configuration formats checked against the clients' own documentation on
-2026-12-02. The offline protocol matrix uses Inspector and the official Python
-and TypeScript SDKs; it does not launch the Claude Code, Codex or Cursor UIs.
+Squad's key and models come from your `.env`-style file (`squad setup` writes `~/.config/squad/.env`).
+The server reads it with `--env-file`. Reports and run folders are written under the folder the server
+starts in, and `repo_path` may only name folders under `--allow-path` (default: that same folder).
+Use absolute paths below.
 
-First configure Squad's roster and provider credentials in a private configuration
-file outside your project. Pin explicit model IDs. Give each stdio subprocess
-its own room; several clients can instead share one authenticated HTTP server.
+Money safety is on by default: with no `max_usd` a paid tool only quotes, and a run above
+`SQUAD_CONFIRM_USD` (default $2) needs `--allow-self-confirm`. See [mcp.md](mcp.md).
 
-## A fixed working directory for stdio
+## A fixed working folder for stdio
 
-Save this as `/absolute/path/squad-mcp.sh`, replace the paths, and run
-`chmod 700 /absolute/path/squad-mcp.sh`:
+Save as `/absolute/path/squad-mcp.sh` and `chmod 700` it. The server writes `squad-prds/` and
+`squad-debates/` into `/absolute/path/project` and may read that folder:
 
 ```sh
 #!/bin/sh
 cd /absolute/path/project || exit 1
-exec /absolute/path/squad \
-  --env-file /absolute/path/private/squad.conf \
-  --data-dir /absolute/path/private/squad-room \
-  mcp --allow-path /absolute/path/project
+exec /absolute/path/squad --env-file /absolute/path/squad.env mcp --allow-path /absolute/path/project
 ```
 
-The wrapper fixes where reports are written and which project files can be read.
-Do not print banners to stdout. Run only one registration using this room at a time.
+Add `--allow-self-confirm` to the last line if the agent may start runs above $2. Print nothing else on stdout.
 
 ## Claude Code
 
 ```sh
-claude mcp add --transport stdio squad -- /absolute/path/squad-mcp.sh
+claude mcp add --transport stdio squad -- /absolute/path/squad --env-file /absolute/path/squad.env mcp
 claude mcp list
 ```
 
-For an already running HTTP server:
+With the wrapper, and to let it read one more folder:
+
+```sh
+claude mcp add --transport stdio squad -- /absolute/path/squad-mcp.sh
+claude mcp add --transport stdio squad-big -- /absolute/path/squad --env-file /absolute/path/squad.env mcp --allow-path ~/code --allow-self-confirm
+```
+
+For an already running HTTP server (see the end of this page):
 
 ```sh
 claude mcp add --transport http squad-http http://127.0.0.1:8790/mcp \
-  --header "Authorization: Bearer ${SQUAD_MCP_TOKEN}"
+  --header "Authorization: Bearer $(cat ~/.config/squad/mcp.token)"
 ```
 
-The HTTP command expands your token into the saved client configuration; keep
-that configuration private. The `--` separator belongs before the stdio command.
-Project JSON uses `mcpServers` in `.mcp.json`, with `type: "stdio"`, `command`,
-and `args`; HTTP entries must set `type: "http"` and `url`.
+Project JSON (`.mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "squad": {
+      "type": "stdio",
+      "command": "/absolute/path/squad",
+      "args": ["--env-file", "/absolute/path/squad.env", "mcp"]
+    }
+  }
+}
+```
+
+A long call can outlast Claude Code's default tool timeout. Use `wait: false` (the default), then
+`squad_run_status` and `squad_run_result`; or raise `MCP_TOOL_TIMEOUT` (milliseconds) when you use `wait: true`.
 [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp).
 
 ## Codex CLI
 
 ```sh
-codex mcp add squad -- /absolute/path/squad-mcp.sh
+codex mcp add squad -- /absolute/path/squad --env-file /absolute/path/squad.env mcp
 codex mcp list
 ```
 
-Equivalent `~/.codex/config.toml` entry:
+Equivalent `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.squad]
-command = "/absolute/path/squad-mcp.sh"
+command = "/absolute/path/squad"
+args = ["--env-file", "/absolute/path/squad.env", "mcp", "--allow-path", "/absolute/path/project"]
+cwd = "/absolute/path/project"
 tool_timeout_sec = 600
 ```
 
-For HTTP, use this entry instead and set `SQUAD_MCP_TOKEN` in Codex's environment:
+For HTTP, set `SQUAD_MCP_TOKEN` in Codex's environment (`export SQUAD_MCP_TOKEN=$(cat ~/.config/squad/mcp.token)`):
 
 ```toml
 [mcp_servers.squad_http]
@@ -69,27 +86,25 @@ bearer_token_env_var = "SQUAD_MCP_TOKEN"
 tool_timeout_sec = 600
 ```
 
-Codex supports `command`, `args`, `env`, `env_vars` and `cwd` for stdio, and
-`url` plus `bearer_token_env_var` for HTTP.
 [Codex MCP documentation](https://developers.openai.com/codex/mcp).
 
 ## Cursor
 
-Put this in `.cursor/mcp.json` for the project, or `~/.cursor/mcp.json` globally:
+`.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
 
 ```json
 {
   "mcpServers": {
     "squad": {
       "type": "stdio",
-      "command": "/absolute/path/squad-mcp.sh",
-      "args": []
+      "command": "/absolute/path/squad",
+      "args": ["--env-file", "/absolute/path/squad.env", "mcp"]
     }
   }
 }
 ```
 
-For HTTP, use this entry instead:
+HTTP:
 
 ```json
 {
@@ -102,92 +117,40 @@ For HTTP, use this entry instead:
 }
 ```
 
-The current official page still documents `.cursor/mcp.json` and environment
-interpolation; it is now served with Grok Build branding.
-[Cursor MCP configuration documentation](https://cursor.com/docs/context/mcp).
+## Streamable HTTP (several clients, one server)
+
+One server shares one daily-spend count, so this is the right shape when Claude Code and Codex both use
+Squad. It listens on loopback only.
+
+```sh
+umask 077
+head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > ~/.config/squad/mcp.token
+cd /absolute/path/project
+squad --env-file /absolute/path/squad.env mcp --http 127.0.0.1:8790 --token-file ~/.config/squad/mcp.token
+```
+
+Behind a TLS proxy, keep the listener on loopback and give clients the public URL:
+`--public-url https://squad.example/mcp` (the proxy must pass the `Host` header through). Listening on a
+non-loopback address needs `--allow-remote` and an HTTPS `--public-url`.
+
+## Check it works
+
+Ask the agent to call `squad_roster`, then `squad_quote` with
+`{"tool": "squad_plan_idea", "args": {"idea": "A habit tracker"}}`. Neither spends anything. To run it for
+real, pass the quote's `worstCaseUsd` (rounded up) as `max_usd`. That figure is an upper bound (every PRD at its
+64,000-token ceiling, the combine at 128,000), not a price; the real cost is usually much lower.
+
+Or by hand over stdio (one JSON object per line):
+
+```sh
+printf '%s\n' \
+ '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"hand","version":"1"}}}' \
+ '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+ '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+ | squad --env-file /absolute/path/squad.env mcp
+```
 
 ## Generic clients
 
-A stdio client launches the executable with an argument array and exchanges one
-JSON-RPC object per line on stdin/stdout. For example, Inspector 2.17.0:
-
-```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli \
-  /absolute/path/squad-mcp.sh --method tools/list --strict
-```
-
-Start Streamable HTTP explicitly on loopback (there is no HTTP listener in
-default stdio mode):
-
-```sh
-cd /absolute/path/project
-squad --env-file /absolute/path/private/squad.conf \
-  --data-dir /absolute/path/private/squad-room \
-  mcp --http 127.0.0.1:8790
-```
-
-Squad generates a private bearer-token file, prints its path without the token and
-reuses the file on restart. Set `SQUAD_MCP_TOKEN` securely in the client environment.
-For automation, provision a private regular token file and add `--token-file FILE`.
-
-```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli \
-  http://127.0.0.1:8790/mcp --transport http \
-  --header "Authorization: Bearer ${SQUAD_MCP_TOKEN}" \
-  --method tools/list --strict
-```
-
-SDK clients must initialize, send `notifications/initialized`, retain the returned
-session ID, and negotiate the protocol version. Do not use legacy SSE `/sse`.
-The [offline client scripts](../scripts/mcp-conformance/README.md) include complete
-Python and TypeScript stdio/HTTP adapters.
-[Inspector CLI documentation](https://github.com/modelcontextprotocol/inspector/blob/main/clients/cli/README.md).
-
-## Security and lifecycle
-
-- The default command is stdio and binds no network port. HTTP requires an
-  explicit address; loopback is enforced unless `--allow-remote` and an HTTPS
-  `--public-url` are supplied. The endpoint is `/mcp`, not `/sse` or `/`.
-- Bearer authentication covers discovery and calls. Private token files reject
-  symlinks and loose Unix permissions. Remote connections need a TLS reverse
-  proxy; the alternate OAuth mode validates issuer, audience and allowed subject.
-  Sessions using the same bearer share the room and daily budget.
-- Input paths must be regular UTF-8 files, 1–1,048,576 bytes, beneath the working
-  project directory or repeated `--allow-path DIR` roots. Both the spelled and
-  resolved paths are checked. Parent traversal, dot components, credential files,
-  binary material and Squad's data directory are refused. `/`, HOME and the data
-  directory grant no implicit file root. An allow-path grants read access only.
-- Reports are created in `squad-mcp-reports/` under the server working directory,
-  with new files only. A report directory resolving outside that directory is
-  refused. The core also writes its private room database and cache in data-dir.
-  Only the exported report path is returned by direct tools; evidence references
-  use report-local labels. Paths refer to the server's filesystem for HTTP callers.
-- Direct calls remain open, report progress with `_meta.progressToken`, and stop
-  on protocol cancellation or loss of their POST/stdio connection. Cleanup drains
-  before stdio shutdown. This prevents subsequent provider starts; an attempt
-  already sent to a provider can still be billed and retain its reservation until
-  reconciled. It cannot be made free by disconnecting.
-- Task execution requires the tasks extension in the call's
-  `_meta["io.modelcontextprotocol/clientCapabilities"]`, not merely at initialize.
-  Explicit tasks use `tasks/get` and `tasks/cancel` and survive a POST ending.
-  Legacy ask/start runs are durable and use `squad_contest_cancel`.
-- Direct paid calls require their own `max_usd`. Suggested follow-ups omit it so
-  every paid follow-up needs fresh authorization. The daily limit still applies.
-
-## Troubleshooting from the conformance run
-
-| Observed error | Cause and correction |
-| --- | --- |
-| `Tool declares an output schema but returned no structured content` | Server returned a task handle to an ordinary task-capable client. Fixed: task opt-in is per call. Upgrade the server. |
-| `Structured content does not match the tool's output schema` on a budget refusal | Some TypeScript SDK versions validate structured errors too. Fixed: output schemas include the error envelope. |
-| HTTP 413 | The entire JSON request exceeded 1 MiB, including protocol overhead. Shorten inline material, or pass an allowed file of at most 1 MiB. |
-| HTTP 403 through a relay | Host or Origin does not match the configured public endpoint. Preserve the public Host at the reverse proxy and use the exact configured URL; bearer authentication does not bypass this check. |
-| `INVALID_REFERENCE` for `../outside.md` or `/etc/passwd` | Outside or unsafe file path. Use a project file, explicit read root or literal subject. |
-| `MESSAGE_TOO_LARGE` for an oversized file | File exceeds the material bound. Split or shorten it. |
-| `DAILY_MAX_REACHED` | The daily allowance or authorized `max_usd` cannot admit the bounded run. Refusal starts zero provider calls; choose free members or an authorized ceiling. |
-| `Question is no longer awaiting confirmation` | Confirmation was sent after cancelling or completing the question. Inspect status; confirm a pending preview. |
-| `Room main is already open in another squad process` | Two stdio subprocesses tried the same room. Use separate rooms or one shared HTTP server. |
-| Test harness times out reading a large error line | Rejected material was echoed into recovery suggestions. Fixed: bounded recovery payloads; harness also accepts protocol-sized lines. |
-
-See the [conformance matrix](reports/mcp-conformance/README.md) and
-[fixture examples](mcp-fixture-examples.md) for recorded coverage and limitations.
+A stdio client launches `squad` with an argument array and exchanges one JSON-RPC object per line.
+Inspector: `npx @modelcontextprotocol/inspector --cli /absolute/path/squad --env-file /absolute/path/squad.env mcp --method tools/list`.

@@ -1,1237 +1,1700 @@
-//! MCP operations over the same room, receipts, and budget ledger as the CLI.
-pub mod modes;
-pub const ALIAS_PIN_REQUIRED: &str = "MCP aliases require explicit catalog model IDs";
-use super::types::{AskArgs, ConfirmArgs, RunArgs, StartArgs};
-use crate::{adapter::State, room_api::RoomApi};
-use serde_json::{Value, json};
-use squad_core::{room::RoomHandle, state::ContestActivity};
-use squad_protocol::{parser::SubmissionMeta, *};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::Arc,
+//! What the tools do: parse and confine arguments, price a run, apply the money gates, start it
+//! and report on it. The protocol layer (`mod.rs`) only translates; every rule lives here.
+use super::{
+    runs::{self, DebateDrive, Lane, PrdDrive, RunHandle, Session, usd},
+    types::*,
 };
-use tokio::sync::{Mutex, MutexGuard};
-use uuid::Uuid;
+use crate::{
+    codepack::{self, PackOptions},
+    config::{self, Config},
+    debate::{
+        rules,
+        runner::{DebateCmd, DebateEv, Setup},
+    },
+    design,
+    engine::{self, Cmd, CodeJob, Ev, FitReport, Kind, PackInfo},
+    files,
+    modes::Mode,
+    money::{self, Ledger, Micros, Quote, SharedLedger},
+    openrouter,
+};
+use serde_json::{Value, json};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
 
-pub struct Backend {
-    pub(super) mode_workers: tokio_util::task::TaskTracker,
-    stopping: tokio_util::sync::CancellationToken,
-    config: Result<SquadConfig, String>,
-    allow_paths: Vec<std::path::PathBuf>,
-    startup_pings: std::sync::atomic::AtomicBool,
-    allow_self_confirm: bool,
-    room: Mutex<RoomSlot>,
-}
-
-enum RoomSlot {
-    Unopened,
-    Open(Arc<RoomHandle>),
-    Closed,
-}
-
+/// A tool failure: a stable code, a plain message and optional data for the client.
 #[derive(Debug)]
-pub struct BackendError {
-    pub recovery: Option<RecoveryDecision>,
-    pub code: ErrorCode,
+pub struct McpError {
+    pub code: &'static str,
     pub message: String,
+    pub data: Option<Value>,
+}
+/// The next step for a run held at the confirm threshold, from the real numbers. Lowering
+/// max_usd only helps when the worst case already fits under the threshold.
+pub fn self_confirm_advice(worst: Micros, threshold: Micros) -> String {
+    if worst <= threshold {
+        format!(
+            "lower max_usd to {} or less (the worst case {} fits under the threshold), or restart the server with --allow-self-confirm.",
+            money::fmt_usd(threshold),
+            money::fmt_usd(worst)
+        )
+    } else {
+        format!(
+            "this run needs a human confirmation (a receipt from squad_quote) or a server started with --allow-self-confirm; lowering max_usd cannot help because the worst case {} is above {}. To get under the threshold, use a smaller scope: fewer members, a cheaper team, or limit paths with focus.",
+            money::fmt_usd(worst),
+            money::fmt_usd(threshold)
+        )
+    }
 }
 
-impl BackendError {
-    fn new(code: ErrorCode, message: impl Into<String>) -> Self {
-        let message = message.into();
+/// What to do after an error of this code. `REPLAY` carries a run id, not a sentence.
+pub fn default_next_step(code: &str) -> Option<&'static str> {
+    Some(match code {
+        "INVALID_ARGUMENT" => {
+            "fix the argument named above and call again (squad_quote shows every tool's arguments)."
+        }
+        "MISSING_ARGUMENT" => "pass the argument named above and call again.",
+        "NOT_FOUND" => {
+            "list runs with squad_runs_list and pass one of its runId values; for a path, check it exists."
+        }
+        "PATH_NOT_ALLOWED" => {
+            "pass repo_path inside an allowed folder (squad_roster lists allowedPaths), or restart the server with --allow-path."
+        }
+        "PRICING_FAILED" => {
+            "check the model names and the OpenRouter key with squad_roster, then ask squad_quote again."
+        }
+        "FIT_PROBLEM" => "pass fit: \"swap\" or \"no_tests\", or narrow the review with focus.",
+        "OVER_MAX_USD" => {
+            "raise max_usd to at least the worst case in the quote, or narrow the work."
+        }
+        "NEEDS_SELF_CONFIRM" => {
+            "restart the server with --allow-self-confirm, or get a human confirmation (receipt), or narrow the work to get under SQUAD_CONFIRM_USD."
+        }
+        "DAILY_CAP" => "wait for the day to roll over, or raise SQUAD_DAILY_MAX_USD.",
+        "RECEIPT_INVALID" => "ask squad_quote for a new receiptId, or start without receipt_id.",
+        "REQUEST_ID_REUSED" => {
+            "use a new request_id for different arguments, or repeat the original arguments."
+        }
+        "REQUEST_IN_PROGRESS" => "retry the same call in a few seconds.",
+        "TOO_MANY_RUNS" => {
+            "wait for a run to end (squad_runs_list), or cancel one with squad_run_cancel."
+        }
+        "NOT_READY" => {
+            "poll squad_run_status until the phase is done, then call squad_run_result again."
+        }
+        "INTERNAL" => "retry once; if it repeats, read the server log and report it.",
+        _ => return None,
+    })
+}
+
+impl McpError {
+    /// Every message ends with what to do next: a specific `Next:` when the caller wrote one,
+    /// else the default for the code.
+    pub fn new(code: &'static str, message: impl Into<String>) -> Self {
+        let mut message: String = message.into();
+        if !message.contains("Next:")
+            && let Some(step) = default_next_step(code)
+        {
+            message.push_str(" Next: ");
+            message.push_str(step);
+        }
         Self {
-            recovery: squad_core::router::error(code, message.clone()).recovery,
             code,
             message,
+            data: None,
         }
     }
-
-    fn conflict() -> Self {
-        Self::new(
-            ErrorCode::IDEMPOTENCY_CONFLICT,
-            "This request_id already belongs to a different submission.",
-        )
+    fn with(mut self, data: Value) -> Self {
+        self.data = Some(data);
+        self
     }
-
-    fn not_found() -> Self {
-        Self::new(ErrorCode::CONTEST_NOT_FOUND, "Run not found.")
+    pub fn to_json(&self) -> Value {
+        let mut value = json!({"code": self.code, "message": self.message});
+        if let Some(Value::Object(extra)) = &self.data {
+            for (k, v) in extra {
+                value[k] = v.clone();
+            }
+        }
+        value
     }
+}
 
-    fn expired() -> Self {
-        Self::new(
-            ErrorCode::CONTEST_PLAN_EXPIRED,
-            "The cost estimate has expired.",
-        )
-    }
-
-    fn rejected(error: &ErrorPayload) -> Self {
+#[derive(Clone, Debug)]
+pub struct Options {
+    /// Folders a client may read, canonical. Empty means the working folder only.
+    pub allow_paths: Vec<PathBuf>,
+    pub allow_self_confirm: bool,
+    /// Runs whose worst case is above this need `allow_self_confirm`.
+    pub confirm_usd: f64,
+    pub tuning: engine::Tuning,
+}
+impl Default for Options {
+    fn default() -> Self {
         Self {
-            code: error.code,
-            message: error.text.to_string(),
-            recovery: error
-                .recovery
-                .clone()
-                .or_else(|| squad_core::router::error(error.code, error.text.to_string()).recovery),
+            allow_paths: Vec::new(),
+            allow_self_confirm: false,
+            confirm_usd: 2.0,
+            tuning: engine::Tuning::default(),
         }
     }
+}
+
+/// The five paid tools.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tool {
+    PlanIdea,
+    PlanFeature,
+    CodeReview,
+    DesignReview,
+    Debate,
+}
+impl Tool {
+    pub fn name(self) -> &'static str {
+        match self {
+            Tool::PlanIdea => "squad_plan_idea",
+            Tool::PlanFeature => "squad_plan_feature",
+            Tool::CodeReview => "squad_code_review",
+            Tool::DesignReview => "squad_design_review",
+            Tool::Debate => "squad_debate",
+        }
+    }
+    pub fn from_name(name: &str) -> Option<Self> {
+        [
+            Tool::PlanIdea,
+            Tool::PlanFeature,
+            Tool::CodeReview,
+            Tool::DesignReview,
+            Tool::Debate,
+        ]
+        .into_iter()
+        .find(|t| t.name() == name)
+    }
+}
+
+#[derive(Clone, Debug)]
+enum Spec {
+    Idea {
+        idea: String,
+        blow: bool,
+    },
+    Feature {
+        repo: PathBuf,
+        feature: String,
+        include_review: bool,
+        blow: bool,
+        fit: FitChoice,
+    },
+    Review {
+        repo: PathBuf,
+        focus: Vec<String>,
+        blow: bool,
+        fit: FitChoice,
+    },
+    Design {
+        url: String,
+        /// The repository, when given: findings then cite `path:line`.
+        repo: Option<PathBuf>,
+        blow: bool,
+        fit: FitChoice,
+    },
+    Debate {
+        setup: Setup,
+        summarize: bool,
+    },
+}
+
+/// A parsed, confined start or quote request.
+#[derive(Clone, Debug)]
+pub struct Req {
+    tool: Tool,
+    spec: Spec,
+    max_usd: Option<f64>,
+    request_id: Option<String>,
+    receipt_id: Option<String>,
+    pub wait: bool,
+}
+impl Req {
+    fn fit(&self) -> FitChoice {
+        match &self.spec {
+            Spec::Feature { fit, .. } | Spec::Review { fit, .. } | Spec::Design { fit, .. } => *fit,
+            _ => FitChoice::Fail,
+        }
+    }
+    fn blow(&self) -> bool {
+        match &self.spec {
+            Spec::Idea { blow, .. }
+            | Spec::Feature { blow, .. }
+            | Spec::Review { blow, .. }
+            | Spec::Design { blow, .. } => *blow,
+            Spec::Debate { .. } => false,
+        }
+    }
+    /// What a receipt and a request id bind: the tool and its resolved arguments, not the
+    /// ceiling, the wait flag or the ids themselves.
+    fn fingerprint(&self) -> String {
+        let body = match &self.spec {
+            Spec::Idea { idea, blow } => json!({"idea": idea, "blow": blow}),
+            Spec::Feature {
+                repo,
+                feature,
+                include_review,
+                blow,
+                fit,
+            } => json!({
+                "repo": repo, "feature": feature, "include_review": include_review,
+                "blow": blow, "fit": format!("{fit:?}"),
+            }),
+            Spec::Review {
+                repo,
+                focus,
+                blow,
+                fit,
+            } => json!({
+                "repo": repo, "focus": focus, "blow": blow, "fit": format!("{fit:?}"),
+            }),
+            Spec::Design {
+                url,
+                repo,
+                blow,
+                fit,
+            } => json!({
+                "url": url, "repo": repo, "blow": blow, "fit": format!("{fit:?}"),
+            }),
+            Spec::Debate { setup, summarize } => json!({
+                "question": setup.prompt, "a": setup.a, "b": setup.b, "judge": setup.judge,
+                "rounds": setup.rounds, "summarize": summarize,
+            }),
+        };
+        format!("{}:{}", self.tool.name(), body)
+    }
+}
+
+struct Receipt {
+    fingerprint: String,
+    worst: Micros,
+    made: Instant,
+    used: bool,
+}
+const RECEIPT_TTL: Duration = Duration::from_secs(15 * 60);
+const MAX_ACTIVE_RUNS: usize = 8;
+
+enum RequestSlot {
+    Starting(String),
+    Started(String, String),
+}
+
+/// A priced run: the engine session holding the pending quote, and everything shown about it.
+struct Priced {
+    session: Session,
+    view: Value,
+    worst: Micros,
+    expected: usize,
+    cfg: Config,
+    pack: Option<PackInfo>,
+}
+
+pub struct Backend {
+    cfg: Config,
+    cwd: PathBuf,
+    ledger: SharedLedger,
+    opts: Options,
+    allow: Vec<PathBuf>,
+    runs: Mutex<Vec<Arc<RunHandle>>>,
+    receipts: Mutex<HashMap<String, Receipt>>,
+    requests: Mutex<HashMap<String, RequestSlot>>,
+}
+
+fn hex(bytes: usize) -> String {
+    use rand::Rng;
+    let mut rng = rand::rng();
+    (0..bytes)
+        .map(|_| format!("{:02x}", rng.random::<u8>()))
+        .collect()
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// A key from the process environment, else the configuration file.
+fn setting(cfg: &Config, key: &str) -> Option<String> {
+    std::env::var(key)
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| {
+            let path = cfg.env_file.as_ref()?;
+            let text = std::fs::read_to_string(path).ok()?;
+            config::parse_env(&text, path)
+                .ok()?
+                .into_iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v)
+                .filter(|v| !v.trim().is_empty())
+        })
+}
+
+pub fn confirm_usd(cfg: &Config) -> f64 {
+    setting(cfg, "SQUAD_CONFIRM_USD")
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .unwrap_or(2.0)
 }
 
 impl Backend {
-    pub fn new(config: Result<SquadConfig, String>, allow_self_confirm: bool) -> Self {
-        Self {
-            mode_workers: tokio_util::task::TaskTracker::new(),
-            stopping: tokio_util::sync::CancellationToken::new(),
-            config,
-            allow_paths: Vec::new(),
-            startup_pings: std::sync::atomic::AtomicBool::new(true),
-            allow_self_confirm,
-            room: Mutex::new(RoomSlot::Unopened),
+    pub fn new(
+        cfg: Config,
+        cwd: PathBuf,
+        ledger: SharedLedger,
+        mut opts: Options,
+    ) -> Result<Self, String> {
+        let cwd = cwd
+            .canonicalize()
+            .map_err(|_| "Cannot resolve the working directory.".to_owned())?;
+        let mut allow: Vec<PathBuf> = Vec::new();
+        for path in &opts.allow_paths {
+            allow.push(
+                path.canonicalize()
+                    .map_err(|_| format!("--allow-path {} does not exist.", path.display()))?,
+            );
+        }
+        if allow.is_empty() {
+            allow.push(cwd.clone());
+        }
+        opts.allow_paths = allow.clone();
+        Ok(Self {
+            cfg,
+            cwd,
+            ledger,
+            opts,
+            allow,
+            runs: Mutex::new(Vec::new()),
+            receipts: Mutex::new(HashMap::new()),
+            requests: Mutex::new(HashMap::new()),
+        })
+    }
+
+    pub fn allowed_paths(&self) -> &[PathBuf] {
+        &self.allow
+    }
+
+    // ---- arguments ----
+
+    /// The message plus the recovery step for a repo_path problem, with the allowed folders.
+    fn repo_path_help(&self, what: &str) -> String {
+        let list = self
+            .allow
+            .iter()
+            .map(|p| p.display().to_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!(
+            "{what} Next: pass repo_path: an absolute path to a folder under one of the allowed folders: {list}."
+        )
+    }
+
+    /// A repo path from a client: absolute or relative to the working folder, resolved through
+    /// every symlink, and required to sit inside an allowed folder.
+    pub fn confine(&self, raw: &str) -> Result<PathBuf, McpError> {
+        if raw.trim().is_empty() || raw.contains('\0') {
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                self.repo_path_help("repo_path is empty."),
+            ));
+        }
+        let given = Path::new(raw.trim());
+        let joined = if given.is_absolute() {
+            given.to_path_buf()
+        } else {
+            self.cwd.join(given)
+        };
+        let canon = joined.canonicalize().map_err(|_| {
+            McpError::new(
+                "NOT_FOUND",
+                self.repo_path_help(&format!(
+                    "repo_path {raw} does not exist or cannot be read."
+                )),
+            )
+        })?;
+        if !canon.is_dir() {
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                self.repo_path_help("repo_path must be a folder."),
+            ));
+        }
+        if !self.allow.iter().any(|root| canon.starts_with(root)) {
+            return Err(McpError::new(
+                "PATH_NOT_ALLOWED",
+                format!(
+                    "{} is outside the folders this server may read. Allowed: {}. Restart the server with --allow-path to add one.",
+                    canon.display(),
+                    self.allow
+                        .iter()
+                        .map(|p| p.display().to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ));
+        }
+        Ok(canon)
+    }
+
+    fn focus(&self, focus: Option<Vec<String>>) -> Result<Vec<String>, McpError> {
+        let mut out = Vec::new();
+        for item in focus.unwrap_or_default() {
+            let item = item.trim().trim_start_matches("./").to_owned();
+            let path = Path::new(&item);
+            let bad = item.is_empty()
+                || item.contains('\0')
+                || path.is_absolute()
+                || path.components().any(|c| {
+                    matches!(
+                        c,
+                        std::path::Component::ParentDir | std::path::Component::RootDir
+                    )
+                });
+            if bad {
+                return Err(McpError::new(
+                    "INVALID_ARGUMENT",
+                    format!(
+                        "focus entries must be repo-relative paths without `..`; got {item:?}."
+                    ),
+                ));
+            }
+            out.push(item);
+        }
+        if out.len() > 200 {
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                "focus has more than 200 entries.",
+            ));
+        }
+        Ok(out)
+    }
+
+    fn common(
+        max_usd: Option<f64>,
+        request_id: Option<String>,
+    ) -> Result<(Option<f64>, Option<String>), McpError> {
+        if let Some(m) = max_usd
+            && (!m.is_finite() || m < 0.0)
+        {
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                "max_usd must be a non-negative amount.",
+            ));
+        }
+        if let Some(id) = &request_id
+            && (id.is_empty()
+                || id.len() > 128
+                || !id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"._:-".contains(&b)))
+        {
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                "request_id must be 1 to 128 characters of letters, digits and . _ : -",
+            ));
+        }
+        Ok((max_usd, request_id))
+    }
+
+    /// A required argument that the schema lists but serde leaves optional, so a missing one is
+    /// a structured error naming the field and the next step.
+    fn need(value: Option<String>, name: &str, what: &str) -> Result<String, McpError> {
+        value.ok_or_else(|| {
+            McpError::new(
+                "MISSING_ARGUMENT",
+                format!("The required argument {name} is missing. Next: pass {name}: {what}."),
+            )
+        })
+    }
+
+    fn need_repo(&self, value: Option<String>) -> Result<String, McpError> {
+        value.ok_or_else(|| {
+            McpError::new(
+                "MISSING_ARGUMENT",
+                self.repo_path_help("The required argument repo_path is missing."),
+            )
+        })
+    }
+
+    fn nonempty(text: &str, name: &str) -> Result<String, McpError> {
+        let text = text.trim();
+        if text.is_empty() || text.len() > 200_000 {
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                format!("{name} must be between 1 and 200000 characters."),
+            ));
+        }
+        Ok(text.to_owned())
+    }
+
+    /// Turn a tool name and its JSON arguments into a request.
+    pub fn parse(&self, tool: Tool, args: Value) -> Result<Req, McpError> {
+        let bad = |e: serde_json::Error| {
+            let text = e.to_string();
+            if text.contains("repo_path") {
+                McpError::new(
+                    "INVALID_ARGUMENT",
+                    self.repo_path_help(&format!("Invalid arguments: {text}.")),
+                )
+            } else {
+                McpError::new("INVALID_ARGUMENT", format!("Invalid arguments: {text}"))
+            }
+        };
+        match tool {
+            Tool::PlanIdea => {
+                let a: PlanIdeaArgs = serde_json::from_value(args).map_err(bad)?;
+                let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
+                Ok(Req {
+                    tool,
+                    spec: Spec::Idea {
+                        idea: Self::nonempty(
+                            &Self::need(a.idea, "idea", "what to plan, in plain words")?,
+                            "idea",
+                        )?,
+                        blow: a.blow_it_up.unwrap_or(true),
+                    },
+                    max_usd,
+                    request_id,
+                    receipt_id: a.receipt_id,
+                    wait: a.wait.unwrap_or(false),
+                })
+            }
+            Tool::PlanFeature => {
+                let a: PlanFeatureArgs = serde_json::from_value(args).map_err(bad)?;
+                let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
+                Ok(Req {
+                    tool,
+                    spec: Spec::Feature {
+                        repo: self.confine(&self.need_repo(a.repo_path)?)?,
+                        feature: Self::nonempty(
+                            &Self::need(
+                                a.feature,
+                                "feature",
+                                "the feature to plan, in plain words",
+                            )?,
+                            "feature",
+                        )?,
+                        include_review: a.include_review.unwrap_or(false),
+                        blow: a.blow_it_up.unwrap_or(true),
+                        fit: a.fit.unwrap_or_default(),
+                    },
+                    max_usd,
+                    request_id,
+                    receipt_id: a.receipt_id,
+                    wait: a.wait.unwrap_or(false),
+                })
+            }
+            Tool::CodeReview => {
+                let a: CodeReviewArgs = serde_json::from_value(args).map_err(bad)?;
+                let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
+                Ok(Req {
+                    tool,
+                    spec: Spec::Review {
+                        repo: self.confine(&self.need_repo(a.repo_path)?)?,
+                        focus: self.focus(a.focus)?,
+                        blow: a.blow_it_up.unwrap_or(true),
+                        fit: a.fit.unwrap_or_default(),
+                    },
+                    max_usd,
+                    request_id,
+                    receipt_id: a.receipt_id,
+                    wait: a.wait.unwrap_or(false),
+                })
+            }
+            Tool::DesignReview => {
+                let a: DesignReviewArgs = serde_json::from_value(args).map_err(bad)?;
+                let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
+                let url = design::validate_url(&Self::need(
+                    a.url,
+                    "url",
+                    "the page to review: an http or https address, or localhost:PORT",
+                )?)
+                .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
+                design::refuse_metadata_host(&url)
+                    .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
+                let repo = match a.repo_path.as_deref().map(str::trim) {
+                    Some(path) if !path.is_empty() => Some(self.confine(path)?),
+                    _ => None,
+                };
+                Ok(Req {
+                    tool,
+                    spec: Spec::Design {
+                        url,
+                        repo,
+                        blow: a.blow_it_up.unwrap_or(true),
+                        fit: a.fit.unwrap_or_default(),
+                    },
+                    max_usd,
+                    request_id,
+                    receipt_id: a.receipt_id,
+                    wait: a.wait.unwrap_or(false),
+                })
+            }
+            Tool::Debate => {
+                let a: DebateArgs = serde_json::from_value(args).map_err(bad)?;
+                let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
+                let defaults = rules::Defaults::resolve(|k| setting(&self.cfg, k));
+                let rounds = a.rounds.map_or(defaults.rounds, |r| r as usize);
+                if !(1..=rules::MAX_ROUNDS).contains(&rounds) {
+                    return Err(McpError::new(
+                        "INVALID_ARGUMENT",
+                        format!("rounds must be 1 to {}.", rules::MAX_ROUNDS),
+                    ));
+                }
+                let pick = |given: Option<String>, slot: usize| {
+                    given
+                        .map(|m| m.trim().to_owned())
+                        .filter(|m| !m.is_empty())
+                        .unwrap_or_else(|| defaults.ids[slot].clone())
+                };
+                let setup = Setup {
+                    prompt: Self::nonempty(
+                        &Self::need(a.question, "question", "the question to argue")?,
+                        "question",
+                    )?,
+                    a: pick(a.model_a, 0),
+                    b: pick(a.model_b, 1),
+                    judge: pick(a.judge, 2),
+                    rounds,
+                };
+                if setup.a == setup.b {
+                    return Err(McpError::new(
+                        "INVALID_ARGUMENT",
+                        "model_a and model_b are the same model; that is a mirror, not a debate.",
+                    ));
+                }
+                Ok(Req {
+                    tool,
+                    spec: Spec::Debate {
+                        setup,
+                        summarize: a.summarize.unwrap_or(true),
+                    },
+                    max_usd,
+                    request_id,
+                    receipt_id: a.receipt_id,
+                    wait: a.wait.unwrap_or(false),
+                })
+            }
         }
     }
 
-    /// Protocol discovery/roster calls must not incur implicit provider charges.
-    /// Embedded backend callers retain the configured health-check policy.
-    pub fn disable_startup_pings(&self) {
-        self.startup_pings
-            .store(false, std::sync::atomic::Ordering::Relaxed);
+    // ---- pricing ----
+
+    fn session(&self, cfg: &Config) -> Result<Session, McpError> {
+        Session::spawn(
+            cfg.clone(),
+            self.cwd.clone(),
+            self.ledger.clone(),
+            self.opts.tuning,
+        )
+        .map_err(|e| McpError::new("INTERNAL", e))
     }
 
-    pub fn with_allow_paths(mut self, paths: Vec<std::path::PathBuf>) -> Self {
-        self.allow_paths = paths;
-        self
+    fn quote_lines(quote: &Quote) -> Value {
+        json!({
+            "title": quote.title,
+            "calls": quote.lines.iter().map(|l| json!({"label": l.label, "model": l.model, "usd": usd(l.micros)})).collect::<Vec<_>>(),
+            "contingent": quote.contingent.iter().map(|l| json!({"label": l.label, "model": l.model, "usd": usd(l.micros)})).collect::<Vec<_>>(),
+            "retries": quote.extra.as_ref().map(|l| json!({"label": l.label, "usd": usd(l.micros)})),
+            "totalUsd": usd(quote.total()),
+        })
     }
 
-    async fn room_without_ping(&self) -> Result<MutexGuard<'_, RoomSlot>, BackendError> {
-        self.open_room(false).await
+    fn pack_json(p: &PackInfo) -> Value {
+        json!({
+            "name": p.name, "repo": p.repo.display().to_string(), "files": p.files,
+            "skippedFiles": p.skipped, "lines": p.lines, "tokens": p.tokens, "bytes": p.bytes,
+            "sha256": p.hash, "mode": p.mode.key(),
+        })
     }
 
-    pub fn redact_result(
-        &self,
-        result: rmcp::model::CallToolResult,
-    ) -> rmcp::model::CallToolResult {
-        fn scrub(value: &mut Value, key: &config::OpenRouterApiKey) {
-            match value {
-                Value::String(s) => *s = key.redact(s),
-                Value::Array(a) => a.iter_mut().for_each(|v| scrub(v, key)),
-                Value::Object(o) => {
-                    // Provider material can put credentials in property names,
-                    // including nested structuredContent, as well as values.
-                    let original = std::mem::take(o);
-                    for (name, mut value) in original {
-                        scrub(&mut value, key);
-                        o.insert(key.redact(&name), value);
+    fn fit_json(r: &FitReport) -> Value {
+        let can_swap = !r.swap_to.is_empty();
+        json!({
+            "ok": false,
+            "stage": match r.kind { Kind::Combine => "combine", Kind::Blow => "blow", _ => "writers" },
+            "tooSmall": r.too_small.iter().map(|x| json!({"who": x.who, "model": x.model, "contextTokens": x.context})).collect::<Vec<_>>(),
+            "neededTokens": r.needed,
+            "packTokens": r.pack_tokens,
+            "proposedSwaps": r.swap_to.iter().map(|(from, to)| json!({"from": from, "to": to})).collect::<Vec<_>>(),
+            "canSwap": can_swap,
+            "hasTests": r.has_tests,
+            "choices": {
+                "swap": if can_swap { "available" } else { "no listed model fits" },
+                "no_tests": if r.can_trim && r.has_tests { "available" } else { "not possible" },
+                "fail": "stop with an error (default)",
+            },
+            "howToChoose": "Pass fit: \"swap\", \"no_tests\" or \"fail\" on the start call (or on squad_quote to see the new price).",
+        })
+    }
+
+    /// The typical cost of the writers, read back from the engine's plain-words note.
+    fn typical_writers(notes: &[String]) -> Option<Micros> {
+        notes.iter().find_map(|n| {
+            let rest = n.split("Typical cost: about $").nth(1)?;
+            let number: String = rest
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect();
+            number.parse::<f64>().ok().map(money::usd_up)
+        })
+    }
+
+    /// Price a request without spending anything. For a fit problem that was not answered the
+    /// error carries the report.
+    async fn price(&self, req: &Req) -> Result<Result<Priced, Value>, McpError> {
+        match &req.spec {
+            Spec::Debate { setup, summarize } => {
+                self.price_debate(req, setup, *summarize).await.map(Ok)
+            }
+            _ => self.price_prd(req).await,
+        }
+    }
+
+    async fn price_prd(&self, req: &Req) -> Result<Result<Priced, Value>, McpError> {
+        let cfg = self.cfg.clone();
+        let mut s = self.session(&cfg)?;
+        let (first, repo_context) = match &req.spec {
+            Spec::Idea { idea, .. } => (Cmd::Submit(idea.clone()), None),
+            Spec::Feature {
+                repo,
+                feature,
+                include_review,
+                ..
+            } => {
+                let context = include_review
+                    .then(|| codepack::find_review_prd(&self.cwd, repo))
+                    .flatten()
+                    .and_then(|p| std::fs::read_to_string(p).ok());
+                (
+                    Cmd::SubmitCode(CodeJob {
+                        mode: Mode::Feature,
+                        repo: repo.clone(),
+                        opts: PackOptions::default(),
+                        feature: feature.clone(),
+                        context: context.clone(),
+                    }),
+                    Some(context.is_some()),
+                )
+            }
+            Spec::Review { repo, focus, .. } => (
+                Cmd::SubmitCode(CodeJob {
+                    mode: Mode::Review,
+                    repo: repo.clone(),
+                    opts: PackOptions {
+                        include_tests: true,
+                        only: focus.clone(),
+                    },
+                    feature: String::new(),
+                    context: None,
+                }),
+                None,
+            ),
+            Spec::Design { url, repo, .. } => (
+                Cmd::SubmitCode(CodeJob {
+                    mode: Mode::Design,
+                    repo: repo.clone().unwrap_or_default(),
+                    opts: PackOptions {
+                        include_tests: true,
+                        only: Vec::new(),
+                    },
+                    feature: url.clone(),
+                    context: None,
+                }),
+                None,
+            ),
+            Spec::Debate { .. } => unreachable!("debates are priced elsewhere"),
+        };
+        s.send(first);
+        let (mut notes, mut pack, mut applied, mut swaps) =
+            (Vec::new(), None, None::<&str>, Vec::new());
+        let (writers, skipped) = loop {
+            match s
+                .next()
+                .await
+                .map_err(|e| McpError::new("PRICING_FAILED", e))?
+            {
+                Ev::QuoteNote(n) => notes = n,
+                Ev::Pack(p) => pack = Some(p),
+                Ev::Quote {
+                    kind: Kind::Members,
+                    quote,
+                    skipped,
+                } => break (quote, skipped),
+                Ev::Failed {
+                    kind: Kind::Members,
+                    message,
+                } => {
+                    return Err(McpError::new("PRICING_FAILED", message));
+                }
+                Ev::Fit(report) => {
+                    let answered = applied.is_none();
+                    match req.fit() {
+                        FitChoice::Swap if answered && !report.swap_to.is_empty() => {
+                            swaps = report.swap_to.clone();
+                            applied = Some("swap");
+                            s.send(Cmd::FitSwap);
+                        }
+                        FitChoice::NoTests if answered && report.can_trim && report.has_tests => {
+                            applied = Some("no_tests");
+                            s.send(Cmd::FitNoTests);
+                        }
+                        _ => {
+                            let mut view = json!({
+                                "tool": req.tool.name(),
+                                "fit": Self::fit_json(&report),
+                                "pack": pack.as_ref().map(Self::pack_json),
+                                "wouldStart": false,
+                                "blockers": [{"code": "FIT_PROBLEM", "message": if req.tool == Tool::DesignReview { "A model cannot look at images, or its context window cannot hold the evidence. Choose fit: \"swap\" to put a model that takes images in its place." } else { "A model's context window cannot hold the code pack. Choose fit: \"swap\", \"no_tests\" or limit the review with `focus`." }}],
+                            });
+                            view["chosen"] = json!(format!("{:?}", req.fit()));
+                            return Ok(Err(view));
+                        }
                     }
                 }
                 _ => {}
             }
-        }
-        let Ok(config) = &self.config else {
-            return result;
         };
-        let mut value = serde_json::to_value(&result).expect("tool result serializes");
-        scrub(&mut value, &config.openrouter_api_key);
-        serde_json::from_value(value).unwrap_or_else(|_| {
-            // A credential matching a protocol discriminator can make the
-            // scrubbed result invalid. Never fall back to the secret-bearing copy.
-            rmcp::model::CallToolResult::error(vec![rmcp::model::ContentBlock::text(
-                "Cannot encode redacted result. Run squad doctor and retry reading the retained result.",
-            )])
+        s.send(Cmd::Estimate {
+            blow: req.blow(),
+            swap: req.fit() == FitChoice::Swap,
+        });
+        let (combine, blow, later_typical, later_swaps) = loop {
+            match s
+                .next()
+                .await
+                .map_err(|e| McpError::new("PRICING_FAILED", e))?
+            {
+                Ev::Estimate {
+                    combine,
+                    blow,
+                    typical,
+                    swapped,
+                } => break (combine, blow, typical, swapped),
+                Ev::Failed { message, .. } => {
+                    return Err(McpError::new(
+                        "PRICING_FAILED",
+                        format!("The whole run cannot be priced up front: {message}"),
+                    ));
+                }
+                _ => {}
+            }
+        };
+        let expected = writers.lines.len();
+        let writers_total = writers.total();
+        let worst = writers_total + combine + blow;
+        // Display only: the typical writers plus the typical later stages, never above the worst case.
+        let typical = (Self::typical_writers(&notes)
+            .map_or(writers_total, |w| w.min(writers_total))
+            + later_typical)
+            .min(worst);
+        for n in notes.iter_mut() {
+            if let Some(rest) = n.strip_prefix("Typical cost: about ") {
+                *n = format!("Writers: typical about {rest}");
+            }
+        }
+        notes.push(format!(
+            "Total typical for the whole run (writers, combine and Blow it up): about {}; the worst case is {}.",
+            money::fmt_usd(typical),
+            money::fmt_usd(worst)
+        ));
+        let mut view = json!({
+            "tool": req.tool.name(),
+            "worstCaseMicros": worst,
+            "worstCaseUsd": usd(worst),
+            "withCachingLikelyUsd": usd(typical),
+            "typicalUsd": usd(typical),
+            "stages": {
+                "writers": Self::quote_lines(&writers),
+                "combineWorstCaseUsd": usd(combine),
+                "blowItUpWorstCaseUsd": usd(blow),
+                "note": "The combine and Blow it up are bounded before any PRD exists (each PRD assumed at the 64,000-token ceiling a writer may produce, the combine output at its 128,000-token ceiling); each is priced again from the real text and a stage that would pass max_usd does not start.",
+            },
+            "notes": notes,
+            "pack": pack.as_ref().map(Self::pack_json),
+            "usedPriorReview": repo_context,
+            "skippedWriters": skipped.iter().map(|(n, r)| json!({"nick": n, "reason": r})).collect::<Vec<_>>(),
+            "blowItUp": req.blow(),
+            "fit": match applied {
+                Some(how) => json!({"ok": true, "applied": how, "swaps": swaps.iter().chain(&later_swaps).map(|(f, t)| json!({"from": f, "to": t})).collect::<Vec<_>>()}),
+                None if !later_swaps.is_empty() => json!({"ok": true, "applied": "swap", "swaps": later_swaps.iter().map(|(f, t)| json!({"from": f, "to": t})).collect::<Vec<_>>()}),
+                None => json!({"ok": true, "applied": null}),
+            },
+        });
+        view["roster"] = json!(
+            cfg.members
+                .iter()
+                .map(|m| json!({"nick": m.nick, "model": m.model}))
+                .collect::<Vec<_>>()
+        );
+        Ok(Ok(Priced {
+            session: s,
+            view,
+            worst,
+            expected,
+            cfg,
+            pack,
+        }))
+    }
+
+    async fn price_debate(
+        &self,
+        req: &Req,
+        setup: &Setup,
+        summarize: bool,
+    ) -> Result<Priced, McpError> {
+        let cfg = self.cfg.clone();
+        let mut s = self.session(&cfg)?;
+        let id = crate::debate::runner::next_id();
+        s.debate(DebateCmd::Prepare(setup.clone(), id));
+        let quote = loop {
+            match s
+                .next()
+                .await
+                .map_err(|e| McpError::new("PRICING_FAILED", e))?
+            {
+                Ev::Debate(DebateEv::Quote {
+                    quote,
+                    summary: false,
+                }) => break quote,
+                Ev::Debate(DebateEv::Failed(m)) => return Err(McpError::new("PRICING_FAILED", m)),
+                _ => {}
+            }
+        };
+        let mut summary_total = 0;
+        if summarize {
+            s.debate(DebateCmd::EstimateSummary(
+                setup.clone(),
+                crate::debate::runner::next_id(),
+            ));
+            summary_total = loop {
+                match s
+                    .next()
+                    .await
+                    .map_err(|e| McpError::new("PRICING_FAILED", e))?
+                {
+                    Ev::Debate(DebateEv::Quote {
+                        quote,
+                        summary: true,
+                    }) => break quote.total(),
+                    Ev::Debate(DebateEv::Failed(m)) => {
+                        return Err(McpError::new("PRICING_FAILED", m));
+                    }
+                    _ => {}
+                }
+            };
+        }
+        let worst = quote.total() + summary_total;
+        let view = json!({
+            "tool": req.tool.name(),
+            "worstCaseMicros": worst,
+            "worstCaseUsd": usd(worst),
+            "withCachingLikelyUsd": usd(worst),
+            "typicalUsd": usd(worst),
+            "stages": {
+                "debate": Self::quote_lines(&quote),
+                "summaryWorstCaseUsd": usd(summary_total),
+            },
+            "notes": [],
+            "pack": null,
+            "fit": {"ok": true, "applied": null},
+            "debaterA": setup.a, "debaterB": setup.b, "judge": setup.judge, "rounds": setup.rounds,
+            "summarize": summarize,
+        });
+        Ok(Priced {
+            session: s,
+            view,
+            worst,
+            expected: 0,
+            cfg,
+            pack: None,
         })
     }
 
-    fn check_confirmation(&self, confirm: bool) -> Result<(), BackendError> {
-        if confirm && !self.allow_self_confirm {
-            return Err(BackendError::new(
-                ErrorCode::INVALID_COMMAND,
-                "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. A human can also confirm tournament previews in the TUI.",
+    // ---- money gates ----
+
+    fn daily(&self) -> (Micros, Micros) {
+        let spent = lock(&self.ledger).spent();
+        (spent, money::usd_up(self.cfg.daily_max_usd))
+    }
+
+    fn blockers(&self, req: &Req, worst: Micros) -> Vec<(&'static str, String)> {
+        let mut out = Vec::new();
+        let max = req.max_usd.map(money::usd_up);
+        match max {
+            None if worst > 0 => out.push((
+                "MAX_USD_REQUIRED",
+                format!(
+                    "No max_usd was given, so this is a quote only. The complete worst case is {}; pass max_usd of at least that to start.",
+                    money::fmt_usd(worst)
+                ),
+            )),
+            Some(max) if worst > max => out.push((
+                "OVER_MAX_USD",
+                format!(
+                    "The complete worst case, retries included, is {}, above your max_usd of {}. Nothing was started.",
+                    money::fmt_usd(worst),
+                    money::fmt_usd(max)
+                ),
+            )),
+            _ => {}
+        }
+        if worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm {
+            out.push((
+                "NEEDS_SELF_CONFIRM",
+                format!(
+                    "The worst case {} is above SQUAD_CONFIRM_USD ({}). A run this large starts only when the server was started with --allow-self-confirm. Nothing was started. Next: {}",
+                    money::fmt_usd(worst),
+                    money::fmt_usd(money::usd_up(self.opts.confirm_usd)),
+                    self_confirm_advice(worst, money::usd_up(self.opts.confirm_usd))
+                ),
             ));
+        }
+        let (spent, cap) = self.daily();
+        if spent.saturating_add(worst) > cap {
+            out.push((
+                "DAILY_CAP",
+                money::Refusal::DailyCap {
+                    spent,
+                    cap,
+                    needs: worst,
+                }
+                .to_string(),
+            ));
+        }
+        out
+    }
+
+    fn gate_json(&self, req: &Req, worst: Micros, blockers: &[(&'static str, String)]) -> Value {
+        let (spent, cap) = self.daily();
+        let threshold = money::usd_up(self.opts.confirm_usd);
+        json!({
+            "maxUsd": req.max_usd,
+            "confirm": {
+                "thresholdUsd": self.opts.confirm_usd,
+                "aboveThreshold": worst > threshold,
+                "selfConfirmEnabled": self.opts.allow_self_confirm,
+            },
+            "dailyCap": {
+                "capUsd": usd(cap), "spentUsd": usd(spent),
+                "remainingUsd": usd(cap.saturating_sub(spent)),
+                "fits": spent.saturating_add(worst) <= cap,
+            },
+            "blockers": blockers.iter().map(|(c, m)| json!({"code": c, "message": m})).collect::<Vec<_>>(),
+        })
+    }
+
+    fn new_receipt(&self, fingerprint: String, worst: Micros) -> String {
+        let id = format!("rc-{}", hex(10));
+        let mut receipts = lock(&self.receipts);
+        receipts.retain(|_, r| !r.used && r.made.elapsed() < RECEIPT_TTL);
+        receipts.insert(
+            id.clone(),
+            Receipt {
+                fingerprint,
+                worst,
+                made: Instant::now(),
+                used: false,
+            },
+        );
+        id
+    }
+
+    fn too_many() -> McpError {
+        McpError::new(
+            "TOO_MANY_RUNS",
+            format!(
+                "{MAX_ACTIVE_RUNS} runs are already in progress. Wait for one to end or cancel one."
+            ),
+        )
+    }
+
+    fn check_slots(&self) -> Result<(), McpError> {
+        let active = lock(&self.runs).iter().filter(|r| !r.is_terminal()).count();
+        if active >= MAX_ACTIVE_RUNS {
+            return Err(Self::too_many());
         }
         Ok(())
     }
 
-    async fn room(&self) -> Result<MutexGuard<'_, RoomSlot>, BackendError> {
-        self.open_room(
-            self.startup_pings
-                .load(std::sync::atomic::Ordering::Relaxed),
-        )
-        .await
+    /// Validate and mark a receipt used under one lock.
+    fn take_receipt(&self, id: &str, req: &Req, worst: Micros) -> Result<(), McpError> {
+        let mut receipts = lock(&self.receipts);
+        let bad = |why: &str| {
+            McpError::new(
+                "RECEIPT_INVALID",
+                format!("receipt_id {id}: {why}. Ask squad_quote for a new one."),
+            )
+        };
+        let r = receipts
+            .get_mut(id)
+            .ok_or_else(|| bad("unknown or expired"))?;
+        if r.used {
+            return Err(bad("already used"));
+        }
+        if r.made.elapsed() >= RECEIPT_TTL {
+            return Err(bad("expired"));
+        }
+        if r.fingerprint != req.fingerprint() {
+            return Err(bad("it was issued for different arguments"));
+        }
+        if worst > r.worst {
+            return Err(bad("the price rose since the quote"));
+        }
+        r.used = true;
+        Ok(())
     }
 
-    async fn open_room(&self, ping: bool) -> Result<MutexGuard<'_, RoomSlot>, BackendError> {
-        let mut slot = self.room.lock().await;
-        match &*slot {
-            RoomSlot::Closed => {
-                return Err(BackendError::new(
-                    ErrorCode::NOT_READY,
-                    "The MCP room has shut down.",
-                ));
-            }
-            RoomSlot::Open(_) => return Ok(slot),
-            RoomSlot::Unopened => {}
+    fn untake_receipt(&self, id: Option<&str>) {
+        if let Some(id) = id
+            && let Some(r) = lock(&self.receipts).get_mut(id)
+        {
+            r.used = false;
         }
-        let config = self.config.as_ref().map_err(|message| {
-            BackendError::new(
-                ErrorCode::CONFIG_INVALID,
-                crate::explain::human(ErrorCode::CONFIG_INVALID, message, "squad doctor"),
+    }
+
+    fn check_receipt(&self, id: &str, req: &Req, worst: Micros) -> Result<(), McpError> {
+        let receipts = lock(&self.receipts);
+        let bad = |why: &str| {
+            McpError::new(
+                "RECEIPT_INVALID",
+                format!("receipt_id {id}: {why}. Ask squad_quote for a new one."),
+            )
+        };
+        let r = receipts.get(id).ok_or_else(|| bad("unknown or expired"))?;
+        if r.used {
+            return Err(bad("already used"));
+        }
+        if r.made.elapsed() >= RECEIPT_TTL {
+            return Err(bad("expired"));
+        }
+        if r.fingerprint != req.fingerprint() {
+            return Err(bad("it was issued for different arguments"));
+        }
+        if worst > r.worst {
+            return Err(bad(&format!(
+                "the price rose from {} to {} since the quote",
+                money::fmt_usd(r.worst),
+                money::fmt_usd(worst)
+            )));
+        }
+        Ok(())
+    }
+
+    // ---- tools ----
+
+    /// `squad_quote`: price a tool call, read-only.
+    pub async fn quote(&self, args: QuoteArgs) -> Result<Value, McpError> {
+        let tool = Tool::from_name(&args.tool).ok_or_else(|| {
+            McpError::new(
+                "INVALID_ARGUMENT",
+                "tool must be one of squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review, squad_debate.",
             )
         })?;
-        if !ping {
-            let aliases = config
-                .agents
-                .iter()
-                .filter(|a| a.model.starts_with('~'))
-                .map(|a| format!("SQUAD_MODEL_{}", a.nick.as_str().to_uppercase()))
-                .chain(
-                    config
-                        .judge
-                        .model
-                        .starts_with('~')
-                        .then_some("SQUAD_JUDGE_MODEL".to_owned()),
-                )
-                .collect::<Vec<_>>();
-            if !aliases.is_empty() {
-                return Err(BackendError::new(
-                    ErrorCode::CONFIG_INVALID,
-                    format!(
-                        "{ALIAS_PIN_REQUIRED}: {} unpriced selector(s) in {}. Alias identity requires generation probes whose price cannot be bounded before resolution. Run squad catalog and pin these variables to explicit model IDs, then restart. 0 provider calls started.",
-                        aliases.len(),
-                        aliases.join(", ")
-                    ),
+        let req = self.parse(tool, args.args)?;
+        match self.price(&req).await? {
+            Err(view) => Ok(view),
+            Ok(priced) => {
+                let (mut view, worst) = (priced.view, priced.worst);
+                let blockers = self.blockers(&req, worst);
+                let gates = self.gate_json(&req, worst, &blockers);
+                for (k, v) in gates.as_object().into_iter().flatten() {
+                    view[k] = v.clone();
+                }
+                // A quote with no ceiling still shows what it would take to start.
+                let only_ceiling = blockers.iter().all(|(c, _)| *c == "MAX_USD_REQUIRED");
+                view["wouldStart"] = json!(blockers.is_empty());
+                view["startWith"] = json!({"max_usd": usd(worst.max(1)), "needsSelfConfirm": worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm, "onlyMissingCeiling": only_ceiling && worst > 0});
+                view["receiptId"] = json!(self.new_receipt(req.fingerprint(), worst));
+                view["receiptNote"] = json!(
+                    "One use, 15 minutes, bound to these exact arguments. Pass it as receipt_id on the start call."
+                );
+                Ok(view)
+            }
+        }
+    }
+
+    fn claim(&self, req: &Req) -> Result<Option<RequestGuard<'_>>, McpError> {
+        let Some(id) = &req.request_id else {
+            return Ok(None);
+        };
+        let mut requests = lock(&self.requests);
+        let fp = req.fingerprint();
+        match requests.get(id) {
+            Some(RequestSlot::Started(f, _)) | Some(RequestSlot::Starting(f)) if *f != fp => {
+                Err(McpError::new(
+                    "REQUEST_ID_REUSED",
+                    format!("request_id {id} was already used with different arguments."),
+                ))
+            }
+            Some(RequestSlot::Starting(_)) => Err(McpError::new(
+                "REQUEST_IN_PROGRESS",
+                format!("request_id {id} is being started by another call; retry in a moment."),
+            )),
+            Some(RequestSlot::Started(_, run)) => Err(McpError::new("REPLAY", run.clone())),
+            None => {
+                requests.insert(id.clone(), RequestSlot::Starting(fp));
+                Ok(Some(RequestGuard {
+                    backend: self,
+                    id: id.clone(),
+                    done: false,
+                }))
+            }
+        }
+    }
+
+    pub fn find_run(&self, id: &str) -> Option<Arc<RunHandle>> {
+        lock(&self.runs).iter().find(|r| r.id == id).cloned()
+    }
+
+    /// Start a paid tool. Returns the response value and, for a run that started, its handle.
+    pub async fn start(
+        &self,
+        tool: Tool,
+        args: Value,
+    ) -> Result<(Value, Option<Arc<RunHandle>>), McpError> {
+        let req = self.parse(tool, args)?;
+        let mut guard = match self.claim(&req) {
+            Ok(g) => g,
+            Err(e) if e.code == "REPLAY" => {
+                let run = self.find_run(&e.message).ok_or_else(|| {
+                    McpError::new(
+                        "NOT_FOUND",
+                        "The run for this request_id is no longer held in memory.",
+                    )
+                })?;
+                return Ok((
+                    json!({"runId": run.id, "status": run.status().word(), "tool": run.tool, "idempotentReplay": true,
+                           "note": "This request_id already started this run; no second run was created."}),
+                    Some(run),
                 ));
             }
-        }
-        let mut mode_config = config.clone();
-        mode_config.ping.enabled &= ping;
-        let room = RoomHandle::open_headless(mode_config)
-            .await
-            .map_err(|error| {
-                let message = config.openrouter_api_key.redact(&error.message);
-                if serde_json::from_str::<squad_core::ping::PingReport>(&message).is_ok() {
-                    return BackendError::new(error.code, message);
-                }
-                BackendError::new(
-                    error.code,
-                    squad_tui::markdown::sanitize(&crate::explain::human(
-                        error.code,
-                        &message,
-                        "squad mcp",
-                    )),
+            Err(e) => return Err(e),
+        };
+        self.check_slots()?;
+        let priced = match self.price(&req).await? {
+            Err(view) => {
+                return Err(McpError::new(
+                    "FIT_PROBLEM",
+                    "A model's context window cannot hold the code pack, and fit was \"fail\" (the default). Pass fit: \"swap\" or \"no_tests\", or narrow the review with focus.",
                 )
-            })?;
-        *slot = RoomSlot::Open(Arc::new(room));
-        Ok(slot)
+                .with(view));
+            }
+            Ok(p) => p,
+        };
+        let worst = priced.worst;
+        if let Some(id) = &req.receipt_id {
+            self.check_receipt(id, &req, worst)?;
+        }
+        let mut view = priced.view.clone();
+        let blockers = self.blockers(&req, worst);
+        let gates = self.gate_json(&req, worst, &blockers);
+        for (k, v) in gates.as_object().into_iter().flatten() {
+            view[k] = v.clone();
+        }
+        // Without a ceiling a paid run is a quote only; that is an answer, not an error.
+        if blockers.len() == 1 && blockers[0].0 == "MAX_USD_REQUIRED" {
+            view["started"] = json!(false);
+            view["wouldStart"] = json!(false);
+            view["receiptId"] = json!(self.new_receipt(req.fingerprint(), worst));
+            view["message"] = json!(blockers[0].1);
+            return Ok((view, None));
+        }
+        if let Some((code, message)) = blockers.first() {
+            let code: &'static str = code;
+            return Err(McpError::new(code, message.clone()).with(json!({"quote": view})));
+        }
+        // Check and mark the receipt under one lock, so two starts cannot both use it.
+        if let Some(id) = &req.receipt_id {
+            self.take_receipt(id, &req, worst)?;
+        }
+        // The run's ceiling: max_usd, else the quote itself (never none), and without
+        // --allow-self-confirm never above SQUAD_CONFIRM_USD, which stages priced at run time
+        // must also respect.
+        let mut ceiling = req.max_usd.map_or(worst, money::usd_up);
+        if !self.opts.allow_self_confirm {
+            ceiling = ceiling.min(money::usd_up(self.opts.confirm_usd));
+        }
+        let max_micros = Some(ceiling);
+        let run_id = format!("run-{}", hex(6));
+        let lanes: Vec<Lane> = match &req.spec {
+            Spec::Debate { .. } => Vec::new(),
+            _ => priced
+                .cfg
+                .members
+                .iter()
+                .map(|m| Lane {
+                    nick: m.nick.clone(),
+                    model: m.model.clone(),
+                    state: "waiting".into(),
+                })
+                .collect(),
+        };
+        let handle = RunHandle::new(run_id.clone(), tool.name(), max_micros, worst, lanes);
+        {
+            // Count and push under one lock: the early check is only a quick refusal.
+            let mut runs = lock(&self.runs);
+            let active = runs.iter().filter(|r| !r.is_terminal()).count();
+            if active >= MAX_ACTIVE_RUNS {
+                drop(runs);
+                self.untake_receipt(req.receipt_id.as_deref());
+                return Err(Self::too_many());
+            }
+            runs.push(handle.clone());
+        }
+        handle.note(
+            "started",
+            format!("Run started; worst case {}.", money::fmt_usd(worst)),
+        );
+        match req.spec.clone() {
+            Spec::Debate { setup, summarize } => {
+                // `price_debate` left the debate pending; the driver approves it.
+                let plan = DebateDrive {
+                    setup,
+                    summarize,
+                    base: self.cwd.clone(),
+                };
+                tokio::spawn(runs::drive_debate(handle.clone(), priced.session, plan));
+            }
+            _ => {
+                let plan = PrdDrive {
+                    cfg: priced.cfg.clone(),
+                    mode: match &req.spec {
+                        Spec::Feature { .. } => Mode::Feature,
+                        Spec::Review { .. } => Mode::Review,
+                        Spec::Design { .. } => Mode::Design,
+                        _ => Mode::Plan,
+                    },
+                    blow: req.blow(),
+                    fit: req.fit(),
+                    expected: priced.expected,
+                    pack: priced.pack.clone(),
+                };
+                tokio::spawn(runs::drive_prd(handle.clone(), priced.session, plan));
+            }
+        }
+        if let Some(g) = &mut guard {
+            g.commit(&run_id);
+        }
+        view["started"] = json!(true);
+        view["runId"] = json!(run_id);
+        view["status"] = json!("running");
+        view["next"] = json!(
+            "Poll squad_run_status, then read squad_run_result. Pass wait: true to hold the call open with progress notifications instead."
+        );
+        Ok((view, Some(handle)))
     }
 
-    /// Read retained billing warnings without opening a room or dispatching probes.
-    pub async fn billing_notices(&self) -> Vec<Value> {
-        let room = {
-            let slot = self.room.lock().await;
-            match &*slot {
-                RoomSlot::Open(room) => Arc::clone(room),
-                RoomSlot::Unopened | RoomSlot::Closed => return Vec::new(),
+    pub fn run_status(&self, id: &str) -> Result<Value, McpError> {
+        match self.find_run(id) {
+            Some(run) => Ok(run.status_json(false)),
+            None => saved_status(&self.cwd, id),
+        }
+    }
+
+    pub fn run_result(&self, id: &str) -> Result<Value, McpError> {
+        match self.find_run(id) {
+            Some(run) => match run.result_value() {
+                Some(mut result) => {
+                    result["runId"] = json!(run.id);
+                    Ok(result)
+                }
+                None => Err(McpError::new(
+                    "NOT_READY",
+                    format!(
+                        "Run {id} is still {}. Poll squad_run_status or call with wait.",
+                        run.status_json(false)["phase"]
+                            .as_str()
+                            .unwrap_or("running")
+                    ),
+                )
+                .with(run.status_json(false))),
+            },
+            None => saved_result(&self.cwd, id),
+        }
+    }
+
+    pub async fn run_cancel(&self, id: &str) -> Result<Value, McpError> {
+        let run = self
+            .find_run(id)
+            .ok_or_else(|| McpError::new("NOT_FOUND", format!("No run {id} in this server. Next: list runs with squad_runs_list and pass one of its runId values.")))?;
+        if run.is_terminal() {
+            return Ok(
+                json!({"runId": id, "status": run.status().word(), "note": "The run had already ended."}),
+            );
+        }
+        run.request_cancel();
+        let mut rx = run.subscribe();
+        let wait = async {
+            while !run.is_terminal() {
+                if rx.changed().await.is_err() {
+                    break;
+                }
             }
         };
-        RoomApi::state(room.as_ref())
-            .await
-            .events
-            .into_iter()
-            .filter_map(|event| {
-                let EnvelopePayload::SystemNotice(notice) = event.content else {
-                    return None;
-                };
-                if !squad_protocol::billing::is_notice(notice.code.as_str()) {
-                    return None;
-                }
-                let mut value = serde_json::to_value(notice).expect("system notice serializes");
-                value["eventId"] = json!(event.base.id);
-                value["acceptedAt"] = json!(event.commit.accepted_at);
-                Some(value)
-            })
-            .collect()
-    }
-
-    pub async fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
-        let slot = self.room.lock().await;
-        match &*slot {
-            RoomSlot::Open(room) => Some(room.as_ref().startup_checks().clone()),
-            _ => None,
-        }
-    }
-    pub async fn roster(&self) -> Result<Value, BackendError> {
-        let slot = self.room().await?;
-        let state =
-            slot.handle().try_state().await.map_err(|error| {
-                BackendError::new(error.code, "Could not read the room roster.")
-            })?;
+        let _ = tokio::time::timeout(Duration::from_secs(10), wait).await;
+        let status = if run.is_terminal() {
+            run.status().word()
+        } else {
+            "cancelling"
+        };
         Ok(json!({
-            "room": state.room,
-            "participants": state.participants,
-            "freeModelsNotice": state.models.iter().any(Model::free).then_some(squad_core::ping::FREE_NOTICE),
-            "models": state.models,
-            "dailySpend": state.daily_spend,
-            "trophies": state.trophies,
+            "runId": id, "status": status,
+            "note": "Writers that were running were stopped and unstarted reservations released. A call already in flight finishes and is billed.",
+            "spentUsd": usd(run.spent()),
         }))
     }
 
-    pub async fn list_runs(&self) -> Result<Value, BackendError> {
-        let slot = self.room().await?;
-        let state = read_snapshot(slot.handle()).await?;
-        let mut runs: Vec<_> = project_runs(&state.events).into_values().collect();
-        runs.sort_unstable_by_key(|run| std::cmp::Reverse(run.started_at));
-        let mut summaries = Vec::with_capacity(runs.len());
+    pub fn runs_list(&self) -> Value {
+        let mut live: Vec<Value> = lock(&self.runs)
+            .iter()
+            .rev()
+            .map(|r| {
+                let s = r.status_json(false);
+                json!({"runId": s["runId"], "tool": s["tool"], "status": s["status"], "phase": s["phase"], "startedAt": s["startedAt"], "spentUsd": s["spentUsd"], "folder": s["folder"]})
+            })
+            .collect();
+        live.extend(saved_list(&self.cwd));
+        json!({"runs": live})
+    }
+
+    pub async fn roster(&self) -> Result<Value, McpError> {
+        let http = openrouter::http_client().map_err(|e| McpError::new("INTERNAL", e))?;
+        let catalog = openrouter::fetch_catalog(&http, &self.cfg).await;
+        let describe = |role: &str, nick: Option<&str>, model: &str| {
+            let mut v = json!({"role": role, "nick": nick, "model": model});
+            match catalog.as_ref().ok().and_then(|c| c.0.get(model)) {
+                Some(i) => {
+                    v["priced"] = json!(true);
+                    v["promptUsdPerMillion"] = json!(openrouter::per_million(i.prompt));
+                    v["outputUsdPerMillion"] = json!(openrouter::per_million(i.output_rate()));
+                    v["contextTokens"] = json!(i.context_length);
+                    v["maxOutputTokens"] = json!(i.max_completion);
+                    v["vision"] = json!(i.vision);
+                    v["reasoning"] = json!(i.supports_reasoning);
+                    v["cacheReadUsdPerMillion"] =
+                        json!(i.cache_read_rate().map(openrouter::per_million));
+                }
+                None => v["priced"] = json!(false),
+            }
+            v
+        };
+        let mut models: Vec<Value> = self
+            .cfg
+            .members
+            .iter()
+            .map(|m| describe("writer", Some(&m.nick), &m.model))
+            .collect();
+        models.push(describe("leader", None, &self.cfg.leader));
+        models.push(describe("format", None, &self.cfg.format_model));
+        for f in &self.cfg.fallback_models {
+            models.push(describe("fallback", None, f));
+        }
+        let d = rules::Defaults::resolve(|k| setting(&self.cfg, k));
+        let (spent, cap) = self.daily();
+        Ok(json!({
+            "models": models,
+            "catalogError": catalog.as_ref().err(),
+            "debateDefaults": {"modelA": d.ids[0], "modelB": d.ids[1], "judge": d.ids[2], "rounds": d.rounds},
+            "dailyBudget": {"capUsd": usd(cap), "spentUsd": usd(spent), "remainingUsd": usd(cap.saturating_sub(spent))},
+            "confirmThresholdUsd": self.opts.confirm_usd,
+            "selfConfirmEnabled": self.opts.allow_self_confirm,
+            "allowedPaths": self.allow.iter().map(|p| p.display().to_string()).collect::<Vec<_>>(),
+            "tools": ["squad_plan_idea", "squad_plan_feature", "squad_code_review", "squad_design_review", "squad_debate"],
+            "notYetBuilt": [],
+        }))
+    }
+
+    /// Stop every run that is still going (the server is shutting down).
+    pub async fn shutdown(&self) {
+        let runs: Vec<_> = lock(&self.runs)
+            .iter()
+            .filter(|r| !r.is_terminal())
+            .cloned()
+            .collect();
         for run in &runs {
-            summaries.push(summarize(slot.handle(), run).await?);
+            run.request_cancel();
         }
-        summaries.extend(
-            slot.handle()
-                .questions()
-                .await
-                .map_err(|e| BackendError::new(e.code, "Could not read questions."))?,
-        );
-        Ok(json!({"runs": summaries}))
-    }
-
-    pub async fn ask(&self, args: AskArgs) -> Result<Value, BackendError> {
-        self.check_confirmation(args.confirm)?;
-        let raw = room_command(&args.prompt, args.participants.as_deref(), false)?;
-        let id = match args.request_id.as_deref() {
-            Some(key) => {
-                let key = Uuid::parse_str(key).map_err(|_| {
-                    BackendError::new(ErrorCode::INVALID_COMMAND, "request_id must be a UUID.")
-                })?;
-                stable_request_id("squad:mcp:question:start", &key.to_string())?
-            }
-            None => EventId::new(),
-        };
-        let slot = self.room().await?;
-        let room = slot.handle();
-        let state = read_snapshot(room).await?;
-        let mut context = RoomHandle::parse_context(&state);
-        if let Some(previous) = question(room, id).await? {
-            context.roster = serde_json::from_value(previous["participants"].clone())
-                .map_err(|_| BackendError::conflict())?;
-        }
-        let meta = SubmissionMeta::default();
-        let parsed = parse(&raw, &meta, &context)
-            .map_err(|e| BackendError::new(e.code, "Invalid ordinary question or participant."))?;
-        if !matches!(parsed, ParsedInput::Message { .. }) {
-            return Err(BackendError::new(
-                ErrorCode::INVALID_COMMAND,
-                "An ordinary question is required.",
-            ));
-        }
-        let Request::UserMessage { input, parsed, .. } =
-            Request::from_parsed_with_context(id, parsed, &meta, &context, args.confirm)
-                .map_err(|e| BackendError::new(e.code, "Invalid ordinary question."))?
-        else {
-            return Err(BackendError::new(
-                ErrorCode::INVALID_COMMAND,
-                "Invalid ordinary question.",
-            ));
-        };
-        check_submission(
-            room.submit(Request::QuestionStart {
-                input,
-                parsed,
-                preconfirmed: args.confirm,
-            })
-            .await,
-        )?;
-        question(room, id)
-            .await?
-            .ok_or_else(BackendError::not_found)
-    }
-
-    pub async fn start_tournament(&self, args: StartArgs) -> Result<Value, BackendError> {
-        self.check_confirmation(args.confirm)?;
-        let raw = tournament_command(&args)?;
-        let id = match args.request_id.as_deref() {
-            Some(key) => request_id(key)?,
-            None => EventId::new(),
-        };
-        if let Some(max_usd) = &args.max_usd {
-            if args.confirm {
-                let mut error = BackendError::new(
-                    ErrorCode::INVALID_COMMAND,
-                    "Retry without confirm to get the exact quote and receipt.",
-                );
-                error.recovery = Some(RecoveryDecision {
-                    options: vec![
-                        RecoveryOption {
-                            entry_tokens: None,
-                            key: "r".into(),
-                            label: "Retry without confirm (recommended)".into(),
-                            selected: true,
-                            action: RecoveryAction::Edit,
-                            draft: None,
-                        },
-                        RecoveryOption {
-                            entry_tokens: None,
-                            key: "Esc".into(),
-                            label: "Cancel".into(),
-                            selected: false,
-                            action: RecoveryAction::Cancel,
-                            draft: None,
-                        },
-                    ],
-                    details: json!({"retryWithout":["confirm"]}),
-                });
-                return Err(error);
-            }
-            let ceiling = tournament_ceiling_micros(max_usd)?;
-            let slot = self.room_without_ping().await?;
-            let room = slot.handle();
-            let context = RoomHandle::parse_context(&read_snapshot(room).await?);
-            let Request::UserMessage { input, parsed, .. } =
-                start_request(id, &raw, &context, false, args.entry_tokens)?
-            else {
-                unreachable!("start_request returns a user message")
-            };
-            let ParsedInput::Tournament { prompt, .. } = &parsed else {
-                unreachable!("start_request validates tournament mode")
-            };
-            let quote = room
-                .quote_contest(
-                    Request::ContestPreview {
-                        input,
-                        material: prompt.clone(),
-                        parsed,
-                        focus: None,
-                    },
-                    Some(ceiling),
-                )
-                .await
-                .map_err(|error| BackendError::new(error.code, error.message))?;
-            let mut output = json!(quote);
-            output["status"] = json!("pending_confirmation");
-            return Ok(output);
-        }
-        let slot = self.room().await?;
-        let room = slot.handle();
-        let state = expire_and_read_state(room).await?;
-        let runs = project_runs(&state.events);
-
-        if let Some(run) = runs.values().find(|run| run.id == id) {
-            // Use the original entrants so the receipt remains comparable after
-            // roster changes, and submit the caller's requested confirmation.
-            let preflight = run.preflight.ok_or_else(BackendError::conflict)?;
-            let context = parser::ParseContext {
-                roster: preflight.participants.clone(),
-                ..Default::default()
-            };
-            let request = start_request(id, &raw, &context, args.confirm, args.entry_tokens)
-                .map_err(|_| BackendError::conflict())?;
-            check_submission(room.submit(request).await)?;
-            return summary_for(room, id).await;
-        }
-
-        let context = RoomHandle::parse_context(&state);
-        let request = start_request(id, &raw, &context, args.confirm, args.entry_tokens)?;
-        check_submission(room.submit(request).await)?;
-        summary_for(room, id).await
-    }
-
-    pub async fn confirm(&self, args: ConfirmArgs) -> Result<Value, BackendError> {
-        self.check_confirmation(args.confirm)?;
-        let id = run_id(&args.run_id)?;
-        let slot = if args.receipt_id.is_some() {
-            self.room_without_ping().await?
-        } else {
-            self.room().await?
-        };
-        let room = slot.handle();
-        if let Some(receipt) = args.receipt_id {
-            let receipt = run_id(&receipt)?;
-            if !args.confirm {
-                return if room.decline_contest_quote(receipt, id) {
-                    Ok(json!({"runId": id, "status": "cancelled"}))
-                } else {
-                    Err(BackendError::expired())
-                };
-            }
-            check_submission(room.confirm_contest_run_quote(receipt, Some(id)).await)?;
-            return summary_for(room, id).await;
-        }
-        if question(room, id).await?.is_some() {
-            let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
-            let confirmation = check_submission(
-                room.submit(Request::QuestionConfirm {
-                    request_id,
-                    run_id: id,
-                    confirm: args.confirm,
-                })
-                .await,
-            );
-            let summary = question(room, id).await;
-            if matches!(&summary, Ok(Some(state)) if state["status"] == "expired") {
-                return Err(BackendError::expired());
-            }
-            confirmation?;
-            return summary?.ok_or_else(BackendError::not_found);
-        }
-        let state = expire_and_read_state(room).await?;
-        let runs = project_runs(&state.events);
-        let run = find_run(&runs, id)?;
-        let confirmation = match submit_confirmation(room, run, args.confirm).await {
-            Err(error) if error.code != ErrorCode::INVALID_STATE_TRANSITION => return Err(error),
-            confirmation => confirmation,
-        };
-        let summary = summary_for(room, id).await?;
-        if summary["status"] == "expired" {
-            return Err(BackendError::expired());
-        }
-        confirmation?;
-        Ok(summary)
-    }
-
-    pub async fn cancel(&self, args: RunArgs) -> Result<Value, BackendError> {
-        let id = run_id(&args.run_id)?;
-        let slot = self.room().await?;
-        let room = slot.handle();
-        if let Some(previous) = question(room, id).await? {
-            if previous["status"] == "pending_confirmation" {
-                let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
-                check_submission(
-                    room.submit(Request::QuestionConfirm {
-                        request_id,
-                        run_id: id,
-                        confirm: false,
-                    })
-                    .await,
-                )?;
-            } else if matches!(previous["status"].as_str(), Some("running" | "paused")) {
-                let request_id = stable_request_id("squad:mcp:question:cancel", &id.to_string())?;
-                check_submission(
-                    room.submit(Request::QuestionCancel {
-                        request_id,
-                        run_id: id,
-                    })
-                    .await,
-                )?;
-            }
-            return question(room, id)
-                .await?
-                .ok_or_else(BackendError::not_found);
-        }
-        let state = expire_and_read_state(room).await?;
-        let runs = project_runs(&state.events);
-        let run = find_run(&runs, id)?;
-        let cancellation = match run.status() {
-            "pending_confirmation" => submit_confirmation(room, run, false).await,
-            "running" => {
-                let request = Request::ContestStop {
-                    request_id: EventId::new(),
-                    contest_id: run.state.contest_id,
-                };
-                check_submission(room.submit(request).await)
-            }
-            _ => return summarize(room, run).await,
-        };
-        match cancellation {
-            Ok(()) => summary_for(room, id).await,
-            Err(error)
-                if matches!(
-                    error.code,
-                    ErrorCode::NOTHING_TO_STOP | ErrorCode::INVALID_STATE_TRANSITION
-                ) =>
-            {
-                let state = read_snapshot(room).await?;
-                let runs = project_runs(&state.events);
-                let current = find_run(&runs, id)?;
-                if current.state.state.is_terminal() {
-                    return summarize(room, current).await;
+        for run in runs {
+            let mut rx = run.subscribe();
+            let wait = async {
+                while !run.is_terminal() {
+                    if rx.changed().await.is_err() {
+                        break;
+                    }
                 }
-                Err(error)
-            }
-            Err(error) => Err(error),
-        }
-    }
-
-    pub async fn status(&self, args: RunArgs) -> Result<Value, BackendError> {
-        let id = run_id(&args.run_id)?;
-        let slot = self.room().await?;
-        if let Some(summary) = question(slot.handle(), id).await? {
-            return Ok(summary);
-        }
-        summary_for(slot.handle(), id).await
-    }
-
-    pub async fn result(&self, args: RunArgs) -> Result<Value, BackendError> {
-        let id = run_id(&args.run_id)?;
-        let slot = self.room().await?;
-        let room = slot.handle();
-        if let Some(summary) = question(room, id).await? {
-            if matches!(
-                summary["status"].as_str(),
-                Some("running" | "paused" | "pending_confirmation")
-            ) {
-                return Err(BackendError::new(
-                    ErrorCode::NOT_READY,
-                    "The question is still in progress.",
-                ));
-            }
-            return Ok(summary);
-        }
-        let state = read_snapshot(room).await?;
-        let runs = project_runs(&state.events);
-        let run = find_run(&runs, id)?;
-        if matches!(run.status(), "running" | "pending_confirmation") {
-            return Err(BackendError::new(
-                ErrorCode::NOT_READY,
-                "The tournament is still in progress.",
-            ));
-        }
-        let contest_id = run.state.contest_id;
-        let winner_plan = run.champion.and_then(|champion| {
-            // Only select an answer from a round whose ranking was accepted.
-            // If the winner forfeited the last round, use their last ranked answer.
-            state.events.iter().rev().find_map(|event| {
-                let EnvelopePayload::TournamentEntry(entry) = &event.content else {
-                    return None;
-                };
-                if entry.contest_id == contest_id
-                    && entry.entrant == champion.champion
-                    && run.rankings.iter().any(|ranking| {
-                        ranking.round == entry.round && ranking.replay == entry.replay
-                    })
-                    && let DebateTurnOutcome::Completed { content, .. } = &entry.outcome
-                {
-                    return Some(content);
-                }
-                None
-            })
-        });
-        let markdown = RoomApi::export(room, ExportScope::Tournament, Some(contest_id))
-            .await
-            .map_err(|error| BackendError::new(error.code, "Could not export the tournament."))?;
-        let mut result = summarize(room, run).await?;
-        result["champion"] = json!(run.champion.map(|c| &c.champion));
-        if run.champion.is_some()
-            && let Some(peer) = run.rankings.last().and_then(|r| r.peer.as_ref())
-        {
-            result["juryRule"] = json!(peer.rule);
-        }
-        result["winnerPlan"] = json!(winner_plan);
-        result["rankings"] = json!(run.rankings);
-        result["placements"] = json!(run.champion.map(|c| &c.placements));
-        result["markdown"] = json!(markdown);
-        result["fullLogPath"] = json!(room.full_log_path().display().to_string());
-        Ok(result)
-    }
-
-    pub async fn shutdown(&self) -> Result<(), BackendError> {
-        // Direct calls own scoped contests. Drain their cleanup before closing
-        // the room; otherwise a stdio EOF can leave durable contests active.
-        self.stopping.cancel();
-        self.mode_workers.close();
-        let drained =
-            tokio::time::timeout(std::time::Duration::from_secs(5), self.mode_workers.wait()).await;
-        // A stalled notification or cleanup must not keep provider workers alive.
-        // Close the room even when the graceful drain exceeded its deadline.
-        let mut slot = self.room.lock().await;
-        if let RoomSlot::Open(room) = std::mem::replace(&mut *slot, RoomSlot::Closed) {
-            RoomApi::shutdown(room.as_ref())
-                .await
-                .map_err(|error| BackendError::new(error.code, "Could not shut down the room."))?;
-        }
-        drained.map_err(|_| BackendError::new(ErrorCode::UNAVAILABLE, "MCP shutdown timed out"))
-    }
-}
-
-impl RoomSlot {
-    fn handle(&self) -> &RoomHandle {
-        match self {
-            Self::Open(room) => room,
-            _ => unreachable!("room access requires an open room"),
+            };
+            let _ = tokio::time::timeout(Duration::from_secs(5), wait).await;
         }
     }
 }
 
-fn request_id(raw: &str) -> Result<EventId, BackendError> {
-    let key = Uuid::parse_str(raw)
-        .map_err(|_| BackendError::new(ErrorCode::INVALID_COMMAND, "request_id must be a UUID."))?;
-    stable_request_id("squad:mcp:tournament:start", &key.to_string())
+struct RequestGuard<'a> {
+    backend: &'a Backend,
+    id: String,
+    done: bool,
+}
+impl RequestGuard<'_> {
+    fn commit(&mut self, run_id: &str) {
+        let mut requests = lock(&self.backend.requests);
+        if let Some(RequestSlot::Starting(fp)) = requests.remove(&self.id) {
+            requests.insert(self.id.clone(), RequestSlot::Started(fp, run_id.to_owned()));
+        }
+        self.done = true;
+    }
+}
+impl Drop for RequestGuard<'_> {
+    fn drop(&mut self) {
+        if !self.done {
+            lock(&self.backend.requests).remove(&self.id);
+        }
+    }
 }
 
-fn stable_request_id(namespace: &str, key: &str) -> Result<EventId, BackendError> {
-    // Protocol receipts accept UUIDv7 only. Derive a distinct stable
-    // identity for each operation on a client key or run.
-    let digest = squad_store::commit::digest(&(namespace, key))
-        .map_err(|_| BackendError::new(ErrorCode::INTERNAL_ERROR, "Could not create run ID."))?;
-    format!(
-        "{}-{}-7{}-8{}-{}",
-        &digest[..8],
-        &digest[8..12],
-        &digest[13..16],
-        &digest[17..20],
-        &digest[20..32],
-    )
-    .parse()
-    .map_err(|_| BackendError::new(ErrorCode::INTERNAL_ERROR, "Could not create run ID."))
-}
+// ---- runs saved on disk by an earlier process ----
 
-fn run_id(raw: &str) -> Result<EventId, BackendError> {
-    raw.parse().map_err(|_| {
-        BackendError::new(ErrorCode::INVALID_COMMAND, "run_id must be a Squad run ID.")
-    })
-}
-
-fn tournament_command(args: &StartArgs) -> Result<String, BackendError> {
-    let mut raw = room_command(&args.prompt, args.participants.as_deref(), true)?;
-    match args.jury.as_deref() {
-        None => {}
-        Some("judge") => raw.push_str(" @judge"),
-        Some("peers") => raw.push_str(" @peers"),
+fn saved_dir(base: &Path, id: &str) -> Result<(bool, PathBuf), McpError> {
+    let rest = id
+        .strip_prefix("saved:")
+        .ok_or_else(|| McpError::new("NOT_FOUND", format!("No run {id}. Next: list runs with squad_runs_list and pass one of its runId values.")))?;
+    let (kind, name) = rest
+        .split_once('/')
+        .ok_or_else(|| McpError::new("NOT_FOUND", format!("No run {id}. Next: list runs with squad_runs_list and pass one of its runId values.")))?;
+    let debate = match kind {
+        "prds" => false,
+        "debates" => true,
         _ => {
-            return Err(BackendError::new(
-                ErrorCode::INVALID_COMMAND,
-                "jury must be judge or peers",
+            return Err(McpError::new(
+                "NOT_FOUND",
+                format!(
+                    "No run {id}. Next: list runs with squad_runs_list and pass one of its runId values."
+                ),
             ));
         }
-    }
-    Ok(raw)
-}
-fn room_command(
-    prompt: &str,
-    participants: Option<&[String]>,
-    tournament: bool,
-) -> Result<String, BackendError> {
-    if prompt.trim().is_empty() {
-        return Err(BackendError::new(
-            ErrorCode::INVALID_COMMAND,
-            "A brief is required.",
+    };
+    if name.is_empty() || name.contains(['/', '\\', '\0']) || name == "." || name == ".." {
+        return Err(McpError::new(
+            "NOT_FOUND",
+            format!(
+                "No run {id}. Next: list runs with squad_runs_list and pass one of its runId values."
+            ),
         ));
     }
-    let mut raw = match participants {
-        None if tournament => String::new(),
-        None => "@all".to_owned(),
-        Some([all]) if tournament && all == "@all" => "@all".to_owned(),
-        Some(names) => {
-            let mut seen = BTreeSet::new();
-            let mut mentions = Vec::new();
-            for name in names {
-                let nick: MemberNick = name.parse().map_err(|_| {
-                    BackendError::new(
-                        ErrorCode::UNKNOWN_RECIPIENT,
-                        "Invalid participant nickname.",
-                    )
-                })?;
-                if !seen.insert(nick.clone()) {
-                    return Err(BackendError::new(
-                        ErrorCode::INVALID_COMMAND,
-                        "Participant nicknames must be distinct.",
-                    ));
-                }
-                mentions.push(format!("@{nick}"));
-            }
-            if mentions.len() < if tournament { 2 } else { 1 } {
-                return Err(BackendError::new(
-                    if tournament {
-                        ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED
-                    } else {
-                        ErrorCode::INVALID_COMMAND
-                    },
-                    format!(
-                        "Selected {} participants; at least {} {} required. Edit the participant list and retry, or cancel.",
-                        mentions.len(),
-                        if tournament { 2 } else { 1 },
-                        if tournament {
-                            "tournament entrants are"
-                        } else {
-                            "question recipient is"
-                        }
-                    ),
-                ));
-            }
-            mentions.join(" ")
-        }
-    };
-    if !raw.is_empty() {
-        raw.push(' ');
-    }
-    if tournament {
-        raw.push_str("$tournament ");
-    }
-    for ch in prompt.chars() {
-        // Treat the brief as text even if it contains Squad control syntax.
-        if matches!(ch, '@' | '$' | '\\' | '`') {
-            raw.push('\\');
-        }
-        raw.push(ch);
-    }
-    Ok(raw)
-}
-
-fn tournament_ceiling_micros(usd: &str) -> Result<u64, BackendError> {
-    fn parse_micros(text: &str) -> Option<u64> {
-        if text.starts_with('-') {
-            return None;
-        }
-        let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
-        let exponent = exponent.parse::<i64>().ok()?;
-        let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-        if whole.is_empty()
-            || !whole
-                .bytes()
-                .chain(fraction.bytes())
-                .all(|byte| byte.is_ascii_digit())
-        {
-            return None;
-        }
-        let digits = format!("{whole}{fraction}");
-        let unpadded = digits.trim_start_matches('0');
-        if unpadded.is_empty() {
-            return Some(0);
-        }
-        let places = exponent
-            .saturating_add(6)
-            .saturating_sub(fraction.len() as i64);
-        let len = (unpadded.len() as i64).saturating_add(places);
-        match len {
-            ..=0 => Some(0),
-            1..=19 => {
-                let len = len as usize;
-                let mut micros = unpadded[..len.min(unpadded.len())].parse::<u64>().ok()?;
-                for _ in unpadded.len()..len {
-                    micros = micros.checked_mul(10)?;
-                }
-                (micros <= i64::MAX as u64).then_some(micros)
-            }
-            _ => None,
-        }
-    }
-    parse_micros(usd).ok_or_else(|| {
-        BackendError::new(
-            ErrorCode::INVALID_COMMAND,
-            "max_usd must be nonnegative and within the supported range.",
-        )
-    })
-}
-
-fn start_request(
-    id: EventId,
-    raw: &str,
-    context: &parser::ParseContext,
-    confirm: bool,
-    entry_tokens: Option<u32>,
-) -> Result<Request, BackendError> {
-    let meta = SubmissionMeta::default();
-    let parsed =
-        parse(raw, &meta, context).map_err(|error| BackendError::new(error.code, error.message))?;
-    if !matches!(parsed, ParsedInput::Tournament { .. }) {
-        return Err(BackendError::new(
-            ErrorCode::INVALID_COMMAND,
-            "Invalid tournament brief.",
-        ));
-    }
-    let mut request = Request::from_parsed_with_context(id, parsed, &meta, context, confirm)
-        .map_err(|error| BackendError::new(error.code, "Invalid tournament request."))?;
-    if let Request::UserMessage { input, .. } = &mut request {
-        input.tournament_entry_tokens = entry_tokens;
-    }
-    Ok(request)
-}
-
-async fn expire_and_read_state(room: &RoomHandle) -> Result<State, BackendError> {
-    let state = read_snapshot(room).await?;
-    let Some(ContestState::Tournament(active)) = &state.room.active_contest else {
-        return Ok(state);
-    };
-    if active.state != TournamentStatus::Preflight {
-        return Ok(state);
-    }
-    let plan = state.events.iter().rev().find_map(|event| {
-        if let EnvelopePayload::TournamentPreflight(preflight) = &event.content
-            && preflight.base.contest_id == active.contest_id
-        {
-            return Some(&preflight.base);
-        }
-        None
-    });
-    let Some(plan) = plan.filter(|plan| plan.expires_at <= chrono::Utc::now()) else {
-        return Ok(state);
-    };
-    let request = Request::ContestExpire {
-        request_id: EventId::new(),
-        contest_id: plan.contest_id,
-        plan_id: plan.plan_id,
-    };
-    if let Err(error) = check_submission(room.submit(request).await)
-        && error.code != ErrorCode::INVALID_STATE_TRANSITION
-    {
-        return Err(error);
-    }
-    read_snapshot(room).await
-}
-
-async fn read_snapshot(room: &RoomHandle) -> Result<State, BackendError> {
-    let state = RoomApi::state(room).await;
-    if state.read_failed {
-        return Err(BackendError::new(
-            ErrorCode::UNAVAILABLE,
-            "Could not read tournament history.",
-        ));
-    }
-    Ok(state)
-}
-
-fn check_submission(result: RequestResult) -> Result<(), BackendError> {
-    match result {
-        RequestResult::Accepted { .. } | RequestResult::PendingConfirmation { .. } => Ok(()),
-        RequestResult::Rejected { error, .. } => Err(BackendError::rejected(&error)),
-        RequestResult::Internal(_) => Err(BackendError::new(
-            ErrorCode::INTERNAL_ERROR,
-            "Unexpected tournament receipt.",
-        )),
-    }
-}
-
-async fn submit_confirmation(
-    room: &RoomHandle,
-    run: &Run<'_>,
-    confirm: bool,
-) -> Result<(), BackendError> {
-    let preflight = run.preflight.ok_or_else(|| {
-        BackendError::new(
-            ErrorCode::NOT_READY,
-            "Tournament cost estimate is unavailable.",
-        )
-    })?;
-    let request_id = stable_request_id("squad:mcp:tournament:confirm", &run.id.to_string())?;
-    let contest_id = preflight.contest_id;
-    let plan_id = preflight.plan_id;
-    let request = if confirm {
-        Request::ContestConfirm {
-            request_id,
-            contest_id,
-            plan_id,
-        }
+    let dir = base
+        .join(if debate {
+            "squad-debates"
+        } else {
+            "squad-prds"
+        })
+        .join(name);
+    if dir.is_dir() {
+        Ok((debate, dir))
     } else {
-        Request::ContestCancel {
-            request_id,
-            contest_id,
-            plan_id,
-        }
-    };
-    check_submission(room.submit(request).await)
-}
-
-async fn summary_for(room: &RoomHandle, id: EventId) -> Result<Value, BackendError> {
-    let state = read_snapshot(room).await?;
-    let runs = project_runs(&state.events);
-    summarize(room, find_run(&runs, id)?).await
-}
-
-async fn summarize(room: &RoomHandle, run: &Run<'_>) -> Result<Value, BackendError> {
-    let activity = room
-        .contest_activity(run.state.contest_id)
-        .await
-        .map_err(|error| BackendError::new(error.code, "Could not read tournament activity."))?;
-    Ok(run.summary(&activity))
-}
-
-fn find_run<'a>(
-    runs: &'a BTreeMap<ContestId, Run<'a>>,
-    id: EventId,
-) -> Result<&'a Run<'a>, BackendError> {
-    runs.values()
-        .find(|run| run.id == id)
-        .ok_or_else(BackendError::not_found)
-}
-
-struct Run<'a> {
-    id: EventId,
-    started_at: Cursor,
-    state: &'a TournamentState,
-    preflight: Option<&'a ContestPreflight>,
-    preflight_result: Option<&'a ContestPreflightResult>,
-    errors: BTreeSet<String>,
-    rankings: Vec<&'a TournamentRanking>,
-    champion: Option<&'a TournamentChampion>,
-}
-
-impl<'a> Run<'a> {
-    fn new(event: &CommittedEnvelope, state: &'a TournamentState) -> Self {
-        Self {
-            id: event.base.correlation_id,
-            started_at: event.commit.seq,
-            state,
-            preflight: None,
-            preflight_result: None,
-            errors: BTreeSet::new(),
-            rankings: Vec::new(),
-            champion: None,
-        }
-    }
-
-    fn status(&self) -> &'static str {
-        match self.state.state {
-            TournamentStatus::Preflight => "pending_confirmation",
-            TournamentStatus::Complete => "complete",
-            TournamentStatus::Failed => "failed",
-            TournamentStatus::Stopped
-                if self
-                    .preflight_result
-                    .is_some_and(|r| r.status == PreflightStatus::Expired) =>
-            {
-                "expired"
-            }
-            TournamentStatus::Stopped => "cancelled",
-            _ => "running",
-        }
-    }
-
-    fn update_state(&mut self, state: &'a TournamentState) {
-        if state.terminal_reason.as_deref() == Some("DAILY_MAX_REACHED") {
-            self.errors
-                .insert(format!("{:?}", ErrorCode::DAILY_MAX_REACHED));
-        }
-        self.state = state;
-    }
-
-    fn summary(&self, activity: &ContestActivity) -> Value {
-        let mut summary = json!({
-            "runId": self.id,
-            "contestId": self.state.contest_id,
-            "status": self.status(),
-            "phase": self.state.state,
-            "round": self.state.round,
-            "replay": self.state.replay,
-            "participants": self.preflight.map(|p| &p.participants),
-            "estimatedUsd": self.preflight.map(|p| p.estimate.estimated_usd),
-            "reservedUsd": self.preflight.map(|p| p.estimate.reserved_usd),
-            "worstCaseUsd": self.preflight.map(|p| p.settings.get("worstCaseUsd").cloned().unwrap_or_else(|| json!(p.estimate.reserved_usd))),
-            "reservationPolicy": self.preflight.and_then(|p| p.warning.as_ref()),
-            "expiresAt": self.preflight.map(|p| p.expires_at),
-            "work": activity.work,
-            "usage": activity.usage,
-            "errors": self.errors,
-        });
-        if let Some(p) = self.preflight {
-            summary["jury"] = p
-                .settings
-                .get("jury")
-                .cloned()
-                .unwrap_or_else(|| json!("judge"));
-            if summary["jury"] == "peers" {
-                summary["votingCalls"] = p.settings["votingCalls"].clone();
-                summary["honoraryJudgeCallsOnlyIfNeeded"] =
-                    p.settings["honoraryJudgeCalls"].clone();
-                summary["honoraryJudgeReservedCallsOnlyIfNeeded"] =
-                    p.settings["honoraryJudgeReservedCalls"].clone();
-            }
-            summary["modelCalls"] = p.estimate.model_calls.into();
-            if let Some(field) = p.settings.get("defaultField") {
-                summary["defaultField"] = json!({
-                    "selected": field["selected"], "available": field["available"],
-                    "change": "Pass participants: [\"@all\"] for everyone, or a list of member nicknames."
-                });
-            }
-        }
-        summary
+        Err(McpError::new(
+            "NOT_FOUND",
+            format!(
+                "No saved run {id} under {}. Next: list runs with squad_runs_list and pass one of its runId values.",
+                base.display()
+            ),
+        ))
     }
 }
 
-fn project_runs(events: &[CommittedEnvelope]) -> BTreeMap<ContestId, Run<'_>> {
-    let mut runs = BTreeMap::new();
-    for event in events {
-        let contest_id = match &event.content {
-            EnvelopePayload::TournamentState(state)
-            | EnvelopePayload::ContestState(ContestState::Tournament(state)) => {
-                let run = runs
-                    .entry(state.contest_id)
-                    .or_insert_with(|| Run::new(event, state));
-                run.update_state(state);
+fn modified(path: &Path) -> Option<String> {
+    let time = path.metadata().ok()?.modified().ok()?;
+    Some(
+        chrono::DateTime::<chrono::Local>::from(time)
+            .to_rfc3339_opts(chrono::SecondsFormat::Secs, false),
+    )
+}
+
+fn saved_list(base: &Path) -> Vec<Value> {
+    let mut found: Vec<(std::time::SystemTime, Value)> = Vec::new();
+    for (sub, debate) in [("squad-prds", false), ("squad-debates", true)] {
+        for entry in std::fs::read_dir(base.join(sub))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            let path = entry.path();
+            let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+                continue;
+            };
+            let Some(time) = path.metadata().ok().and_then(|m| m.modified().ok()) else {
+                continue;
+            };
+            if !path.is_dir() {
                 continue;
             }
-            EnvelopePayload::TournamentPreflight(preflight) => Some(preflight.base.contest_id),
-            EnvelopePayload::ContestPreflightResult(result) => Some(result.contest_id),
-            EnvelopePayload::WorkState(work) => work.contest_id,
-            EnvelopePayload::Error(error) => error.contest_id,
-            EnvelopePayload::TournamentRanking(ranking) => Some(ranking.contest_id),
-            EnvelopePayload::TournamentChampion(champion) => Some(champion.contest_id),
-            _ => None,
-        };
-        let Some(run) = contest_id.and_then(|id| runs.get_mut(&id)) else {
-            continue;
-        };
-        match &event.content {
-            EnvelopePayload::TournamentPreflight(preflight) => {
-                run.id = event.base.correlation_id;
-                run.preflight = Some(&preflight.base);
-            }
-            EnvelopePayload::ContestPreflightResult(result) => {
-                run.preflight_result = Some(result);
-                if let Some(error) = &result.error {
-                    run.errors.insert(format!("{:?}", error.code));
-                }
-            }
-            EnvelopePayload::WorkState(work) => {
-                if let Some(error) = &work.error {
-                    run.errors.insert(format!("{:?}", error.code));
-                }
-            }
-            EnvelopePayload::Error(error) => {
-                run.errors.insert(format!("{:?}", error.code));
-            }
-            EnvelopePayload::TournamentRanking(ranking) => run.rankings.push(ranking),
-            EnvelopePayload::TournamentChampion(champion) => run.champion = Some(champion),
-            _ => {}
+            let mode = if debate {
+                "debate".to_owned()
+            } else {
+                files::read_code_info(&path).map_or("plan".to_owned(), |c| c.mode)
+            };
+            found.push((
+                time,
+                json!({
+                    "runId": format!("saved:{}/{name}", if debate { "debates" } else { "prds" }),
+                    "tool": match mode.as_str() { "review" => "squad_code_review", "design" => "squad_design_review", "feature" => "squad_plan_feature", "debate" => "squad_debate", _ => "squad_plan_idea" },
+                    "status": "saved", "mode": mode, "folder": path.display().to_string(),
+                    "startedAt": modified(&path),
+                }),
+            ));
         }
     }
-    runs
+    found.sort_by_key(|f| std::cmp::Reverse(f.0));
+    found.into_iter().take(50).map(|f| f.1).collect()
 }
 
-async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, BackendError> {
-    room.question(id)
-        .await
-        .map_err(|e| BackendError::new(e.code, "Could not read question."))
+fn saved_status(base: &Path, id: &str) -> Result<Value, McpError> {
+    let (debate, dir) = saved_dir(base, id)?;
+    Ok(
+        json!({"runId": id, "status": "saved", "mode": if debate { "debate" } else { "prd" }, "folder": dir.display().to_string(), "modifiedAt": modified(&dir), "note": "Saved by an earlier server process; read it with squad_run_result."}),
+    )
 }
 
-#[cfg(test)]
-mod command_tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn reading_billing_notices_does_not_open_an_unused_room() {
-        let root = tempfile::tempdir().unwrap();
-        let env = BTreeMap::from([
-            ("OPENROUTER_API_KEY".into(), "unused-fixture-key".into()),
-            (
-                "OPENROUTER_BASE_URL".into(),
-                "http://127.0.0.1:1/api/v1/".into(),
-            ),
-        ]);
-        let config = SquadConfig::load_with_env(
-            &config::LoadOptions {
-                env_file: None,
-                data_dir: Some(root.path().join("data")),
-                working_dir: root.path().to_owned(),
-                config_dir: None,
-                default_data_dir: root.path().join("data"),
-            },
-            &env,
-        )
-        .unwrap();
-        let database = config.data_dir.join("squad.db");
-        let backend = Backend::new(Ok(config), false);
-        assert!(backend.billing_notices().await.is_empty());
-        assert!(matches!(*backend.room.lock().await, RoomSlot::Unopened));
-        assert!(
-            !database.exists(),
-            "reading warnings must not initialize storage"
-        );
+fn saved_result(base: &Path, id: &str) -> Result<Value, McpError> {
+    let (debate, dir) = saved_dir(base, id)?;
+    let name = dir
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let read = |p: &Path| std::fs::read_to_string(p).ok();
+    if debate {
+        let log = dir.join(format!("{name}-debate-log.md"));
+        let summary = dir.join(format!("{name}-debate-summary.md"));
+        return Ok(json!({
+            "runId": id, "status": "saved", "mode": "debate", "folder": dir.display().to_string(),
+            "logPath": log.is_file().then(|| log.display().to_string()), "logText": read(&log),
+            "summaryPath": summary.is_file().then(|| summary.display().to_string()), "summaryText": read(&summary),
+        }));
     }
+    let candidates = [
+        dir.join(format!("{name}.prd.md")),
+        dir.join(format!("{name}-ultimate-v2.prd.md")),
+        dir.join(format!("{name}-ultimate.prd.md")),
+    ];
+    let final_path = candidates.iter().find(|p| p.is_file());
+    let costs: Option<files::RunCosts> =
+        read(&dir.join("run.json")).and_then(|t| serde_json::from_str(&t).ok());
+    Ok(json!({
+        "runId": id, "status": "saved", "mode": costs.as_ref().and_then(|c| c.code.as_ref()).map_or("plan", |c| c.mode.as_str()),
+        "folder": dir.display().to_string(),
+        "finalPath": final_path.map(|p| p.display().to_string()),
+        "finalText": final_path.and_then(|p| read(p)),
+        "costUsd": costs.as_ref().map(|c| usd(c.total_micros)),
+        "findings": costs.as_ref().and_then(|c| c.blow).map(|b| json!({"found": b.found, "accepted": b.accepted, "rejected": b.rejected, "merged": b.merged, "other": b.other, "patchedSections": b.patched})),
+        "notice": "This is a proposal written by models. It is not evidence that anything was built or tested.",
+    }))
+}
 
-    #[tokio::test]
-    async fn stalled_mode_cleanup_still_closes_the_room_on_shutdown() {
-        let backend = Backend::new(Err("fixture configuration".into()), false);
-        let worker = backend.mode_workers.spawn(std::future::pending::<()>());
-        let error = backend.shutdown().await.unwrap_err();
-        worker.abort();
-        assert_eq!(error.code, ErrorCode::UNAVAILABLE);
-        assert!(error.message.contains("timed out"));
-        assert!(
-            matches!(*backend.room.lock().await, RoomSlot::Closed),
-            "a cleanup timeout must not leave the room open and its runtime billing"
-        );
-    }
-
-    #[test]
-    fn credentials_in_structured_result_property_names_are_redacted() {
-        let key = "fixture-result-secret";
-        let root = tempfile::tempdir().unwrap();
-        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), key.into())]);
-        let config = SquadConfig::load_with_env(
-            &config::LoadOptions {
-                env_file: None,
-                data_dir: None,
-                working_dir: root.path().to_owned(),
-                config_dir: None,
-                default_data_dir: root.path().join("data"),
-            },
-            &env,
-        )
-        .unwrap();
-        let backend = Backend::new(Ok(config), false);
-        let mut result =
-            rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(
-                "retained answer",
-            )]);
-        result.structured_content =
-            Some(json!({"findings": [{ (key): {"value": key}, "safe": "retained"}]}));
-        let output = backend.redact_result(result);
-        let encoded = serde_json::to_string(&output).unwrap();
-        assert!(!encoded.contains(key), "{encoded}");
-        assert_eq!(
-            output.structured_content.unwrap()["findings"][0]["[REDACTED]"]["value"],
-            "[REDACTED]"
-        );
-    }
-
-    #[test]
-    fn invalid_redacted_protocol_result_fails_closed() {
-        let root = tempfile::tempdir().unwrap();
-        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "text".into())]);
-        let config = SquadConfig::load_with_env(
-            &config::LoadOptions {
-                env_file: None,
-                data_dir: None,
-                working_dir: root.path().to_owned(),
-                config_dir: None,
-                default_data_dir: root.path().join("data"),
-            },
-            &env,
-        )
-        .unwrap();
-        let result = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(
-            "private result must never be returned as fallback",
-        )]);
-        let output = Backend::new(Ok(config), false).redact_result(result);
-        assert_eq!(output.is_error, Some(true));
-        let encoded = serde_json::to_string(&output).unwrap();
-        assert!(!encoded.contains("private result must never be returned as fallback"));
-        assert!(encoded.contains("Cannot encode redacted result"));
-    }
-
-    #[test]
-    fn decimal_tournament_ceiling_preserves_exact_micros_and_floors_fractions() {
-        for (input, expected) in [
-            ("0.000249", 249),
-            ("0.00024999999999999999999", 249),
-            ("2.49e-4", 249),
-            ("1e-1000", 0),
-            ("9223372036854.775807", i64::MAX as u64),
-        ] {
-            assert_eq!(tournament_ceiling_micros(input).unwrap(), expected);
-        }
-        for input in ["-0.1", "9223372036854.775808", "1e1000"] {
-            assert!(tournament_ceiling_micros(input).is_err());
-        }
-    }
-
-    #[test]
-    fn tournament_jury_is_separate_from_question_text() {
-        let mut args = StartArgs {
-            max_usd: None,
-            entry_tokens: None,
-            prompt: "Compare @peers and $tournament literally".into(),
-            participants: None,
-            jury: Some("peers".into()),
-            request_id: None,
-            confirm: false,
-        };
-        assert_eq!(
-            tournament_command(&args).unwrap(),
-            "$tournament Compare \\@peers and \\$tournament literally @peers"
-        );
-        args.jury = None;
-        assert!(!tournament_command(&args).unwrap().ends_with(" @peers"));
-        args.jury = Some("invalid".into());
-        assert!(tournament_command(&args).is_err());
-        assert_eq!(
-            room_command(&args.prompt, None, false).unwrap(),
-            "@all Compare \\@peers and \\$tournament literally"
-        );
-    }
+/// A ledger on disk, as the TUI opens it.
+pub fn open_ledger(cfg: &Config) -> SharedLedger {
+    Arc::new(Mutex::new(Ledger::open(&cfg.data_dir)))
 }

@@ -1,5 +1,0 @@
----
-source: crates/squad-cli/tests/mcp.rs
-expression: "legacy_tournament[\"description\"].as_str().unwrap()"
----
-Start a multi-model elimination tournament. jury is peers (default, participants judging with an honorary judge only if needed) or judge (single judge). For a brief, such as selecting the best comprehensive product/build plan. Omit participants for the first four available roster members, pass [@all] for everyone, or list member nicknames. Returns a runId immediately; poll status and retrieve result separately. Paid work can start automatically when its worst-case cost is within SQUAD_DEBATE_CONFIRM_USD (default $2). Above the limit, approve the exact quote separately. Supply max_usd to get a read-only quote with the exact maximum and a receiptId to approve separately. SQUAD_DAILY_MAX_USD (default $150 per day) always applies. The threshold path returns expected estimatedUsd, initial reservedUsd and separately labelled worstCaseUsd even for automatic starts. Reservations grow before bounded calls and work can stop at the daily cap. Supply a stable request_id UUID when retrying to avoid duplicate runs.

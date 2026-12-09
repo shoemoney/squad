@@ -1,84 +1,80 @@
-//! Built-in MCP adapter. The core room owns execution, persistence and billing.
+//! The MCP server: every mode Squad has, callable by a coding agent.
+//!
+//! `squad mcp` speaks MCP over stdio; `squad mcp --http 127.0.0.1:8790` serves Streamable HTTP
+//! behind a bearer token. The tools price and start durable runs on the same engine the TUI uses;
+//! `backend.rs` holds every rule (paths, money, idempotency), `runs.rs` drives the phases.
 pub mod backend;
 pub mod http;
-mod tasks;
+pub mod runs;
 pub mod types;
-use rmcp::{
-    model::*,
-    service::{RequestContext, RoleServer},
-    task_manager::TaskExit,
-};
 
-use backend::{Backend, BackendError};
+use backend::{Backend, McpError, Tool};
 use rmcp::{
     ServerHandler, ServiceExt,
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
-    model::{CallToolResult, Implementation, ServerCapabilities, ServerConfig},
-    service::ServerInitializeError,
+    model::{
+        CallToolResult, Implementation, ProgressNotificationParam, ServerCapabilities, ServerConfig,
+    },
+    service::{RequestContext, RoleServer, ServerInitializeError},
     tool, tool_handler, tool_router,
 };
+use runs::RunHandle;
 use serde_json::{Value, json};
-use squad_protocol::SquadConfig;
 use std::sync::Arc;
-use types::{AskArgs, ConfirmArgs, RunArgs, StartArgs};
+use types::{
+    CodeReviewArgs, DebateArgs, DesignReviewArgs, EmptyArgs, PlanFeatureArgs, PlanIdeaArgs,
+    QuoteArgs, RunArgs,
+};
+
+const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; poll squad_run_status and read squad_run_result, or pass wait: true to hold the call open with progress notifications.";
+
+/// The description of each parameter that every start tool shares, defined once.
+pub const SHARED_PARAMS: &[(&str, &str)] = &[
+    (
+        "max_usd",
+        "Hard ceiling in USD for the complete worst case (retries included). Omit it to get a quote only; the run starts only if its worst case is at or below this.",
+    ),
+    (
+        "request_id",
+        "A stable id (for example a UUID, 1 to 128 characters of letters, digits and . _ : -) so a retry never starts a second run.",
+    ),
+    (
+        "receipt_id",
+        "A receiptId from squad_quote for these exact arguments (optional; one use, valid 15 minutes).",
+    ),
+    (
+        "wait",
+        "Hold the call open, sending progress notifications, until the run ends (default false); otherwise a runId returns at once.",
+    ),
+    (
+        "fit",
+        "What to do when a model's window cannot hold the pack or a model cannot take the input: \"swap\" (use models that can), \"no_tests\" (leave tests out of the pack, code tools only) or \"fail\" (default; stop with an error).",
+    ),
+];
 
 #[derive(Clone)]
 pub struct SquadMcp {
     backend: Arc<Backend>,
-    tasks: Arc<tasks::Tasks>,
     tool_router: ToolRouter<Self>,
 }
 
-fn result(value: Result<Value, BackendError>) -> CallToolResult {
+fn reply(value: Result<Value, McpError>) -> CallToolResult {
     match value {
         Ok(value) => CallToolResult::structured(value),
-        Err(error) => {
-            let recovery = error
-                .recovery
-                .clone()
-                .or_else(|| squad_core::router::error(error.code, error.message.clone()).recovery)
-                .unwrap_or_else(squad_tui::help::recovery::fallback_decision);
-            if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
-                return CallToolResult::structured_error(
-                    json!({"code":error.code,"message":error.message,"fix":"Run squad catalog, pin explicit model IDs and restart the server.","options":backend::modes::alias_options()}),
-                );
-            }
-            if let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(&error.message)
-            {
-                return CallToolResult::structured_error(
-                    json!({"code":error.code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","fix":squad_tui::help::mcp::repair("Model ping check failed. Run squad doctor or squad setup in a terminal."),"models":report.models,"freeModelsNotice":report.notice,"recovery":recovery}),
-                );
-            }
-            let message = squad_tui::markdown::sanitize(&crate::explain::human(
-                error.code,
-                &error.message,
-                "squad mcp",
-            ));
-            let fix = message
-                .lines()
-                .find_map(|line| line.strip_prefix("Fix: "))
-                .map(str::to_owned)
-                .unwrap_or_else(|| crate::explain::fix(error.code));
-            CallToolResult::structured_error(json!({
-                "code": error.code, "message": squad_tui::markdown::sanitize(&crate::explain::scrub(&error.message)), "fix": fix, "recovery": recovery,
-            }))
-        }
+        Err(error) => CallToolResult::structured_error(error.to_json()),
     }
 }
 
 #[tool_router]
 impl SquadMcp {
     pub fn new(backend: Arc<Backend>) -> Self {
-        backend.disable_startup_pings();
         let mut tool_router = Self::tool_router();
         for route in tool_router.map.values_mut() {
-            if matches!(
-                route.attr.name.as_ref(),
-                "squad_roster" | "squad_contests_list"
-            ) {
+            if matches!(route.attr.name.as_ref(), "squad_roster" | "squad_runs_list") {
                 Arc::make_mut(&mut route.attr.input_schema)
                     .insert("additionalProperties".into(), json!(false));
             }
+            // Some clients reject the `uint32` format schemars adds.
             if let Some(properties) = Arc::make_mut(&mut route.attr.input_schema)
                 .get_mut("properties")
                 .and_then(Value::as_object_mut)
@@ -92,555 +88,318 @@ impl SquadMcp {
                         property.remove("format");
                     }
                 }
-            }
-            let direct = matches!(
-                route.attr.name.as_ref(),
-                "squad_negative_nancy"
-                    | "squad_blow_it_up"
-                    | "squad_tournament"
-                    | "squad_grill"
-                    | "squad_forge"
-            );
-            if direct {
-                let schema = Arc::make_mut(&mut route.attr.input_schema);
-                schema.insert("oneOf".into(), json!([
-                    {"required":["subject"],"properties":{"subject":{"type":"string","minLength":1,"maxLength":1048576},"path":{"type":"null"}}},
-                    {"required":["path"],"properties":{"path":{"type":"string","minLength":1},"subject":{"type":"null"}}}
-                ]));
-                if !matches!(
-                    route.attr.name.as_ref(),
-                    "squad_negative_nancy" | "squad_grill"
-                ) {
-                    schema["properties"]["rounds"] = json!({"type":"null","description":"Omit: this mode determines its own steps."});
+                // The start parameters every tool shares are described once, here.
+                for (name, text) in SHARED_PARAMS {
+                    if let Some(property) = properties.get_mut(*name).and_then(Value::as_object_mut)
+                    {
+                        property.insert("description".into(), json!(text));
+                    }
                 }
             }
-            let mut output_schema = types::output_schema(direct);
-            output_schema.insert("properties".into(), json!({
-                "billingNotices": {
-                    "type":"array", "description":"Persisted estimate and over-limit correction warnings from this session, including recovery choices; present on success and tool errors.",
-                    "items":{"type":"object","required":["code","text"],"properties":{
-                        "code":{"type":"string"},"text":{"type":"string"},
-                        "eventId":{"type":"string"},"acceptedAt":{"type":"string"}
-                    }}
-                }
-            }));
-            route.attr.output_schema = Some(Arc::new(output_schema));
         }
         Self {
             backend,
-            tasks: Arc::default(),
             tool_router,
         }
     }
 
-    /// HTTP calls this once per transport session; clones within that session share tasks.
+    /// HTTP calls this once per transport session.
     pub fn new_session(&self) -> Self {
-        Self {
-            tasks: Arc::default(),
-            ..self.clone()
+        self.clone()
+    }
+
+    async fn progress(ctx: &RequestContext<RoleServer>, n: usize, message: String) {
+        if let Some(token) = ctx.meta.get_progress_token() {
+            tokio::select! {
+                biased;
+                () = ctx.ct.cancelled() => {}
+                _ = ctx.peer.notify_progress(
+                    ProgressNotificationParam::new(token, n as f64).with_message(message)
+                ) => {}
+            }
         }
     }
 
-    async fn finish_result(&self, response: CallToolResult) -> CallToolResult {
-        let mut value = response.structured_content.unwrap_or_else(|| json!({}));
-        value["billingNotices"] = json!(self.backend.billing_notices().await);
-        let response = if response.is_error == Some(true) {
-            CallToolResult::structured_error(value)
-        } else {
-            CallToolResult::structured(value)
-        };
-        self.backend.redact_result(response)
-    }
-
-    async fn result(&self, value: Result<Value, BackendError>) -> CallToolResult {
-        let value = match value {
-            Ok(mut value) => {
-                if let Some(checks) = self.backend.startup_checks().await {
-                    value["droppedMembers"] = json!(
-                        checks
-                            .models
-                            .iter()
-                            .filter(|m| !m.ok && !m.detail.starts_with("rate limited"))
-                            .collect::<Vec<_>>()
-                    );
-                    value["modelChecks"] = json!(checks);
-                }
-                Ok(value)
+    /// Hold the call open until the run ends, one progress notification per phase step. A client
+    /// cancellation cancels the run.
+    async fn follow(
+        &self,
+        run: Arc<RunHandle>,
+        ctx: &RequestContext<RoleServer>,
+    ) -> Result<Value, McpError> {
+        let mut changes = run.subscribe();
+        let mut seen = 0usize;
+        loop {
+            let (lines, over) = run.log_since(seen);
+            for line in lines {
+                seen = line.n;
+                Self::progress(ctx, line.n, format!("[{}] {}", line.phase, line.message)).await;
             }
-            error => error,
-        };
-        self.finish_result(result(value)).await
-    }
-    async fn run_mode(
-        &self,
-        name: &'static str,
-        args: types::ModeArgs,
-        ctx: RequestContext<RoleServer>,
-    ) -> CallToolResult {
-        let backend = self.backend.clone();
-        // A protocol cancellation may drop the request future. Keep cleanup alive until core has stopped the contest.
-        let recovery_args = args.clone();
-        let workers = backend.mode_workers.clone();
-        let response = match workers
-            .spawn(async move { backend.mode(name, args, ctx).await })
-            .await
-        {
-            Ok(Ok(value)) => CallToolResult::structured(value),
-            Ok(Err(error)) => {
-                let fix = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
-                    None
-                } else {
-                    squad_tui::help::mcp::repair(&error.message)
-                        .or_else(|| backend::modes::fix(error.code))
-                };
-                let options = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
-                    backend::modes::alias_options()
-                } else {
-                    backend::modes::options(name, &recovery_args, Some(error.code))
-                };
-                let response = result(Err(error));
-                let mut value = response.structured_content.unwrap_or_default();
-                value["options"] = options.clone();
-                if let Some(fix) = fix {
-                    value["fix"] = json!(fix);
-                }
-                CallToolResult::structured_error(value)
+            if over {
+                break;
             }
-            Err(_) => CallToolResult::structured_error(
-                json!({"code":"INTERNAL_ERROR","message":"Contest worker stopped unexpectedly","fix":squad_tui::help::mcp::repair("Contest worker stopped unexpectedly"),"options":backend::modes::options(name,&recovery_args,None)}),
-            ),
-        };
-        self.finish_result(response).await
+            tokio::select! {
+                biased;
+                () = ctx.ct.cancelled() => {
+                    let _ = self.backend.run_cancel(&run.id).await;
+                    break;
+                }
+                changed = changes.changed() => {
+                    if changed.is_err() {
+                        break;
+                    }
+                }
+            }
+        }
+        let mut result = self.backend.run_result(&run.id)?;
+        result["runId"] = json!(run.id);
+        Ok(result)
+    }
+
+    async fn begin(
+        &self,
+        tool: Tool,
+        args: Value,
+        ctx: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let wait = args.get("wait").and_then(Value::as_bool).unwrap_or(false);
+        match self.backend.start(tool, args).await {
+            Ok((_, Some(run))) if wait => reply(self.follow(run, &ctx).await),
+            Ok((value, _)) => reply(Ok(value)),
+            Err(error) => reply(Err(error)),
+        }
     }
 
     #[tool(
-        description = "List reasons a plan will fail, revise it in full, then attack again. Default 3 attack rounds per half, 1 to 5. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd. Above SQUAD_CONFIRM_USD (default $2), direct dispatch requires the server flag --allow-self-confirm. The daily cap always applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Plan an idea: every model on the squad writes a complete PRD, the Squad Leader combines them into one Ultimate PRD, then (blow_it_up, default true) every writer attacks it and the leader rules and writes v2. ",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
             open_world_hint = true
         )
     )]
-    async fn squad_negative_nancy(
+    async fn squad_plan_idea(
         &self,
-        Parameters(args): Parameters<types::ModeArgs>,
+        Parameters(args): Parameters<PlanIdeaArgs>,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        self.run_mode("squad_negative_nancy", args, ctx).await
+        self.begin(
+            Tool::PlanIdea,
+            serde_json::to_value(&args).unwrap_or_default(),
+            ctx,
+        )
+        .await
     }
 
     #[tool(
-        description = "Attack a plan, challenge the attacks and return ranked surviving findings. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd. Above SQUAD_CONFIRM_USD (default $2), direct dispatch requires the server flag --allow-self-confirm. The daily cap always applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Plan a new feature against a real repository: Squad reads the whole repo (secrets, binaries and symlinks are never read), every writer plans the feature against the real code labelling everything NEW, the leader combines, and Blow it up checks the result against the code. include_review offers the newest earlier code review as context. If a model's window cannot hold the code, squad_quote shows the problem and the proposed swap; pass fit: \"swap\" or \"no_tests\" to resolve it (default \"fail\" stops with an error).",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
             open_world_hint = true
         )
     )]
-    async fn squad_blow_it_up(
+    async fn squad_plan_feature(
         &self,
-        Parameters(args): Parameters<types::ModeArgs>,
+        Parameters(args): Parameters<PlanFeatureArgs>,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        self.run_mode("squad_blow_it_up", args, ctx).await
+        self.begin(
+            Tool::PlanFeature,
+            serde_json::to_value(&args).unwrap_or_default(),
+            ctx,
+        )
+        .await
     }
 
     #[tool(
-        description = "Run a peer-voted elimination tournament on a brief or plan. Omit members for the first four eligible entrants, or list the full desired field. Entrants vote each round; rounds follow entrant count; the configured judge can break ties. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd. Above SQUAD_CONFIRM_USD (default $2), direct dispatch requires the server flag --allow-self-confirm. The daily cap always applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Code review of a real repository: every writer writes a staff-engineer review (wasted and missed tests, speed, architecture, bugs, security; each finding has path:line, an exact quote, severity, fix and payoff), the leader merges them against the code, and Blow it up checks it, including NOT IN CODE findings. focus limits the review to repo-relative files or folders. fit works as for squad_plan_feature.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
             open_world_hint = true
         )
     )]
-    async fn squad_tournament(
+    async fn squad_code_review(
         &self,
-        Parameters(args): Parameters<types::ModeArgs>,
+        Parameters(args): Parameters<CodeReviewArgs>,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        self.run_mode("squad_tournament", args, ctx).await
+        self.begin(
+            Tool::CodeReview,
+            serde_json::to_value(&args).unwrap_or_default(),
+            ctx,
+        )
+        .await
     }
 
     #[tool(
-        description = "Cross-examine the supplied plan. The first selected member leads and revises it; the rest ask questions. Default 3 rounds, 1 to 10. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd. Above SQUAD_CONFIRM_USD (default $2), direct dispatch requires the server flag --allow-self-confirm. The daily cap always applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Design review of a live page (or localhost) from screenshots: Squad drives a headless Chrome to capture the desktop (1440x900) and narrow (390x844) first screens and a tall desktop shot, every vision-capable writer scores Picaso's eight design criteria with findings tied to a screenshot region, the leader merges them, and Blow it up checks them, including NOT IN EVIDENCE findings (anything the stills cannot show: motion, hover, WebGPU state). Pass repo_path (optional) and each fix also cites path:line. Needs Chrome or Chromium on the server (SQUAD_CHROME sets the path). Models that cannot take images are swapped (fit: \"swap\") or the quote reports the problem. The final PRD is saved with the screenshots in design-evidence/ beside it.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
             open_world_hint = true
         )
     )]
-    async fn squad_grill(
+    async fn squad_design_review(
         &self,
-        Parameters(args): Parameters<types::GrillArgs>,
+        Parameters(args): Parameters<DesignReviewArgs>,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        self.run_mode("squad_grill", args.0, ctx).await
+        self.begin(
+            Tool::DesignReview,
+            serde_json::to_value(&args).unwrap_or_default(),
+            ctx,
+        )
+        .await
     }
 
     #[tool(
-        description = "Use a supplied plan as a design brief: independent drafts, peer critique, fusion and selection of a champion plan. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd. Above SQUAD_CONFIRM_USD (default $2), direct dispatch requires the server flag --allow-self-confirm. The daily cap always applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Model Debate: two models argue a question for 1 to 10 rounds, a third judges (seeing only Debater A and Debater B), and the Squad Leader writes a summary when summarize is true (default). Models default to the TUI's defaults (SQUAD_DEBATE_MODEL_A, SQUAD_DEBATE_MODEL_B, SQUAD_DEBATE_JUDGE, SQUAD_DEBATE_ROUNDS). The log and summary are saved under ./squad-debates/<question>/.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
             open_world_hint = true
         )
     )]
-    async fn squad_forge(
+    async fn squad_debate(
         &self,
-        Parameters(args): Parameters<types::ModeArgs>,
+        Parameters(args): Parameters<DebateArgs>,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        self.run_mode("squad_forge", args, ctx).await
+        self.begin(
+            Tool::Debate,
+            serde_json::to_value(&args).unwrap_or_default(),
+            ctx,
+        )
+        .await
     }
 
     #[tool(
-        description = "Read Squad's configured roster, resolved models and current daily budget. Uses the same configured room as Squad.",
+        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call.",
+        annotations(read_only_hint = false, idempotent_hint = true, open_world_hint = true)
+    )]
+    async fn squad_quote(&self, Parameters(args): Parameters<QuoteArgs>) -> CallToolResult {
+        reply(self.backend.quote(args).await)
+    }
+
+    #[tool(
+        description = "Read a run's phase, per-model progress, spend so far and recent progress lines by runId.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_roster(
-        &self,
-        Parameters(_args): Parameters<types::EmptyArgs>,
-    ) -> CallToolResult {
-        self.result(self.backend.roster().await).await
+    async fn squad_run_status(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
+        reply(self.backend.run_status(&args.run_id))
     }
 
     #[tool(
-        description = "Ask one question to chosen members, or omit participants for the full roster. Returns each member's reply without judging or elimination. Returns a durable runId; use squad_contest_confirm, status, result and cancel with that ID. The ordinary SQUAD_CONFIRM_USD threshold (default $2), --allow-self-confirm policy and hard daily budget apply. Reuse request_id for retries. Calls reserve their complete bounded costs before starting; a run can stop at the daily cap.",
-        annotations(
-            read_only_hint = false,
-            destructive_hint = false,
-            idempotent_hint = false,
-            open_world_hint = true
-        )
-    )]
-    async fn squad_ask(&self, Parameters(args): Parameters<AskArgs>) -> CallToolResult {
-        self.result(self.backend.ask(args).await).await
-    }
-
-    #[tool(
-        description = "Start a multi-model elimination tournament. jury is peers (default, participants judging with an honorary judge only if needed) or judge (single judge). For a brief, such as selecting the best comprehensive product/build plan. Omit participants for the first four available roster members, pass [@all] for everyone, or list member nicknames. Returns a runId immediately; poll status and retrieve result separately. Paid work can start automatically when its worst-case cost is within SQUAD_DEBATE_CONFIRM_USD (default $2). Above the limit, approve the exact quote separately. Supply max_usd to get a read-only quote with the exact maximum and a receiptId to approve separately. SQUAD_DAILY_MAX_USD (default $150 per day) always applies. The threshold path returns expected estimatedUsd, initial reservedUsd and separately labelled worstCaseUsd even for automatic starts. Reservations grow before bounded calls and work can stop at the daily cap. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
-        annotations(
-            read_only_hint = false,
-            destructive_hint = false,
-            idempotent_hint = false,
-            open_world_hint = true
-        )
-    )]
-    async fn squad_tournament_start(
-        &self,
-        Parameters(args): Parameters<StartArgs>,
-    ) -> CallToolResult {
-        self.result(self.backend.start_tournament(args).await).await
-    }
-
-    #[tool(
-        description = "Approve or decline the cost preview of a pending question or tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. For a max_usd quote, also pass its receiptId as receipt_id. Ordinary questions use SQUAD_CONFIRM_USD; tournaments use SQUAD_DEBATE_CONFIRM_USD (both default to $2). SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
-        annotations(
-            read_only_hint = false,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
-    )]
-    async fn squad_contest_confirm(
-        &self,
-        Parameters(args): Parameters<ConfirmArgs>,
-    ) -> CallToolResult {
-        self.result(self.backend.confirm(args).await).await
-    }
-
-    #[tool(
-        description = "Read compact question or tournament progress, phase, work counts, cost and errors by runId. Long-running tournaments continue between requests.",
+        description = "Read a finished run: the final PRD path and full text (or the debate log, ruling and summary), the findings summary, cost and warnings. Results are proposals written by models, not proof that anything was built or tested.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_contest_status(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
-        self.result(self.backend.status(args).await).await
+    async fn squad_run_result(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
+        reply(self.backend.run_result(&args.run_id))
     }
 
     #[tool(
-        description = "Read each member's reply for an ordinary question, or a tournament's winning plan, champion, rankings, placements, actual usage and Markdown export. The report preserves failures and incomplete outcomes; it does not claim that proposed plans were executed.",
-        annotations(read_only_hint = true, idempotent_hint = true)
-    )]
-    async fn squad_contest_result(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
-        self.result(self.backend.result(args).await).await
-    }
-
-    #[tool(
-        description = "Cancel the specified pending or active question or tournament and release its unstarted reservations. Completed provider calls remain billable. Unrelated ordinary work and history are preserved.",
+        description = "Cancel a run: writers still running are stopped, unstarted stages never start and their reservations are released. A call already in flight finishes and is billed.",
         annotations(
             read_only_hint = false,
             destructive_hint = true,
             idempotent_hint = true
         )
     )]
-    async fn squad_contest_cancel(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
-        self.result(self.backend.cancel(args).await).await
+    async fn squad_run_cancel(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
+        reply(self.backend.run_cancel(&args.run_id).await)
     }
 
     #[tool(
-        description = "List durable question and tournament run IDs and compact progress from the configured room, including runs recovered after a server restart.",
+        description = "List runs started by this server, newest first, then plans, reviews and debates saved on disk (./squad-prds, ./squad-debates).",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_contests_list(
-        &self,
-        Parameters(_args): Parameters<types::EmptyArgs>,
-    ) -> CallToolResult {
-        self.result(self.backend.list_runs().await).await
+    async fn squad_runs_list(&self, Parameters(_args): Parameters<EmptyArgs>) -> CallToolResult {
+        reply(Ok(self.backend.runs_list()))
+    }
+
+    #[tool(
+        description = "Read Squad's configured models with prices, context sizes and vision support, the debate defaults, the daily budget left, the confirmation threshold and the folders this server may read.",
+        annotations(read_only_hint = true, idempotent_hint = true, open_world_hint = true)
+    )]
+    async fn squad_roster(&self, Parameters(_args): Parameters<EmptyArgs>) -> CallToolResult {
+        reply(self.backend.roster().await)
     }
 }
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for SquadMcp {
-    async fn call_tool(
-        &self,
-        request: CallToolRequestParams,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResponse, rmcp::ErrorData> {
-        let is_mode = matches!(
-            request.name.as_ref(),
-            "squad_negative_nancy"
-                | "squad_blow_it_up"
-                | "squad_tournament"
-                | "squad_grill"
-                | "squad_forge"
-        );
-        if is_mode {
-            let decoded = serde_json::from_value::<types::ModeArgs>(Value::Object(
-                request.arguments.clone().unwrap_or_default(),
-            ));
-            if let Err(error) = decoded {
-                return Ok(CallToolResponse::Complete(self.finish_result(CallToolResult::structured_error(json!({
-                    "code":"INVALID_COMMAND", "message":format!("Invalid review arguments (0 calls started): {error}"), "fix":"Use the documented fields and types, with exactly one subject or path.",
-                    "options":[
-                        {"label":"Retry with literal plan text", "selected":true,"description":"Uses verified free models only; paid work costs up to a newly chosen ceiling and needs max_usd.","call":{"name":request.name,"arguments":{"subject":"Paste the plan to review here"}}},
-                        {"label":"Inspect roster and prices","call":{"name":"squad_roster","arguments":{}}},
-                        {"label":"Stop here","action":"Return to caller"}
-                    ]
-                }))).await));
-            }
-        }
-        if is_mode
-            && context
-                .meta
-                .client_capabilities()
-                .is_some_and(|c| c.supports_tasks())
-        {
-            let server = self.clone();
-            let task = self.tasks.spawn(move |task_ctx| {
-                Box::pin(async move {
-                    let mut ctx = context;
-                    // The creating RPC ends immediately; its request token then closes. Tasks have their own lifetime.
-                    ctx.ct = tokio_util::sync::CancellationToken::new();
-                    let cancellation = ctx.ct.clone();
-                    let future = async {
-                        let tcc = rmcp::handler::server::tool::ToolCallContext::new(
-                            &server, request, ctx,
-                        );
-                        server.tool_router.call(tcc).await
-                    };
-                    tokio::pin!(future);
-                    let response = tokio::select! {
-                        response = &mut future => response,
-                        () = task_ctx.cancelled() => {
-                            cancellation.cancel();
-                            let _ = future.await;
-                            return Err(TaskExit::Cancelled);
-                        }
-                    }
-                    .map_err(|_| TaskExit::Cancelled)?;
-                    match response {
-                        CallToolResponse::Complete(r) => Ok(r),
-                        _ => Err(TaskExit::Cancelled),
-                    }
-                })
-            })?;
-            return Ok(CallToolResponse::Task(CreateTaskResult::new(task)));
-        }
-        let tcc = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
-        match self.tool_router.call(tcc).await {
-            Ok(response) => Ok(response),
-            Err(mut error) => {
-                let mut data = error.data.take().unwrap_or_else(|| json!({}));
-                if !data.is_object() {
-                    data = json!({"details":data});
-                }
-                data["billingNotices"] = json!(self.backend.billing_notices().await);
-                error.data = Some(data);
-                Err(error)
-            }
-        }
-    }
-
-    async fn get_task(
-        &self,
-        request: GetTaskParams,
-        _: RequestContext<RoleServer>,
-    ) -> Result<GetTaskResult, rmcp::ErrorData> {
-        Ok(GetTaskResult::new(self.tasks.get_task(&request.task_id)?))
-    }
-    async fn update_task(
-        &self,
-        request: UpdateTaskParams,
-        _: RequestContext<RoleServer>,
-    ) -> Result<(), rmcp::ErrorData> {
-        self.tasks
-            .update_task(&request.task_id, request.input_responses)
-    }
-    async fn cancel_task(
-        &self,
-        request: CancelTaskParams,
-        _: RequestContext<RoleServer>,
-    ) -> Result<(), rmcp::ErrorData> {
-        self.tasks.cancel_task(&request.task_id)
-    }
-
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().enable_tasks().build())
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("squad", env!("CARGO_PKG_VERSION")))
-            .with_instructions("Use the five direct review tools to attack plans, cross-examine and revise them, or select a peer-voted champion. Supply subject or a confined file path. Omit max_usd for verified free models only; paid or unknown-price rosters require an explicit max_usd ceiling covering worst-case retries. Direct dispatch above SQUAD_CONFIRM_USD (default $2) requires the server flag --allow-self-confirm. Daily cap always applies. Supply progressToken for progress; tasks-capable clients poll tasks/get. Results include full plans, findings, cost, warnings and report_path for chaining. squad_ask and squad_tournament_start return runId and use threshold-based cost confirmation. Supply max_usd to squad_tournament_start for a read-only, one-use approval receipt. Results are proposals, not evidence that code was built or tested. Never send credentials in a brief.")
+            .with_instructions(format!(
+                "Squad asks a team of models to plan an idea, plan a feature or review a repository, or runs a model debate. Always call squad_quote first: it is read-only and an upper bound, not a price. {MONEY} Repo paths must be inside the folders squad_roster lists. Results are proposals, not evidence that code was built or tested. Never send credentials in an idea or question."
+            ))
     }
 }
 
-pub async fn run(
-    config: Result<SquadConfig, String>,
-    args: crate::args::Mcp,
-) -> Result<(), String> {
-    let generated_token_path = config
-        .as_ref()
-        .ok()
-        .map(|c| c.data_dir.join("mcp-http.token"));
-    let backend =
-        Arc::new(Backend::new(config, args.allow_self_confirm).with_allow_paths(args.allow_path));
-    let server = SquadMcp::new(backend.clone());
-    let serving = if let Some(listen) = args.http {
-        let public_url = match args.public_url {
-            Some(url) => url,
-            None => reqwest::Url::parse(&format!("http://{listen}/mcp"))
-                .map_err(|_| "Invalid MCP listener URL".to_owned())?,
-        };
-        let auth = if let Some(path) = args.token_file {
-            http::AuthOptions::BearerFile(path)
-        } else if args.oauth_issuer.is_some() {
-            http::AuthOptions::OAuth(http::OAuthOptions {
-                issuer: args
-                    .oauth_issuer
-                    .ok_or("HTTP requires bearer or OAuth authentication")?,
-                audience: args.oauth_audience.ok_or("OAuth requires an audience")?,
-                owner_subject: args
-                    .oauth_subject
-                    .ok_or("OAuth requires the allowed owner subject")?,
-            })
-        } else {
-            let path = generated_token_path.ok_or("HTTP token generation requires valid configuration; pass --token-file or run squad setup")?;
-            http::ensure_token(&path)?;
-            http::AuthOptions::BearerFile(path)
-        };
-        http::serve(
-            server,
-            http::HttpOptions {
-                listen,
-                allow_remote: args.allow_remote,
-                public_url,
-                auth,
-            },
-        )
-        .await
-    } else {
-        serve_stdio(server).await
+/// Where `squad mcp` listens and how it is allowed to act.
+pub struct Serve {
+    pub http: Option<std::net::SocketAddr>,
+    pub allow_remote: bool,
+    pub public_url: Option<reqwest::Url>,
+    pub token_file: Option<std::path::PathBuf>,
+    pub allow_path: Vec<std::path::PathBuf>,
+    pub allow_self_confirm: bool,
+}
+
+pub async fn run(cfg: crate::config::Config, args: Serve) -> Result<(), String> {
+    let token_default = cfg.data_dir.join("mcp-http.token");
+    let ledger = backend::open_ledger(&cfg);
+    let cwd = std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?;
+    let opts = backend::Options {
+        allow_paths: args.allow_path,
+        allow_self_confirm: args.allow_self_confirm,
+        confirm_usd: backend::confirm_usd(&cfg),
+        tuning: crate::engine::Tuning::default(),
     };
-    let stopped = backend.shutdown().await.map_err(|error| error.message);
-    serving.and(stopped)
-}
-
-/// Preserve the caller's decimal lexeme before JSON-RPC converts numbers to f64.
-fn exact_tournament_amount(message: &[u8]) -> Option<Vec<u8>> {
-    use serde::Deserialize;
-    use serde_json::value::RawValue;
-    #[derive(Deserialize)]
-    struct Rpc<'a> {
-        method: String,
-        #[serde(borrow)]
-        params: Params<'a>,
-    }
-    #[derive(Deserialize)]
-    struct Params<'a> {
-        name: String,
-        #[serde(borrow)]
-        arguments: Arguments<'a>,
-    }
-    #[derive(Deserialize)]
-    struct Arguments<'a> {
-        #[serde(borrow)]
-        max_usd: &'a RawValue,
-    }
-
-    let rpc = serde_json::from_slice::<Rpc<'_>>(message).ok()?;
-    if rpc.method != "tools/call"
-        || !matches!(
-            rpc.params.name.as_str(),
-            "squad_tournament" | "squad_tournament_start"
-        )
-    {
-        return None;
-    }
-    let lexeme = rpc.params.arguments.max_usd.get();
-    if !lexeme.starts_with(|ch: char| ch.is_ascii_digit() || ch == '-') {
-        return None;
-    }
-    let start = (lexeme.as_ptr() as usize).checked_sub(message.as_ptr() as usize)?;
-    let end = start.checked_add(lexeme.len())?;
-    if message.get(start..end)? != lexeme.as_bytes() {
-        return None;
-    }
-    let mut text = Vec::with_capacity(message.len() + 2);
-    text.extend_from_slice(&message[..start]);
-    text.push(b'"');
-    text.extend_from_slice(lexeme.as_bytes());
-    text.push(b'"');
-    text.extend_from_slice(&message[end..]);
-    Some(text)
+    let backend = Arc::new(Backend::new(cfg, cwd, ledger, opts)?);
+    let server = SquadMcp::new(backend.clone());
+    let serving = match args.http {
+        Some(listen) => {
+            let public_url = match args.public_url {
+                Some(url) => url,
+                None => reqwest::Url::parse(&format!("http://{listen}/mcp"))
+                    .map_err(|_| "Invalid MCP listener URL".to_owned())?,
+            };
+            let token_file = match args.token_file {
+                Some(path) => path,
+                None => {
+                    http::ensure_token(&token_default)?;
+                    token_default
+                }
+            };
+            http::serve(
+                server,
+                http::HttpOptions {
+                    listen,
+                    allow_remote: args.allow_remote,
+                    public_url,
+                    token_file,
+                },
+            )
+            .await
+        }
+        None => serve_stdio(server).await,
+    };
+    backend.shutdown().await;
+    serving
 }
 
 async fn serve_stdio(server: SquadMcp) -> Result<(), String> {
     let cancellation = tokio_util::sync::CancellationToken::new();
     let stopped = cancellation.clone();
     let serving = async move {
-        use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
-        let (input, output) = rmcp::transport::stdio_pipes();
-        let (reader, mut writer) = tokio::io::duplex(64 * 1024);
-        let mut input = BufReader::new(input);
-        let input_stopped = stopped.clone();
-        let pump = async move {
-            let mut line = Vec::new();
-            loop {
-                line.clear();
-                let mut bounded = (&mut input).take(16 * 1024 * 1024 + 1);
-                let bytes = tokio::select! {
-                    () = input_stopped.cancelled() => break,
-                    result = bounded.read_until(b'\n', &mut line) => result.unwrap_or(0),
-                };
-                if bytes == 0 {
-                    break;
-                }
-                let rewritten = exact_tournament_amount(&line);
-                if writer
-                    .write_all(rewritten.as_deref().unwrap_or(&line))
-                    .await
-                    .is_err()
-                {
-                    break;
-                }
-            }
-        };
-        let pump = tokio::spawn(pump);
-        struct AbortOnDrop(tokio::task::JoinHandle<()>);
-        impl Drop for AbortOnDrop {
-            fn drop(&mut self) {
-                self.0.abort();
-            }
-        }
-        let _pump = AbortOnDrop(pump);
-        let service = match server.serve_with_ct((reader, output), stopped).await {
+        let service = match server
+            .serve_with_ct(rmcp::transport::stdio_pipes(), stopped)
+            .await
+        {
             Ok(service) => service,
             Err(ServerInitializeError::Cancelled) => return Ok(()),
             Err(_) => return Err("MCP protocol startup failed".to_owned()),
@@ -648,21 +407,22 @@ async fn serve_stdio(server: SquadMcp) -> Result<(), String> {
         service
             .waiting()
             .await
-            .map_err(|_| "MCP service task failed".to_owned())?;
-        Ok(())
+            .map(|_| ())
+            .map_err(|_| "MCP service task failed".to_owned())
     };
     tokio::pin!(serving);
     tokio::select! {
         result = &mut serving => result,
         () = shutdown_signal() => {
             cancellation.cancel();
-            tokio::time::timeout(std::time::Duration::from_secs(5), serving).await
+            tokio::time::timeout(std::time::Duration::from_secs(5), serving)
+                .await
                 .map_err(|_| "MCP shutdown timed out".to_owned())?
         }
     }
 }
 
-async fn shutdown_signal() {
+pub(crate) async fn shutdown_signal() {
     #[cfg(unix)]
     {
         if let Ok(mut terminate) =
@@ -673,103 +433,4 @@ async fn shutdown_signal() {
         }
     }
     let _ = tokio::signal::ctrl_c().await;
-}
-
-#[cfg(test)]
-mod ping_error_tests {
-    #[test]
-    fn tournament_transport_preserves_the_decimal_lexeme() {
-        let source = br#"{"method":"tools/call","params":{"name":"squad_tournament_start","arguments":{"max_usd":0.000248999999999999999,"prompt":"0.000248999999999999999"}}}"#;
-        let rewritten = super::exact_tournament_amount(source).unwrap();
-        let value: serde_json::Value = serde_json::from_slice(&rewritten).unwrap();
-        assert_eq!(
-            value["params"]["arguments"]["max_usd"],
-            "0.000248999999999999999"
-        );
-        assert_eq!(
-            value["params"]["arguments"]["prompt"],
-            "0.000248999999999999999"
-        );
-        assert!(super::exact_tournament_amount(br#"{"method":"tools/call","params":{"name":"squad_grill","arguments":{"max_usd":1.0000001}}}"#).is_none());
-    }
-
-    #[test]
-    fn failed_models_are_structured_in_mcp_errors() {
-        let report = squad_core::ping::PingReport {
-            models: vec![squad_core::ping::PingResult {
-                nick: "a".into(),
-                model: "fixture/a".into(),
-                free: true,
-                price_known: true,
-                ok: false,
-                detail: "rate limited; retry".into(),
-                response: None,
-                latency_ms: 0,
-                cached_age_seconds: None,
-                readiness: None,
-            }],
-            notice: Some(squad_core::ping::FREE_NOTICE.into()),
-        };
-        let value = serde_json::to_value(super::result(Err(super::backend::BackendError {
-            recovery: None,
-            code: squad_protocol::ErrorCode::MODEL_UNAVAILABLE,
-            message: serde_json::to_string(&report).unwrap(),
-        })))
-        .unwrap();
-        assert_eq!(value["structuredContent"]["models"][0]["nick"], "a");
-        assert_eq!(value["structuredContent"]["models"][0]["free"], true);
-    }
-}
-
-#[cfg(test)]
-mod context_recovery_tests {
-    #[test]
-    fn every_audited_mcp_cause_reaches_the_wire_with_its_specific_repair() {
-        for &(cause, expected) in squad_tui::help::mcp::REPAIRS {
-            let error = super::backend::BackendError {
-                code: squad_protocol::ErrorCode::INTERNAL_ERROR,
-                message: cause.into(),
-                recovery: None,
-            };
-            let wire = serde_json::to_value(super::result(Err(error))).unwrap();
-            let data = &wire["structuredContent"];
-            assert_eq!(data["fix"].as_str(), Some(expected), "{cause}");
-            let options = data["recovery"]["options"].as_array().unwrap();
-            assert_eq!(
-                options
-                    .iter()
-                    .filter(|option| option["selected"] == true)
-                    .count(),
-                1,
-                "{cause}"
-            );
-            assert!(options.iter().any(|option| option["action"] == "cancel"));
-            assert!(options.iter().all(|option| option["action"] != "submit"));
-        }
-    }
-
-    #[test]
-    fn structured_admission_refusal_preserves_numbers_and_options() {
-        let error = super::backend::BackendError {
-            code: squad_protocol::ErrorCode::CONTEXT_TOO_LARGE,
-            message: "mistralai/mistral-nemo: context 131072; needs up to 158000; over by 26928"
-                .into(),
-            recovery: squad_core::router::error(
-                squad_protocol::ErrorCode::CONTEXT_TOO_LARGE,
-                "test",
-            )
-            .recovery,
-        };
-        let wire = serde_json::to_value(super::result(Err(error))).unwrap();
-        let data = &wire["structuredContent"];
-        assert!(data["message"].as_str().unwrap().contains("131072"));
-        assert!(
-            data["message"]
-                .as_str()
-                .unwrap()
-                .contains("mistralai/mistral-nemo")
-        );
-        assert_eq!(data["recovery"]["options"][0]["selected"], true);
-        assert_eq!(data["recovery"]["options"][1]["action"], "cancel");
-    }
 }

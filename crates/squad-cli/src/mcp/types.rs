@@ -1,178 +1,150 @@
-use rmcp::schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+//! Tool arguments. Field names are the wire names (snake_case); results use camelCase.
+use schemars::JsonSchema;
+use serde::{Deserialize, Deserializer, Serialize};
 
-fn decimal_amount<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<String>, D::Error> {
-    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
-    match value {
-        None => Ok(None),
-        Some(serde_json::Value::String(text)) => Ok(Some(text)),
-        Some(serde_json::Value::Number(number)) => Ok(Some(number.to_string())),
+/// A dollar amount as a JSON number or a decimal string.
+fn amount<'de, D: Deserializer<'de>>(d: D) -> Result<Option<f64>, D::Error> {
+    match Option::<serde_json::Value>::deserialize(d)? {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(serde_json::Value::Number(n)) => Ok(n.as_f64()),
+        Some(serde_json::Value::String(s)) => s
+            .trim()
+            .parse::<f64>()
+            .map(Some)
+            .map_err(|_| serde::de::Error::custom("max_usd must be a decimal amount")),
         Some(_) => Err(serde::de::Error::custom("max_usd must be a decimal amount")),
     }
 }
 
-#[derive(Clone, Debug, Deserialize, JsonSchema)]
+/// What a start call does when a model's context window cannot hold the code pack.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FitChoice {
+    /// Swap in models whose window holds the pack (the problem and the swap are in `squad_quote`).
+    Swap,
+    /// Leave the tests out of the pack and price again.
+    NoTests,
+    /// Refuse with a clear error (default).
+    #[default]
+    Fail,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PlanIdeaArgs {
+    /// What to plan, exactly as you would type it in the TUI.
+    #[schemars(with = "String", required)]
+    pub idea: Option<String>,
+    /// Have every writer attack the Ultimate PRD, then rule and write v2 (default true).
+    pub blow_it_up: Option<bool>,
+    /// Hard ceiling in USD for the complete worst case. Omit it to get a quote only.
+    #[serde(default, deserialize_with = "amount")]
+    #[schemars(with = "Option<f64>")]
+    pub max_usd: Option<f64>,
+    /// A stable id (for example a UUID) so a retry never starts a second run.
+    pub request_id: Option<String>,
+    /// A receiptId from squad_quote for these exact arguments (optional; one use).
+    pub receipt_id: Option<String>,
+    /// Hold the call open, sending progress notifications, until the run ends (default false).
+    pub wait: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PlanFeatureArgs {
+    /// The repository folder (inside the server's allowed paths).
+    #[schemars(with = "String", required)]
+    pub repo_path: Option<String>,
+    /// The feature to plan, in plain words.
+    #[schemars(with = "String", required)]
+    pub feature: Option<String>,
+    /// Offer the writers the newest earlier code review of this repo as context (default false).
+    pub include_review: Option<bool>,
+    /// Attack and rule on the result (default true).
+    pub blow_it_up: Option<bool>,
+    /// What to do when a model's window cannot hold the pack: "swap", "no_tests" or "fail" (default).
+    pub fit: Option<FitChoice>,
+    #[serde(default, deserialize_with = "amount")]
+    #[schemars(with = "Option<f64>")]
+    pub max_usd: Option<f64>,
+    pub request_id: Option<String>,
+    pub receipt_id: Option<String>,
+    pub wait: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CodeReviewArgs {
+    /// The repository folder (inside the server's allowed paths).
+    #[schemars(with = "String", required)]
+    pub repo_path: Option<String>,
+    /// Optional repo-relative files or folders; only these are read.
+    pub focus: Option<Vec<String>>,
+    /// Check the merged review against the code (default true).
+    pub blow_it_up: Option<bool>,
+    /// What to do when a model's window cannot hold the pack: "swap", "no_tests" or "fail" (default).
+    pub fit: Option<FitChoice>,
+    #[serde(default, deserialize_with = "amount")]
+    #[schemars(with = "Option<f64>")]
+    pub max_usd: Option<f64>,
+    pub request_id: Option<String>,
+    pub receipt_id: Option<String>,
+    pub wait: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DesignReviewArgs {
+    /// The page to review: an http or https address, or localhost (for example `localhost:3000`).
+    #[schemars(with = "String", required)]
+    pub url: Option<String>,
+    /// Optional repository folder (inside the server's allowed paths); findings then cite `path:line`.
+    pub repo_path: Option<String>,
+    /// Check the merged review against the screenshots (default true).
+    pub blow_it_up: Option<bool>,
+    /// What to do when a model cannot take the screenshots or its window cannot hold the pack: "swap" or "fail" (default).
+    pub fit: Option<FitChoice>,
+    #[serde(default, deserialize_with = "amount")]
+    #[schemars(with = "Option<f64>")]
+    pub max_usd: Option<f64>,
+    pub request_id: Option<String>,
+    pub receipt_id: Option<String>,
+    pub wait: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DebateArgs {
+    /// The question to argue. "X or Y" gives each side one option; otherwise A argues for, B against.
+    #[schemars(with = "String", required)]
+    pub question: Option<String>,
+    /// Model for Debater A (default: the TUI's default, or SQUAD_DEBATE_MODEL_A).
+    pub model_a: Option<String>,
+    /// Model for Debater B.
+    pub model_b: Option<String>,
+    /// Model that judges.
+    pub judge: Option<String>,
+    /// Rounds, 1 to 10 (default 3, or SQUAD_DEBATE_ROUNDS).
+    pub rounds: Option<u32>,
+    /// Have the Squad Leader write a summary after the ruling (default true).
+    pub summarize: Option<bool>,
+    #[serde(default, deserialize_with = "amount")]
+    #[schemars(with = "Option<f64>")]
+    pub max_usd: Option<f64>,
+    pub request_id: Option<String>,
+    pub receipt_id: Option<String>,
+    pub wait: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct QuoteArgs {
+    /// Which tool to price: squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate.
+    pub tool: String,
+    /// That tool's arguments (max_usd is optional here; it only changes `wouldStart`).
+    pub args: serde_json::Value,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunArgs {
+    /// The runId a start call returned.
+    pub run_id: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EmptyArgs {}
-
-/// Legacy run tools return different objects as a run changes phase. Direct
-/// reviews have a stable envelope; mode-specific evidence remains extensible.
-pub fn output_schema(direct: bool) -> serde_json::Map<String, serde_json::Value> {
-    let value = if direct {
-        serde_json::json!({
-            "type":"object",
-            "required":["summary","status","report_path","findings","cost"],
-            "properties":{
-                "summary":{"type":"string","minLength":1},
-                "status":{"type":"string","enum":["COMPLETE","PARTIAL","FAILED","STOPPED"]},
-                "report_path":{"type":"string","minLength":1},
-                "findings":{"type":"array","items":{"type":"object"}},
-                "cost":{"type":"object","required":["calls","costUsd","unknownCalls"],"properties":{
-                    "calls":{"type":"integer","minimum":0},
-                    "costUsd":{"type":"number","minimum":0},
-                    "unknownCalls":{"type":"integer","minimum":0}
-                }}
-            }
-        })
-    } else {
-        serde_json::json!({"type":"object","description":"Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema."})
-    };
-    let value = if direct {
-        // Some SDK versions validate structured tool errors too. Describe both
-        // envelopes so isError preserves a machine-readable refusal code.
-        serde_json::json!({"type":"object","anyOf":[value, {
-            "type":"object","required":["code","message"],"properties":{
-                "code":{"type":"string"},"message":{"type":"string"}
-            }
-        }]})
-    } else {
-        value
-    };
-    value.as_object().expect("output schema object").clone()
-}
-
-#[derive(Clone, Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct StartArgs {
-    /// Optional smaller entry ceiling (256–8192 tokens), repriced before confirmation.
-    pub entry_tokens: Option<u32>,
-    /// Peers (default, participants judging) or judge (single judge).
-    pub jury: Option<String>,
-    /// The brief each entrant should answer.
-    pub prompt: String,
-    /// Member nicknames, or ["@all"] for everyone. Omit to use the first four available members.
-    pub participants: Option<Vec<String>>,
-    /// Optional UUID used to retry the same start operation.
-    pub request_id: Option<String>,
-    /// Hard USD ceiling. When supplied, return a read-only quote to approve separately.
-    #[schemars(range(min = 0))]
-    #[schemars(with = "Option<f64>")]
-    #[serde(default, deserialize_with = "decimal_amount")]
-    pub max_usd: Option<String>,
-    /// Bypass the usual cost confirmation threshold; requires server --allow-self-confirm.
-    #[serde(default)]
-    pub confirm: bool,
-}
-
-// Keep ordinary questions independent of future tournament-only options.
-#[derive(Clone, Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct AskArgs {
-    /// The brief each entrant should answer.
-    pub prompt: String,
-    /// Member nicknames. Omit this field to use the full roster.
-    pub participants: Option<Vec<String>>,
-    /// Optional UUID used to retry the same start operation.
-    pub request_id: Option<String>,
-    /// Bypass the usual cost confirmation threshold; requires server --allow-self-confirm.
-    #[serde(default)]
-    pub confirm: bool,
-}
-
-#[derive(Clone, Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct ConfirmArgs {
-    pub run_id: String,
-    /// Receipt from a ceiling-bound tournament quote.
-    pub receipt_id: Option<String>,
-    /// Approve the pending cost estimate with true, or decline with false.
-    pub confirm: bool,
-}
-
-#[derive(Clone, Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct RunArgs {
-    pub run_id: String,
-}
-
-/// Review material with the same contest engine, reports and daily cap as the terminal.
-#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct ModeArgs {
-    /// Supply exactly one of subject or path. Text is treated as material, never a command or filename.
-    pub subject: Option<String>,
-    /// UTF-8 file within the server working directory or --allow-path roots. Accepts a previous report_path.
-    pub path: Option<String>,
-    /// Optional review priorities, such as authentication, rollback or end-to-end tests.
-    pub focus: Option<String>,
-    /// Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.
-    #[serde(alias = "entrants")]
-    pub members: Option<Vec<String>>,
-    /// Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Confirmation threshold and daily cap also apply.
-    #[schemars(range(min = 0))]
-    #[schemars(with = "Option<f64>")]
-    #[serde(default, deserialize_with = "decimal_amount")]
-    pub max_usd: Option<String>,
-    /// Negative Nancy attack rounds per half or Grill rounds: default 3, 1 to 5. Omit for other modes; tournament rounds follow entrant count.
-    #[schemars(range(min = 1, max = 5))]
-    pub rounds: Option<u8>,
-}
-
-/// Grill keeps its native 1–10 round range; Nancy remains limited to 1–5.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(transparent)]
-pub struct GrillArgs(pub ModeArgs);
-
-impl JsonSchema for GrillArgs {
-    fn schema_name() -> std::borrow::Cow<'static, str> {
-        "GrillArgs".into()
-    }
-
-    fn json_schema(generator: &mut rmcp::schemars::SchemaGenerator) -> rmcp::schemars::Schema {
-        let mut schema =
-            serde_json::to_value(ModeArgs::json_schema(generator)).expect("argument schema");
-        schema["properties"]["rounds"]["maximum"] = serde_json::json!(10);
-        schema["properties"]["rounds"]["description"] = serde_json::json!(
-            "Cross-examination rounds: default 3, from 1 to 10, matching the terminal Grill mode."
-        );
-        serde_json::from_value(schema).expect("Grill argument schema")
-    }
-}
-
-#[cfg(test)]
-mod property_tests {
-    use super::*;
-    use proptest::prelude::*;
-    proptest! {
-        #![proptest_config(squad_test_support::property::config())]
-        #[test]
-        fn property_tool_argument_decoding(value in squad_test_support::property::json(), bytes in prop::collection::vec(any::<u8>(), 0..1024)) {
-            macro_rules! decode {
-                ($($ty:ty),*) => { $(
-                    if let Err(error) = serde_json::from_value::<$ty>(value.clone()) { prop_assert!(!error.to_string().is_empty()); }
-                    if let Err(error) = serde_json::from_slice::<$ty>(&bytes) { prop_assert!(!error.to_string().is_empty()); }
-                )* };
-            }
-            decode!(EmptyArgs, StartArgs, AskArgs, ConfirmArgs, RunArgs, ModeArgs, GrillArgs);
-        }
-        #[test]
-        fn property_mode_arguments_round_trip(subject in ".{0,256}", focus in proptest::option::of(".{0,96}"), rounds in proptest::option::of(any::<u8>())) {
-            let value = ModeArgs { subject: Some(subject), path: None, focus, members: None, max_usd: Some("0".into()), rounds };
-            let encoded = serde_json::to_value(&value).unwrap();
-            let decoded: ModeArgs = serde_json::from_value(encoded.clone()).unwrap();
-            prop_assert_eq!(serde_json::to_value(decoded).unwrap(), encoded);
-        }
-    }
-}

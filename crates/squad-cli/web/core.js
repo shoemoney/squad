@@ -1,0 +1,255 @@
+// Shared state: the server snapshot, the small amount of page-only state, the API and the event stream.
+import { toast, announce } from './ui.js';
+
+export const store = { state: null, info: null, csrf: '', themes: null, connected: false, wasConnected: false, restarted: false };
+
+/** Page-only state: which local screen is open, form values, which tab is looked at. */
+export const ui = {
+  view: 'menu', // menu, plan, repo, feature, design, saved, dsetup, quick
+  form: { idea: '', feature: '', repo: '', design: '', designRepo: '', question: '', useReview: false },
+  repoScan: null,
+  tab: 0,
+  details: false,
+  prompt: false,
+  camera: true,
+  reader: null, // {title, path, text}
+  handoff: null, // {path, title}
+  keys: false,
+  retried: {}, // stage target -> how many times a retry note appeared, kept for the run (the note itself is transient)
+};
+
+/** Empty every box a run was started from, so the next plan never begins with the last one's words. */
+export function clearForms() {
+  Object.assign(ui.form, { idea: '', feature: '', question: '', design: '', designRepo: '', useReview: false });
+}
+
+const listeners = new Set();
+export function on(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+export function emit(kind, data) { for (const fn of [...listeners]) fn(kind, data); }
+
+export class ApiError extends Error {
+  constructor(message, status) { super(message); this.status = status; }
+}
+
+export async function api(path, options = {}) {
+  const method = options.method || 'GET';
+  const headers = {};
+  if (method !== 'GET') {
+    headers['Content-Type'] = 'application/json';
+    headers['X-Squad-Session'] = store.csrf;
+  }
+  let res;
+  try {
+    res = await fetch(path, { method, headers, body: options.body ? JSON.stringify(options.body) : undefined, credentials: 'same-origin' });
+  } catch {
+    throw new ApiError('Cannot reach Squad. Is it still running?', 0);
+  }
+  let body = null;
+  try { body = await res.json(); } catch { body = null; }
+  if (!res.ok) throw new ApiError((body && body.error) || `Squad answered ${res.status}.`, res.status);
+  return body;
+}
+
+let requestCounter = 0;
+/** Send an action. Errors become a message on screen, never a silent failure. */
+export async function act(action, { quiet = false } = {}) {
+  const request_id = `${Date.now().toString(36)}-${++requestCounter}`;
+  try {
+    return await api('/api/cmd', { method: 'POST', body: { request_id, action } });
+  } catch (e) {
+    if (!quiet) toast(e.message, 'error');
+    throw e;
+  }
+}
+
+// ---- applying events to the local copy of the state ----
+
+function stageFor(s, target) {
+  const [kind, idx] = target.split(':');
+  if (kind === 'member') return s.members[+idx]?.writer;
+  if (kind === 'attack') return s.members[+idx]?.attack;
+  if (kind === 'turn') {
+    const n = +idx;
+    while (s.debate.turns.length <= n) {
+      const i = s.debate.turns.length;
+      s.debate.turns.push({ index: i, round: Math.floor(i / 2) + 1, side: i % 2 === 0 ? 'A' : 'B', model: null, can_fallback: false, status: 'idle', text: '', think: '', prompts: [] });
+    }
+    return s.debate.turns[n];
+  }
+  if (target === 'combine') return s.combine;
+  if (target === 'blow') return s.blow.rule;
+  if (target === 'judge') return s.debate.judge;
+  if (target === 'summary') return s.debate.summary;
+  return null;
+}
+export const stageOf = stageFor;
+
+function merge(name, data) {
+  const s = store.state;
+  if (!s) return;
+  switch (name) {
+    case 'stage': {
+      const st = stageFor(s, data.target);
+      if (!st) return;
+      if (data.stage.note && !st.note) ui.retried[data.target] = (ui.retried[data.target] || 0) + 1;
+      const began = st.prompts && st.prompts.length > 0 && data.stage.prompts && data.stage.prompts.length === 0;
+      Object.assign(st, data.stage);
+      if (began || (data.stage.status === 'running' && st.text && !data.stage.prompts?.length)) { st.text = ''; st.think = ''; }
+      if (st.text === undefined) st.text = '';
+      if (st.think === undefined) st.think = '';
+      break;
+    }
+    case 'delta': {
+      const st = stageFor(s, data.target);
+      if (st) st[data.field] = (st[data.field] || '') + data.text;
+      break;
+    }
+    case 'quote': if (!data.auto) s.quote = data.quote; s.pricing = null; break;
+    case 'approved': s.quote = null; s.pricing = null; break;
+    case 'pricing': s.pricing = data.kind; break;
+    case 'fit': s.fit = data.fit; break;
+    case 'pack': s.pack = data; break;
+    case 'started': s.folder = data.folder; s.screen = 'run'; ui.tab = 0; ui.finaleClosed = false; ui.retried = {}; clearForms(); break;
+    case 'saved': if (s.members[data.index]) s.members[data.index].writer.path = data.path; break;
+    case 'blow': s.blow = data; break;
+    case 'finale': s.finished = true; break;
+    case 'debate': Object.assign(s.debate, data); if (data.status === 'running') clearForms(); break; // a debate started: empty the boxes
+    default: break;
+  }
+}
+
+const EVENTS = ['snapshot', 'resync', 'state', 'stage', 'delta', 'quote', 'approved', 'failed', 'pack', 'fit', 'milestone', 'finale', 'debate', 'started', 'saved', 'pricing', 'blow'];
+let source = null;
+
+export function connect() {
+  if (source) source.close();
+  source = new EventSource('/api/events');
+  for (const name of EVENTS) {
+    source.addEventListener(name, (e) => {
+      let data;
+      try { data = JSON.parse(e.data); } catch { return; }
+      if (name === 'snapshot' || name === 'resync' || name === 'state') {
+        const daily = data.daily || (store.state && store.state.daily);
+        store.state = data;
+        if (daily) store.state.daily = daily;
+        // `state` events do not carry the daily total; ask for it now and then.
+        if (name === 'state') refreshDaily();
+      } else {
+        merge(name, data);
+        if (name === 'stage' || name === 'blow' || name === 'finale' || name === 'failed') refreshDaily();
+        if (name === 'stage' && /^(turn|judge|summary)/.test(data.target) && /done|failed/.test(data.stage.status)) syncSoon();
+        // Saved file paths only travel in a snapshot: fetch them when a stage lands, so Read and Build work at once.
+        if (name === 'stage' && /^(member|combine|blow)/.test(data.target) && data.stage.status === 'done') syncPaths(3);
+        if (name === 'blow' || name === 'finale') syncPaths(3);
+      }
+      if (name === 'failed') toast(data.message, 'error');
+      emit('event', { name, data });
+    });
+  }
+  source.onopen = () => {
+    if (store.wasConnected && !store.connected) announce('Reconnected.');
+    store.connected = true; store.wasConnected = true; store.restarted = false; emit('conn');
+  };
+  source.onerror = async () => {
+    store.connected = false;
+    // A restarted Squad forgets every session: the old tab can never reconnect, and must not claim it will.
+    try {
+      const r = await fetch('/api/session', { credentials: 'same-origin' });
+      store.restarted = r.status === 401;
+    } catch { store.restarted = false; }
+    emit('conn');
+    if (!store.restarted && source.readyState === 2) setTimeout(connect, 3000);
+  };
+}
+
+// Turn details (the model that answered, whether a fallback is possible) only travel in a snapshot.
+let syncTimer = 0;
+function syncSoon() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      const fresh = await api('/api/state');
+      if (store.state) {
+        store.state.debate = fresh.debate; store.state.daily = fresh.daily;
+        emit('event', { name: 'sync', data: {} });
+      }
+    } catch { /* the stream carries on */ }
+  }, 250);
+}
+
+/** Copy the saved-file paths (and the Blow it up result) from the server's own state into the local copy. */
+let pathsTimer = 0;
+function syncPaths(retries) {
+  clearTimeout(pathsTimer);
+  pathsTimer = setTimeout(async () => {
+    try {
+      const fresh = await api('/api/state');
+      const s = store.state;
+      if (!s) return;
+      fresh.members.forEach((m, i) => { if (s.members[i] && m.writer.path) s.members[i].writer.path = m.writer.path; });
+      if (fresh.combine.path) s.combine.path = fresh.combine.path;
+      if (fresh.blow) {
+        for (const k of ['v2_path', 'findings_path', 'v2', 'tally', 'kept_v1']) if (fresh.blow[k] !== undefined && fresh.blow[k] !== null) s.blow[k] = fresh.blow[k];
+      }
+      s.daily = fresh.daily;
+      emit('event', { name: 'sync', data: {} });
+      const missing = (s.combine.status === 'done' && !s.combine.path) || (s.blow.rule.status === 'done' && s.blow.v2 && !s.blow.v2_path);
+      if (missing && retries > 0) syncPaths(retries - 1);
+    } catch { /* the stream carries on */ }
+  }, retries === 3 ? 200 : 700);
+}
+
+let dailyTimer = 0;
+function refreshDaily() {
+  clearTimeout(dailyTimer);
+  dailyTimer = setTimeout(async () => {
+    try {
+      const s = await api('/api/state');
+      if (store.state) { store.state.daily = s.daily; emit('daily'); }
+    } catch { /* the stream carries on */ }
+  }, 400);
+}
+
+// ---- navigation between page-only screens ----
+
+export function go(view, extra = {}) {
+  if (ui.view !== view || ui.reader || ui.handoff) {
+    history.pushState({ view }, '');
+  }
+  ui.view = view;
+  ui.reader = null;
+  ui.handoff = null;
+  Object.assign(ui, extra);
+  emit('nav');
+}
+/** Leave an input screen. While the server still holds the idea screen (after a cancelled price) it is reset first, or the router would pull the page back. */
+export async function leave(view) {
+  const s = store.state;
+  if (s && s.screen !== 'menu' && s.screen !== 'run' && s.screen !== 'debate') {
+    try { await act({ type: 'reset' }, { quiet: true }); } catch { /* go anyway */ }
+  }
+  go(view);
+}
+window.addEventListener('popstate', (e) => {
+  ui.reader = null; ui.handoff = null;
+  ui.view = (e.state && e.state.view) || 'menu';
+  emit('nav');
+});
+
+export function openReader(title, path, extra = {}) {
+  history.pushState({ view: ui.view, reader: true }, '');
+  ui.reader = { title, path, ...extra };
+  ui.handoff = null;
+  emit('nav');
+}
+export function openHandoff(title, path) {
+  history.pushState({ view: ui.view, handoff: true }, '');
+  ui.handoff = { title, path };
+  ui.reader = null;
+  emit('nav');
+}
+export function closeOverlay() {
+  if (ui.reader || ui.handoff) history.back();
+}
+
+export const isLocal = () => !!(store.info && store.info.local);

@@ -6,6 +6,11 @@ Things the owner wants once v1.0 has shipped. Nothing here starts before v1.0. A
 
 Let a model running on the user's own machine or network take a seat in a room.
 
+Owner, 2026-12-08: v1.0 ships OpenRouter-only; this comes after. For local seats, call an OpenAI-compatible
+endpoint directly (the owner's oMLX server, for example wick's `http://<host>:8765/v1` serving Tina), not
+opencode. Needs a per-seat base URL and key, and plain `http://` allowed for LAN and Tailscale addresses (today
+only localhost). Measure a local seat against a paid one with the neutral judge before swapping any seat.
+
 ## 2. Coding-plan clients
 
 Let a subscription command-line client take a seat: the user gives the path to an executable (`claude`,
@@ -26,7 +31,7 @@ Models compete on generated media, judged like a text tournament.
 First test prompt, in the owner's words: "create a logo for shoemoney expanding on our existing but in a modern
 new way taking our existing 30 year old logo but making it look new and modern keep all colors".
 
-## 5. Web front end
+## 5. Web front end (shipped in 1.0.0)
 
 A browser view of a room: watch a tournament live, read plans and reports, and later drive the same guided menus.
 Added 2026-12-01.

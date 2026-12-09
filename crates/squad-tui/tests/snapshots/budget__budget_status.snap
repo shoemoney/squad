@@ -1,5 +1,0 @@
----
-source: crates/squad-tui/tests/budget.rs
-expression: "screen(80, 1)"
----
-Session limit: ~$3.42 / $20.00 · pending $1.50 · remaining $15.08 · 1 unknown ▱▱

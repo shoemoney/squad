@@ -1,0 +1,20 @@
+[package]
+name = "squad-ui"
+description = "Squad visual identity: themes, banner, motion effects and shared TUI widgets."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ratatui = { version = "0.30", features = ["unstable-rendered-line-info"] }
+crossterm = { workspace = true }
+pulldown-cmark = { version = "0.13", default-features = false }
+unicode-width = "0.2"
+unicode-segmentation = "1"
+figlet-rs = "1"
+toml = "1.2"
+
+[lints]
+workspace = true

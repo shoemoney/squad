@@ -1,0 +1,503 @@
+//! The HTTP routes: the shell page, the session and logout calls, state, the event stream,
+//! actions, saved runs, repository helpers, documents, hand-off prompts and themes.
+use super::{
+    auth::{self, AuthState},
+    paths,
+    state::{ActionRequest, HubError, WebHub},
+};
+use axum::{
+    Extension, Json, Router,
+    body::Body,
+    extract::{DefaultBodyLimit, Query, Request, State},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
+    middleware::{self, Next},
+    response::{
+        IntoResponse, Response,
+        sse::{Event, KeepAlive, Sse},
+    },
+    routing::{get, post},
+};
+use futures_util::{Stream, StreamExt, stream};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{
+    convert::Infallible,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::{Duration, UNIX_EPOCH},
+};
+use tokio::sync::broadcast::error::RecvError;
+
+const INDEX: &str = include_str!("../../web/index.html");
+const JS: &str = "text/javascript; charset=utf-8";
+/// Every embedded browser file, by the name the page asks for: one flat folder, no build step.
+const ASSETS: &[(&str, &str, &str)] = &[
+    ("app.js", JS, include_str!("../../web/app.js")),
+    ("core.js", JS, include_str!("../../web/core.js")),
+    ("ui.js", JS, include_str!("../../web/ui.js")),
+    ("icons.js", JS, include_str!("../../web/icons.js")),
+    ("views.js", JS, include_str!("../../web/views.js")),
+    ("run.js", JS, include_str!("../../web/run.js")),
+    ("debate.js", JS, include_str!("../../web/debate.js")),
+    ("fx.js", JS, include_str!("../../web/fx.js")),
+    ("gpu.js", JS, include_str!("../../web/gpu.js")),
+    (
+        "styles.css",
+        "text/css; charset=utf-8",
+        include_str!("../../web/styles.css"),
+    ),
+];
+const MAX_DOC_BYTES: u64 = 8 * 1024 * 1024;
+
+pub struct RouteState {
+    pub hub: Arc<WebHub>,
+    pub auth: Arc<AuthState>,
+    /// Where `squad-prds/` and `squad-debates/` live.
+    pub base: PathBuf,
+    /// Folders the browser may name as a repository.
+    pub allow: Vec<PathBuf>,
+    /// Local mode: this computer's own browser may ask to open a folder.
+    pub local: bool,
+}
+
+type Shared = Arc<RouteState>;
+
+pub fn router(state: Shared) -> Router {
+    let auth = state.auth.clone();
+    // Remote mode is TLS only; tell browsers to keep it that way.
+    let hsts = !state.local;
+    Router::new()
+        .route("/", get(index))
+        .route("/assets/{file}", get(asset))
+        .route("/healthz", get(healthz))
+        .route(
+            "/api/session",
+            get(auth::session)
+                .post(auth::session)
+                .with_state(auth.clone()),
+        )
+        .route("/api/logout", post(auth::logout).with_state(auth.clone()))
+        .route("/api/state", get(get_state))
+        .route("/api/events", get(events))
+        .route("/api/cmd", post(command))
+        .route("/api/saved", get(saved))
+        .route("/api/repo/complete", get(repo_complete))
+        .route("/api/repo/scan", get(repo_scan))
+        .route("/api/repo/files", get(repo_files))
+        .route("/api/doc", get(doc))
+        .route("/api/handoff", get(handoff))
+        .route("/api/open-folder", post(open_folder))
+        .route("/api/themes", get(themes))
+        .route("/api/info", get(info))
+        .layer(DefaultBodyLimit::max(1024 * 1024))
+        .layer(middleware::from_fn_with_state(auth, auth::guard))
+        .layer(middleware::from_fn(move |request, next| {
+            security_headers(request, next, hsts)
+        }))
+        .with_state(state)
+}
+
+async fn security_headers(request: Request, next: Next, hsts: bool) -> Response {
+    let api = request.uri().path().starts_with("/api/");
+    let mut response = next.run(request).await;
+    let h = response.headers_mut();
+    h.insert(
+        "x-content-type-options",
+        HeaderValue::from_static("nosniff"),
+    );
+    h.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    h.insert("x-frame-options", HeaderValue::from_static("DENY"));
+    h.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(
+            "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        ),
+    );
+    if hsts {
+        h.insert(
+            header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static("max-age=86400"),
+        );
+    }
+    if api {
+        h.entry(header::CACHE_CONTROL)
+            .or_insert(HeaderValue::from_static("no-store"));
+    } else {
+        // The page and its scripts change with every upgrade: always revalidate (ETag-less, so a plain refetch).
+        h.entry(header::CACHE_CONTROL)
+            .or_insert(HeaderValue::from_static("no-cache"));
+    }
+    response
+}
+
+fn text(body: &'static str, content_type: &'static str) -> Response {
+    (
+        [(header::CONTENT_TYPE, HeaderValue::from_static(content_type))],
+        body,
+    )
+        .into_response()
+}
+
+async fn index() -> Response {
+    text(INDEX, "text/html; charset=utf-8")
+}
+
+async fn asset(axum::extract::Path(file): axum::extract::Path<String>) -> Response {
+    match ASSETS.iter().find(|(name, _, _)| *name == file) {
+        Some((_, kind, body)) => text(body, kind),
+        None => auth::error(StatusCode::NOT_FOUND, "No such file."),
+    }
+}
+
+async fn healthz() -> Json<Value> {
+    Json(json!({"ok": true}))
+}
+
+async fn get_state(State(app): State<Shared>) -> Json<Value> {
+    Json(app.hub.snapshot())
+}
+
+async fn events(
+    State(app): State<Shared>,
+    authed: Option<Extension<auth::Authed>>,
+    headers: HeaderMap,
+) -> impl IntoResponse {
+    let last = headers
+        .get("last-event-id")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.trim().parse::<u64>().ok());
+    // An open stream is a tab in use: keep its session from idling out (`-w all`).
+    let keep = authed.and_then(|Extension(a)| a.session).map(|id| {
+        let stop = tokio_util::sync::CancellationToken::new();
+        let (auth, watch) = (app.auth.clone(), stop.clone());
+        tokio::spawn(async move {
+            loop {
+                auth.touch(&id);
+                tokio::select! {
+                    () = watch.cancelled() => break,
+                    () = tokio::time::sleep(Duration::from_secs(60)) => {}
+                }
+            }
+        });
+        stop.drop_guard()
+    });
+    let sub = app.hub.subscribe(last);
+    let hub = app.hub.clone();
+    let first = stream::iter(sub.first);
+    let live = stream::unfold((sub.live, hub), |(mut rx, hub)| async move {
+        match rx.recv().await {
+            Ok(event) => Some((event, (rx, hub))),
+            // Fell behind: send everything again as a snapshot and carry on.
+            Err(RecvError::Lagged(_)) => Some((hub.resync_event(), (rx, hub))),
+            Err(RecvError::Closed) => None,
+        }
+    });
+    let mut sent: u64 = 0;
+    let body = first
+        .chain(live)
+        .filter(move |event| {
+            // A snapshot carries the id of the last event it includes; never send an older one.
+            let fresh = event.id > sent || matches!(event.name, "snapshot" | "resync");
+            if fresh {
+                sent = sent.max(event.id);
+            }
+            std::future::ready(fresh)
+        })
+        .map(move |event| {
+            let _ = &keep;
+            Ok::<_, Infallible>(
+                Event::default()
+                    .id(event.id.to_string())
+                    .event(event.name)
+                    .data(event.data.to_string()),
+            )
+        });
+    let boxed: std::pin::Pin<Box<dyn Stream<Item = Result<Event, Infallible>> + Send>> =
+        Box::pin(body);
+    let sse = Sse::new(boxed).keep_alive(
+        KeepAlive::new()
+            .interval(Duration::from_secs(15))
+            .text("heartbeat"),
+    );
+    (
+        [("x-accel-buffering", "no"), ("cache-control", "no-cache")],
+        sse,
+    )
+}
+
+fn hub_error(error: HubError) -> Response {
+    match error {
+        HubError::Bad(m) => auth::error(StatusCode::BAD_REQUEST, &m),
+        HubError::Forbidden(m) => auth::error(StatusCode::FORBIDDEN, &m),
+        HubError::Conflict(m) => auth::error(StatusCode::CONFLICT, &m),
+    }
+}
+
+async fn command(State(app): State<Shared>, body: axum::body::Bytes) -> Response {
+    let request: ActionRequest = match serde_json::from_slice(&body) {
+        Ok(request) => request,
+        Err(e) => {
+            return auth::error(
+                StatusCode::BAD_REQUEST,
+                &format!("Cannot read that action: {e}"),
+            );
+        }
+    };
+    match app.hub.dispatch(request) {
+        Ok(value) => Json(value).into_response(),
+        Err(e) => hub_error(e),
+    }
+}
+
+async fn saved(State(app): State<Shared>) -> Json<Value> {
+    let base = app.base.clone();
+    let rows = tokio::task::spawn_blocking(move || crate::start::scan(&base))
+        .await
+        .unwrap_or_default();
+    let rows: Vec<Value> = rows
+        .iter()
+        .map(|r| {
+            let rel = r.path.strip_prefix(&app.base).map_or_else(
+                |_| r.path.display().to_string(),
+                |p| p.display().to_string(),
+            );
+            json!({
+                "name": r.name,
+                "path": rel,
+                "modified": r.modified.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()),
+                "writers": r.writers,
+                "ultimate": r.ultimate,
+                "v2": r.v2,
+                "mode": r.mode.key(),
+                "debate": r.debate,
+                "summary": r.summary,
+            })
+        })
+        .collect();
+    Json(json!({"runs": rows}))
+}
+
+#[derive(Deserialize)]
+struct Q {
+    q: Option<String>,
+    path: Option<String>,
+}
+
+async fn repo_complete(State(app): State<Shared>, Query(q): Query<Q>) -> Json<Value> {
+    let input = q.q.unwrap_or_default();
+    let allow = app.allow.clone();
+    let items = tokio::task::spawn_blocking(move || {
+        crate::codepack::complete_dirs(&input, 40)
+            .into_iter()
+            // Never name a folder the browser could not open anyway.
+            .filter(|c| {
+                Path::new(c)
+                    .canonicalize()
+                    .is_ok_and(|p| allow.iter().any(|root| p.starts_with(root)))
+            })
+            .take(20)
+            .collect::<Vec<_>>()
+    })
+    .await
+    .unwrap_or_default();
+    Json(json!({"items": items}))
+}
+
+fn confine(app: &RouteState, raw: Option<&str>) -> Result<PathBuf, String> {
+    paths::confine_repo(raw.unwrap_or_default(), &app.base, &app.allow)
+}
+
+async fn repo_scan(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
+    let root = match confine(&app, q.path.as_deref()) {
+        Ok(root) => root,
+        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
+    };
+    let base = app.base.clone();
+    let result = tokio::task::spawn_blocking(move || {
+        crate::codepack::build(&root, &crate::codepack::PackOptions::default()).map(|pack| {
+            json!({
+                "root": root.display().to_string(),
+                "name": pack.name,
+                "files": pack.files.len(),
+                "skipped": pack.skipped.len(),
+                "lines": pack.lines(),
+                "tokens": pack.tokens,
+                "bytes": pack.bytes,
+                "earlier_review": crate::codepack::find_review_prd(&base, &root).is_some(),
+                "git": crate::codepack::is_git_repo(&root),
+            })
+        })
+    })
+    .await;
+    match result {
+        Ok(Ok(value)) => Json(value).into_response(),
+        Ok(Err(m)) => auth::error(StatusCode::BAD_REQUEST, &m),
+        Err(_) => auth::error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The scan stopped unexpectedly.",
+        ),
+    }
+}
+
+async fn repo_files(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
+    let root = match confine(&app, q.path.as_deref()) {
+        Ok(root) => root,
+        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
+    };
+    let result = tokio::task::spawn_blocking(move || {
+        crate::codepack::build(&root, &crate::codepack::PackOptions::default()).map(|pack| {
+            json!({
+                "kept": pack.files.iter().map(|f| json!({"path": f.path, "lines": f.lines, "bytes": f.bytes})).collect::<Vec<_>>(),
+                "skipped": pack.skipped.iter().map(|s| json!({"path": s.path, "why": s.why})).collect::<Vec<_>>(),
+            })
+        })
+    })
+    .await;
+    match result {
+        Ok(Ok(value)) => Json(value).into_response(),
+        Ok(Err(m)) => auth::error(StatusCode::BAD_REQUEST, &m),
+        Err(_) => auth::error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The scan stopped unexpectedly.",
+        ),
+    }
+}
+
+/// Markdown to HTML with every raw HTML tag shown as text and unsafe link targets removed.
+pub fn render_markdown(markdown: &str) -> String {
+    use pulldown_cmark::{CowStr, Event, Options, Parser, Tag};
+    fn safe(url: &str) -> bool {
+        let lower = url.trim().to_ascii_lowercase();
+        match lower.split_once(':') {
+            Some((scheme, _)) if !scheme.contains('/') => {
+                matches!(scheme, "http" | "https" | "mailto")
+            }
+            _ => true,
+        }
+    }
+    let parser = Parser::new_ext(
+        markdown,
+        Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH,
+    )
+    .map(|event| match event {
+        Event::Html(h) | Event::InlineHtml(h) => Event::Text(h),
+        Event::Start(Tag::Link {
+            link_type,
+            dest_url,
+            title,
+            id,
+        }) if !safe(&dest_url) => Event::Start(Tag::Link {
+            link_type,
+            dest_url: CowStr::Borrowed("#"),
+            title,
+            id,
+        }),
+        Event::Start(Tag::Image {
+            link_type,
+            dest_url,
+            title,
+            id,
+        }) if !safe(&dest_url) => Event::Start(Tag::Image {
+            link_type,
+            dest_url: CowStr::Borrowed("#"),
+            title,
+            id,
+        }),
+        other => other,
+    });
+    let mut out = String::new();
+    pulldown_cmark::html::push_html(&mut out, parser);
+    out
+}
+
+async fn doc(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
+    let path = match paths::confine_artifact(&app.base, q.path.as_deref().unwrap_or_default()) {
+        Ok(p) => p,
+        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
+    };
+    let ok = std::fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= MAX_DOC_BYTES);
+    let Some(markdown) = ok.then(|| std::fs::read_to_string(&path).ok()).flatten() else {
+        return auth::error(
+            StatusCode::NOT_FOUND,
+            "That file is not a readable document.",
+        );
+    };
+    let html = render_markdown(&markdown);
+    Json(json!({"path": q.path, "markdown": markdown, "html": html})).into_response()
+}
+
+async fn handoff(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
+    let plan = match paths::confine_artifact(&app.base, q.path.as_deref().unwrap_or_default()) {
+        Ok(p) if p.is_file() => p,
+        Ok(_) => return auth::error(StatusCode::BAD_REQUEST, "Name the plan file."),
+        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
+    };
+    let slug = plan
+        .parent()
+        .and_then(|p| p.file_name())
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let code = plan
+        .parent()
+        .and_then(crate::files::read_code_info)
+        .map(|c| (crate::modes::Mode::from_key(&c.mode), PathBuf::from(c.repo)));
+    let prompt = match &code {
+        Some((mode, repo)) => crate::handoff::code_prompt(*mode, repo, &plan),
+        None => crate::handoff::prompt(&plan, &slug),
+    };
+    Json(json!({"prompt": prompt, "title": crate::handoff::TITLE, "slug": slug})).into_response()
+}
+
+async fn open_folder(State(app): State<Shared>, body: axum::body::Bytes) -> Response {
+    if !app.local {
+        return auth::error(
+            StatusCode::FORBIDDEN,
+            "Opening a folder only works when Squad runs on this computer (-w local).",
+        );
+    }
+    let raw = serde_json::from_slice::<Value>(&body)
+        .ok()
+        .and_then(|v| v.get("path").and_then(Value::as_str).map(str::to_owned))
+        .unwrap_or_default();
+    let path = match paths::confine_artifact(&app.base, &raw) {
+        Ok(p) if p.is_dir() => p,
+        Ok(p) => p
+            .parent()
+            .map_or_else(|| app.base.clone(), Path::to_path_buf),
+        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
+    };
+    match crate::handoff::open_folder(&path) {
+        Ok(m) => Json(json!({"ok": true, "message": m})).into_response(),
+        Err(m) => auth::error(StatusCode::BAD_REQUEST, &m),
+    }
+}
+
+/// What the page needs to know about where it runs: the working folder (the repository picker
+/// starts there), whether "open folder" works, and the version.
+async fn info(State(app): State<Shared>) -> Json<Value> {
+    let base = app.base.clone();
+    let start = tokio::task::spawn_blocking(move || crate::codepack::find_root(&base))
+        .await
+        .unwrap_or_else(|_| app.base.clone());
+    let start = if app.allow.iter().any(|root| start.starts_with(root)) {
+        start
+    } else {
+        app.base.clone()
+    };
+    Json(json!({
+        "base": app.base.display().to_string(),
+        "repo_start": start.display().to_string(),
+        "local": app.local,
+        "version": env!("CARGO_PKG_VERSION"),
+    }))
+}
+
+async fn themes() -> Json<Value> {
+    Json(super::themes::themes())
+}
+
+#[allow(dead_code)]
+fn _body_type(_: Body) {}

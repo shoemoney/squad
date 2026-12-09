@@ -351,10 +351,13 @@ sha256_of() {
 }
 
 checksum_from_file() {
-  local digest="" _rest
+  local digest="" _rest name archive="${2:-}"
   # Release tooling includes comments. Do not pass the sidecar to shasum -c.
   while IFS=$' \t\r' read -r digest _rest || [ -n "$digest" ]; do
     case "$digest" in ''|\#*) continue ;; esac
+    # A line that names another file is not ours. A bare hash is accepted.
+    name=${_rest#"${_rest%%[! ]*}"}; name=${name#\*}; name=${name##*/}
+    if [ -n "$archive" ] && [ -n "$name" ] && [ "$name" != "$archive" ]; then continue; fi
     case "$digest" in *[!0123456789abcdefABCDEF]*) die "invalid SHA-256 checksum in the release sidecar. Nothing was installed. Retry the download or choose another --version <tag>." ;; esac
     [ "${#digest}" = 64 ] || die "invalid SHA-256 checksum length in the release sidecar. Nothing was installed. Retry or choose another --version <tag>."
     digest=${digest//A/a}; digest=${digest//B/b}; digest=${digest//C/c}
@@ -524,7 +527,7 @@ main() {
   download "$url/$archive.sha256" "$TMP/$archive.sha256" || die "download failed: $url/$archive.sha256. Check your connection/proxy and release assets at https://github.com/$REPO/releases, then retry. Nothing was installed; any existing copy was kept."
 
   local want got
-  want=$(checksum_from_file "$TMP/$archive.sha256")
+  want=$(checksum_from_file "$TMP/$archive.sha256" "$archive")
   got=$(sha256_of "$TMP/$archive")
   if [ -z "$want" ] || [ "$want" != "$got" ]; then
     die "checksum mismatch for $archive (expected ${want:-nothing}, got $got). Nothing was installed. Retry with a trusted release source or choose another --version <tag>; do not bypass verification."

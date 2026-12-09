@@ -1,322 +1,245 @@
-<div align="center">
+# Squad
 
-<a id="top"></a>
-<img src="docs/media/banner.svg" alt="Squad terminal banner: SQUAD in glowing terminal pixels above six pulsing model seats" width="900">
+Squad asks one question, **"What do you want to plan?"**, then sends your idea to five AI models at the same time. Each writes a complete product requirements document (PRD). The Squad Leader reads them all and writes one Ultimate PRD that takes the best of each.
 
-![Status](https://img.shields.io/badge/status-stable-green)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
-![Language](https://img.shields.io/badge/language-Rust-orange)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple)
-![Modes](https://img.shields.io/badge/modes-19-ff69b4)
+Everything is saved as Markdown in the folder you started Squad from.
 
-### 🥊 Many minds. One room. A plan you can take away.
+## Quick start
 
-</div>
+1. Get an OpenRouter key (free to create): https://openrouter.ai/keys
+2. Install Squad (`install.sh`, Homebrew, or `cargo install --path crates/squad-cli`).
+3. Run `squad setup` and paste your key. It writes `~/.config/squad/.env` (private to you).
+4. Run `squad`. The start menu has eight options: **💡 Plan My Idea** (1, recommended and preselected), **🧩 Plan a New Feature** (2: plan a feature against the real code of a repository), **🔍 Code Review** (3: every model reads all of a repository and reviews it), **🎨 Design Review** (4: models look at screenshots of a page and review its design, see below), **🥊 Start Debate** (5: two models argue a question and a third judges them, with the defaults, see below), **🔧 Custom debate** (6: pick the models and rounds first), **📂 Open a saved plan or debate** (7: a type-ahead list of your `./squad-prds/` plans, 🔍 reviews, 🧩 feature plans and 🥊 `./squad-debates/` debates, newest first) and **🚪 Quit** (8 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
 
-😖 **Pain:** you ask one model, get one confident answer, and have no idea whether it is the best one, or whether the plan around it survives contact with reality.
+Squad first shows the **worst-case price** and asks before spending anything. A typical idea costs a few dollars: about $2-4 for the five PRDs and $2-4 for the combine, at today's OpenRouter prices.
 
-✨ **Potential:** what if several models each drafted blind, judged each other, attacked the winner and rewrote it, all inside a terminal that will not spend a cent past the ceiling you approved?
+## Using it
 
-✅ **Proof:** a recorded real-model run of the whole chain (Tournament, attack, patch, critique, saved PRD) cost **$1.15** on Squad's own ledger with a mid-price paid roster, and **$0.00** with the free roster ([how it was measured, and its limits](docs/live-run-costs.md)). One run; your cost will vary.
+| Key | What it does |
+|---|---|
+| Enter | Send your idea; approve a price; on the results, the recommended step of the Next list at a decision point (while a step runs, one plain "While you wait" line shows instead and Enter and 1-9 do nothing) |
+| o | Open the focused PRD in the reader |
+| Tab / → | Next tab |
+| Shift-Tab / ← | Previous tab |
+| Esc | Go back (or cancel a price) |
+| c | While Blow it up runs: give the auto-camera back (Tab, arrows or Enter take it over) |
+| f, v, u | On the Blow it up tab: findings, v2, the original Ultimate PRD |
+| a | Agent prompt: copy, save or open a ready-to-paste build prompt for the Ultimate PRD or v2 (also the "Build it with your coding agent" step of the Next list; not repeated in the footer) |
+| p | Show or hide the prompt Squad sent (folded to one line by default) |
+| r | Retry a failed member (price first) |
+| n | New idea (when nothing is running) |
+| ? | Show every key (the footer shows the main ones and "? More keys" on narrow terminals) |
+| q, Ctrl-C | Quit |
 
-```bash
-brew install shoemoney/tap/squad
+While a phase runs, the footer shows `⏱ 1m 12s · spent $0.0310 of up to $0.42`: elapsed time and what is counted against the price you approved.
+
+The results screen has one tab per model plus **★ Combine → Ultimate PRD**. A model's tab shows live progress, then the PRD, or why it failed. Combine unlocks when every model has finished or failed and at least two PRDs exist. In the reader: arrows or j/k scroll, PgUp/PgDn page, Home/End jump, Esc returns.
+
+Files land in `./squad-prds/<idea>/`:
+
+```
+squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-opus.prd.md
+squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-ultimate.prd.md
 ```
 
-or
+Each folder also keeps `run.json`, the cost of every stage and the total, so a reopened run shows what it really cost (folders from older versions say "not recorded"). Milestones (a writer landing, all writers done, combine starting and finishing, the finished plan) have their own short effects in blank cells of the screen; `SQUAD_FX=lite` or `off`, mono and reduced motion turn them into static cues.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+A later run with the same idea uses `a-tiny-habit-tracker-2`, and so on. Each PRD is checked for the 13 required sections; one that is missing some is reformatted once by a cheap model (never shortened).
+
+## Code Review and Plan a New Feature
+
+Both modes make the models read your real code, not a summary of it. If the leader forgets the `# Changed sections` heading, Squad still splices rewritten sections that carry the Ultimate PRD's own headings. They use the same writers, fallbacks, retries, skip, combine, Blow it up, YOLO (`-y`) and hand-off as Plan My Idea.
+
+- **Pick the repository.** The screen opens on the git root of the folder you ran `squad` in, with a type-ahead folder box (**Change folder**, Tab completes). It shows the repo name, how many files are read and left out (press `s` to see each left-out file with its reason), the size and the estimated tokens. The choices are **Read this repo (recommended)**, **Change folder** and **Back**.
+- **The code pack.** Squad lists files with `git ls-files` (plus untracked files that are not ignored), or walks the folder honouring `.gitignore` outside git. It leaves out lockfiles, binaries, images, audio and video, fonts, archives, vendored and build folders (`node_modules`, `target`, `dist`, `vendor`, ...), minified files, Squad's own `squad-prds/` output and any file over 200 KB, each with a stated reason. The order is README, build manifests, source, then tests. Every file starts with `=== path (N lines) ===` and its lines are numbered, so every finding can cite `path:line`. The pack is saved as `code-pack.md` in the run folder with its SHA-256 (`code-pack.sha256`, and `pack_sha256` in `run.json`, which also records the mode), and the left-out files in `code-pack-skipped.md`.
+- **Does it fit?** The pack's tokens, the prompt and room for an answer must fit each model's context window from OpenRouter's catalog (Claude models are counted at their denser tokenizer rate, about 1.7 characters per token, so a pack that only barely fits by the usual estimate is caught before any call; a provider's "prompt is too long" error leads to this same choice). When a model is too small you choose: swap in models that fit (a listed fallback first, else the cheapest paid model that fits; recommended), leave out the tests, limit to some folders or files (type-ahead), or cancel. Nothing is sent before you choose; in YOLO the swap is taken by itself, and if no listed model is big enough YOLO stops and asks.
+- **Caching and price.** The pack is the stable first block of every call in the run, marked `cache_control: ephemeral` (Anthropic and Gemini honour it; other providers cache automatically or not at all). The price screen shows the worst case with the whole pack counted for every call at full input price (a model that charges more to write the cache is counted at that higher rate, and a model with a long-prompt price tier is counted at the tier its input size reaches), plus a line "Typical cost: about $x" (display only) that bills a pack re-read by a model that already read it inside its cache lifetime at its listed `input_cache_read` price, and counts a typical output per stage (writer 8k, combine 10k, attack 3k, ruling 12k tokens) instead of every allowed token. The daily cap always applies.
+- **🔍 Code Review.** Each writer produces a staff-engineer review as a PRD that hunts for wins: wasted tests, missed tests, speed improvements and architecture simplifications, plus bugs, security and maintainability. Every finding has `path:line`, an exact quote, the problem, a severity, the fix and its expected payoff, and the fix plan (phases, milestones, numbered line items, a checkable definition of done) is ranked by value. The Squad Leader merges the reviews with the pack in front of it, so duplicates merge and contradictions are settled by the code. Blow it up gives the attackers the pack as well, and adds the finding type **NOT IN CODE**: the PRD says something exists that the code lacks. Squad checks it mechanically: a NOT IN CODE finding whose `Missing` file, `path:line` or symbol is in the pack is thrown away, and a `Code` quote that is not in the pack loses only that field. The pack never holds symbolic links, files that resolve outside the repo, or possible secrets (`.env*` except `.env.example`, private keys, `*.pem`, `id_rsa*`, `.npmrc`, `.netrc`, and any file with a key or token pattern such as AWS, OpenRouter, GitHub or Slack); they are listed under `s` on the repo screen as "possible secret" and never printed. The pack holds at most 6 MB of code. The final file is `./squad-prds/<repo>-code-review/<repo>-code-review.prd.md`.
+- **🧩 Plan a New Feature.** After the repository you type the feature in a multi-line box with faded example hints that rotate while it is empty. The writers plan it against the code: the existing code it touches (paths, types, functions with `path:line`), everything new labelled **NEW**, the integration plan, data and migration, tests, and phases, milestones and line items with a definition of done. Combine and Blow it up use the pack, with NOT IN CODE. If you earlier made a code review of the same repo, `Ctrl+R` includes it as context (off by default). The final file is `./squad-prds/<feature>-newfeature/<feature>-newfeature.prd.md`.
+- **Hand-off.** "Build it with your coding agent" names the repository path and the final PRD, and tells the agent to work on a new branch inside the repo. A saved code run reopens with its mode (🔍 or 🧩 in the list, "Code Review of <repo>" on opening), and Blow it up on it reads the saved `code-pack.md` again, refusing a pack that no longer matches its hash.
+
+## Design Review
+
+**🎨 Design Review** (start menu, 4) reviews a live page, or `localhost`, from screenshots. Type the page address (http or https, or `localhost:3000`); on line 2 (Shift+Enter) you may add the repository folder, so findings also cite `path:line` through the code pack. An invalid address is refused with the reason before anything runs.
+
+- **Evidence.** Squad shells out to an installed Chrome or Chromium (`--headless=new --screenshot`; `SQUAD_CHROME` sets the path, the macOS and Linux locations are found on their own) and takes three stills: desktop 1440x900, narrow 390x844 with a phone user agent, and a tall desktop shot (the first 3200 px). They are saved in `design-evidence/` next to the final PRD with an index, and the console messages logged while the page loaded are listed for the models. If no browser is found, or the page does not load, Squad stops before sending anything and offers: install Chrome or Chromium (recommended), set `SQUAD_CHROME`, or cancel.
+- **Vision models.** The screenshots go to every call as `image_url` parts (base64 data URLs); the evidence index (and the code pack, if a repo was given) is the cached first block. A model that does not list image input in the catalogue is swapped for the fallback on the fit screen, or the choice is yours; YOLO takes the swap.
+- **Criteria.** Picaso's eight (visual identity, animated WebGPU background, motion and interaction choreography, usable excess, typography and iconography, Web Interface Guidelines, craft polish, responsive and performance; source `~/.claude/skills/picaso/SKILL.md`). Writers score each 1 to 10 with findings that name a screenshot (S1, S2, S3) and a region. Flare and maximal motion are intended, not defects.
+- **NOT IN EVIDENCE.** Stills cannot show motion, hover, focus, scroll, menus, the WebGPU adapter, or frames advancing. Anything no screenshot shows is listed in section 4 and a new Blow it up finding type, **NOT IN EVIDENCE**, flags a claim that no screenshot supports.
+- **Price.** Each model's catalogue `pricing.image` per screenshot, plus a 4,000-token bound per image, goes into every call's worst case, so the price screen, YOLO, the daily cap and the MCP `max_usd` gate all include it.
+- **Output.** `./squad-prds/<site>-design-review/<site>-design-review.prd.md`: a scorecard, findings, what is not in evidence, a ranked fix plan with phases, milestones, line items and a checkable definition of done. MCP: `squad_design_review` (`url`, optional `repo_path`, `max_usd`, ...).
+- **Not yet.** Hover and focus captures, scroll sequences, frame bursts, clips, forced reduced motion and a WebGPU probe (the spec's CDP capture) are not built; the stills are what the models judge.
+
+## Model Debate
+
+**🥊 Start Debate** (start menu, 5) makes two models argue a question while a third judges. It costs a fraction of a PRD run and saves a log you can research from.
+
+**Start Debate** goes straight to the question box with the defaults: GPT Sol vs Gemini Neon, judged by Opus, 3 rounds, all on low reasoning. The line above the box names them; **Ctrl+O** opens the pickers below, prefilled with the current choices, and finishing them returns to the box with your question kept. If a default model is not in OpenRouter's catalog the box says which one, and Enter opens the replacement picker instead of dead-ending. **🔧 Custom debate** (menu 5) starts at the pickers.
+
+Override the defaults in `.env` (or the environment): `SQUAD_DEBATE_MODEL_A`, `SQUAD_DEBATE_MODEL_B`, `SQUAD_DEBATE_JUDGE` (model ids, for example `~openai/gpt-sol-latest`) and `SQUAD_DEBATE_ROUNDS` (1 to 10). Blank or invalid values keep the built-in default.
+
+**Saved debates.** 📂 Open a saved plan or debate also lists the folders in `./squad-debates/`, tagged 🥊. Opening one shows its log in a reader (Tab switches to the summary when one exists, Esc goes back) with the options **Summarize and save (recommended)** (priced first unless YOLO is on; the summary is written beside the log and the log is not touched), **Start a new debate on the same question** and **Back**.
+
+1. **Pick the models.** Model 1 argues side A, model 2 side B, then the judge. Each is a type-ahead list of OpenRouter's models with price and a short label; the recommended default is first and marked (GPT Sol, Gemini Neon, judge Claude Opus). Model 2's list never offers model 1; pick a judge from a third company so it has no family bias.
+2. **Rounds.** 3 is recommended; 1 to 10 are offered (type a number to jump).
+3. **The question.** "What should they debate?" with a faded example that changes every few seconds while the box is empty (for example "Is WebGPU or Three.js better for web 3D?"). For an "X or Y" question each model gets one option; any other question has side A argue for and side B against. Enter gets the price and then starts (with YOLO on, it starts at once); Ctrl+O on the Start Debate path changes the models or rounds.
+4. **The price.** The worst case is shown first and you approve it (Enter) or cancel (Esc). With YOLO on there is no price screen, and `SQUAD_DAILY_MAX_USD` still stops it. Every call is low reasoning effort.
+5. **The debate.** Each round both sides argue, one after the other: the opener, then a rebuttal of it. A always opens a round and B answers, so no side speaks twice in a row, and each turn is told not to repeat earlier points. A turn is held to about 400 words in the prompt and by a token limit. Both sides stream live: two columns on a wide terminal (100+ columns), one side at a time on a narrow one (Tab switches). `p` unfolds every prompt exactly as sent, `t` shows the model's reasoning (folded to "💭 thinking…" with the seconds by default), `d` shows a provider's own error text, and the arrows, PgUp/PgDn and End scroll. Esc asks whether to keep going, finish the turn and judge what exists, or stop.
+6. **A debater that fails for good** (3 tries) stops the debate and asks: try again (recommended), swap in the fallback model (when `SQUAD_FALLBACK_MODELS` has one), or end the debate and judge what exists.
+7. **The judge** sees the transcript only as Debater A and Debater B, never the model names, weighs factual accuracy and names any claim that is wrong. While it thinks, the screen shows the question, each side's position, the turn counts and a live "writing its ruling" line; the raw answer is hidden (it would give the winner away) until you press `t`. It returns a winner (or a tie), a score for each round, the strongest argument of each side and what would change the outcome. Then the winner is revealed with fireworks, and then who was who. Enter skips the reveal; `t` shows the judge's own call. Reduced motion (`SQUAD_FX=off`) and mono show everything at once.
+8. **The end screen:** 🔄 **Start Fresh** (back to the menu), 💾 **Save Log**, 📝 **Summarize and Save Log** (recommended) and 🚪 **Exit**. A saved item shows "✓ saved" and the recommendation moves on (Summarize after Save Log, then Start Fresh); `r` reads the ruling again, and the cost line reads "Debate $x · Summary $y · Total $z". Saved files, with their absolute paths shown afterwards:
+
+```
+squad-debates/is-webgpu-or-three-js-better/is-webgpu-or-three-js-better-debate-log.md      (the raw back-and-forth and the ruling)
+squad-debates/is-webgpu-or-three-js-better/is-webgpu-or-three-js-better-debate-summary.md  (the Squad Leader's research summary)
 ```
 
-![Squad 1.0.0 recorded hero: models draft blind, score each other, one is eliminated, a champion is saved](docs/media/v1.0.0/hero.gif)
+The summary is written by the Squad Leader (`SQUAD_JUDGE_MODEL`, low effort) from the debate and the ruling; its price is shown first, unless YOLO is on. "Points both sides accepted" lists only claims both sides explicitly conceded; contested points go under "Still disputed". A later debate with the same question uses `-2`, and so on.
 
-<sub>Recording of the 1.0.0 build. [Index and provenance](docs/media/v1.0.0/index.md).</sub>
+## YOLO mode
 
-## 🗺️ Contents
+Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. A debate with YOLO on also skips its price screens: Shift+Y toggles it on every debate screen (Ctrl+Y or Tab on the pickers and the question box, where a capital Y is text), the header shows "🎲 YOLO on", and turning it off means the next paid step, the summary, shows its price. There are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. `x` pauses it (Esc does not) and Shift+Y resumes. YOLO only auto-approves a run you started with it on: turning it off (Shift+Y, Tab on the idea box) ends the run's permission to spend at once, and a new plan or an opened folder starts clean. If a reader is open when the chain finishes, a banner says "Your plan is ready · F to open" and the finale opens on F or when you close the reader. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
 
-| Start | Explore | Reference |
-|:--|:--|:--|
-| [What's new in 1.0.0](#-whats-new-in-100) | [The guided chain](#-how-it-works) | [Command reference](#command-reference) |
-| [Money safety](#money-safety) | [All 19 modes](#-modes) | [Fail-over and MCP](#fail-over-and-mcp) |
-| [Quick start](#-quick-start) · [Install](#-install) | [Read the result](#-read-the-result) | [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap) |
+## Web front end (preview)
 
-## 🎉 What's new in 1.0.0
+`squad -w` serves Squad to your browser instead of the terminal (same as `squad web`). Every flow of the
+terminal is in the browser: the start menu (Plan My Idea, Plan a New Feature, Code Review, Design Review, Start
+Debate, Custom debate, saved plans and debates), type-ahead for folders and models, the fit check, the price screen
+(worst case, typical, approve or cancel), live writer streams in tabs, combine, the Blow it up battle with an action
+line for every attacker and a ruling tally, the finale with the hand-off prompt (copy to clipboard), a reader for
+PRDs (rendered on the server), debates with a spoiler-guarded judge, the YOLO switch and the daily cap meter. Every
+decision shows a numbered list with one choice preselected and marked "(recommended)", and a way out. Press `?` for
+the shortcuts; they follow the terminal (`1`-`9` pick a choice, Enter takes the first, `d`, `p`, `o`, `r`, `a`, `f`, `c`,
+`n`, `Y`). Effects follow `prefers-reduced-motion` (and a switch in the footer); the background is WebGPU where the
+browser has it, and a still grid otherwise (the footer says which). No script, font or style comes from outside
+Squad, and the page needs no build step.
 
-**1.0.0 is the first stable release since 0.8.0.** It includes everything from 0.9.0-beta.1 plus the money-safety work below.
+To try it without spending anything, run `scripts/dev/web-demo.sh`: it starts a fake OpenRouter
+(`scripts/dev/mock-openrouter.py`, standard library only) and Squad against it, with a small repository to review.
 
-| | Highlight |
-|:--|:--|
-| 💸 | **You approve the worst case, never a guess.** Paid work is compared with your confirmation limit by its worst-case ceiling. Enter never approves work above that limit; press the key printed beside Run. |
-| 🧾 | **Headless plans need explicit consent.** In a terminal `squad run plan` asks before each paid stage. Headless and JSON runs need both `--yes` and `--max-usd` for any paid stage: exit 8 without consent, exit 6 when the cap is too low. Free stages need neither. |
-| 🔁 | **A stage is never bought twice.** Resume skips finished stages, continues only work that was never sent, and stops with exit 8 when a sent request has an unknown outcome, printing the `squad send` command to finish that stage by hand. |
-| 🛑 | **Quitting is safe while a paid reply streams.** Ctrl+C, `/stop`, `/clear`, `/models` and switching sessions cancel the reply first and keep the room open. In the chat input `q` types the letter; from menus and review screens it cancels or goes back. |
-| 🧭 | **Guided recovery and member fail-over** (new since 0.8.0): a failing member is replaced during the run, recovery choices are checked before they run, and F1 help keeps your place. |
-| 📄 | **Readable saved results** (new since 0.8.0): title-first documents, Home/End and g/G navigation, and `d` for technical run details. |
-| ⚡ | **Faster streaming** of long replies; the first chunk still appears immediately. |
+### Running the browser tests
 
-<details>
-<summary>⬆️ Upgrading from 0.8.0</summary>
+`tests/web-e2e/` is a Playwright suite that drives the real page against the compiled binary and the fake OpenRouter,
+so it spends nothing and needs no key. Each test starts its own mock and its own `squad -w local --no-open --port 0`
+(it reads the printed link with the one-time token), so tests share nothing and run side by side. It covers sign-in and
+reload, Plan My Idea from the price to the copied hand-off, cancel and Back, YOLO and the daily cap, a failing writer,
+the fit check, Code Review, Plan a New Feature, Design Review with real Chrome screenshots, both debates, saved runs,
+the keyboard, phone and desktop widths, reduced motion, the in-page overlay and contrast checks
+(`scripts/dev/overlay-check.js`, `scripts/dev/contrast-check.js`), and the 401 and 403 security smoke tests.
 
-- Existing sessions upgrade to saved-data version 28, with a recovery copy made before migration. Keep that copy if you need to reopen the session with an older build.
-- Scripts that run `squad run plan` headless with paid stages must now pass `--yes --max-usd <cap>`.
-- Full list: [CHANGELOG.md](CHANGELOG.md).
-
-</details>
-
-## 🧠 How it works
-
-You pick a question and the participants. Squad drives them through a guided chain, saving every step in a local SQLite room, and keeps a spending gate in front of each paid stage.
-
-```mermaid
-flowchart LR
-    Q([❓ Your question]) --> T
-    subgraph chain [🧭 Build a plan]
-        direction LR
-        T[🏆 Tournament<br/>blind drafts, peer scores] --> A[💣 Attack<br/>Blow it up]
-        A --> P[🩹 Patch<br/>fix what survived]
-        P --> N[💁 Negative Nancy<br/>attack, rewrite, attack]
-        N --> D[📋 Write the PRD]
-    end
-    G{{💸 Cost gate<br/>approve the worst case}} -.guards every paid stage.-> chain
-    D --> S[(💾 Saved result<br/>SQLite and log.md)]
+```sh
+cargo build --release                      # the suite uses target/release/squad (or set SQUAD_BIN)
+cd tests/web-e2e
+npm ci
+npx playwright install chromium            # once; on Linux add --with-deps
+npx playwright test                        # headless; about a minute
+npx playwright test flags                  # one file; add --headed to watch it
+E2E_WORKERS=1 npx playwright test          # one test at a time
 ```
 
-| Step | What happens |
-|:--|:--|
-| 🏆 **Tournament** | Members draft independent entries blind, rank each other and eliminate down to a champion. Later rounds deliberately share anonymous critiques. |
-| 💣 **Blow it up** | Attack the saved plan, challenge the attacks and rank the surviving findings. |
-| 🩹 **Patch the holes** | Revise the whole plan in place against those findings (a summary is sent back once for the full plan). The answer allowance grows with the plan (up to 64,000 tokens) and is part of the quoted worst case. |
-| 💁 **Negative Nancy** | List reasons the plan fails, rewrite it, then attack again. |
-| 📋 **Write the PRD** | Work backward from the finished result into a dependency-ordered document you can save and read. |
+Needs Node 20 or newer and Python 3 (for the mock). Design Review needs Chrome or Chromium to take its screenshots:
+the suite uses `SQUAD_CHROME`, then an installed Chrome or Chromium, then Playwright's own Chromium, and skips that one
+test with a clear message when none exists. On a machine Playwright has no Chromium build for, run
+`E2E_CHANNEL=chrome npx playwright test` to use the installed Google Chrome. There are no retries: a failing test is a
+real failure. `E2E_BROWSERS=all npx playwright test` also runs it in Firefox and WebKit. Inside a container, set
+`SQUAD_CHROME_NO_SANDBOX=1` so the Design Review test can start Chrome. After a failure, `npx playwright show-report` (or the traces in `test-results/`) shows what the page did.
 
-Follow the highlighted action after each result. You can write the PRD earlier or open More actions.
+| Command | What it does |
+|---|---|
+| `squad -w` or `squad -w local` | Listens on this computer only (`127.0.0.1:8787`). Prints a link with a one-use token and opens it. |
+| `squad -w all` | Listens on every network interface (port 8443). Refuses to start unless TLS and a login token are set up, and tells you exactly what is missing. |
+| `squad -y -w local`, `squad -y -w all` | The same, with YOLO on for the session (`-y` is never written to `.env`; the daily cap still applies). |
 
-> ⚠️ Agreement does not establish truth. Peer judging and a separate judge can both miss mistakes. Trace checks supplied sources; it does not research the web.
+For `-w all` you need all four of: `--tls-cert FILE` and `--tls-key FILE` (PEM), `--public-origin https://your.host`,
+and a token of 32 or more characters in a private (`chmod 600`) file given as `--web-token-file FILE`
+(or `SQUAD_WEB_TOKEN`). The token is never printed. Also: `--port N` (0 picks a free port), `--no-open`, and
+`--web-allow-path DIR` (repeatable; the browser may only read repositories under the launch folder and these).
+Each option has an environment variable: `SQUAD_WEB_PORT`, `SQUAD_WEB_CERT`, `SQUAD_WEB_KEY`, `SQUAD_WEB_ORIGIN`,
+`SQUAD_WEB_TOKEN_FILE`; they may also be lines in `--env-file FILE` or the config folder's `.env` (the shell
+environment wins over the file, and a flag wins over both). The `.env` in the folder you launch from is never read for
+`SQUAD_WEB_*`, because it may belong to a repository you do not trust, and `SQUAD_WEB_TOKEN` is accepted only from the
+shell environment (use `--web-token-file` for a file). The local link works once and expires after 10 minutes; a local
+session never idles out (it ends after 7 days), and `-w all` sessions end after 12 hours idle (an open tab keeps its
+session alive) or 7 days. The browser is opened through a private page under Squad's data folder
+(`~/.local/share/squad/run`), deleted when Squad stops, so the token never appears on a command line. `-w all` sends
+HSTS for one day, without `includeSubDomains`. Up to 256 connections are served at once (32 per client address), and a
+client must send its request within 15 seconds. Prices still come first: every price screen has a key, so a stale tab or a double click
+cannot approve the wrong step.
 
-<details>
-<summary>🔍 Follow one request</summary>
+## Blow it up
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor You
-    participant Room
-    participant Store as SQLite
-    participant Models as OpenRouter models
-    You->>Room: Question and approved settings
-    Room->>Store: Commit work
-    Room->>Models: Independent assignments
-    Models-->>Room: Entries and critiques
-    Room->>Store: Persist results
-    Room-->>You: Read result and choose next step
+Once the Ultimate PRD exists, the **💥 Blow it up** tab becomes available. Enter shows the worst-case price and asks. Then every member reads the Ultimate PRD and lists its worst defects at the same time, and the Squad Leader rules ACCEPT or REJECT on each (reviewers are labelled A, B, C in random order, never by model) and writes **Ultimate v2** with the accepted fixes. If v2 lost a section or under 80% of v1's words, v1 stays and the screen says why; v1 is never overwritten.
+
+```
+squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-ultimate-v2.prd.md   (the revised PRD)
+squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-blow-it-up.md        (every defect, then the rulings)
 ```
 
-The app sends model requests through OpenRouter and persists room events in SQLite. [Mechanism checks and offline verification](docs/install-proof/README.md) · [Mode reference](docs/modes/README.md).
+On the blow tab: Enter reads v2, `f` the findings, `v` v2, `u` the original. To blow up a run you already have, without paying for new PRDs: `squad --open ./squad-prds/<idea> --idea "what you typed"`.
 
-</details>
+## Configuration
 
-<a id="money-safety"></a>
+Squad reads `./.env`, else `~/.config/squad/.env` (macOS: `~/Library/Application Support/squad/.env`), or the file named by `--env-file`. Process environment variables win. See [`.env.example`](.env.example):
 
-## 🛡️ Money safety
-
-Squad is built so that the most it can spend is the number you saw and approved.
-
-| Guarantee | What it means for you |
-|:--|:--|
-| 💸 **Worst-case approval** | The worst-case ceiling, not the expected cost, decides whether explicit approval is required. |
-| ⏎ **Enter never approves above the limit** | By default quotes above **$2** need approval. On a review above your confirmation limit Enter goes Back; Run needs the key printed beside it, with the whole quote visible. |
-| 🤖 **Headless needs consent** | `squad run plan 'your goal' --yes --max-usd <cap>` for any paid stage. Missing consent exits **8**; a cap too low for the next stage exits **6** and earlier results stay saved. Finished stages whose charges are all final count only what they cost against the cap. Free stages need neither flag. |
-| 🔁 **Resume never rebuys** | `squad -r run plan` skips completed stages and continues only work that was never sent. A sent request with an unknown outcome stops with exit **8** and prints a `squad send` command with an explicit cap. |
-| 🛑 **Cancel keeps the room open** | Ctrl+C, `/stop`, `/clear`, `/models` and session switching cancel an in-flight paid reply first; repeat the action once cancellation settles. In the chat input `q` is just a letter. |
-| 📒 **Honest ledger** | Reported charges, conservative estimates and money held for unfinished calls are shown separately. Default session limit **$150** per local calendar day, per session. |
-
-<details>
-<summary>🚪 Exit codes for <code>squad run plan</code></summary>
-
-| Exit | Planning chain |
-|:--|:--|
-| 4 | Saved plan state is unreadable or invalid. Nothing is dispatched. |
-| 6 | The next stage exceeds the remaining cap. Earlier results stay saved. A displayed PRD quote above the allowance also exits 6. |
-| 8 | Paid consent is missing, or an unfinished stage has an unknown outcome or unsettled charge. A PRD receipt that fails validation or exceeds the allowance, or a quote that changes after consent, also exits 8. |
-
-Contest stages (Tournament, Blow it up, Patch, Negative Nancy and the PRD) use `SQUAD_DEBATE_CONFIRM_USD` (default $2) as their confirmation limit, while ordinary questions use `SQUAD_CONFIRM_USD` (default $2).
-
-Settings: `SQUAD_CONFIRM_USD` (ordinary confirmation, default $2), `SQUAD_DEBATE_CONFIRM_USD` (contest confirmation) and `SQUAD_DAILY_MAX_USD` (session limit). [Full pricing and limits](docs/pricing-and-limits.md) · [Recorded costs](docs/live-run-costs.md).
-
-</details>
-
-![The 1.0.0 approval review: the complete worst-case quote with the Run key printed beside it](docs/media/v1.0.0/approval.png)
-
-![Headless squad run plan with --yes and --max-usd, showing consent and the cap exit codes](docs/media/v1.0.0/headless.gif)
-
-<sub>In the recording, `show` is a tiny helper that prints the JSON error code.</sub>
-
-## 🚀 Quick start
-
-```bash
-export PATH="$HOME/.local/bin:$PATH"
-squad --version
-squad setup
-squad
+```dotenv
+OPENROUTER_API_KEY=
+SQUAD_JUDGE_MODEL=~anthropic/claude-opus-latest
+SQUAD_MODEL_GEMINI=~google/gemini-neon-latest
+SQUAD_MODEL_GPT=~openai/gpt-sol-latest
+SQUAD_MODEL_GROK=~x-ai/grok-latest
+SQUAD_MODEL_HAIKU=~anthropic/claude-haiku-latest
+SQUAD_MODEL_KIMI=~moonshotai/kimi-pro-latest
+SQUAD_FORMAT_MODEL=~anthropic/claude-haiku-latest
+# SQUAD_FALLBACK_MODELS=~anthropic/claude-haiku-latest
+# SQUAD_DAILY_MAX_USD=150
+# SQUAD_CHROME=/path/to/chrome   # Design Review's browser; found on its own when unset
 ```
 
-1. 🔑 `squad setup` asks for your OpenRouter key (masked) and shows the model picker. An OpenRouter key is required even for free models.
-2. 🆓 Choose the free roster, or paid Cheap, Mid and Premium presets (Mid is the default). Prices are shown.
-3. 🧭 Run `squad`, choose **Build a plan** and enter a question. Before the first paid tournament you review the forecast for the whole five-stage chain.
-4. 📄 Read the saved result.
+Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own model list. A model OpenRouter does not list is skipped, with the reason shown, rather than called at an unknown price.
 
-`squad doctor` checks your setup without opening a room. `squad -r` resumes the newest session; use `squad -r <session-id>` or `squad --resume <session-id>` for a known one. A bare `squad` starts a new session. Do not paste a key into a room message. [First-run walkthrough](docs/getting-started.md).
+## Money
 
-![Squad 1.0.0 setup: masked key entry followed by the model roster](docs/media/v1.0.0/setup.gif)
+- The worst case (every allowed output token at the listed price) is shown, and your approval asked, before the five calls and before the combine.
+- The real cost is shown afterwards. It is usually well under the worst case.
+- `SQUAD_DAILY_MAX_USD` (default 150) is a hard daily cap; Squad refuses to start work that would pass it.
+- An attempt whose outcome is unknown (a dropped connection) is counted at its maximum.
+- A failed call is tried again on the same model, up to 3 attempts with a 5 s wait, then on each model in `SQUAD_FALLBACK_MODELS` (default `~anthropic/claude-haiku-latest`), 3 tries each. Errors a retry cannot change (HTTP 400, 401, 403, 404, 422) are not retried: the call goes straight to the next fallback with a plain line saying so, while 429, 5xx and timeouts keep their retries. The Squad Leader is tried 3 times and never falls back. The price screen shows the worst case of all of it ("up to $X extra, approved now"), every attempt counts against the daily cap at its real cost (worst case when unknown), and retrying stops if the cap would be passed. A fallback's PRD is saved as `<idea>-<member>-via-<fallback>.prd.md`.
 
-![squad doctor checks your setup offline](docs/media/v1.0.0/doctor.png)
+## MCP server: every mode for coding agents
 
-![The in-app F1 help screen with keys and next steps for the current screen](docs/media/v1.0.0/help.png)
+`squad mcp` lets Claude Code, Codex, Cursor and any MCP client use Squad. Tools: `squad_plan_idea`,
+`squad_plan_feature`, `squad_code_review`, `squad_design_review`, `squad_debate` (each returns a `runId` at once), `squad_quote`
+(read-only worst-case upper bound, caching figure, pack stats, fit check, a one-use receipt), `squad_run_status`,
+`squad_run_result`, `squad_run_cancel`, `squad_runs_list` and `squad_roster`.
 
-## 📖 Read the result
-
-The saved document leads with the result; supporting evidence and run details stay one keypress away (`d` for technical details, Home/End and g/G to move). [Sessions and saved files](docs/getting-started.md#-sessions-and-saved-files).
-
-![A saved result in the reader: title first, then rankings](docs/media/v1.0.0/saved.png)
-
-## 📦 Install
-
-| Platform | Homebrew | Installer |
-|:--|:--|:--|
-| 🍎 macOS arm64 | `brew install shoemoney/tap/squad` | `curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \| bash` |
-| 🐧 Linux x64 (glibc 2.35+) | `brew install shoemoney/tap/squad` | same installer |
-| 🧱 Source | | [Locked build](docs/install.md#from-source) (Git, Rust 1.99.1, a C toolchain) |
-
-The one-line installer selects the latest **published stable release**. Run `squad --version` and select its tag on GitHub for the matching documentation. Installs are checked against a SHA-256 checksum and go into `~/.local/bin` without sudo.
-
-No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. [Prerequisites, pinning a release, uninstalling and install transcripts](docs/install.md).
-
-## 🥊 Modes
-
-🏆 Build: Tournament · 💣 Challenge: Blow it up · 📋 Finish: Bass Ackwards PRD. Start with `$tournament <brief>`; use `@all $tournament <brief>` for everyone, or name the entrants. `squad modes` lists them offline.
-
-<details>
-<summary>🥊 All 19 modes</summary>
-
-| Mode | What you get |
-|:--|:--|
-| 🥊 Debate · `$debate` | Two members argue; an optional judge scores and rules. |
-| 🏆 Tournament · `$tournament` | Blind entries compete through elimination. Participants judging is the default, with an honorary judge only if needed. Add `@judge` for a single judge. |
-| 🧊 Grill · `$grill` | Cross-examine a lead plan, then rebuild it. |
-| 📋 Census · `$census` | Find omissions in a plan, with a pause for your revision. |
-| ✅ Crosscheck · `$crosscheck` | Check a plan against a goal and challenge the findings. |
-| 📊 Survey · `$survey` | Collect independent perspectives and group the answers. |
-| 🔬 Probe · `$probe` | Compare explanations and propose checks that distinguish them. |
-| 🔨 Forge · `$forge` | Draft alternatives, critique them and test a fusion. |
-| 🔮 Forecast · `$forecast` | Pool forecasts for a dated yes/no question and expose cruxes. |
-| ⚖️ Decide · `$decide` | Score options against a rubric and inspect sensitivity. |
-| 🤝 Negotiate · `$negotiate` | Rehearse hypothetical negotiations and save a playbook. |
-| 💣 Blow it up · `$blow_it_up` | Attack a plan, challenge the attacks and rank surviving findings. |
-| 💁 Negative Nancy · `$negative_nancy` | List reasons a plan fails, revise it, then attack again. Also accepts `$why_it_fails`. |
-| 📖 Readback · `$readback` | Surface conflicting readings of a spec and ask you to resolve them. |
-| 🐛 Debug · `$debug` | Narrow a failure using tests you run and results you supply. |
-| 🔍 Trace · `$trace` | Audit claims against a source packet you supply. |
-| 🏅 Rank · `$rank` | Order supplied items through pair comparisons and audit cycles. |
-| 🎛️ Tune · `$tune` | Compare prompt revisions on a frozen suite with held-out cases. |
-| 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
-
-Tournament streams each submission, ballot and critique. The session's `log.md` sits beside `squad.db`; Page Up past the live transcript reads earlier rounds from it. F7 toggles the compact scoreboard. In the room, `/export tournament` writes the full saved exchange of the latest tournament in that room through a destination editor; if the room has no tournament nothing opens, and `/export room` exports the whole transcript. From a shell, use `squad -r <session-id> export tournament <contest-id> -o tournament.md`.
-
-If a saved member uses the reserved nickname `judge` or `peers`, rename that seat with `squad sessions rename-member <session-id> <old-nick> <new-nick>`. The rename keeps the saved transcript.
-
-[Input formats and detailed mode pages](docs/modes/README.md).
-
-</details>
-
-<a id="fail-over-and-mcp"></a>
-
-## 🛟 Fail-over and MCP
-
-When an eligible step exhausts its attempts, Squad replaces the failed model with another room member, preserving the role and input. Paid replacements must fit the original call bound; free replacements stay free; completed work is kept and the recovery is disclosed. A peer ballot stays with its voter and Tune keeps its frozen executor. [Recovery details](docs/troubleshooting.md).
-
-```bash
-squad mcp
+```sh
+claude mcp add --transport stdio squad -- /path/to/squad --env-file ~/.config/squad/.env mcp
+codex mcp add squad -- /path/to/squad --env-file ~/.config/squad/.env mcp
 ```
 
-`squad mcp` serves the same roster and session budget to a coding client over stdio or authenticated Streamable HTTP. Paid direct reviews (tournament, Grill, Forge, Blow it up, Negative Nancy) need an explicit `max_usd`; a worst case above `SQUAD_CONFIRM_USD` needs the server started with `--allow-self-confirm`. [Server and cost authorization](docs/mcp.md) · [Client configurations](docs/mcp-clients.md).
+Money stays gated: with no `max_usd` a paid call only quotes; a run starts only if its complete worst case is
+at or below `max_usd`; above `SQUAD_CONFIRM_USD` (default $2) the server needs `--allow-self-confirm`;
+`SQUAD_DAILY_MAX_USD` always applies; MCP runs never use YOLO. `repo_path` is confined to `--allow-path`
+folders (default: where you start the server). Also serves Streamable HTTP on loopback with a bearer token.
+Details: [docs/mcp.md](docs/mcp.md), setups: [docs/mcp-clients.md](docs/mcp-clients.md).
 
-<a id="command-reference"></a>
+## Other commands
 
-## ⌨️ Command reference
+- `squad mcp [--http ADDR] [--allow-path DIR] [--allow-self-confirm]`: the MCP server above.
 
-| Command | Purpose |
-|:--|:--|
-| `squad` | Open the room (`-r` resumes the newest session) |
-| `squad setup` | Configure a key and roster |
-| `squad doctor` | Check setup offline |
-| `squad modes` | List available modes offline |
-| `squad run plan` | Run or resume a planning chain |
-| `squad send` | Submit a room message |
-| `squad ping` | Check model reachability |
-| `squad models` · `squad catalog` | Print the roster · browse the model catalog |
-| `squad sessions` · `squad export` | List saved sessions · export saved results |
-| `squad mcp` | Serve the tool protocol |
-| `squad theme` | List or create themes |
-| `squad help` | Show command help |
+- `squad doctor [--online]`: show the configuration; with `--online`, check every model is listed with a price.
+- `squad setup`: enter your key and write the configuration file.
+- `squad theme list` / `squad theme new <name> --from dracula`, and `--theme <name>`: see [THEMES.md](THEMES.md).
+- `squad -y` / `squad --yolo`: start with YOLO on for this session (no price screens; the daily cap still applies). It beats `SET_YOLO`, is never written to `.env`, and Shift+Y still toggles in the app.
+- `squad --help`, `squad --version`.
 
-The full, generated reference with every flag is **[docs/cli.md](docs/cli.md)**. Use `squad <command> --help` for flags.
+## Building
 
-## 🔧 Troubleshooting
-
-| You see | Next step |
-|:--|:--|
-| Key required / rejected | Use `squad setup` to add or replace your OpenRouter key |
-| `DAILY_MAX_REACHED` | Reduce the work or use cheaper models; inspect spend and reservations before raising the limit |
-| `COST_UNKNOWN` | Refresh the catalog pricing; Squad refuses an unpriceable attempt (a `~` alias is priced from its own OpenRouter listing entry, so one the listing lacks is refused before any request) |
-| Room already open | Close the process using that session, or start a separate session |
-| `Terminal too small` | Resize to at least **80×24** |
-
-[Real error messages and recovery commands](docs/troubleshooting.md) · [Terminal support](docs/terminal-support.md) · [Accessibility and scripting](docs/accessibility-and-scripting.md).
-
-## 📍 Roadmap
-
-```mermaid
-flowchart LR
-    A[✅ 0.8.0<br/>first stable] --> B[✅ 0.9.0-beta.1<br/>guided chain]
-    B --> C[✅ 1.0.0<br/>money safety, stable]
-    C --> D[🔨 1.0.x<br/>follow-ups]
-    D --> E[⬜ 2.0<br/>Linux ARM64]
+```sh
+cargo build --release     # two crates: squad-ui (look and feel) and squad-cli (the app)
+cargo nextest run --workspace
 ```
 
-| State | Work |
-|:--|:--|
-| ✅ Done | 1.0.0 stable: worst-case approval, headless consent, never-rebuy resume, safe cancel, guided recovery, member fail-over, readable results |
-| 🔨 1.0.x | Account-wide daily maximum across sessions · a caller cap requirement for paid `squad send --yes` · document-local references in non-Tune exports · extra paid-review and resize regression coverage ([details](docs/reports/v1.0.0-deferred.md)) |
-| ⬜ Later | Linux ARM64 builds, deferred to 2.0 · a runnable no-key offline demo for installed-app users |
+Earlier versions had many more features (modes, `run plan`, sessions). The MCP server is back, rebuilt on this engine. They were removed on purpose and live in git history on the branch `archive/full-squad-1.0`; `docs/steps/parked.md` lists what to bring back. The plan for this version is in `docs/steps/step-1.md`.
 
-[1.0.0 release notes](docs/release/notes-v1.0.0.md) · [Changelog](CHANGELOG.md). These are plans, not release promises.
-
-<details>
-<summary>🧪 Evidence and limits</summary>
-
-| Evidence | Scope |
-|:--|:--|
-| [Offline review kit](docs/review-kit/v2/README.md) | Executable recovery, setup and lifecycle journeys; synthetic providers |
-| [Recorded chain cost example](docs/live-run-costs.md) | One supplied real-model measurement, not a price quote or quality benchmark |
-| [Branch verification](docs/install-proof/README.md) | Install attempts, offline checks and remaining gaps |
-| [Security review](docs/reports/m6-ops-security.md) | Operations and security checks at its stated revision |
-
-Earlier recordings under [`docs/media/v0.9.0`](docs/media/v0.9.0/index.md) show 0.9.0-beta.1 with synthetic offline fixtures, not live model calls.
-
-</details>
-
-## 🤝 Contributing
-
-🐛 [Report a bug](https://github.com/shoemoney/squad/issues) with your version, terminal and reproduction steps. Keep credentials and private prompts out of reports. Build with the pinned toolchain (`rust-toolchain.toml`) and run the relevant checks before proposing a change. Licensed Apache-2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-
----
-
-<div align="center">
-
-🥊 Bring a question. Leave with fewer untested assumptions. 🎉
-
-[Report a bug](https://github.com/shoemoney/squad/issues) · [Releases](https://github.com/shoemoney/squad/releases) · [Back to top](#top)
-
-</div>
+License: Apache-2.0.
