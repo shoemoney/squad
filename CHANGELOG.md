@@ -10,10 +10,10 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- **Esc stops a repository read the screen is still showing.** The read runs on a worker thread. A key was applied only after the app took a result that had already finished but had not been drawn, so Esc (stop reading, while that line is up) left for the menu. Keys during a read are handled first. Esc stops the read and stays on the repository screen; a second Esc goes back.
+- **Esc stops a repository read the screen is still showing.** The read runs on a worker thread. A key was applied only after the app took a result that had already finished but had not been drawn, so Esc (stop reading, while that line is up) left for the menu. Keys during a read are handled first. Esc stops the read and stays on the repository screen; a second Esc goes back. A highlight moved while that line is up stays on that row when the result appears.
 - **The installer speaks 1.0.** Its next steps say `squad setup` saves your key and `squad` opens the start menu (not "the room"), and removal messages talk about config and data instead of sessions.
 - **The Homebrew formula installs what the archive holds.** It no longer asks for shell completions and a man page that 1.0 does not ship (`brew install` would have failed), and its description is the 1.0 one.
-- **An archive tag no longer starts a release.** The Release workflow runs on `vMAJOR.MINOR.PATCH` tags (a prerelease suffix is still allowed). `archive/v1.0.0-draft` matched the previous pattern because it contains `1.0.0`, and the plan job then rejected it.
+- **An archive tag no longer starts a release.** The Release workflow runs only on a `vMAJOR.MINOR.PATCH` tag, or that tag plus a hyphen and a prerelease suffix. `archive/v1.0.0-draft` matched the previous pattern because it contains `1.0.0`, and a junk suffix on a version tag would have started the plan job and then been rejected.
 
 ## [1.0.0] - 2026-12-08
 

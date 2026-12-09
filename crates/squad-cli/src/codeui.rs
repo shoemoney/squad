@@ -90,6 +90,9 @@ pub struct RepoView {
     scanning: Option<Scanning>,
     focus: Focus,
     selected: usize,
+    /// The highlight moved while this read was still on screen. Applying the
+    /// result must not snap it back to the recommended row.
+    highlight_moved: bool,
     suggestions: Vec<String>,
     pick: Option<usize>,
     scroll: usize,
@@ -130,6 +133,7 @@ impl RepoView {
             scanning: None,
             focus: Focus::Options,
             selected: 0,
+            highlight_moved: false,
             suggestions: Vec::new(),
             pick: None,
             scroll: 0,
@@ -148,6 +152,7 @@ impl RepoView {
         let typed = codepack::expand_home(self.path.trim());
         self.is_git = codepack::is_git_repo(Path::new(&typed));
         self.selected = 0;
+        self.highlight_moved = false;
         let cancel = Arc::new(AtomicBool::new(false));
         let finished = Arc::new(AtomicBool::new(false));
         let (tx, rx) = std::sync::mpsc::channel();
@@ -202,18 +207,29 @@ impl RepoView {
         };
         match s.rx.try_recv() {
             Ok(result) => {
-                self.scan = result;
-                self.scanning = None;
-                self.selected = self.recommended();
+                self.finish_scan(result);
                 true
             }
             Err(TryRecvError::Empty) => false,
             Err(TryRecvError::Disconnected) => {
-                self.scan = Err("Squad could not read the repository.".to_owned());
-                self.scanning = None;
-                self.selected = self.recommended();
+                self.finish_scan(Err("Squad could not read the repository.".to_owned()));
                 true
             }
+        }
+    }
+
+    /// Show a finished read. A highlight the user moved while "Reading the repo…"
+    /// was still up stays on that row; otherwise the screen opens on the recommendation.
+    fn finish_scan(&mut self, result: Result<Pack, String>) {
+        let moved = self.highlight_moved;
+        self.scan = result;
+        self.scanning = None;
+        self.highlight_moved = false;
+        if moved {
+            let n = self.items().len();
+            self.selected = if n == 0 { 0 } else { self.selected.min(n - 1) };
+        } else {
+            self.selected = self.recommended();
         }
     }
 
@@ -315,16 +331,23 @@ impl RepoView {
                     .to_owned(),
             );
             self.selected = self.recommended();
+            self.highlight_moved = false;
             return RepoAct::None;
         }
         match self.focus {
             Focus::Options => match key.code {
                 KeyCode::Up | KeyCode::Char('k') => {
+                    if self.scanning.is_some() {
+                        self.highlight_moved = true;
+                    }
                     let n = self.items().len();
                     self.selected = (self.selected + n - 1) % n;
                     RepoAct::None
                 }
                 KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
+                    if self.scanning.is_some() {
+                        self.highlight_moved = true;
+                    }
                     let n = self.items().len();
                     self.selected = (self.selected + 1) % n;
                     RepoAct::None
