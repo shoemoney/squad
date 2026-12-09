@@ -456,9 +456,9 @@ do_uninstall() {
     say "[dry run] would remove $target ($out)"
     return 0
   fi
-  rm -f "$target" || die "cannot remove $target. Check directory permissions, then retry --uninstall --dir $dir. No config or sessions were touched."
+  rm -f "$target" || die "cannot remove $target. Check directory permissions, then retry --uninstall --dir $dir. No config or data was touched."
   ok "Removed $target ($out)."
-  say "Your key, config and sessions were not touched:"
+  say "Your key, config and data were not touched:"
   say "  config: ~/.config/squad (Linux) or ~/Library/Application Support/squad (macOS)"
   say "  data:   ~/.local/share/squad (Linux) or ~/Library/Application Support/squad (macOS)"
   say "If you added a PATH line to a shell rc file, you can delete it."
@@ -570,10 +570,9 @@ main() {
 
   say ""
   say "${BOLD}Next:${RESET}"
-  say "  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in"
-  say "     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS."
+  say "  1. Get an OpenRouter key (https://openrouter.ai/keys), then run: squad setup   (it saves the key privately)"
   say "  2. Run: squad doctor     (it checks your setup and says what to fix)"
-  say "  3. Run: squad            (opens the room)"
+  say "  3. Run: squad            (opens the start menu)"
   say ""
   local removal quoted_dir quoted_version
   printf -v quoted_dir '%q' "$dir"
@@ -587,7 +586,7 @@ main() {
     printf -v quoted_version '%q' "$tag"
     removal="$removal --version $quoted_version"
   fi
-  say "To remove this copy (your config and sessions are kept):"
+  say "To remove this copy (your config and data are kept):"
   say "  $removal"
 }
 

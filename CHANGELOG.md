@@ -51,6 +51,7 @@ Squad 1.0 is a rebuild. Ask "What do you want to plan?", five AI models each wri
 
 ### Fixed
 
+- **The installer speaks 1.0.** Its next steps say `squad setup` saves your key and `squad` opens the start menu (not "the room"), and removal messages talk about config and data instead of sessions.
 - **The Homebrew formula installs what the archive holds.** It no longer asks for shell completions and a man page that 1.0 does not ship (`brew install` would have failed), and its description is the 1.0 one.
 - **Release builds run again.** The release workflow passed dist's whole manifest, changelog text included, between jobs; GitHub dropped that output as one that "may contain secret", so every build job was skipped and the release had no binaries. The job outputs now leave out the changelog text (release notes come from `scripts/release-notes.py`).
 - **Phone rail names are no longer cut off.** With DejaVu Sans a bold "Deepseek" needed 77 px of a 64 px slot at 390 px once its clock and count showed. On phones the rail uses regular-weight names, a slightly smaller count and tighter spacing (the name now gets 70 px).
