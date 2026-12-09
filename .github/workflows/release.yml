@@ -41,7 +41,10 @@ permissions:
 on:
   push:
     tags:
-      - '**[0-9]+.[0-9]+.[0-9]+*'
+      # vMAJOR.MINOR.PATCH, optional prerelease suffix (v1.0.1, v0.9.0-beta.1).
+      # cargo-dist's `**[0-9]+.[0-9]+.[0-9]+*` also matches archive/v1.0.0-draft,
+      # and scripts/release-notes.py then fails the plan job before any build.
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
 
 # Preserve hand-maintained retries, notes and latest policy when regenerating dist CI.
 concurrency:

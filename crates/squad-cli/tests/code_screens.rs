@@ -701,6 +701,16 @@ fn the_repo_read_shows_its_progress_and_escape_stops_it_without_leaving_the_scre
     let root = repo_in(tmp.path(), "demo");
     let (mut app, _rx) = app_in(&root, Look::plain());
     app.update(key(KeyCode::Char('3')));
+    // The worker often finishes before the next key on a fast runner. Do not tick:
+    // a tick would show that result. Esc must still stop the read the screen shows.
+    let start = std::time::Instant::now();
+    while !app.repo_result_waiting() {
+        assert!(
+            start.elapsed() < std::time::Duration::from_secs(10),
+            "the repo read never finished"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
     let text = screen(&mut app, 100, 30);
     assert!(text.contains("Reading the repo\u{2026}"), "{text}");
     assert!(text.contains("Esc"), "{text}");

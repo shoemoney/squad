@@ -6,6 +6,15 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-09
+
+### Fixed
+
+- **Esc stops a repository read the screen is still showing.** The read runs on a worker thread. A key was applied only after the app took a result that had already finished but had not been drawn, so Esc (stop reading, while that line is up) left for the menu. Keys during a read are handled first. Esc stops the read and stays on the repository screen; a second Esc goes back.
+- **The installer speaks 1.0.** Its next steps say `squad setup` saves your key and `squad` opens the start menu (not "the room"), and removal messages talk about config and data instead of sessions.
+- **The Homebrew formula installs what the archive holds.** It no longer asks for shell completions and a man page that 1.0 does not ship (`brew install` would have failed), and its description is the 1.0 one.
+- **An archive tag no longer starts a release.** The Release workflow runs on `vMAJOR.MINOR.PATCH` tags (a prerelease suffix is still allowed). `archive/v1.0.0-draft` matched the previous pattern because it contains `1.0.0`, and the plan job then rejected it.
+
 ## [1.0.0] - 2026-12-08
 
 Squad 1.0 is a rebuild. Ask "What do you want to plan?", five AI models each write a complete PRD at the same time, and the Squad Leader combines them into one Ultimate PRD. One OpenRouter key runs everything.
@@ -51,8 +60,6 @@ Squad 1.0 is a rebuild. Ask "What do you want to plan?", five AI models each wri
 
 ### Fixed
 
-- **The installer speaks 1.0.** Its next steps say `squad setup` saves your key and `squad` opens the start menu (not "the room"), and removal messages talk about config and data instead of sessions.
-- **The Homebrew formula installs what the archive holds.** It no longer asks for shell completions and a man page that 1.0 does not ship (`brew install` would have failed), and its description is the 1.0 one.
 - **Release builds run again.** The release workflow passed dist's whole manifest, changelog text included, between jobs; GitHub dropped that output as one that "may contain secret", so every build job was skipped and the release had no binaries. The job outputs now leave out the changelog text (release notes come from `scripts/release-notes.py`).
 - **Phone rail names are no longer cut off.** With DejaVu Sans a bold "Deepseek" needed 77 px of a 64 px slot at 390 px once its clock and count showed. On phones the rail uses regular-weight names, a slightly smaller count and tighter spacing (the name now gets 70 px).
 - **The web header fits a 360 px phone with wide system fonts.** With DejaVu Sans (Linux) and a $150.00 cap the theme button sat 21 px past the screen edge. Below 381 px the header's gaps, mark and money text are a little smaller; the phone test now uses a $150 cap.

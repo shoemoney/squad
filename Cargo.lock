@@ -2491,7 +2491,7 @@ dependencies = [
 
 [[package]]
 name = "squad-cli"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "axum",
  "chrono",
@@ -2525,7 +2525,7 @@ dependencies = [
 
 [[package]]
 name = "squad-ui"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crossterm",
  "figlet-rs",
