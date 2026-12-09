@@ -51,6 +51,7 @@ Squad 1.0 is a rebuild. Ask "What do you want to plan?", five AI models each wri
 
 ### Fixed
 
+- **The web header fits a 360 px phone with wide system fonts.** With DejaVu Sans (Linux) and a $150.00 cap the theme button sat 21 px past the screen edge. Below 381 px the header's gaps, mark and money text are a little smaller; the phone test now uses a $150 cap.
 - **A streaming smoothness test no longer fails on busy CI runners.** `six_streams_of_twenty_thousand_words_stay_smooth` keeps its 250 ms slowest-frame limit; its whole-run limit is now 60 s, enough to catch work that grows with the whole text without failing a loaded debug build (21-24 s measured on hosted runners).
 
 - **Signing in after a restart loads the new scripts.** An open tab that fell back to the sign-in form after Squad restarted kept running its old JavaScript once you signed in. A successful sign-in now reloads the page (path and query, no hash); it only runs from the submitted form, so a failing state call afterwards shows the form instead of looping.
