@@ -394,6 +394,15 @@ h1 > .icon, h2 > .icon, h3 > .icon, h4 > .icon, .winner > .icon { margin-right: 
   .lane-model { display: none; }
 }
 
+/* Narrow phones with wide system fonts (DejaVu, Roboto): the header row must still fit mark,
+   money, YOLO and the theme button with a $150.00 cap. */
+@media (max-width: 380px) {
+  .bar { gap: .2rem; }
+  .mark { width: 1.6rem; height: 1.6rem; }
+  .budget-label, .budget-num, .budget-of { font-size: .78rem; }
+  .switch { padding: .2rem .35rem .2rem .2rem; gap: .25rem; font-size: .82rem; }
+}
+
 /* ---- the squad at work: calls in flight (see createRail in fx.js) ---- */
 .rail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; margin: 0; }
 .rail[data-open="true"] { grid-template-rows: 1fr; margin: 0 0 .75rem; }

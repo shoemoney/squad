@@ -50,7 +50,7 @@ test('signing in again reloads the page so new scripts load, and cannot loop', a
 for (const width of [360, 390]) {
   for (const yolo of [false, true]) {
     test.describe(`phone ${width}px, YOLO ${yolo ? 'on' : 'off'}`, () => {
-      test.use({ viewport: { width, height: 844 }, stackOptions: { args: yolo ? ['-y'] : [] } });
+      test.use({ viewport: { width, height: 844 }, stackOptions: { args: yolo ? ['-y'] : [], env: { SQUAD_DAILY_MAX_USD: '150' } } });
       test('the whole budget amount is readable and clear of the YOLO switch', async ({ app }) => {
         const num = app.locator('.budget-num');
         await expect(num).toContainText('$');
