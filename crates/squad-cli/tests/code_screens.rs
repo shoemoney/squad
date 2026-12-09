@@ -108,6 +108,18 @@ fn screen(app: &mut App, width: u16, height: u16) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+/// Wait until the worker has queued a result, without ticking. A tick would
+/// show that result and hide the race these tests exist for.
+fn wait_for_queued_repo_result(app: &App) {
+    let start = std::time::Instant::now();
+    while !app.repo_result_waiting() {
+        assert!(
+            start.elapsed() < std::time::Duration::from_secs(60),
+            "the repo read never finished"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}
 /// Let the repo read on its worker thread finish: tick until the "Reading the repo" line is gone.
 fn settle(app: &mut App) {
     for _ in 0..400 {
@@ -701,6 +713,9 @@ fn the_repo_read_shows_its_progress_and_escape_stops_it_without_leaving_the_scre
     let root = repo_in(tmp.path(), "demo");
     let (mut app, _rx) = app_in(&root, Look::plain());
     app.update(key(KeyCode::Char('3')));
+    // The worker often finishes before the next key on a fast runner. Do not tick:
+    // a tick would show that result. Esc must still stop the read the screen shows.
+    wait_for_queued_repo_result(&app);
     let text = screen(&mut app, 100, 30);
     assert!(text.contains("Reading the repo\u{2026}"), "{text}");
     assert!(text.contains("Esc"), "{text}");
@@ -718,6 +733,29 @@ fn the_repo_read_shows_its_progress_and_escape_stops_it_without_leaving_the_scre
     // A second Esc goes back.
     app.update(key(KeyCode::Esc));
     assert_eq!(app.screen, Screen::Menu);
+}
+
+#[test]
+fn a_highlight_moved_while_the_repo_read_is_still_showing_is_kept() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    // The result is queued and the screen still says it is reading. Down moves
+    // the highlight; showing the result in that same turn must not snap it back.
+    wait_for_queued_repo_result(&app);
+    let before = screen(&mut app, 100, 30);
+    assert!(before.contains("Reading the repo\u{2026}"), "{before}");
+    app.update(key(KeyCode::Down));
+    let text = screen(&mut app, 100, 30);
+    assert!(
+        text.contains("\u{25b8} 2  Change folder") && !text.contains("Reading the repo\u{2026}"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("\u{25b8} 1  Read this repo"),
+        "the move was snapped back to the recommendation\n{text}"
+    );
 }
 
 #[test]

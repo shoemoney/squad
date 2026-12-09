@@ -760,8 +760,21 @@ impl App {
         }
     }
 
+    /// The repo worker has finished and the screen has not shown that result yet.
+    pub fn repo_result_waiting(&self) -> bool {
+        self.repo.as_ref().is_some_and(|r| r.result_waiting())
+    }
+
     pub fn update(&mut self, msg: Msg) {
-        self.poll_repo();
+        // A key while the repo screen still says it is reading must be handled
+        // against that state. Polling first applies a result the user has not
+        // seen, and Esc (stop reading) then leaves for the menu.
+        let key_during_scan = matches!(msg, Msg::Key(_))
+            && self.screen == Screen::Repo
+            && self.repo.as_ref().is_some_and(|r| r.is_scanning());
+        if !key_during_scan {
+            self.poll_repo();
+        }
         match msg {
             Msg::Tick => {}
             Msg::Paste(text) => {
@@ -790,6 +803,12 @@ impl App {
                 app.yolo_advance();
                 app.continue_after_skip();
             }),
+        }
+        if key_during_scan {
+            // The key was applied to the reading screen. A result that arrived
+            // in the same turn can show now, unless Esc already stopped the read
+            // (that drops the receiver, so this poll does nothing).
+            self.poll_repo();
         }
     }
 

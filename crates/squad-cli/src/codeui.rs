@@ -90,6 +90,9 @@ pub struct RepoView {
     scanning: Option<Scanning>,
     focus: Focus,
     selected: usize,
+    /// The highlight moved while this read was still on screen. Applying the
+    /// result must not snap it back to the recommended row.
+    highlight_moved: bool,
     suggestions: Vec<String>,
     pick: Option<usize>,
     scroll: usize,
@@ -103,6 +106,8 @@ struct Scanning {
     started: std::time::Instant,
     rx: std::sync::mpsc::Receiver<Result<Pack, String>>,
     cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// Set after the worker has queued its result. The screen may still say it is reading.
+    finished: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// A folder with fewer text files than this is probably the wrong one, so Change folder is recommended.
@@ -128,6 +133,7 @@ impl RepoView {
             scanning: None,
             focus: Focus::Options,
             selected: 0,
+            highlight_moved: false,
             suggestions: Vec::new(),
             pick: None,
             scroll: 0,
@@ -146,21 +152,30 @@ impl RepoView {
         let typed = codepack::expand_home(self.path.trim());
         self.is_git = codepack::is_git_repo(Path::new(&typed));
         self.selected = 0;
+        self.highlight_moved = false;
         let cancel = Arc::new(AtomicBool::new(false));
+        let finished = Arc::new(AtomicBool::new(false));
         let (tx, rx) = std::sync::mpsc::channel();
         let flag = cancel.clone();
+        let done = finished.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(codepack::build_cancellable(
+            let result = codepack::build_cancellable(
                 Path::new(&typed),
                 &codepack::PackOptions::default(),
                 &flag,
-            ));
+            );
+            // Publish only after the result is queued, so a waiter cannot observe
+            // "finished" and then find the channel empty.
+            if tx.send(result).is_ok() {
+                done.store(true, std::sync::atomic::Ordering::Release);
+            }
         });
         self.scan = Err(String::new());
         self.scanning = Some(Scanning {
             started: std::time::Instant::now(),
             rx,
             cancel,
+            finished,
         });
         self.scroll = 0;
     }
@@ -176,6 +191,14 @@ impl RepoView {
         self.scanning.is_some()
     }
 
+    /// The worker has queued a result that [`RepoView::poll`] has not taken.
+    /// The screen still shows "Reading the repo…" until the next poll.
+    pub fn result_waiting(&self) -> bool {
+        self.scanning
+            .as_ref()
+            .is_some_and(|s| s.finished.load(std::sync::atomic::Ordering::Acquire))
+    }
+
     /// Take the finished read, if there is one. Returns true when the screen changed.
     pub fn poll(&mut self) -> bool {
         use std::sync::mpsc::TryRecvError;
@@ -184,18 +207,29 @@ impl RepoView {
         };
         match s.rx.try_recv() {
             Ok(result) => {
-                self.scan = result;
-                self.scanning = None;
-                self.selected = self.recommended();
+                self.finish_scan(result);
                 true
             }
             Err(TryRecvError::Empty) => false,
             Err(TryRecvError::Disconnected) => {
-                self.scan = Err("Squad could not read the repository.".to_owned());
-                self.scanning = None;
-                self.selected = self.recommended();
+                self.finish_scan(Err("Squad could not read the repository.".to_owned()));
                 true
             }
+        }
+    }
+
+    /// Show a finished read. A highlight the user moved while "Reading the repo…"
+    /// was still up stays on that row; otherwise the screen opens on the recommendation.
+    fn finish_scan(&mut self, result: Result<Pack, String>) {
+        let moved = self.highlight_moved;
+        self.scan = result;
+        self.scanning = None;
+        self.highlight_moved = false;
+        if moved {
+            let n = self.items().len();
+            self.selected = if n == 0 { 0 } else { self.selected.min(n - 1) };
+        } else {
+            self.selected = self.recommended();
         }
     }
 
@@ -297,16 +331,23 @@ impl RepoView {
                     .to_owned(),
             );
             self.selected = self.recommended();
+            self.highlight_moved = false;
             return RepoAct::None;
         }
         match self.focus {
             Focus::Options => match key.code {
                 KeyCode::Up | KeyCode::Char('k') => {
+                    if self.scanning.is_some() {
+                        self.highlight_moved = true;
+                    }
                     let n = self.items().len();
                     self.selected = (self.selected + n - 1) % n;
                     RepoAct::None
                 }
                 KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
+                    if self.scanning.is_some() {
+                        self.highlight_moved = true;
+                    }
                     let n = self.items().len();
                     self.selected = (self.selected + 1) % n;
                     RepoAct::None

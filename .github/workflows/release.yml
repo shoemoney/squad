@@ -41,7 +41,16 @@ permissions:
 on:
   push:
     tags:
-      - '**[0-9]+.[0-9]+.[0-9]+*'
+      # vMAJOR.MINOR.PATCH, or the same tag plus a prerelease suffix
+      # (v1.0.1, v0.9.0-beta.1). These are GitHub filter patterns, not
+      # regular expressions: `+` means one or more of the preceding
+      # character class (the docs' own example is `v[12].[0-9]+.[0-9]+`)
+      # and `.` is literal. The pattern matches the whole tag.
+      # cargo-dist's `**[0-9]+.[0-9]+.[0-9]+*` also matches archive/v1.0.0-draft,
+      # and a trailing `*` matches suffixes scripts/release-notes.py rejects.
+      # Either one fails the plan job before any build.
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
 
 # Preserve hand-maintained retries, notes and latest policy when regenerating dist CI.
 concurrency:
