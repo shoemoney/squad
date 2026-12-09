@@ -1,7 +1,7 @@
 # Release template: dist/homebrew/render.py fills every @...@ placeholder.
 # Rendered as an artifact only; publishing a tap requires the owner's decision.
 class Squad < Formula
-  desc "Terminal chat room for multiple language models through OpenRouter"
+  desc "Several OpenRouter models write a PRD for your idea, then one combines them"
   homepage "https://github.com/shoemoney/squad"
   version "@VERSION@"
   license "Apache-2.0"
@@ -22,10 +22,6 @@ class Squad < Formula
 
   def install
     bin.install "squad"
-    bash_completion.install "squad.bash" => "squad"
-    zsh_completion.install "_squad"
-    fish_completion.install "squad.fish"
-    man1.install "squad.1"
   end
 
   test do
