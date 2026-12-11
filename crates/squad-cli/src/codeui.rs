@@ -250,9 +250,6 @@ impl RepoView {
             self.refresh_suggestions();
         }
     }
-    pub fn viewing_skipped(&self) -> bool {
-        self.focus == Focus::Skipped
-    }
 
     /// The choices for what the folder turned out to be, the recommended one marked.
     fn items(&self) -> Vec<(RepoChoice, String)> {
@@ -756,10 +753,6 @@ impl FitView {
             paths: None,
             suggestions: Vec::new(),
         }
-    }
-
-    pub fn typing_paths(&self) -> bool {
-        self.paths.is_some()
     }
 
     fn pick(&mut self, index: usize) -> FitAct {

@@ -6,6 +6,23 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- **A crafted base URL can no longer send your key over plain http.** The check that allows `http://` only for this machine now reads the host the way the HTTP client does, so `http://evil.example\@127.0.0.1/...` is refused (a backslash acts as `/`, which made the real host `evil.example`). `https://` anywhere and `http://` to `localhost`, `127.0.0.1` and `[::1]` still work.
+- **`SQUAD_THEME` and `SQUAD_FX` in your env file now work.** `.env.example` offered them, but only the process environment was read. Order: `--theme`, then the process environment, then the env file, then `<config-root>/theme`. A bad `SQUAD_FX` value in the file is ignored rather than turning colour off.
+- **`squad --help` and `squad mcp --help` list `squad_design_review`** with the other MCP tools.
+
+### Docs
+
+- README: Custom debate is menu 6, and a new "Other ways to install" section (the installer one-liner, Homebrew, build from source) that the installer's unsupported-platform message links to.
+- THEMES.md describes 1.0: `--theme`, `SQUAD_THEME`, `squad theme list` and `new`, `NO_COLOR`; no in-app picker, no links to missing files.
+- `.env.example` lists `OPENROUTER_BASE_URL`, `SET_YOLO`, `SQUAD_CHROME` and `SQUAD_CONFIRM_USD`, all commented out.
+- Release config and the Homebrew tap script no longer point at docs that do not exist.
+
+### Removed
+
+- 25 unused internal functions in `squad-ui` and `squad-cli` (no behaviour change).
+
 ## [1.0.1] - 2026-12-09
 
 ### Fixed

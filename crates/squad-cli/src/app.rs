@@ -59,16 +59,22 @@ pub struct Look {
     pub ansi16: bool,
 }
 impl Look {
-    pub fn detect() -> Self {
+    /// `file` holds the env file's lines: `SQUAD_THEME` and `SQUAD_FX` there apply when the
+    /// flag and the process environment say nothing.
+    pub fn detect(file: &[(String, String)]) -> Self {
         // No terminal probing: motion is full unless the session is remote (SQUAD_FX overrides).
-        match TerminalCaps::detect(true) {
+        match TerminalCaps::detect_with_file(true, file) {
             Ok(caps) => {
-                let theme = frame::setup_theme(None);
+                let (no_color, ansi16, level) = (
+                    caps.color == ColorTier::NoColor,
+                    caps.color == ColorTier::Ansi16,
+                    caps.level,
+                );
                 Self {
-                    no_color: caps.color == ColorTier::NoColor,
-                    ansi16: caps.color == ColorTier::Ansi16,
-                    level: caps.level,
-                    theme,
+                    no_color,
+                    ansi16,
+                    level,
+                    theme: frame::theme_for(caps, None),
                 }
             }
             Err(_) => Self::plain(),

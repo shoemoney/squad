@@ -174,16 +174,6 @@ pub fn interpolate(a: Color, b: Color, t: f64) -> Color {
         }
     }
 }
-pub fn darken(color: Color, factor: f64) -> Color {
-    match color {
-        Color::Rgb(r, g, b) => {
-            let mut c = Oklch::from_rgb(r, g, b);
-            c.l *= factor.clamp(0., 1.);
-            c.color()
-        }
-        _ => color,
-    }
-}
 /// Nearest xterm cube entry; deliberately independent of emulator-specific ANSI slots.
 pub fn cube256(color: Color) -> Color {
     fn nearest(v: u8) -> u8 {
@@ -540,22 +530,6 @@ impl Palette {
             ColorTier::Indexed256 if self.mode == ThemeMode::Dark => cube256(GOLD),
             _ => self.role(Role::Accent),
         }
-    }
-    /// Every foreground this palette can hand out, with the contrast it must reach.
-    pub fn audit_entries(&self) -> Vec<(String, Color, f64)> {
-        let mut entries = Vec::new();
-        for slot in 0..12 {
-            entries.push((
-                format!("member {slot}"),
-                self.member("extra", slot),
-                TEXT_CONTRAST,
-            ));
-        }
-        for role in Role::ALL {
-            entries.push((format!("{role:?}"), self.role(role), role.min_contrast()));
-        }
-        entries.push(("chrome".into(), self.chrome(), TEXT_CONTRAST));
-        entries
     }
     /// Bring a colour produced elsewhere (markdown, syntax themes, effects) onto this
     /// palette: reduce it to the terminal tier, and keep it readable on a light background.

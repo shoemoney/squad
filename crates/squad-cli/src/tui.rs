@@ -70,8 +70,13 @@ pub async fn run(config: Config, open: Option<Open>, yolo_flag: bool) -> Result<
     };
     let cwd_for_menu = cwd.clone();
     let env_file_flag = config.env_file.clone();
+    let look_file: Vec<(String, String)> = yolo_file
+        .as_deref()
+        .and_then(|p| std::fs::read_to_string(p).ok().map(|t| (p.to_owned(), t)))
+        .and_then(|(p, t)| crate::config::parse_env(&t, &p).ok())
+        .unwrap_or_default();
     let (cmd_tx, mut ev_rx) = engine::spawn(config, cwd, ledger)?;
-    let look = Look::detect();
+    let look = Look::detect(&look_file);
     let mut app = App::new(look, members, cmd_tx.clone());
     app.set_base(cwd_for_menu);
     app.set_env_file(env_file_flag);

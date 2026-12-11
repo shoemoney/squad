@@ -153,28 +153,6 @@ impl Chrome {
     pub fn quit_done(&self, elapsed: Duration) -> bool {
         elapsed >= self.quit_duration()
     }
-    /// Full-buffer collapse is allowed only by the caller's capability gate. Protected text is spared.
-    pub fn power_down(&self, buf: &mut Buffer, rect: Rect, elapsed: Duration, protected: &[Rect]) {
-        let ms = if self.quit_done(elapsed) {
-            250
-        } else {
-            elapsed.as_millis() as u64
-        };
-        let half_height =
-            f64::from(rect.height) / 2.0 * (1.0 - (ms.min(180) as f64 / 180.0).powi(2));
-        let half_width = f64::from(rect.width) / 2.0
-            * (1.0 - (ms.saturating_sub(180).min(70) as f64 / 70.0).powi(2));
-        let cy = rect.y + rect.height / 2;
-        let cx = rect.x + rect.width / 2;
-        visit(buf, rect, protected, |x, y, cell| {
-            if ms >= 250
-                || f64::from(y.abs_diff(cy)) > half_height
-                || f64::from(x.abs_diff(cx)) > half_width
-            {
-                cell.reset();
-            }
-        });
-    }
     /// Resize discards all previous effect instances at the manager boundary. This is the new border flash only.
     pub fn resize(&self, buf: &mut Buffer, rect: Rect, elapsed: Duration, protected: &[Rect]) {
         if self.level == Level::Off || self.no_color || elapsed >= Duration::from_millis(120) {

@@ -7,7 +7,6 @@ use super::{
 };
 use axum::{
     Extension, Json, Router,
-    body::Body,
     extract::{DefaultBodyLimit, Query, Request, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     middleware::{self, Next},
@@ -498,6 +497,3 @@ async fn info(State(app): State<Shared>) -> Json<Value> {
 async fn themes() -> Json<Value> {
     Json(super::themes::themes())
 }
-
-#[allow(dead_code)]
-fn _body_type(_: Body) {}

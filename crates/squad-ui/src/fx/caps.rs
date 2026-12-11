@@ -147,6 +147,15 @@ impl TerminalCaps {
         })
     }
     pub fn detect(synchronized_output: bool) -> Result<Self, InvalidFxLevel> {
+        Self::detect_with_file(synchronized_output, &[])
+    }
+    /// Like `detect`, with `SQUAD_THEME` and `SQUAD_FX` lines from the env file as the layer
+    /// under the process environment. A bad `SQUAD_FX` in the file is ignored; a bad one in the
+    /// process environment is still an error.
+    pub fn detect_with_file(
+        synchronized_output: bool,
+        file: &[(String, String)],
+    ) -> Result<Self, InvalidFxLevel> {
         let (width, height) = crossterm::terminal::size().unwrap_or((80, 24));
         let args = std::env::args().collect::<Vec<_>>();
         let flag = args
@@ -160,19 +169,34 @@ impl TerminalCaps {
         let saved = std::fs::read_to_string(crate::theme::data::config_dir().join("theme"))
             .ok()
             .map(|s| s.trim().to_owned());
-        let mut caps = Self::resolve(
-            |key| {
-                if key == "SQUAD_THEME" {
-                    flag.clone()
-                        .or_else(|| std::env::var_os(key).map(|v| v.to_string_lossy().into_owned()))
-                        .or_else(|| saved.clone())
-                } else {
-                    std::env::var_os(key).map(|v| v.to_string_lossy().into_owned())
-                }
-            },
-            synchronized_output,
-            Size::new(width, height),
-        )?;
+        let process = |key: &str| std::env::var_os(key).map(|v| v.to_string_lossy().into_owned());
+        let size = Size::new(width, height);
+        let resolve = |file: &[(String, String)]| {
+            Self::resolve(
+                |key| {
+                    if key == "SQUAD_THEME" {
+                        flag.clone()
+                            .or_else(|| layered(&process, file, key))
+                            .or_else(|| saved.clone())
+                    } else {
+                        layered(&process, file, key)
+                    }
+                },
+                synchronized_output,
+                size,
+            )
+        };
+        let mut caps = match resolve(file) {
+            Err(_) if process("SQUAD_FX").is_none() => {
+                let without_fx: Vec<_> = file
+                    .iter()
+                    .filter(|(k, _)| k != "SQUAD_FX")
+                    .cloned()
+                    .collect();
+                resolve(&without_fx)?
+            }
+            other => other?,
+        };
         if crate::accessibility::Presentation::detect().reduced_motion {
             caps.level = FxLevel::Off;
         }
@@ -196,6 +220,25 @@ impl TerminalCaps {
     pub fn full_buffer_passes(&self) -> bool {
         self.synchronized_output && self.level == FxLevel::Full
     }
+}
+
+/// One setting: the process environment first; for the two Squad look settings, the env file
+/// (last line wins) when the process has none.
+pub fn layered(
+    process: &impl Fn(&str) -> Option<String>,
+    file: &[(String, String)],
+    key: &str,
+) -> Option<String> {
+    process(key).or_else(|| {
+        matches!(key, "SQUAD_THEME" | "SQUAD_FX")
+            .then(|| {
+                file.iter()
+                    .rev()
+                    .find(|(k, _)| k == key)
+                    .map(|(_, v)| v.clone())
+            })
+            .flatten()
+    })
 }
 
 /// TERM values that cannot show 256 colours. Anything else gets the 256 palette.
@@ -292,4 +335,56 @@ fn find_response(input: &[u8]) -> Option<(usize, usize, u8)> {
                 && matches!(bytes[prefix.len()], b'0'..=b'4'))
             .then_some((i, i + prefix.len() + 3, bytes[prefix.len()]))
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn caps(
+        process: &[(&str, &str)],
+        file: &[(&str, &str)],
+    ) -> Result<TerminalCaps, InvalidFxLevel> {
+        let process = |key: &str| {
+            process
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, v)| (*v).to_owned())
+        };
+        let file: Vec<(String, String)> = file
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+            .collect();
+        TerminalCaps::resolve(|key| layered(&process, &file, key), true, Size::new(80, 24))
+    }
+
+    #[test]
+    fn the_env_file_sets_theme_and_motion_and_the_process_wins() {
+        let term = ("TERM", "xterm-256color");
+        let from_file = caps(&[term], &[("SQUAD_THEME", "light"), ("SQUAD_FX", "off")]).unwrap();
+        assert_eq!(from_file.theme, ThemeMode::Light);
+        assert!(!from_file.theme_auto);
+        assert_eq!(from_file.level, FxLevel::Off);
+
+        let named = caps(&[term], &[("SQUAD_THEME", "dracula")]).unwrap();
+        assert_eq!(named.theme_name.as_deref(), Some("dracula"));
+
+        let process_wins = caps(
+            &[term, ("SQUAD_THEME", "dark"), ("SQUAD_FX", "full")],
+            &[("SQUAD_THEME", "light"), ("SQUAD_FX", "off")],
+        )
+        .unwrap();
+        assert_eq!(process_wins.theme, ThemeMode::Dark);
+        assert_eq!(process_wins.level, FxLevel::Full);
+
+        let later_line_wins = caps(
+            &[term],
+            &[("SQUAD_THEME", "light"), ("SQUAD_THEME", "dark")],
+        )
+        .unwrap();
+        assert_eq!(later_line_wins.theme, ThemeMode::Dark);
+
+        let other_keys_stay_process_only = caps(&[term], &[("NO_COLOR", "1")]).unwrap();
+        assert_ne!(other_keys_stay_process_only.color, ColorTier::NoColor);
+    }
 }
