@@ -74,7 +74,7 @@ Both modes make the models read your real code, not a summary of it. If the lead
 
 **🥊 Start Debate** (start menu, 5) makes two models argue a question while a third judges. It costs a fraction of a PRD run and saves a log you can research from.
 
-**Start Debate** goes straight to the question box with the defaults: GPT Sol vs Gemini Neon, judged by Opus, 3 rounds, all on low reasoning. The line above the box names them; **Ctrl+O** opens the pickers below, prefilled with the current choices, and finishing them returns to the box with your question kept. If a default model is not in OpenRouter's catalog the box says which one, and Enter opens the replacement picker instead of dead-ending. **🔧 Custom debate** (menu 5) starts at the pickers.
+**Start Debate** goes straight to the question box with the defaults: GPT Sol vs Gemini Neon, judged by Opus, 3 rounds, all on low reasoning. The line above the box names them; **Ctrl+O** opens the pickers below, prefilled with the current choices, and finishing them returns to the box with your question kept. If a default model is not in OpenRouter's catalog the box says which one, and Enter opens the replacement picker instead of dead-ending. **🔧 Custom debate** (menu 6) starts at the pickers.
 
 Override the defaults in `.env` (or the environment): `SQUAD_DEBATE_MODEL_A`, `SQUAD_DEBATE_MODEL_B`, `SQUAD_DEBATE_JUDGE` (model ids, for example `~openai/gpt-sol-latest`) and `SQUAD_DEBATE_ROUNDS` (1 to 10). Blank or invalid values keep the built-in default.
 
