@@ -5,11 +5,12 @@ Pick a theme when you start Squad. There is no in-app picker.
 ```sh
 squad theme list               # built-in and local themes; needs no credentials
 squad --theme dracula          # use one for this run
-SQUAD_THEME=nord squad         # or set it in the process environment
+SQUAD_THEME=nord squad         # or set it in the environment or Squad's env file
 ```
 
 The choice is read in this order: `--theme <name>`, then `SQUAD_THEME` in the
-process environment, then the contents of the file `<config-root>/theme`
+process environment, then a `SQUAD_THEME=` line in Squad's env file (the same
+file your key is read from), then the contents of the file `<config-root>/theme`
 (Squad only reads that file; it never writes it, so create it yourself if you
 want a default). With no choice, or `auto`, Squad uses `COLORFGBG`,
 then dark. Setup never asks a theme question.
