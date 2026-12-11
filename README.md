@@ -13,6 +13,28 @@ Everything is saved as Markdown in the folder you started Squad from.
 
 Squad first shows the **worst-case price** and asks before spending anything. A typical idea costs a few dollars: about $2-4 for the five PRDs and $2-4 for the combine, at today's OpenRouter prices.
 
+## Other ways to install
+
+The installer downloads the latest release, checks its SHA-256 checksum and puts one binary, `squad`, in `~/.local/bin`. No sudo.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+```
+
+With Homebrew:
+
+```bash
+brew install shoemoney/tap/squad
+```
+
+From source (needs a Rust toolchain), from a clone of this repository:
+
+```bash
+cargo install --path crates/squad-cli
+```
+
+Released binaries cover macOS on Apple silicon (arm64) and Linux x86_64 with glibc 2.35 or newer. Anywhere else, build from source as above.
+
 ## Using it
 
 | Key | What it does |
