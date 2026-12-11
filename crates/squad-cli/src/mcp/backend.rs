@@ -322,26 +322,39 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// A key from the process environment, else the configuration file.
 fn setting(cfg: &Config, key: &str) -> Option<String> {
-    std::env::var(key)
-        .ok()
-        .filter(|v| !v.trim().is_empty())
-        .or_else(|| {
-            let path = cfg.env_file.as_ref()?;
-            let text = std::fs::read_to_string(path).ok()?;
-            config::parse_env(&text, path)
-                .ok()?
-                .into_iter()
-                .find(|(k, _)| k == key)
-                .map(|(_, v)| v)
-                .filter(|v| !v.trim().is_empty())
-        })
+    setting_with(cfg, key, &|k| std::env::var(k).ok())
+}
+
+/// `setting` with the process environment injected.
+fn setting_with(
+    cfg: &Config,
+    key: &str,
+    process: &dyn Fn(&str) -> Option<String>,
+) -> Option<String> {
+    process(key).filter(|v| !v.trim().is_empty()).or_else(|| {
+        let path = cfg.env_file.as_ref()?;
+        let text = std::fs::read_to_string(path).ok()?;
+        let entries = config::parse_env(&text, path).ok()?;
+        let process_key = process("OPENROUTER_API_KEY");
+        config::reread_entries(entries, cfg.env_trust, process_key.as_deref())
+            .into_iter()
+            .rev()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v)
+            .filter(|v| !v.trim().is_empty())
+    })
 }
 
 pub fn confirm_usd(cfg: &Config) -> f64 {
-    setting(cfg, "SQUAD_CONFIRM_USD")
+    confirm_usd_with(cfg, &|k| std::env::var(k).ok())
+}
+
+/// `confirm_usd` with the process environment injected.
+pub fn confirm_usd_with(cfg: &Config, process: &dyn Fn(&str) -> Option<String>) -> f64 {
+    setting_with(cfg, "SQUAD_CONFIRM_USD", process)
         .and_then(|v| v.trim().parse::<f64>().ok())
         .filter(|v| v.is_finite() && *v >= 0.0)
-        .unwrap_or(2.0)
+        .unwrap_or(config::DEFAULT_CONFIRM_USD)
 }
 
 impl Backend {
