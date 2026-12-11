@@ -1,21 +1,28 @@
 # Squad themes
 
-Open `/theme` or **Themes** in the command palette. Up/Down previews immediately;
-Enter keeps the choice and saves it; Esc restores the complete previous palette.
-Your composer, pending plans and work stay intact. Ctrl+C exits the room.
+Pick a theme when you start Squad. There is no in-app picker.
 
-`--theme <name>` takes precedence over `SQUAD_THEME`, then the saved choice in
-`<config-root>/theme`. With no choice, `auto` uses the terminal's OSC 11 reply,
-then `COLORFGBG`, then dark. Setup never asks a theme question.
-`NO_COLOR=1` overrides every choice with mono. `squad theme list` lists built-ins
-and local files without needing credentials or opening a room.
+```sh
+squad theme list               # built-in and local themes; needs no credentials
+squad --theme dracula          # use one for this run
+SQUAD_THEME=nord squad         # or set it in the process environment
+```
+
+The choice is read in this order: `--theme <name>`, then `SQUAD_THEME` in the
+process environment, then the contents of the file `<config-root>/theme`
+(Squad only reads that file; it never writes it, so create it yourself if you
+want a default). With no choice, or `auto`, Squad uses the terminal's OSC 11
+background reply, then `COLORFGBG`, then dark. Setup never asks a theme question.
+`NO_COLOR=1` (any non-empty value) overrides every choice with mono.
+`SQUAD_THEME=mono` also gives mono. `squad theme new` creates your own theme
+file (see below).
 
 ## Credits
 
 Palette sources and licence declarations were checked on 2026-12-01. Hex values
 are stored in `crates/squad-ui/src/theme/builtins.rs`. One Dark publishes HSL;
 its values are converted to sRGB by rounding each channel to the nearest byte.
-Upstream licence notices are retained in [docs/licenses/themes](docs/licenses/themes).
+Follow the licence links in the table for each upstream notice.
 
 | Name | Published palette | Licence |
 |---|---|---|
@@ -58,7 +65,7 @@ published palette data is unchanged. This applies particularly to Solarized's
 base text and accents, Dracula's comments/red on its surface, Gruvbox light's
 yellow/green, One Dark's quiet text, Monokai's comments, Nord's red, and Kanagawa's
 muted violet. The safety test audits every role in every editor theme, not just
-these examples. [Exact source-to-role adjustments](docs/reports/theme-evidence/mapping-adjustments.md) list every changed text/border swatch and its resulting minimum contrast.
+these examples.
 
 Without true colour, each foreground uses the nearest readable entry in the
 256-colour or standard ANSI-16 table. ANSI-16 backgrounds use black or white so
@@ -97,14 +104,5 @@ of exactly twelve colour strings. `light` is an optional boolean; when omitted,
 the background determines the dark/light group and basic-terminal mapping. Without `inherits`,
 every colour key and the member array is required. Unknown keys, invalid values,
 bad TOML and missing parents name the file and line in the diagnostic.
-Unreadable custom backgrounds are rejected. A failed startup load falls back to
-the detected dark/light default (or mono) with a notice; a failed preview retains the last readable theme. Choose
-another with Up/Down or restore with Esc.
-
-## Evidence
-
-Run `scripts/onramp-evidence.py --themes --output docs/reports/theme-evidence`.
-It captures actual 80×24 terminal windows for the start menu, streamed Markdown
-and fenced code, a result's “Now what?” menu, and the theme picker in every
-built-in theme. The [screenshot grid](docs/reports/theme-evidence/grid.md)
-links every full-size PNG and its terminal text.
+Unreadable custom backgrounds are rejected. If a named theme cannot be loaded, Squad falls back to
+the detected dark/light default (or mono).
