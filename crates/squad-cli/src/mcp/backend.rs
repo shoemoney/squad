@@ -329,7 +329,7 @@ fn setting(cfg: &Config, key: &str) -> Option<String> {
             let path = cfg.env_file.as_ref()?;
             let text = std::fs::read_to_string(path).ok()?;
             let entries = config::parse_env(&text, path).ok()?;
-            config::trusted_entries(entries, cfg.launch_env)
+            config::trusted_entries(entries, cfg.env_trust)
                 .into_iter()
                 .find(|(k, _)| k == key)
                 .map(|(_, v)| v)
@@ -341,7 +341,7 @@ pub fn confirm_usd(cfg: &Config) -> f64 {
     setting(cfg, "SQUAD_CONFIRM_USD")
         .and_then(|v| v.trim().parse::<f64>().ok())
         .filter(|v| v.is_finite() && *v >= 0.0)
-        .unwrap_or(2.0)
+        .unwrap_or(config::DEFAULT_CONFIRM_USD)
 }
 
 impl Backend {

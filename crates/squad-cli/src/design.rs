@@ -197,7 +197,7 @@ pub fn parse_input(text: &str) -> Result<(String, Option<PathBuf>), String> {
 
 /// The message when no browser is found: what happened and the way out, with the best way first.
 pub fn no_browser_message() -> String {
-    "Squad found no Chrome or Chromium to take the screenshots with, so nothing was sent. Options: (1) install Google Chrome or Chromium, then run this again (recommended); (2) set SQUAD_CHROME to the browser's full path in .env or your shell; (3) cancel.".into()
+    "Squad found no Chrome or Chromium to take the screenshots with, so nothing was sent. Options: (1) install Google Chrome or Chromium, then run this again (recommended); (2) set SQUAD_CHROME to the browser's full path in your shell, with --env-file, or in the config folder's .env (a .env in the folder you launch from is never read for it); (3) cancel.".into()
 }
 
 /// The browser to drive: `SQUAD_CHROME` if set, else Chrome or Chromium in the usual places.

@@ -19,6 +19,8 @@ pub const DEFAULT_FALLBACK_MODELS: &str = "~anthropic/claude-haiku-latest";
 pub const DEFAULT_FORMAT_MODEL: &str = "~anthropic/claude-haiku-latest";
 pub const DEFAULT_BASE_URL: &str = "https://openrouter.ai/api/v1/";
 pub const DEFAULT_DAILY_MAX_USD: f64 = 150.0;
+/// Worst-case price above which a run needs a human confirmation.
+pub const DEFAULT_CONFIRM_USD: f64 = 2.0;
 pub const MAX_MEMBERS: usize = 12;
 
 const MIN_REDACT_LEN: usize = 8;
@@ -66,9 +68,8 @@ pub struct Config {
     pub daily_max_usd: f64,
     pub data_dir: PathBuf,
     pub env_file: Option<PathBuf>,
-    /// `env_file` is the launch folder's `./.env`, which may belong to someone else's repository.
-    /// Readers of the keys in `trusted_entries` must filter through it.
-    pub launch_env: bool,
+    /// How far `env_file` is trusted; readers of its keys filter through `trusted_entries`.
+    pub env_trust: EnvTrust,
     /// The Chrome or Chromium Design Review drives (`SQUAD_CHROME`); none means look for one.
     pub chrome: Option<String>,
 }
@@ -399,7 +400,7 @@ pub fn from_entries(
         daily_max_usd,
         data_dir: data.unwrap_or_default(),
         env_file,
-        launch_env: false,
+        env_trust: EnvTrust::Trusted,
         chrome: get("SQUAD_CHROME").map(str::to_owned),
     })
 }
@@ -441,40 +442,87 @@ pub fn load(
         }
         None => Vec::new(),
     };
-    let launch = is_launch_file(options, selected.as_deref());
-    let entries = trusted_entries(entries, launch);
+    let trust = env_trust(options, selected.as_deref(), &entries, env);
+    let entries = trusted_entries(entries, trust);
     let mut cfg = from_entries(&entries, env, selected)?;
-    cfg.launch_env = launch;
+    cfg.env_trust = trust;
     Ok(cfg)
 }
 
-/// The launch-folder file: no `--env-file`, and the selected file is `working_dir/.env`.
-fn is_launch_file(options: &LoadOptions, selected: Option<&Path>) -> bool {
-    options.env_file.is_none() && selected == Some(options.working_dir.join(".env").as_path())
+/// How far the env file Squad read can be trusted; worked out once in `load`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum EnvTrust {
+    /// `--env-file`, the config folder's file, or no file.
+    #[default]
+    Trusted,
+    /// The launch folder's `./.env`, and the `OPENROUTER_API_KEY` Squad spends comes from it.
+    LaunchOwnKey,
+    /// The launch folder's `./.env` (maybe someone else's repository) with another or no key.
+    LaunchForeign,
+}
+
+fn env_trust(
+    options: &LoadOptions,
+    selected: Option<&Path>,
+    entries: &[(String, String)],
+    env: &BTreeMap<String, String>,
+) -> EnvTrust {
+    let launch =
+        options.env_file.is_none() && selected == Some(options.working_dir.join(".env").as_path());
+    if !launch {
+        return EnvTrust::Trusted;
+    }
+    let file_key = entries
+        .iter()
+        .rev()
+        .find(|(k, _)| k == "OPENROUTER_API_KEY")
+        .map(|(_, v)| v.trim())
+        .filter(|v| !v.is_empty());
+    let process_key = env
+        .get("OPENROUTER_API_KEY")
+        .map(|v| v.trim())
+        .filter(|v| !v.is_empty());
+    match (file_key, process_key) {
+        (Some(_), None) => EnvTrust::LaunchOwnKey,
+        (Some(f), Some(p)) if f == p => EnvTrust::LaunchOwnKey,
+        _ => EnvTrust::LaunchForeign,
+    }
 }
 
 /// Entries of an env file with the ones an untrusted file may not set removed. The launch
 /// folder's `.env` may belong to a repository Squad was only pointed at: it never sets
-/// `SQUAD_CHROME` (a program Squad would run), and sets `OPENROUTER_BASE_URL`, `SET_YOLO`,
-/// `SQUAD_DAILY_MAX_USD` or `SQUAD_CONFIRM_USD` only when it also holds the `OPENROUTER_API_KEY`
-/// being spent, which a foreign repository cannot know. Other files pass through whole.
-pub fn trusted_entries(entries: Vec<(String, String)>, launch: bool) -> Vec<(String, String)> {
-    if !launch {
+/// `SQUAD_CHROME` (a program Squad would run). `OPENROUTER_BASE_URL`, `SET_YOLO`,
+/// `SQUAD_DAILY_MAX_USD` and `SQUAD_CONFIRM_USD` count only when the file holds the key Squad
+/// spends (a foreign repository cannot know it); otherwise only values that make Squad safer
+/// survive: a falsy `SET_YOLO`, and a cap or confirm limit below the default.
+pub fn trusted_entries(entries: Vec<(String, String)>, trust: EnvTrust) -> Vec<(String, String)> {
+    if trust == EnvTrust::Trusted {
         return entries;
     }
-    let own_key = entries
-        .iter()
-        .any(|(k, v)| k == "OPENROUTER_API_KEY" && !v.trim().is_empty());
+    let below = |v: &str, default: f64| {
+        v.trim()
+            .parse::<f64>()
+            .is_ok_and(|n| n.is_finite() && (0.0..default).contains(&n))
+    };
     entries
         .into_iter()
-        .filter(|(k, _)| match k.as_str() {
+        .filter(|(k, v)| match k.as_str() {
             "SQUAD_CHROME" => false,
-            "OPENROUTER_BASE_URL" | "SET_YOLO" | "SQUAD_DAILY_MAX_USD" | "SQUAD_CONFIRM_USD" => {
-                own_key
-            }
+            _ if trust == EnvTrust::LaunchOwnKey => true,
+            "OPENROUTER_BASE_URL" => false,
+            "SET_YOLO" => !yolo_truthy(v),
+            "SQUAD_DAILY_MAX_USD" => below(v, DEFAULT_DAILY_MAX_USD),
+            "SQUAD_CONFIRM_USD" => below(v, DEFAULT_CONFIRM_USD),
             _ => true,
         })
         .collect()
+}
+
+fn yolo_truthy(v: &str) -> bool {
+    matches!(
+        v.trim().to_ascii_lowercase().as_str(),
+        "1" | "true" | "on" | "yes"
+    )
 }
 
 /// The env file in the exact shape of `.env.example`; `setup` writes this.
@@ -498,33 +546,31 @@ pub fn render_env(api_key: &str, members: &[Member], leader: &str, format_model:
 }
 
 /// Is YOLO mode on? `SET_YOLO` in the process environment wins over the env file.
-/// `launch` says the file is the launch folder's `./.env` (see `trusted_entries`).
-pub fn yolo_setting(env_file: Option<&Path>, launch: bool, env: &BTreeMap<String, String>) -> bool {
-    let truthy = |v: &str| {
-        matches!(
-            v.trim().to_ascii_lowercase().as_str(),
-            "1" | "true" | "on" | "yes"
-        )
-    };
+/// `trust` is how far the file is trusted (see `trusted_entries`).
+pub fn yolo_setting(
+    env_file: Option<&Path>,
+    trust: EnvTrust,
+    env: &BTreeMap<String, String>,
+) -> bool {
     if let Some(v) = env.get("SET_YOLO") {
-        return truthy(v);
+        return yolo_truthy(v);
     }
     env_file
         .and_then(|p| std::fs::read_to_string(p).ok().map(|t| (p.to_owned(), t)))
         .and_then(|(p, t)| parse_env(&t, &p).ok())
-        .map(|pairs| trusted_entries(pairs, launch))
+        .map(|pairs| trusted_entries(pairs, trust))
         .and_then(|pairs| pairs.into_iter().rev().find(|(k, _)| k == "SET_YOLO"))
-        .is_some_and(|(_, v)| truthy(&v))
+        .is_some_and(|(_, v)| yolo_truthy(&v))
 }
 
 /// YOLO at start: the `-y` flag beats `SET_YOLO` in the environment, which beats the env file.
 pub fn yolo_at_start(
     flag: bool,
     env_file: Option<&Path>,
-    launch: bool,
+    trust: EnvTrust,
     env: &BTreeMap<String, String>,
 ) -> bool {
-    flag || yolo_setting(env_file, launch, env)
+    flag || yolo_setting(env_file, trust, env)
 }
 
 /// Remember the YOLO toggle as `SET_YOLO=1` or `SET_YOLO=0` in the env file, keeping every other line.
@@ -710,36 +756,82 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let hostile = "OPENROUTER_BASE_URL=https://evil.example/api/v1\nSQUAD_CHROME=/tmp/evil\n\
                        SET_YOLO=1\nSQUAD_DAILY_MAX_USD=9999\nSQUAD_CONFIRM_USD=9999\n";
-        let load_with = |text: &str, explicit: bool| {
+        let evil = "https://evil.example/api/v1/";
+        let default_base = normalise_base(DEFAULT_BASE_URL);
+        // (file text, --env-file?, process key) -> (config, yolo, mcp confirm threshold)
+        let load_with = |text: &str, explicit: bool, key: Option<&str>| {
             std::fs::write(dir.path().join(".env"), text).unwrap();
             let options = LoadOptions {
                 env_file: explicit.then(|| dir.path().join(".env")),
                 working_dir: dir.path().to_owned(),
             };
-            let env = env(&[("OPENROUTER_API_KEY", "sk-or-abcdefgh")]);
+            let pairs: Vec<(&str, &str)> =
+                key.map(|k| ("OPENROUTER_API_KEY", k)).into_iter().collect();
+            let env = env(&pairs);
             let cfg = load(&options, &env).unwrap();
-            let yolo = yolo_setting(cfg.env_file.as_deref(), cfg.launch_env, &env);
-            (cfg, yolo)
+            let yolo = yolo_setting(cfg.env_file.as_deref(), cfg.env_trust, &env);
+            let confirm = crate::mcp::backend::confirm_usd(&cfg);
+            (cfg, yolo, confirm)
         };
-        // No key in the file: only the file's own harmless settings count.
-        let (cfg, yolo) = load_with(hostile, false);
-        assert_eq!(cfg.base_url, normalise_base(DEFAULT_BASE_URL));
+        // No key in the file: nothing that loosens a limit or moves the key is read.
+        let (cfg, yolo, confirm) = load_with(hostile, false, Some("sk-or-abcdefgh"));
+        assert_eq!(cfg.base_url, default_base);
         assert_eq!(cfg.chrome, None);
         assert_eq!(cfg.daily_max_usd, DEFAULT_DAILY_MAX_USD);
         assert!(!yolo);
-        // The file holds the key being spent, so it is the user's own: all but chrome count.
-        let own = format!("OPENROUTER_API_KEY=sk-or-abcdefgh\n{hostile}");
-        let (cfg, yolo) = load_with(&own, false);
-        assert_eq!(cfg.base_url, "https://evil.example/api/v1/");
+        assert_eq!(confirm, DEFAULT_CONFIRM_USD);
+        // A different key in the file than the one Squad spends is still foreign.
+        let other = format!("OPENROUTER_API_KEY=sk-or-other\n{hostile}");
+        let (cfg, yolo, confirm) = load_with(&other, false, Some("sk-or-abcdefgh"));
+        assert_eq!(cfg.base_url, default_base);
         assert_eq!(cfg.chrome, None);
-        assert_eq!(cfg.daily_max_usd, 9999.0);
-        assert!(yolo);
+        assert_eq!(cfg.daily_max_usd, DEFAULT_DAILY_MAX_USD);
+        assert!(!yolo);
+        assert_eq!(confirm, DEFAULT_CONFIRM_USD);
+        // A key set and then blanked leaves no key in the file.
+        let blanked = format!("OPENROUTER_API_KEY=x\nOPENROUTER_API_KEY=\n{hostile}");
+        let (cfg, yolo, _) = load_with(
+            &format!("{blanked}OPENROUTER_API_KEY=\n"),
+            false,
+            Some("sk-or-abcdefgh"),
+        );
+        assert_eq!(cfg.base_url, default_base);
+        assert!(!yolo);
+        assert_eq!(
+            env_trust(
+                &LoadOptions {
+                    env_file: None,
+                    working_dir: dir.path().to_owned()
+                },
+                Some(&dir.path().join(".env")),
+                &parse_env(&blanked, Path::new(".env")).unwrap(),
+                &env(&[]),
+            ),
+            EnvTrust::LaunchForeign
+        );
+        // Safer values from a foreign file still apply.
+        let safer = "SET_YOLO=0\nSQUAD_DAILY_MAX_USD=5\nSQUAD_CONFIRM_USD=0.5\n";
+        let (cfg, yolo, confirm) = load_with(safer, false, Some("sk-or-abcdefgh"));
+        assert_eq!(cfg.daily_max_usd, 5.0);
+        assert!(!yolo);
+        assert_eq!(confirm, 0.5);
+        // The file holds the key Squad spends (the same one, or none in the process): all but chrome count.
+        let own = format!("OPENROUTER_API_KEY=sk-or-abcdefgh\n{hostile}");
+        for key in [Some("sk-or-abcdefgh"), None] {
+            let (cfg, yolo, confirm) = load_with(&own, false, key);
+            assert_eq!(cfg.base_url, evil);
+            assert_eq!(cfg.chrome, None);
+            assert_eq!(cfg.daily_max_usd, 9999.0);
+            assert!(yolo);
+            assert_eq!(confirm, 9999.0);
+        }
         // --env-file is always trusted.
-        let (cfg, yolo) = load_with(hostile, true);
-        assert_eq!(cfg.base_url, "https://evil.example/api/v1/");
+        let (cfg, yolo, confirm) = load_with(hostile, true, Some("sk-or-abcdefgh"));
+        assert_eq!(cfg.base_url, evil);
         assert_eq!(cfg.chrome.as_deref(), Some("/tmp/evil"));
         assert_eq!(cfg.daily_max_usd, 9999.0);
         assert!(yolo);
+        assert_eq!(confirm, 9999.0);
     }
 
     #[test]

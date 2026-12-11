@@ -201,7 +201,7 @@ On the blow tab: Enter reads v2, `f` the findings, `v` v2, `u` the original. To 
 
 ## Configuration
 
-Squad reads `./.env`, else `~/.config/squad/.env` (macOS: `~/Library/Application Support/squad/.env`), or the file named by `--env-file`. Process environment variables win. The `./.env` of the folder you launch in may belong to a repository you do not trust, so `SQUAD_CHROME` is never read from it, and `OPENROUTER_BASE_URL`, `SET_YOLO`, `SQUAD_DAILY_MAX_USD` and `SQUAD_CONFIRM_USD` are read from it only when it also sets your `OPENROUTER_API_KEY`; they are otherwise ignored without a message. `--env-file` and the config-folder file are always trusted. See [`.env.example`](.env.example):
+Squad reads `./.env`, else `~/.config/squad/.env` (macOS: `~/Library/Application Support/squad/.env`), or the file named by `--env-file`. Process environment variables win. The `./.env` of the folder you launch in may belong to a repository you do not trust, so `SQUAD_CHROME` is never read from it. `OPENROUTER_BASE_URL`, `SET_YOLO`, `SQUAD_DAILY_MAX_USD` and `SQUAD_CONFIRM_USD` are read from it only when its `OPENROUTER_API_KEY` is the key Squad uses (a different key, or none, means it is not yours); otherwise only values that make Squad safer still apply (`SET_YOLO` off, a lower cap or confirm limit), and the rest are ignored without a message. `--env-file` and the config-folder file are always trusted. See [`.env.example`](.env.example):
 
 ```dotenv
 OPENROUTER_API_KEY=

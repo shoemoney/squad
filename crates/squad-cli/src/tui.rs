@@ -57,7 +57,7 @@ pub async fn run(config: Config, open: Option<Open>, yolo_flag: bool) -> Result<
     let yolo_on = crate::config::yolo_at_start(
         yolo_flag,
         config.env_file.as_deref(),
-        config.launch_env,
+        config.env_trust,
         &env,
     );
     let yolo_file = config

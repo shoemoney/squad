@@ -389,12 +389,8 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
     let env = config::process_env();
     let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::open(&config.data_dir)));
     let cwd = std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?;
-    let yolo_on = config::yolo_at_start(
-        web.yolo,
-        config.env_file.as_deref(),
-        config.launch_env,
-        &env,
-    );
+    let yolo_on =
+        config::yolo_at_start(web.yolo, config.env_file.as_deref(), config.env_trust, &env);
     let yolo_file = config
         .env_file
         .clone()
