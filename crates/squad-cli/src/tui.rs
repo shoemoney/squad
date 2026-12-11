@@ -54,7 +54,12 @@ pub async fn run(config: Config, open: Option<Open>, yolo_flag: bool) -> Result<
     let cwd = std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?;
     let members = config.members.clone();
     let env = crate::config::process_env();
-    let yolo_on = crate::config::yolo_at_start(yolo_flag, config.env_file.as_deref(), &env);
+    let yolo_on = crate::config::yolo_at_start(
+        yolo_flag,
+        config.env_file.as_deref(),
+        config.launch_env,
+        &env,
+    );
     let yolo_file = config
         .env_file
         .clone()

@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- **A `.env` in someone else's repository can no longer run its own program or redirect your key.** In the launch folder's `./.env`, `SQUAD_CHROME` is never read, and `OPENROUTER_BASE_URL`, `SET_YOLO`, `SQUAD_DAILY_MAX_USD` and `SQUAD_CONFIRM_USD` count only when that file also holds your `OPENROUTER_API_KEY`. `--env-file` and the config-folder file stay fully trusted.
 - **A crafted base URL can no longer send your key over plain http.** The check that allows `http://` only for this machine now reads the host the way the HTTP client does, so `http://evil.example\@127.0.0.1/...` is refused (a backslash acts as `/`, which made the real host `evil.example`). `https://` anywhere and `http://` to `localhost`, `127.0.0.1` and `[::1]` still work.
 - **`SQUAD_THEME` and `SQUAD_FX` in your env file now work.** `.env.example` offered them, but only the process environment was read. Order: `--theme`, then the process environment, then the env file, then `<config-root>/theme`. A bad `SQUAD_FX` value in the file is ignored rather than turning colour off.
 - **`squad --help` and `squad mcp --help` list `squad_design_review`** with the other MCP tools.

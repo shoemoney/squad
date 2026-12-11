@@ -2198,6 +2198,7 @@ fn the_yolo_toggle_shows_on_the_menu_and_idea_box_and_persists() {
     );
     assert!(squad::config::yolo_setting(
         Some(&path),
+        false,
         &Default::default()
     ));
     for (w, h) in [(80, 24), (160, 45)] {
@@ -2223,6 +2224,7 @@ fn the_yolo_toggle_shows_on_the_menu_and_idea_box_and_persists() {
     );
     assert!(!squad::config::yolo_setting(
         Some(&path),
+        false,
         &Default::default()
     ));
     // A capital Y still types in the idea box.
@@ -2232,7 +2234,7 @@ fn the_yolo_toggle_shows_on_the_menu_and_idea_box_and_persists() {
     let env = [("SET_YOLO".to_owned(), "1".to_owned())]
         .into_iter()
         .collect();
-    assert!(squad::config::yolo_setting(Some(&path), &env));
+    assert!(squad::config::yolo_setting(Some(&path), false, &env));
     let _ = std::fs::remove_file(path);
 }
 
@@ -3281,20 +3283,35 @@ fn r9_the_yolo_flag_parses_and_beats_the_settings_without_touching_env() {
     let path = dir.join(".env");
     std::fs::write(&path, "SET_YOLO=0\n").unwrap();
     let mut env = std::collections::BTreeMap::new();
-    assert!(squad::config::yolo_at_start(true, Some(&path), &env));
+    assert!(squad::config::yolo_at_start(true, Some(&path), false, &env));
     env.insert("SET_YOLO".to_owned(), "0".to_owned());
     assert!(
-        squad::config::yolo_at_start(true, Some(&path), &env),
+        squad::config::yolo_at_start(true, Some(&path), false, &env),
         "flag beats env"
     );
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "SET_YOLO=0\n");
     // Plain `squad` still follows the settings.
-    assert!(!squad::config::yolo_at_start(false, Some(&path), &env));
+    assert!(!squad::config::yolo_at_start(
+        false,
+        Some(&path),
+        false,
+        &env
+    ));
     env.insert("SET_YOLO".to_owned(), "1".to_owned());
-    assert!(squad::config::yolo_at_start(false, Some(&path), &env));
+    assert!(squad::config::yolo_at_start(
+        false,
+        Some(&path),
+        false,
+        &env
+    ));
     env.clear();
     std::fs::write(&path, "SET_YOLO=1\n").unwrap();
-    assert!(squad::config::yolo_at_start(false, Some(&path), &env));
+    assert!(squad::config::yolo_at_start(
+        false,
+        Some(&path),
+        false,
+        &env
+    ));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

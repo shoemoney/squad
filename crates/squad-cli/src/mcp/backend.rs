@@ -328,8 +328,8 @@ fn setting(cfg: &Config, key: &str) -> Option<String> {
         .or_else(|| {
             let path = cfg.env_file.as_ref()?;
             let text = std::fs::read_to_string(path).ok()?;
-            config::parse_env(&text, path)
-                .ok()?
+            let entries = config::parse_env(&text, path).ok()?;
+            config::trusted_entries(entries, cfg.launch_env)
                 .into_iter()
                 .find(|(k, _)| k == key)
                 .map(|(_, v)| v)
