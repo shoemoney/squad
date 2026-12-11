@@ -102,61 +102,6 @@ pub fn ascii(text: &str) -> String {
         })
         .collect()
 }
-/// Crossterm emits default colour resets even for unstyled cells. Strip SGR at
-/// the output boundary as well, so NO_COLOR means no colour escapes on the wire.
-pub fn without_color_sgr(bytes: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i..].starts_with(b"\x1b[") {
-            let end = bytes[i + 2..]
-                .iter()
-                .position(|b| (0x40..=0x7e).contains(b))
-                .map(|n| i + 2 + n);
-            if let Some(end) = end
-                && bytes[end] == b'm'
-            {
-                let params = String::from_utf8_lossy(&bytes[i + 2..end]);
-                let parts: Vec<_> = params.split(';').collect();
-                let mut retained = Vec::new();
-                let mut n = 0;
-                while n < parts.len() {
-                    let code = parts[n]
-                        .split(':')
-                        .next()
-                        .unwrap_or("")
-                        .parse::<u16>()
-                        .unwrap_or(0);
-                    match code {
-                        38 | 48 | 58 => {
-                            if !parts[n].contains(':') {
-                                n += match parts.get(n + 1) {
-                                    Some(&"2") => 4,
-                                    Some(&"5") => 2,
-                                    _ => 0,
-                                };
-                            }
-                        }
-                        30..=37 | 39..=47 | 49 | 59 | 90..=107 => {}
-                        _ => retained.push(parts[n]),
-                    }
-                    n += 1;
-                }
-                if !retained.is_empty() {
-                    out.extend_from_slice(b"\x1b[");
-                    out.extend_from_slice(retained.join(";").as_bytes());
-                    out.push(b'm');
-                }
-                i = end + 1;
-                continue;
-            }
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    out
-}
-
 /// Human headless output uses the same total glyph fallback as the cell backend.
 /// Keep JSON and saved documents on their original UTF-8 writers.
 pub struct TextOutput<W> {
