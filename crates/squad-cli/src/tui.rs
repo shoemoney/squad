@@ -65,6 +65,7 @@ pub async fn run(config: Config, open: Option<Open>, yolo_flag: bool) -> Result<
         .clone()
         .or_else(|| crate::config::default_env_file(&env));
     let yolo_cap = config.daily_max_usd;
+    let config_trust = config.env_trust;
     // Read the folder before the terminal changes, so a mistake is a plain message.
     let saved = match &open {
         Some(open) => {
@@ -85,7 +86,11 @@ pub async fn run(config: Config, open: Option<Open>, yolo_flag: bool) -> Result<
     let mut app = App::new(look, members, cmd_tx.clone());
     app.set_base(cwd_for_menu);
     app.set_env_file(env_file_flag);
-    app.set_yolo(yolo_on, yolo_file, yolo_cap);
+    // A foreign launch-folder file is never written to, so the toggle cannot plant SET_YOLO=1 in it.
+    let yolo_save = (config_trust != crate::config::EnvTrust::LaunchForeign)
+        .then_some(yolo_file)
+        .flatten();
+    app.set_yolo(yolo_on, yolo_save, yolo_cap);
     if let Some(run) = &saved {
         let _ = cmd_tx.send(engine::Cmd::Restore(Box::new(engine::Restore {
             idea: run.idea.clone(),

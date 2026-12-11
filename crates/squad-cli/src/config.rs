@@ -101,7 +101,7 @@ impl fmt::Display for ConfigError {
                 write!(f, "Environment file {} line {line} is not KEY=value.", path.display())
             }
             Self::MissingApiKey => f.write_str(
-                "OPENROUTER_API_KEY is required. Run `squad setup`, or add it to .env or the process environment.",
+                "OPENROUTER_API_KEY is required. Run `squad setup`, set it in your shell, or pass --env-file with a file of your own (do not put it in a .env that belongs to another project).",
             ),
             Self::InvalidApiKey => f.write_str(
                 "OPENROUTER_API_KEY is a placeholder or contains whitespace; replace it with your key.",
@@ -518,7 +518,7 @@ pub fn trusted_entries(entries: Vec<(String, String)>, trust: EnvTrust) -> Vec<(
         .collect()
 }
 
-fn yolo_truthy(v: &str) -> bool {
+pub fn yolo_truthy(v: &str) -> bool {
     matches!(
         v.trim().to_ascii_lowercase().as_str(),
         "1" | "true" | "on" | "yes"
@@ -770,7 +770,7 @@ mod tests {
             let env = env(&pairs);
             let cfg = load(&options, &env).unwrap();
             let yolo = yolo_setting(cfg.env_file.as_deref(), cfg.env_trust, &env);
-            let confirm = crate::mcp::backend::confirm_usd(&cfg);
+            let confirm = crate::mcp::backend::confirm_usd_with(&cfg, &|k| env.get(k).cloned());
             (cfg, yolo, confirm)
         };
         // No key in the file: nothing that loosens a limit or moves the key is read.

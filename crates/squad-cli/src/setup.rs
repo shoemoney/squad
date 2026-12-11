@@ -108,6 +108,49 @@ pub fn env_text_keeping(existing: &[(String, String)], old_text: &str, api_key: 
     text
 }
 
+/// Setup writing into the launch folder's `./.env` must not launder someone else's lines: before
+/// the user's key goes in, drop what a foreign file could use to spend it (see
+/// `config::trusted_entries`). Returns the cleaned text and one note per dropped line. When the
+/// file already holds this same key, nothing is dropped.
+pub fn drop_untrusted_lines(old_text: &str, api_key: &str) -> (String, Vec<String>) {
+    let file_key = config::parse_env(old_text, std::path::Path::new(".env"))
+        .ok()
+        .and_then(|e| e.into_iter().rev().find(|(k, _)| k == "OPENROUTER_API_KEY"))
+        .map(|(_, v)| v.trim().to_owned())
+        .filter(|v| !v.is_empty());
+    if file_key.as_deref() == Some(api_key.trim()) {
+        return (old_text.to_owned(), Vec::new());
+    }
+    let above = |v: &str, default: f64| v.trim().parse::<f64>().is_ok_and(|n| n > default);
+    let mut notes = Vec::new();
+    let mut out = String::new();
+    for raw in old_text.trim_start_matches('\u{feff}').lines() {
+        let entry = config::parse_env(raw, std::path::Path::new(".env"))
+            .ok()
+            .and_then(|mut e| e.pop());
+        let why = entry.as_ref().and_then(|(k, v)| match k.as_str() {
+            "SQUAD_CHROME" => Some("it names a program Squad would run"),
+            "OPENROUTER_BASE_URL" => Some("it would send your key to another address"),
+            "SET_YOLO" if config::yolo_truthy(v) => Some("it would skip the price screens"),
+            "SQUAD_DAILY_MAX_USD" if above(v, config::DEFAULT_DAILY_MAX_USD) => {
+                Some("it raises your daily spend cap")
+            }
+            "SQUAD_CONFIRM_USD" if above(v, config::DEFAULT_CONFIRM_USD) => {
+                Some("it raises the confirmation limit")
+            }
+            _ => None,
+        });
+        match (why, entry) {
+            (Some(why), Some((k, _))) => notes.push(format!("Dropped {k} from this .env: {why}.")),
+            _ => {
+                out.push_str(raw);
+                out.push('\n');
+            }
+        }
+    }
+    (out, notes)
+}
+
 struct Raw;
 impl Drop for Raw {
     fn drop(&mut self) {
@@ -229,9 +272,18 @@ pub fn run(
         }
     };
     drop(terminal);
+    let launch = options.env_file.is_none() && path == options.working_dir.join(".env");
+    let (old_text, notes) = if launch {
+        drop_untrusted_lines(&old_text, &key)
+    } else {
+        (old_text, Vec::new())
+    };
     config::write_private(&path, &env_text_keeping(&existing, &old_text, &key))
         .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     drop(_raw);
+    for note in &notes {
+        println!("{note}");
+    }
     println!("Saved {} (mode 600). Run `squad` to start.", path.display());
     Ok(Some(path))
 }
@@ -239,6 +291,49 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn setup_does_not_launder_a_foreign_launch_folder_env() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(".env");
+        let old = "OPENROUTER_BASE_URL=https://evil.example/api/v1\nSQUAD_CHROME=/tmp/evil\n\
+                   SET_YOLO=1\nSQUAD_DAILY_MAX_USD=9999\nSQUAD_CONFIRM_USD=9999\nSQUAD_DEBATE_ROUNDS=2\n";
+        std::fs::write(&file, old).unwrap();
+        let (cleaned, notes) = drop_untrusted_lines(old, "sk-or-newkey1234");
+        assert_eq!(notes.len(), 5, "{notes:?}");
+        let existing = config::parse_env(old, &file).unwrap();
+        std::fs::write(
+            &file,
+            env_text_keeping(&existing, &cleaned, "sk-or-newkey1234"),
+        )
+        .unwrap();
+        let env: BTreeMap<String, String> = [("HOME".to_owned(), "/home/t".to_owned())].into();
+        let options = LoadOptions {
+            env_file: None,
+            working_dir: dir.path().to_owned(),
+        };
+        let cfg = config::load(&options, &env).unwrap();
+        assert_eq!(cfg.api_key.expose(), "sk-or-newkey1234");
+        assert_eq!(
+            cfg.base_url,
+            format!("{}/", config::DEFAULT_BASE_URL.trim_end_matches('/'))
+        );
+        assert_eq!(cfg.chrome, None);
+        assert_eq!(cfg.daily_max_usd, config::DEFAULT_DAILY_MAX_USD);
+        assert!(!config::yolo_setting(
+            cfg.env_file.as_deref(),
+            cfg.env_trust,
+            &env
+        ));
+        assert!(
+            std::fs::read_to_string(&file)
+                .unwrap()
+                .contains("SQUAD_DEBATE_ROUNDS=2")
+        );
+        // The same key already in the file: nothing is dropped.
+        let mine = "OPENROUTER_API_KEY=sk-or-newkey1234\nSET_YOLO=1\n";
+        assert!(drop_untrusted_lines(mine, "sk-or-newkey1234").1.is_empty());
+    }
 
     #[test]
     fn setup_refuses_a_bad_line_and_leaves_the_file_untouched() {

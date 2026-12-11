@@ -391,10 +391,15 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
     let cwd = std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?;
     let yolo_on =
         config::yolo_at_start(web.yolo, config.env_file.as_deref(), config.env_trust, &env);
-    let yolo_file = config
-        .env_file
-        .clone()
-        .or_else(|| config::default_env_file(&env));
+    // A foreign launch-folder file is never written to, so the toggle cannot plant SET_YOLO=1 in it.
+    let yolo_file = (config.env_trust != config::EnvTrust::LaunchForeign)
+        .then(|| {
+            config
+                .env_file
+                .clone()
+                .or_else(|| config::default_env_file(&env))
+        })
+        .flatten();
     let cap = config.daily_max_usd;
     let local = web.bind == WebBind::Local;
     let no_open = web.no_open;
