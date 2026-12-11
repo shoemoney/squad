@@ -14,17 +14,18 @@ use ratatui::{
 /// first, then the terminal's own background answer when it has given one.
 pub fn setup_theme(background: Option<Background>) -> Theme {
     match TerminalCaps::detect(false) {
-        Ok(mut caps) => {
-            caps.apply_background(background);
-            caps.theme_name
-                .as_deref()
-                .and_then(|name| {
-                    Theme::named(caps.color, name, &crate::theme::data::config_dir()).ok()
-                })
-                .unwrap_or_else(|| Theme::with_mode(caps.color, caps.theme))
-        }
+        Ok(caps) => theme_for(caps, background),
         Err(_) => Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono),
     }
+}
+
+/// The theme for already-resolved capabilities.
+pub fn theme_for(mut caps: TerminalCaps, background: Option<Background>) -> Theme {
+    caps.apply_background(background);
+    caps.theme_name
+        .as_deref()
+        .and_then(|name| Theme::named(caps.color, name, &crate::theme::data::config_dir()).ok())
+        .unwrap_or_else(|| Theme::with_mode(caps.color, caps.theme))
 }
 
 /// One line of keys: each key in the accent, what it does beside it, dots between.
