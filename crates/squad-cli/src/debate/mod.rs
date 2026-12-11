@@ -169,7 +169,6 @@ pub struct Debate {
     pub rounds: usize,
     pub prompt: String,
     cursor: usize,
-    hint_seed: usize,
     setup: Option<Setup>,
     pub quote: Option<Quote>,
     pub live: Option<Live>,
@@ -320,7 +319,6 @@ impl Debate {
             selected: 0,
             prompt: String::new(),
             cursor: 0,
-            hint_seed: rand::random_range(0..rules::HINTS.len()),
             setup: None,
             quote: None,
             live: None,
@@ -482,10 +480,6 @@ impl Debate {
             )
         }
     }
-    pub fn set_hint_seed(&mut self, seed: usize) {
-        self.hint_seed = seed;
-    }
-
     /// Whether anything on screen moves without a key or an engine event.
     pub fn animating(&self, look: &Look, clock: Duration) -> bool {
         if Self::motion(look) == Motion::Still {
