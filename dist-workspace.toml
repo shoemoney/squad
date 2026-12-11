@@ -25,7 +25,7 @@ publish-jobs = []
 post-announce-jobs = ["./update-homebrew-tap"]
 # dist 0.34.0 renders custom workflow paths as "$/..." (invalid on GitHub).
 # Preserve the corrected "./..." hook, host download retries, explicit latest
-# policy, version/changelog validation and notes in release.yml. See docs/release/RELEASING.md.
+# policy, version/changelog validation and notes in release.yml.
 allow-dirty = ["ci"]
 # Which actions to run on pull requests
 pr-run-mode = "skip"

@@ -20,7 +20,7 @@ if [[ ${tag%%+*} == *-* ]]; then
   exit 0
 fi
 for tool in gh jq python3 curl git; do
-  command -v "$tool" >/dev/null 2>&1 || { echo "Missing $tool. Install the maintainer tools in docs/homebrew.md, then retry; no tap changes were made." >&2; exit 2; }
+  command -v "$tool" >/dev/null 2>&1 || { echo "Missing $tool. Install gh (authenticated), jq, python3, curl and git, then retry; no tap changes were made." >&2; exit 2; }
 done
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d)
