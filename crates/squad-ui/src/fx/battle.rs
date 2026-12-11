@@ -661,9 +661,6 @@ impl Battle {
             now,
         );
     }
-    pub fn all_in_said(&self) -> bool {
-        self.all_in_done
-    }
     /// The leader takes the bench; `tab` is the Blow it up tab.
     pub fn bench(&mut self, now: Duration, tab: usize) -> Option<usize> {
         let name = self
