@@ -82,11 +82,6 @@ impl Theme {
     pub fn focus_label(&self) -> Style {
         self.chrome()
     }
-    pub fn event_accent(&self) -> Style {
-        self.body()
-            .fg(self.palette.chrome())
-            .add_modifier(Modifier::BOLD)
-    }
     pub fn chrome(&self) -> Style {
         self.body()
             .fg(self.palette.chrome())
@@ -117,23 +112,6 @@ impl Theme {
     }
     pub fn border(&self) -> Style {
         self.rule()
-    }
-    /// Semantic tags, headings and trail text share the active palette.
-    pub fn role_style(&self, role: &str) -> Style {
-        if role == "selection_text" {
-            return self.selected();
-        }
-        if self.palette.legacy {
-            return match role {
-                "free" | "diff_added" => self.success(),
-                "paid" => self.warning(),
-                "diff_removed" => self.error(),
-                "dim_text" => self.quiet_chrome(),
-                "heading" => self.focus_label(),
-                _ => self.accent(),
-            };
-        }
-        self.body().fg(self.palette.semantic(role))
     }
     /// Explicit selection pair in colour; reverse the inherited pair in mono.
     pub fn selected(&self) -> Style {
