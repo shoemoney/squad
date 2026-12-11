@@ -3303,14 +3303,14 @@ fn r9_the_yolo_flag_parses_and_beats_the_settings_without_touching_env() {
     assert!(!squad::config::yolo_at_start(
         false,
         Some(&path),
-        false,
+        squad::config::EnvTrust::Trusted,
         &env
     ));
     env.insert("SET_YOLO".to_owned(), "1".to_owned());
     assert!(squad::config::yolo_at_start(
         false,
         Some(&path),
-        false,
+        squad::config::EnvTrust::Trusted,
         &env
     ));
     env.clear();
@@ -3318,7 +3318,7 @@ fn r9_the_yolo_flag_parses_and_beats_the_settings_without_touching_env() {
     assert!(squad::config::yolo_at_start(
         false,
         Some(&path),
-        false,
+        squad::config::EnvTrust::Trusted,
         &env
     ));
     let _ = std::fs::remove_dir_all(&dir);
