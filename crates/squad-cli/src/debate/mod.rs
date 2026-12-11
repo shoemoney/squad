@@ -482,10 +482,6 @@ impl Debate {
             )
         }
     }
-    pub fn set_hint_seed(&mut self, seed: usize) {
-        self.hint_seed = seed;
-    }
-
     /// Whether anything on screen moves without a key or an engine event.
     pub fn animating(&self, look: &Look, clock: Duration) -> bool {
         if Self::motion(look) == Motion::Still {

@@ -377,10 +377,6 @@ impl Backend {
         })
     }
 
-    pub fn allowed_paths(&self) -> &[PathBuf] {
-        &self.allow
-    }
-
     // ---- arguments ----
 
     /// The message plus the recovery step for a repo_path problem, with the allowed folders.

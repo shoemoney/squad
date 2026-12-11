@@ -885,10 +885,6 @@ pub fn unruled_ids<'a>(rulings: &str, ids: &'a [String]) -> Vec<&'a String> {
         .collect()
 }
 
-pub fn section_list() -> String {
-    section_list_for(Mode::Plan)
-}
-
 pub fn section_list_for(mode: Mode) -> String {
     mode.writer_sections()
         .iter()

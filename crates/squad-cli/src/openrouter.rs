@@ -501,9 +501,6 @@ impl CallError {
             retry_after: None,
         }
     }
-    pub fn may_have_billed(&self) -> bool {
-        self.sent == Sent::Unknown
-    }
 }
 
 /// The longest an HTTP error body may take to arrive.
