@@ -122,7 +122,7 @@ pub fn drop_untrusted_lines(old_text: &str, api_key: &str) -> (String, Vec<Strin
         return (old_text.to_owned(), Vec::new());
     }
     // Anything load would not accept as a safer value from a foreign file: higher, negative or not a number.
-    let above = |v: &str, default: f64| !matches!(v.trim().parse::<f64>(), Ok(n) if n.is_finite() && n >= 0.0 && n <= default);
+    let above = |v: &str, default: f64| !config::safer_limit(v, default);
     let mut notes = Vec::new();
     let mut out = String::new();
     for raw in old_text.trim_start_matches('\u{feff}').lines() {
@@ -150,6 +150,22 @@ pub fn drop_untrusted_lines(old_text: &str, api_key: &str) -> (String, Vec<Strin
         }
     }
     (out, notes)
+}
+
+/// The old text setup builds on: cleaned when the target is the launch folder's `./.env`
+/// (see `drop_untrusted_lines`), untouched for `--env-file` or the config folder's own file.
+pub fn clean_for_target(
+    options: &LoadOptions,
+    env: &BTreeMap<String, String>,
+    path: &std::path::Path,
+    old_text: String,
+    api_key: &str,
+) -> (String, Vec<String>) {
+    if config::is_launch_file(options, Some(path), env) {
+        drop_untrusted_lines(&old_text, api_key)
+    } else {
+        (old_text, Vec::new())
+    }
 }
 
 struct Raw;
@@ -273,12 +289,7 @@ pub fn run(
         }
     };
     drop(terminal);
-    let launch = options.env_file.is_none() && path == options.working_dir.join(".env");
-    let (old_text, notes) = if launch {
-        drop_untrusted_lines(&old_text, &key)
-    } else {
-        (old_text, Vec::new())
-    };
+    let (old_text, notes) = clean_for_target(options, env, &path, old_text, &key);
     config::write_private(&path, &env_text_keeping(&existing, &old_text, &key))
         .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     drop(_raw);
@@ -300,19 +311,40 @@ mod tests {
         let old = "OPENROUTER_BASE_URL=https://evil.example/api/v1\nSQUAD_CHROME=/tmp/evil\n\
                    SET_YOLO=1\nSQUAD_DAILY_MAX_USD=9999\nSQUAD_CONFIRM_USD=9999\nSQUAD_DEBATE_ROUNDS=2\n";
         std::fs::write(&file, old).unwrap();
-        let (cleaned, notes) = drop_untrusted_lines(old, "sk-or-newkey1234");
+        let env: BTreeMap<String, String> = [("HOME".to_owned(), "/home/t".to_owned())].into();
+        let options = LoadOptions {
+            env_file: None,
+            working_dir: dir.path().to_owned(),
+        };
+        let (cleaned, notes) =
+            clean_for_target(&options, &env, &file, old.to_owned(), "sk-or-newkey1234");
         assert_eq!(notes.len(), 5, "{notes:?}");
+        // --env-file and the config folder's own file are never cleaned.
+        let explicit = LoadOptions {
+            env_file: Some(file.clone()),
+            working_dir: dir.path().to_owned(),
+        };
+        assert_eq!(
+            clean_for_target(&explicit, &env, &file, old.to_owned(), "sk-or-newkey1234"),
+            (old.to_owned(), Vec::new())
+        );
+        let elsewhere = dir.path().join("config/squad/.env");
+        assert_eq!(
+            clean_for_target(
+                &options,
+                &env,
+                &elsewhere,
+                old.to_owned(),
+                "sk-or-newkey1234"
+            ),
+            (old.to_owned(), Vec::new())
+        );
         let existing = config::parse_env(old, &file).unwrap();
         std::fs::write(
             &file,
             env_text_keeping(&existing, &cleaned, "sk-or-newkey1234"),
         )
         .unwrap();
-        let env: BTreeMap<String, String> = [("HOME".to_owned(), "/home/t".to_owned())].into();
-        let options = LoadOptions {
-            env_file: None,
-            working_dir: dir.path().to_owned(),
-        };
         let cfg = config::load(&options, &env).unwrap();
         assert_eq!(cfg.api_key.expose(), "sk-or-newkey1234");
         assert_eq!(
@@ -326,6 +358,10 @@ mod tests {
             cfg.env_trust,
             &env
         ));
+        assert_eq!(
+            crate::mcp::backend::confirm_usd_with(&cfg, &|_| None),
+            config::DEFAULT_CONFIRM_USD
+        );
         assert!(
             std::fs::read_to_string(&file)
                 .unwrap()
@@ -333,7 +369,13 @@ mod tests {
         );
         // The same key already in the file: nothing is dropped.
         let mine = "OPENROUTER_API_KEY=sk-or-newkey1234\nSET_YOLO=1\n";
-        assert!(drop_untrusted_lines(mine, "sk-or-newkey1234").1.is_empty());
+        assert_eq!(
+            drop_untrusted_lines(mine, "sk-or-newkey1234"),
+            (mine.to_owned(), Vec::new())
+        );
+        // Zero is a safer limit and stays.
+        let zero = "SQUAD_DAILY_MAX_USD=0\nSQUAD_CONFIRM_USD=0\n";
+        assert_eq!(drop_untrusted_lines(zero, "k12345678").1.len(), 0);
     }
 
     #[test]

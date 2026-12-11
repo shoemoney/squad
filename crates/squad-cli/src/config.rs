@@ -461,27 +461,42 @@ pub enum EnvTrust {
     LaunchForeign,
 }
 
+/// The launch-folder file: no `--env-file`, the selected file is `working_dir/.env`, and it is
+/// not the same file as the config folder's (a symlink to your own config file is yours).
+pub fn is_launch_file(
+    options: &LoadOptions,
+    selected: Option<&Path>,
+    env: &BTreeMap<String, String>,
+) -> bool {
+    if options.env_file.is_some() || selected != Some(options.working_dir.join(".env").as_path()) {
+        return false;
+    }
+    let mine = default_env_file(env).and_then(|p| std::fs::canonicalize(p).ok());
+    let this = selected.and_then(|p| std::fs::canonicalize(p).ok());
+    !(mine.is_some() && mine == this)
+}
+
 fn env_trust(
     options: &LoadOptions,
     selected: Option<&Path>,
     entries: &[(String, String)],
     env: &BTreeMap<String, String>,
 ) -> EnvTrust {
-    let launch =
-        options.env_file.is_none() && selected == Some(options.working_dir.join(".env").as_path());
-    if !launch {
+    if !is_launch_file(options, selected, env) {
         return EnvTrust::Trusted;
     }
+    key_trust(entries, env.get("OPENROUTER_API_KEY").map(String::as_str))
+}
+
+/// For a launch-folder file: does the key Squad spends come from this very text?
+fn key_trust(entries: &[(String, String)], process_key: Option<&str>) -> EnvTrust {
     let file_key = entries
         .iter()
         .rev()
         .find(|(k, _)| k == "OPENROUTER_API_KEY")
         .map(|(_, v)| v.trim())
         .filter(|v| !v.is_empty());
-    let process_key = env
-        .get("OPENROUTER_API_KEY")
-        .map(|v| v.trim())
-        .filter(|v| !v.is_empty());
+    let process_key = process_key.map(str::trim).filter(|v| !v.is_empty());
     match (file_key, process_key) {
         (Some(_), None) => EnvTrust::LaunchOwnKey,
         (Some(f), Some(p)) if f == p => EnvTrust::LaunchOwnKey,
@@ -489,21 +504,40 @@ fn env_trust(
     }
 }
 
+/// A limit that is no looser than `default`: finite, from zero up to the default.
+pub fn safer_limit(v: &str, default: f64) -> bool {
+    v.trim()
+        .parse::<f64>()
+        .is_ok_and(|n| n.is_finite() && (0.0..=default).contains(&n))
+}
+
+/// Entries of an env file that was just read again, filtered the same way every reader must.
+/// `launch_file` is the trust stored at load (anything but `Trusted` means the launch folder's
+/// file); whether it holds the key Squad spends is decided afresh from these entries, so a file
+/// edited mid-run cannot keep an old trust.
+pub fn reread_entries(
+    entries: Vec<(String, String)>,
+    stored: EnvTrust,
+    process_key: Option<&str>,
+) -> Vec<(String, String)> {
+    let trust = if stored == EnvTrust::Trusted {
+        EnvTrust::Trusted
+    } else {
+        key_trust(&entries, process_key)
+    };
+    trusted_entries(entries, trust)
+}
+
 /// Entries of an env file with the ones an untrusted file may not set removed. The launch
 /// folder's `.env` may belong to a repository Squad was only pointed at: it never sets
 /// `SQUAD_CHROME` (a program Squad would run). `OPENROUTER_BASE_URL`, `SET_YOLO`,
 /// `SQUAD_DAILY_MAX_USD` and `SQUAD_CONFIRM_USD` count only when the file holds the key Squad
 /// spends (a foreign repository cannot know it); otherwise only values that make Squad safer
-/// survive: a falsy `SET_YOLO`, and a cap or confirm limit below the default.
+/// survive: a falsy `SET_YOLO`, and a cap or confirm limit from zero up to the default.
 pub fn trusted_entries(entries: Vec<(String, String)>, trust: EnvTrust) -> Vec<(String, String)> {
     if trust == EnvTrust::Trusted {
         return entries;
     }
-    let below = |v: &str, default: f64| {
-        v.trim()
-            .parse::<f64>()
-            .is_ok_and(|n| n.is_finite() && (0.0..default).contains(&n))
-    };
     entries
         .into_iter()
         .filter(|(k, v)| match k.as_str() {
@@ -511,8 +545,8 @@ pub fn trusted_entries(entries: Vec<(String, String)>, trust: EnvTrust) -> Vec<(
             _ if trust == EnvTrust::LaunchOwnKey => true,
             "OPENROUTER_BASE_URL" => false,
             "SET_YOLO" => !yolo_truthy(v),
-            "SQUAD_DAILY_MAX_USD" => below(v, DEFAULT_DAILY_MAX_USD),
-            "SQUAD_CONFIRM_USD" => below(v, DEFAULT_CONFIRM_USD),
+            "SQUAD_DAILY_MAX_USD" => safer_limit(v, DEFAULT_DAILY_MAX_USD),
+            "SQUAD_CONFIRM_USD" => safer_limit(v, DEFAULT_CONFIRM_USD),
             _ => true,
         })
         .collect()
@@ -558,7 +592,13 @@ pub fn yolo_setting(
     env_file
         .and_then(|p| std::fs::read_to_string(p).ok().map(|t| (p.to_owned(), t)))
         .and_then(|(p, t)| parse_env(&t, &p).ok())
-        .map(|pairs| trusted_entries(pairs, trust))
+        .map(|pairs| {
+            reread_entries(
+                pairs,
+                trust,
+                env.get("OPENROUTER_API_KEY").map(String::as_str),
+            )
+        })
         .and_then(|pairs| pairs.into_iter().rev().find(|(k, _)| k == "SET_YOLO"))
         .is_some_and(|(_, v)| yolo_truthy(&v))
 }
@@ -815,6 +855,14 @@ mod tests {
         assert_eq!(cfg.daily_max_usd, 5.0);
         assert!(!yolo);
         assert_eq!(confirm, 0.5);
+        // Zero is the safest limit of all and must survive.
+        let (cfg, _, confirm) = load_with(
+            "SQUAD_DAILY_MAX_USD=0\nSQUAD_CONFIRM_USD=0\n",
+            false,
+            Some("sk-or-abcdefgh"),
+        );
+        assert_eq!(cfg.daily_max_usd, 0.0);
+        assert_eq!(confirm, 0.0);
         // The file holds the key Squad spends (the same one, or none in the process): all but chrome count.
         let own = format!("OPENROUTER_API_KEY=sk-or-abcdefgh\n{hostile}");
         for key in [Some("sk-or-abcdefgh"), None] {
@@ -832,6 +880,63 @@ mod tests {
         assert_eq!(cfg.daily_max_usd, 9999.0);
         assert!(yolo);
         assert_eq!(confirm, 9999.0);
+    }
+
+    #[test]
+    fn trust_is_decided_again_from_the_file_every_time_it_is_read() {
+        // Loaded as the user's own file, then edited to another key: the stored trust must not stick.
+        let own = |k: &str| {
+            vec![
+                ("OPENROUTER_API_KEY".to_owned(), k.to_owned()),
+                ("SET_YOLO".to_owned(), "1".to_owned()),
+            ]
+        };
+        let kept = reread_entries(
+            own("sk-or-abcdefgh"),
+            EnvTrust::LaunchOwnKey,
+            Some("sk-or-abcdefgh"),
+        );
+        assert!(kept.iter().any(|(k, _)| k == "SET_YOLO"));
+        let kept = reread_entries(
+            own("sk-or-other"),
+            EnvTrust::LaunchOwnKey,
+            Some("sk-or-abcdefgh"),
+        );
+        assert!(!kept.iter().any(|(k, _)| k == "SET_YOLO"));
+        // A trusted file stays trusted whatever it holds.
+        let kept = reread_entries(
+            own("sk-or-other"),
+            EnvTrust::Trusted,
+            Some("sk-or-abcdefgh"),
+        );
+        assert!(kept.iter().any(|(k, _)| k == "SET_YOLO"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_launch_env_that_is_your_own_config_file_stays_trusted() {
+        let dir = tempfile::tempdir().unwrap();
+        let env = env(&[
+            ("HOME", dir.path().to_str().unwrap()),
+            ("XDG_CONFIG_HOME", ""),
+        ]);
+        let mine = default_env_file(&env).unwrap();
+        std::fs::create_dir_all(mine.parent().unwrap()).unwrap();
+        std::fs::write(&mine, "SET_YOLO=1\nSQUAD_CHROME=/usr/bin/chromium\n").unwrap();
+        let work = dir.path().join("work");
+        std::fs::create_dir_all(&work).unwrap();
+        std::os::unix::fs::symlink(&mine, work.join(".env")).unwrap();
+        let options = LoadOptions {
+            env_file: None,
+            working_dir: work.clone(),
+        };
+        let key = [("OPENROUTER_API_KEY".to_owned(), "sk-or-abcdefgh".to_owned())];
+        let mut env = env;
+        env.extend(key);
+        let cfg = load(&options, &env).unwrap();
+        assert_eq!(cfg.env_trust, EnvTrust::Trusted);
+        assert_eq!(cfg.chrome.as_deref(), Some("/usr/bin/chromium"));
+        assert!(yolo_setting(cfg.env_file.as_deref(), cfg.env_trust, &env));
     }
 
     #[test]

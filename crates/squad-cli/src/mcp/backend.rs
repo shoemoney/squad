@@ -335,8 +335,10 @@ fn setting_with(
         let path = cfg.env_file.as_ref()?;
         let text = std::fs::read_to_string(path).ok()?;
         let entries = config::parse_env(&text, path).ok()?;
-        config::trusted_entries(entries, cfg.env_trust)
+        let process_key = process("OPENROUTER_API_KEY");
+        config::reread_entries(entries, cfg.env_trust, process_key.as_deref())
             .into_iter()
+            .rev()
             .find(|(k, _)| k == key)
             .map(|(_, v)| v)
             .filter(|v| !v.trim().is_empty())
