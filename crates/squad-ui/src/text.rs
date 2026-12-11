@@ -202,16 +202,6 @@ pub(crate) fn unsafe_control(c: char) -> bool {
         '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
-/// Preserve the fast path for trusted chrome, while treating external locators
-/// and labels as one safe terminal line before measuring them.
-pub(crate) fn single_line(text: &str) -> std::borrow::Cow<'_, str> {
-    if text.chars().any(unsafe_control) {
-        std::borrow::Cow::Owned(crate::markdown::sanitize(text).replace(['\n', '\t'], " "))
-    } else {
-        std::borrow::Cow::Borrowed(text)
-    }
-}
-
 #[cfg(test)]
 mod emoji_width_tests {
     use super::display_width;
