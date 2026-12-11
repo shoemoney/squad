@@ -401,25 +401,22 @@ pub fn from_entries(
 }
 
 /// `https://` anywhere; `http://` only to this machine (the offline fixture and local proxies).
+/// The host is the one `reqwest` will connect to, read from the same URL parser it uses.
 fn secure_base(url: &str) -> bool {
-    let lower = url.trim().to_ascii_lowercase();
-    if lower.starts_with("https://") {
-        return true;
-    }
-    let Some(rest) = lower.strip_prefix("http://") else {
+    let Ok(parsed) = reqwest::Url::parse(url.trim()) else {
         return false;
     };
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    let authority = authority.rsplit('@').next().unwrap_or("");
-    let host = if let Some(v6) = authority.strip_prefix('[') {
-        v6.split(']').next().unwrap_or("")
-    } else {
-        authority.split(':').next().unwrap_or("")
-    };
-    host == "localhost"
-        || host
-            .parse::<std::net::IpAddr>()
-            .is_ok_and(|ip| ip.is_loopback())
+    match parsed.scheme() {
+        "https" => true,
+        "http" => parsed.host_str().is_some_and(|host| {
+            let host = host.trim_start_matches('[').trim_end_matches(']');
+            host.eq_ignore_ascii_case("localhost")
+                || host
+                    .parse::<std::net::IpAddr>()
+                    .is_ok_and(|ip| ip.is_loopback())
+        }),
+        _ => false,
+    }
 }
 
 fn normalise_base(url: &str) -> String {
@@ -648,6 +645,8 @@ mod tests {
             "http://127.evil.example/api",
             "ftp://x/y",
             "openrouter.ai/api",
+            r"http://evil.example\@127.0.0.1/api/v1",
+            "http://127.0.0.1@evil.example/api/v1",
         ] {
             let errors = load(bad).unwrap_err();
             assert!(errors.contains(&ConfigError::InsecureBaseUrl), "{bad}");
