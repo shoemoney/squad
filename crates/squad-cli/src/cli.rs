@@ -62,8 +62,8 @@ Blow it up on a run you already have, with no new PRDs to pay for:
 MCP server for coding agents (Claude Code, Codex, Cursor):
   squad mcp                                  stdio
   squad mcp --http 127.0.0.1:8790 --token-file <0600 file>
-  Tools: squad_plan_idea, squad_plan_feature, squad_code_review, squad_debate, squad_quote, squad_run_status,
-  squad_run_result, squad_run_cancel, squad_runs_list, squad_roster. A paid call with no max_usd is only a quote;
+  Tools: squad_plan_idea, squad_plan_feature, squad_code_review, squad_debate, squad_design_review,
+  squad_quote, squad_run_status, squad_run_result, squad_run_cancel, squad_runs_list, squad_roster. A paid call with no max_usd is only a quote;
   a run starts only if its complete worst case is at or below max_usd; above SQUAD_CONFIRM_USD (default $2) the
   server needs --allow-self-confirm. Run `squad mcp --help`, and see docs/mcp.md.
 
@@ -211,7 +211,7 @@ Examples:
   squad mcp --allow-path ~/code
   squad mcp --http 127.0.0.1:8790 --token-file ~/.config/squad/mcp.token
 
-Tools: squad_plan_idea, squad_plan_feature, squad_code_review, squad_debate (each returns a runId at once),
+Tools: squad_plan_idea, squad_plan_feature, squad_code_review, squad_debate, squad_design_review (each returns a runId at once),
 squad_quote (read-only price and fit check), squad_run_status, squad_run_result, squad_run_cancel,
 squad_runs_list, squad_roster.
 
