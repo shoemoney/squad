@@ -150,10 +150,6 @@ impl ParticlePool {
         self.particles.iter().filter(|p| p.remaining > 0.0)
     }
 
-    pub fn is_done(&self) -> bool {
-        self.active().next().is_none()
-    }
-
     pub fn clear(&mut self) {
         for p in &mut self.particles {
             p.remaining = 0.0;
