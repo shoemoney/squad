@@ -11,8 +11,8 @@ SQUAD_THEME=nord squad         # or set it in the process environment
 The choice is read in this order: `--theme <name>`, then `SQUAD_THEME` in the
 process environment, then the contents of the file `<config-root>/theme`
 (Squad only reads that file; it never writes it, so create it yourself if you
-want a default). With no choice, or `auto`, Squad uses the terminal's OSC 11
-background reply, then `COLORFGBG`, then dark. Setup never asks a theme question.
+want a default). With no choice, or `auto`, Squad uses `COLORFGBG`,
+then dark. Setup never asks a theme question.
 `NO_COLOR=1` (any non-empty value) overrides every choice with mono.
 `SQUAD_THEME=mono` also gives mono. `squad theme new` creates your own theme
 file (see below).
