@@ -101,7 +101,7 @@ impl fmt::Display for ConfigError {
                 write!(f, "Environment file {} line {line} is not KEY=value.", path.display())
             }
             Self::MissingApiKey => f.write_str(
-                "OPENROUTER_API_KEY is required. Run `squad setup`, set it in your shell, or pass --env-file with a file of your own (do not put it in a .env that belongs to another project).",
+                "OPENROUTER_API_KEY is required. Set it in your shell, pass --env-file with a file of your own, or run `squad setup` (from inside another project's folder, setup writes that folder's .env and drops lines that could misuse your key).",
             ),
             Self::InvalidApiKey => f.write_str(
                 "OPENROUTER_API_KEY is a placeholder or contains whitespace; replace it with your key.",

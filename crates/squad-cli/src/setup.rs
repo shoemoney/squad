@@ -121,7 +121,8 @@ pub fn drop_untrusted_lines(old_text: &str, api_key: &str) -> (String, Vec<Strin
     if file_key.as_deref() == Some(api_key.trim()) {
         return (old_text.to_owned(), Vec::new());
     }
-    let above = |v: &str, default: f64| v.trim().parse::<f64>().is_ok_and(|n| n > default);
+    // Anything load would not accept as a safer value from a foreign file: higher, negative or not a number.
+    let above = |v: &str, default: f64| !matches!(v.trim().parse::<f64>(), Ok(n) if n.is_finite() && n >= 0.0 && n <= default);
     let mut notes = Vec::new();
     let mut out = String::new();
     for raw in old_text.trim_start_matches('\u{feff}').lines() {
@@ -133,10 +134,10 @@ pub fn drop_untrusted_lines(old_text: &str, api_key: &str) -> (String, Vec<Strin
             "OPENROUTER_BASE_URL" => Some("it would send your key to another address"),
             "SET_YOLO" if config::yolo_truthy(v) => Some("it would skip the price screens"),
             "SQUAD_DAILY_MAX_USD" if above(v, config::DEFAULT_DAILY_MAX_USD) => {
-                Some("it raises your daily spend cap")
+                Some("it raises your daily spend cap or is not a valid amount")
             }
             "SQUAD_CONFIRM_USD" if above(v, config::DEFAULT_CONFIRM_USD) => {
-                Some("it raises the confirmation limit")
+                Some("it raises the confirmation limit or is not a valid amount")
             }
             _ => None,
         });
