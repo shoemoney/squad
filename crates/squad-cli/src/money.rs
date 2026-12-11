@@ -163,11 +163,6 @@ pub fn plan_call(info: &ModelInfo, input_chars: usize) -> Result<CallPlan, Strin
     plan_call_capped(info, input_chars, MAX_OUTPUT_TOKENS, MEMBER_EFFORT)
 }
 
-/// A Squad Leader call: the usual output ceiling at [`LEADER_EFFORT`].
-pub fn plan_leader_call(info: &ModelInfo, input_chars: usize) -> Result<CallPlan, String> {
-    plan_call_capped(info, input_chars, MAX_OUTPUT_TOKENS, LEADER_EFFORT)
-}
-
 /// [`plan_call`] with a chosen output ceiling and reasoning effort.
 pub fn plan_call_capped(
     info: &ModelInfo,
