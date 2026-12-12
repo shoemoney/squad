@@ -67,7 +67,9 @@ pub fn default_next_step(code: &str) -> Option<&'static str> {
         "PRICING_FAILED" => {
             "check the model names and the OpenRouter key with squad_roster, then ask squad_quote again."
         }
-        "FIT_PROBLEM" => "pass fit: \"swap\" or \"no_tests\", or narrow the pack with focus.",
+        "FIT_PROBLEM" => {
+            "pass a fit choice the report lists as available (fit.choices), or narrow the pack with focus."
+        }
         "OVER_MAX_USD" => {
             "raise max_usd to at least the worst case in the quote, or narrow the work."
         }
@@ -455,8 +457,9 @@ impl Backend {
 
     fn focus(&self, focus: Option<Vec<String>>) -> Result<Vec<String>, McpError> {
         let mut out = Vec::new();
+        let mut whole_repo = false;
         for item in focus.unwrap_or_default() {
-            let item = item.trim().trim_start_matches("./").to_owned();
+            let item = item.trim().to_owned();
             let path = Path::new(&item);
             let bad = item.is_empty()
                 || item.contains('\0')
@@ -475,13 +478,28 @@ impl Backend {
                     ),
                 ));
             }
-            out.push(item);
+            // `src/./lib.rs` is `src/lib.rs`; `.` (or `./`) is the whole repository.
+            let parts: Vec<String> = path
+                .components()
+                .filter_map(|c| match c {
+                    std::path::Component::Normal(p) => Some(p.to_string_lossy().into_owned()),
+                    _ => None,
+                })
+                .collect();
+            if parts.is_empty() {
+                whole_repo = true;
+            } else {
+                out.push(parts.join("/"));
+            }
         }
         if out.len() > 200 {
             return Err(McpError::new(
                 "INVALID_ARGUMENT",
                 "focus has more than 200 entries.",
             ));
+        }
+        if whole_repo {
+            out.clear();
         }
         Ok(out)
     }
@@ -743,7 +761,7 @@ impl Backend {
                 "no_tests": Self::no_tests_choice(r),
                 "fail": "stop with an error (default)",
             },
-            "howToChoose": "Pass fit: \"swap\", \"no_tests\" or \"fail\" on the start call (or on squad_quote to see the new price).",
+            "howToChoose": "Pass a fit choice listed as available in choices on the start call (or on squad_quote to see the new price), or narrow the pack with focus; \"fail\" (the default) stops with an error.",
         })
     }
 
@@ -1339,7 +1357,17 @@ impl Backend {
             Err(view) => {
                 return Err(McpError::new(
                     "FIT_PROBLEM",
-                    "A model's context window cannot hold the code pack, and fit was \"fail\" (the default). Pass fit: \"swap\" or \"no_tests\", or narrow the pack with focus.",
+                    format!(
+                        "fit was \"{}\" and it cannot resolve this. {}",
+                        match req.fit() {
+                            FitChoice::Fail => "fail",
+                            FitChoice::Swap => "swap",
+                            FitChoice::NoTests => "no_tests",
+                        },
+                        view["blockers"][0]["message"].as_str().unwrap_or(
+                            "A model's context window cannot hold the code pack. Narrow it with focus."
+                        )
+                    ),
                 )
                 .with(view));
             }

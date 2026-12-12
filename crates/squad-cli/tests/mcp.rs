@@ -776,6 +776,18 @@ async fn a_pack_cut_at_the_size_cap_says_why_leaving_out_the_tests_cannot_help()
     let message = q["blockers"][0]["message"].as_str().unwrap();
     assert!(message.contains("focus"), "{message}");
     assert!(!message.contains("no_tests"), "{message}");
+    // Swap is offered exactly when the report has one.
+    assert_eq!(
+        message.contains("fit: \"swap\""),
+        q["fit"]["canSwap"].as_bool().unwrap(),
+        "{message}"
+    );
+    assert!(
+        !q["fit"]["howToChoose"]
+            .as_str()
+            .unwrap()
+            .contains("no_tests")
+    );
     assert!(
         message.contains("Leaving out the tests cannot help"),
         "{message}"
@@ -804,6 +816,22 @@ async fn plan_feature_focus_must_stay_inside_the_repo() {
             .unwrap_err();
         assert_eq!(e.code, "INVALID_ARGUMENT", "{bad}");
     }
+    // `.` is the whole repository and an inner `./` is dropped.
+    let files = |focus: Value| {
+        let rig = &rig;
+        let root = root.clone();
+        async move {
+            rig.quote(
+                "squad_plan_feature",
+                json!({"repo_path": root, "feature": "Add a dark mode", "focus": focus}),
+            )
+            .await["pack"]["files"]
+                .as_u64()
+                .unwrap()
+        }
+    };
+    assert_eq!(files(json!(["."])).await, files(json!([])).await);
+    assert_eq!(files(json!(["src/./lib.rs"])).await, 1);
     rig.nothing_sent();
 }
 
