@@ -832,6 +832,14 @@ async fn plan_feature_focus_must_stay_inside_the_repo() {
     };
     assert_eq!(files(json!(["."])).await, files(json!([])).await);
     assert_eq!(files(json!(["src/./lib.rs"])).await, 1);
+    // The 200-entry limit counts what was sent, not what is left after `.` is folded.
+    let many: Vec<&str> = vec!["."; 201];
+    let e = rig
+        .backend
+        .quote(serde_json::from_value(json!({"tool": "squad_plan_feature", "args": {"repo_path": root, "feature": "Add a dark mode", "focus": many}})).unwrap())
+        .await
+        .unwrap_err();
+    assert_eq!(e.code, "INVALID_ARGUMENT");
     rig.nothing_sent();
 }
 

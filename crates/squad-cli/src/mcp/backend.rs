@@ -456,9 +456,16 @@ impl Backend {
     }
 
     fn focus(&self, focus: Option<Vec<String>>) -> Result<Vec<String>, McpError> {
+        let focus = focus.unwrap_or_default();
+        if focus.len() > 200 {
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                "focus has more than 200 entries.",
+            ));
+        }
         let mut out = Vec::new();
         let mut whole_repo = false;
-        for item in focus.unwrap_or_default() {
+        for item in focus {
             let item = item.trim().to_owned();
             let path = Path::new(&item);
             let bad = item.is_empty()
@@ -491,12 +498,6 @@ impl Backend {
             } else {
                 out.push(parts.join("/"));
             }
-        }
-        if out.len() > 200 {
-            return Err(McpError::new(
-                "INVALID_ARGUMENT",
-                "focus has more than 200 entries.",
-            ));
         }
         if whole_repo {
             out.clear();

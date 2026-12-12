@@ -113,7 +113,7 @@ impl Pack {
     pub fn tests_cut_by_size(&self) -> usize {
         self.skipped
             .iter()
-            .filter(|s| s.why.starts_with(SIZE_LIMIT_WHY) && is_test_path(&s.path))
+            .filter(|s| s.why.starts_with(SIZE_LIMIT_WHY) && classify(&s.path) == Class::Test)
             .count()
     }
     /// The pack's code without line numbers, normalised like the PRD text is for a quote check.
