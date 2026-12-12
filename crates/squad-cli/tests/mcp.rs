@@ -734,6 +734,73 @@ async fn no_tests_shrinks_the_pack_and_prices_again() {
     assert!(q["pack"]["tokens"].as_u64().unwrap() < before / 2);
 }
 
+#[tokio::test]
+async fn a_pack_cut_at_the_size_cap_says_why_leaving_out_the_tests_cannot_help() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |id, entry| {
+        if id == MODELS[0].1 {
+            entry["context_length"] = json!(70_000);
+            entry["top_provider"]["context_length"] = json!(70_000);
+        }
+    });
+    let rig = rig_on(server, &[], |_| {});
+    let root = repo(rig.cwd.path(), "demo", 0);
+    for i in 0..8 {
+        // About 900 KB each: eight of them pass the six MB cap before the tests are read.
+        std::fs::write(
+            root.join(format!("src/big{i}.rs")),
+            "let value = 12345;\n".repeat(47_000),
+        )
+        .unwrap();
+    }
+    let q = rig
+        .quote(
+            "squad_plan_feature",
+            json!({"repo_path": root, "feature": "Add a dark mode"}),
+        )
+        .await;
+    assert_eq!(q["fit"]["ok"], false, "{q}");
+    assert_eq!(q["fit"]["hasTests"], false);
+    assert_eq!(q["fit"]["testsCutBySize"], 1);
+    let choice = q["fit"]["choices"]["no_tests"].as_str().unwrap();
+    assert!(
+        choice.starts_with("not possible: the pack reached"),
+        "{choice}"
+    );
+    let message = q["blockers"][0]["message"].as_str().unwrap();
+    assert!(message.contains("focus"), "{message}");
+    assert!(!message.contains("no_tests"), "{message}");
+    assert!(
+        message.contains("Leaving out the tests cannot help"),
+        "{message}"
+    );
+    // Naming the folders that matter brings the pack back inside every window.
+    let q = rig
+        .quote(
+            "squad_plan_feature",
+            json!({"repo_path": root, "feature": "Add a dark mode", "focus": ["src/lib.rs", "README.md"]}),
+        )
+        .await;
+    assert_eq!(q["fit"]["ok"], true, "{q}");
+    assert_eq!(q["pack"]["files"], 2, "{q}");
+    rig.nothing_sent();
+}
+
+#[tokio::test]
+async fn plan_feature_focus_must_stay_inside_the_repo() {
+    let rig = rig().await;
+    let root = repo(rig.cwd.path(), "inside", 0);
+    for bad in [json!(["../x"]), json!(["/etc"]), json!([""])] {
+        let e = rig
+            .backend
+            .quote(serde_json::from_value(json!({"tool": "squad_plan_feature", "args": {"repo_path": root, "feature": "Add a dark mode", "focus": bad}})).unwrap())
+            .await
+            .unwrap_err();
+        assert_eq!(e.code, "INVALID_ARGUMENT", "{bad}");
+    }
+    rig.nothing_sent();
+}
+
 // ---- end to end, one per tool ----
 
 #[tokio::test]
@@ -871,7 +938,7 @@ async fn plan_feature_runs_end_to_end_and_can_include_a_review() {
         .await;
     assert_eq!(q["usedPriorReview"], true);
     let (_, run) = rig
-        .start(Tool::PlanFeature, json!({"repo_path": root, "feature": "Add a dark mode", "include_review": true, "max_usd": 100}))
+        .start(Tool::PlanFeature, json!({"repo_path": root, "feature": "Add a dark mode", "focus": ["src", "README.md"], "include_review": true, "max_usd": 100}))
         .await
         .unwrap();
     let result = rig.finished(&run.unwrap().id).await;
@@ -889,6 +956,13 @@ async fn plan_feature_runs_end_to_end_and_can_include_a_review() {
             .as_str()
             .is_some_and(|u| u.contains("The lock is global."))
     }));
+    let pack =
+        std::fs::read_to_string(Path::new(result["folder"].as_str().unwrap()).join("code-pack.md"))
+            .unwrap();
+    assert!(
+        pack.contains("src/lib.rs") && !pack.contains("tests/it.rs"),
+        "focus limits the pack"
+    );
 }
 
 #[tokio::test]
@@ -1312,7 +1386,14 @@ fn check_tools(list: &Value) {
         ),
         (
             "squad_plan_feature",
-            vec!["repo_path", "feature", "include_review", "fit", "max_usd"],
+            vec![
+                "repo_path",
+                "feature",
+                "focus",
+                "include_review",
+                "fit",
+                "max_usd",
+            ],
         ),
         (
             "squad_code_review",

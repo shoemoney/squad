@@ -6,7 +6,13 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- **`squad_plan_feature` takes `focus`**, like `squad_code_review`: repo-relative files or folders, and only those are read. A repo too big for every model's window can now be planned against the parts that matter instead of copied into a smaller folder first. The same rules apply: no `..`, no absolute paths, at most 200 entries.
+
 ### Fixed
+
+- **"Leave out the tests" no longer looks impossible for no reason.** Squad reads at most 6 MB of code and reads tests last, so in a big repo the size limit can cut every test before it is read. The fit check then reported `hasTests: false` and `no_tests: "not possible"`, and the `FIT_PROBLEM` message still suggested `no_tests`. Now the report counts the tests the size limit cut (`testsCutBySize`), `no_tests` says why it cannot help, the message names only the choices that can (a swap when one fits, and `focus`), and the terminal fit screen says the tests are already left out.
 
 - **A `.env` in someone else's repository can no longer run its own program or redirect your key.** In the folder you launch in, the `./.env` may belong to a repository you do not trust, so `SQUAD_CHROME` is never read from it. `OPENROUTER_BASE_URL`, `SET_YOLO`, `SQUAD_DAILY_MAX_USD` and `SQUAD_CONFIRM_USD` are read from it only when its `OPENROUTER_API_KEY` is the key Squad uses (a different key, or none, means it is not yours); otherwise only values that make Squad safer still apply (`SET_YOLO` off, a lower cap or confirm limit), and the rest are ignored without a message. `--env-file` and the config-folder file are always trusted. `squad setup` run in such a folder drops those lines from `./.env` (and says which) before it saves your key there; the YOLO toggle never writes `SET_YOLO=1` into a `./.env` that is not yours.
 - **A crafted base URL can no longer send your key over plain http.** The check that allows `http://` only for this machine now reads the host the way the HTTP client does, so `http://evil.example\@127.0.0.1/...` is refused (a backslash acts as `/`, which made the real host `evil.example`). `https://` anywhere and `http://` to `localhost`, `127.0.0.1` and `[::1]` still work.

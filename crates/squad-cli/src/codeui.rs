@@ -945,6 +945,23 @@ impl FitView {
                 break;
             }
         }
+        if r.can_trim && !r.has_tests && r.tests_cut > 0 && y + 6 < body.bottom() {
+            put(
+                buf,
+                body,
+                y,
+                &plain::ellipsize(
+                    &format!(
+                        "The tests are already left out: the pack reached its {} limit before them ({} files).",
+                        codepack::fmt_bytes(codepack::MAX_PACK_BYTES),
+                        r.tests_cut
+                    ),
+                    usize::from(body.width.saturating_sub(2)),
+                ),
+                theme.quiet_chrome(),
+            );
+            y += 1;
+        }
         y += 1;
         if let Some(typed) = &self.paths {
             put(
