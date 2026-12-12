@@ -745,6 +745,12 @@ async fn a_pack_cut_at_the_size_cap_says_why_leaving_out_the_tests_cannot_help()
     });
     let rig = rig_on(server, &[], |_| {});
     let root = repo(rig.cwd.path(), "demo", 0);
+    // The cap skips file by file: the test must be bigger than the room left (about 40 KB).
+    std::fs::write(
+        root.join("tests/it.rs"),
+        "// a long test file\n".repeat(5_000),
+    )
+    .unwrap();
     for i in 0..8 {
         // About 900 KB each: eight of them pass the six MB cap before the tests are read.
         std::fs::write(

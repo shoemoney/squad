@@ -2051,8 +2051,9 @@ mod tests {
                 &"let value = 12345;\n".repeat(47_000),
             );
         }
-        // Tests are read last, so the cap cuts them first.
-        write(r, "tests/it.rs", "#[test]\nfn works() {}\n");
+        // Tests are read last, so the cap cuts them first. The cap skips file by file, so a
+        // test smaller than the room left (about 40 KB here) would still be read.
+        write(r, "tests/it.rs", &"// a long test file\n".repeat(5_000));
         let pack = build(r, &PackOptions::default()).unwrap();
         assert!(pack.bytes <= MAX_PACK_BYTES, "{}", pack.bytes);
         assert!(kept_paths(&pack).contains(&"README.md"));
