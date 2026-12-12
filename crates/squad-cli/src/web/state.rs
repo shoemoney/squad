@@ -406,6 +406,7 @@ fn fit_json(report: &FitReport) -> Value {
         "swap_to": report.swap_to,
         "can_trim": report.can_trim,
         "has_tests": report.has_tests,
+        "tests_cut": report.tests_cut,
     })
 }
 

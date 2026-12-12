@@ -67,7 +67,9 @@ pub fn default_next_step(code: &str) -> Option<&'static str> {
         "PRICING_FAILED" => {
             "check the model names and the OpenRouter key with squad_roster, then ask squad_quote again."
         }
-        "FIT_PROBLEM" => "pass fit: \"swap\" or \"no_tests\", or narrow the review with focus.",
+        "FIT_PROBLEM" => {
+            "pass a fit choice the report lists as available (fit.choices), or narrow the pack with focus."
+        }
         "OVER_MAX_USD" => {
             "raise max_usd to at least the worst case in the quote, or narrow the work."
         }
@@ -184,6 +186,7 @@ enum Spec {
     Feature {
         repo: PathBuf,
         feature: String,
+        focus: Vec<String>,
         include_review: bool,
         blow: bool,
         fit: FitChoice,
@@ -241,11 +244,12 @@ impl Req {
             Spec::Feature {
                 repo,
                 feature,
+                focus,
                 include_review,
                 blow,
                 fit,
             } => json!({
-                "repo": repo, "feature": feature, "include_review": include_review,
+                "repo": repo, "feature": feature, "focus": focus, "include_review": include_review,
                 "blow": blow, "fit": format!("{fit:?}"),
             }),
             Spec::Review {
@@ -452,9 +456,17 @@ impl Backend {
     }
 
     fn focus(&self, focus: Option<Vec<String>>) -> Result<Vec<String>, McpError> {
+        let focus = focus.unwrap_or_default();
+        if focus.len() > 200 {
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                "focus has more than 200 entries.",
+            ));
+        }
         let mut out = Vec::new();
-        for item in focus.unwrap_or_default() {
-            let item = item.trim().trim_start_matches("./").to_owned();
+        let mut whole_repo = false;
+        for item in focus {
+            let item = item.trim().to_owned();
             let path = Path::new(&item);
             let bad = item.is_empty()
                 || item.contains('\0')
@@ -473,13 +485,22 @@ impl Backend {
                     ),
                 ));
             }
-            out.push(item);
+            // `src/./lib.rs` is `src/lib.rs`; `.` (or `./`) is the whole repository.
+            let parts: Vec<String> = path
+                .components()
+                .filter_map(|c| match c {
+                    std::path::Component::Normal(p) => Some(p.to_string_lossy().into_owned()),
+                    _ => None,
+                })
+                .collect();
+            if parts.is_empty() {
+                whole_repo = true;
+            } else {
+                out.push(parts.join("/"));
+            }
         }
-        if out.len() > 200 {
-            return Err(McpError::new(
-                "INVALID_ARGUMENT",
-                "focus has more than 200 entries.",
-            ));
+        if whole_repo {
+            out.clear();
         }
         Ok(out)
     }
@@ -589,6 +610,7 @@ impl Backend {
                             )?,
                             "feature",
                         )?,
+                        focus: self.focus(a.focus)?,
                         include_review: a.include_review.unwrap_or(false),
                         blow: a.blow_it_up.unwrap_or(true),
                         fit: a.fit.unwrap_or_default(),
@@ -734,13 +756,54 @@ impl Backend {
             "proposedSwaps": r.swap_to.iter().map(|(from, to)| json!({"from": from, "to": to})).collect::<Vec<_>>(),
             "canSwap": can_swap,
             "hasTests": r.has_tests,
+            "testsCutBySize": r.tests_cut,
             "choices": {
                 "swap": if can_swap { "available" } else { "no listed model fits" },
-                "no_tests": if r.can_trim && r.has_tests { "available" } else { "not possible" },
+                "no_tests": Self::no_tests_choice(r),
                 "fail": "stop with an error (default)",
             },
-            "howToChoose": "Pass fit: \"swap\", \"no_tests\" or \"fail\" on the start call (or on squad_quote to see the new price).",
+            "howToChoose": "Pass a fit choice listed as available in choices on the start call (or on squad_quote to see the new price), or narrow the pack with focus; \"fail\" (the default) stops with an error.",
         })
+    }
+
+    /// Whether leaving out the tests can help, and why not when it cannot.
+    fn no_tests_choice(r: &FitReport) -> String {
+        if r.can_trim && r.has_tests {
+            "available".to_owned()
+        } else if !r.can_trim {
+            "not possible at this stage".to_owned()
+        } else if r.tests_cut > 0 {
+            format!(
+                "not possible: the pack reached its {} limit before the tests, so {} test files are already left out; narrow it with focus",
+                codepack::fmt_bytes(codepack::MAX_PACK_BYTES),
+                r.tests_cut
+            )
+        } else {
+            "not possible: the pack holds no tests".to_owned()
+        }
+    }
+
+    /// The FIT_PROBLEM blocker for a code pack, naming only the choices that can help.
+    fn fit_problem(r: &FitReport) -> String {
+        let mut choices = Vec::new();
+        if !r.swap_to.is_empty() {
+            choices.push("fit: \"swap\"");
+        }
+        if r.can_trim && r.has_tests {
+            choices.push("fit: \"no_tests\"");
+        }
+        choices.push("focus (only the files or folders you name are read)");
+        let mut text = format!(
+            "A model's context window cannot hold the code pack. Choose {}.",
+            choices.join(", or ")
+        );
+        if r.can_trim && !r.has_tests && r.tests_cut > 0 {
+            text.push_str(&format!(
+                " Leaving out the tests cannot help: the pack reached its {} limit before them.",
+                codepack::fmt_bytes(codepack::MAX_PACK_BYTES)
+            ));
+        }
+        text
     }
 
     /// The typical cost of the writers, read back from the engine's plain-words note.
@@ -774,6 +837,7 @@ impl Backend {
             Spec::Feature {
                 repo,
                 feature,
+                focus,
                 include_review,
                 ..
             } => {
@@ -785,7 +849,10 @@ impl Backend {
                     Cmd::SubmitCode(CodeJob {
                         mode: Mode::Feature,
                         repo: repo.clone(),
-                        opts: PackOptions::default(),
+                        opts: PackOptions {
+                            include_tests: true,
+                            only: focus.clone(),
+                        },
                         feature: feature.clone(),
                         context: context.clone(),
                     }),
@@ -860,7 +927,7 @@ impl Backend {
                                 "fit": Self::fit_json(&report),
                                 "pack": pack.as_ref().map(Self::pack_json),
                                 "wouldStart": false,
-                                "blockers": [{"code": "FIT_PROBLEM", "message": if req.tool == Tool::DesignReview { "A model cannot look at images, or its context window cannot hold the evidence. Choose fit: \"swap\" to put a model that takes images in its place." } else { "A model's context window cannot hold the code pack. Choose fit: \"swap\", \"no_tests\" or limit the review with `focus`." }}],
+                                "blockers": [{"code": "FIT_PROBLEM", "message": if req.tool == Tool::DesignReview { "A model cannot look at images, or its context window cannot hold the evidence. Choose fit: \"swap\" to put a model that takes images in its place.".to_owned() } else { Self::fit_problem(&report) }}],
                             });
                             view["chosen"] = json!(format!("{:?}", req.fit()));
                             return Ok(Err(view));
@@ -1291,7 +1358,17 @@ impl Backend {
             Err(view) => {
                 return Err(McpError::new(
                     "FIT_PROBLEM",
-                    "A model's context window cannot hold the code pack, and fit was \"fail\" (the default). Pass fit: \"swap\" or \"no_tests\", or narrow the review with focus.",
+                    format!(
+                        "fit was \"{}\" and it cannot resolve this. {}",
+                        match req.fit() {
+                            FitChoice::Fail => "fail",
+                            FitChoice::Swap => "swap",
+                            FitChoice::NoTests => "no_tests",
+                        },
+                        view["blockers"][0]["message"].as_str().unwrap_or(
+                            "A model's context window cannot hold the code pack. Narrow it with focus."
+                        )
+                    ),
                 )
                 .with(view));
             }

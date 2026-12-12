@@ -192,7 +192,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Plan a new feature against a real repository: Squad reads the whole repo (secrets, binaries and symlinks are never read), every writer plans the feature against the real code labelling everything NEW, the leader combines, and Blow it up checks the result against the code. include_review offers the newest earlier code review as context. If a model's window cannot hold the code, squad_quote shows the problem and the proposed swap; pass fit: \"swap\" or \"no_tests\" to resolve it (default \"fail\" stops with an error).",
+        description = "Plan a new feature against a real repository: Squad reads the whole repo by default, or with focus only the repo-relative files or folders named there (secrets, binaries and symlinks are never read); every writer plans the feature against the real code labelling everything NEW, the leader combines, and Blow it up checks the result against the code. Use focus for a repo too big for the models' windows. include_review offers the newest earlier code review as context. If a model's window cannot hold the code, squad_quote shows the problem and the proposed swap; pass fit: \"swap\" or \"no_tests\" to resolve it (default \"fail\" stops with an error).",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

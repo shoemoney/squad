@@ -131,6 +131,8 @@ pub struct FitReport {
     pub can_trim: bool,
     /// The pack holds tests that could be left out.
     pub has_tests: bool,
+    /// Test files the pack's size limit already cut (so leaving tests out cannot help).
+    pub tests_cut: usize,
 }
 
 pub(crate) enum QuoteErr {
@@ -1331,6 +1333,7 @@ impl Shared {
             has_tests: ctx.as_ref().is_some_and(|c| {
                 c.job.opts.include_tests && c.pack.count(codepack::Class::Test) > 0
             }),
+            tests_cut: ctx.as_ref().map_or(0, |c| c.pack.tests_cut_by_size()),
         }
     }
     /// Put the proposed swaps into effect.

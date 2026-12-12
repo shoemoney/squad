@@ -56,6 +56,8 @@ pub struct PlanFeatureArgs {
     /// The feature to plan, in plain words.
     #[schemars(with = "String", required)]
     pub feature: Option<String>,
+    /// Optional repo-relative files or folders; only these are read.
+    pub focus: Option<Vec<String>>,
     /// Offer the writers the newest earlier code review of this repo as context (default false).
     pub include_review: Option<bool>,
     /// Attack and rule on the result (default true).

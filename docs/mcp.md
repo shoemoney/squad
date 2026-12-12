@@ -32,7 +32,7 @@ Each start tool returns `runId`. Results use camelCase; arguments are snake_case
 | Tool | Arguments |
 |---|---|
 | `squad_plan_idea` | `idea`, `blow_it_up` (default true), `max_usd`, `request_id`, `receipt_id`, `wait` |
-| `squad_plan_feature` | `repo_path`, `feature`, `include_review` (default false), `blow_it_up`, `fit`, `max_usd`, `request_id`, `receipt_id`, `wait` |
+| `squad_plan_feature` | `repo_path`, `feature`, `focus` (repo-relative files or folders), `include_review` (default false), `blow_it_up`, `fit`, `max_usd`, `request_id`, `receipt_id`, `wait` |
 | `squad_code_review` | `repo_path`, `focus` (repo-relative files or folders), `blow_it_up`, `fit`, `max_usd`, `request_id`, `receipt_id`, `wait` |
 | `squad_design_review` | `url` (http, https or localhost), `repo_path` (optional), `blow_it_up`, `fit`, `max_usd`, `request_id`, `receipt_id`, `wait` |
 | `squad_debate` | `question`, `model_a`, `model_b`, `judge`, `rounds` (1 to 10), `summarize` (default true), `max_usd`, `request_id`, `receipt_id`, `wait` |
@@ -87,7 +87,12 @@ When a model cannot hold the pack, `squad_quote` reports the problem and the pro
 - `"swap"`: use the proposed models that fit, price again, and start.
 - `"no_tests"`: leave the tests out of the pack, price again, and start.
 
-Pass `fit` to `squad_quote` too to see the price after the choice. To read less, use `focus`.
+Pass `fit` to `squad_quote` too to see the price after the choice. To read less, use `focus` (both
+`squad_plan_feature` and `squad_code_review` take it): only the files and folders you name are read.
+
+Squad reads at most 6 MB of code, and tests are read last, so in a big repo the size limit can cut every test
+before it is read. `fit.testsCutBySize` counts them; `fit.choices.no_tests` then says why leaving tests out
+cannot help, and the `FIT_PROBLEM` message offers only the choices that can (a swap when one fits, and `focus`).
 
 ### Progress
 

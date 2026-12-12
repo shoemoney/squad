@@ -591,6 +591,9 @@ export function fitPanel(fit) {
     h('p', { class: 'lead' }, `Each call needs about ${fit.needed.toLocaleString()} tokens: the code (${fit.pack_tokens.toLocaleString()}), the prompt and room for the answer.`),
     h('table', { class: 'prices' }, h('caption', { class: 'sr-only' }, 'Models whose window is too small'), h('thead', null, h('tr', null, h('th', null, 'Who'), h('th', null, 'Model'), h('th', { class: 'num' }, 'Window'))),
       h('tbody', null, ...fit.too_small.map((r) => h('tr', null, h('th', { scope: 'row' }, display(r.who)), h('td', { class: 'dim' }, friendly(r.model)), h('td', { class: 'num' }, r.context.toLocaleString()))))),
+    fit.can_trim && fit.tests_cut > 0
+      ? h('p', { class: 'help' }, `${fit.tests_cut} test files were already cut by Squad's 6 MB reading limit (${fit.has_tests ? 'some tests remain and can be left out' : 'all of the tests'}).`)
+      : null,
     list, pathsBox,
     h('p', { class: 'help' }, 'Nothing has been sent. After you choose, Squad checks again and shows the price.'));
   return { el, focus: firstFocus, onKey(e) { if (/^[1-9]$/.test(e.key)) { list.pick(+e.key - 1); return true; } return false; } };

@@ -945,6 +945,29 @@ impl FitView {
                 break;
             }
         }
+        if r.can_trim && r.tests_cut > 0 && y + 6 < body.bottom() {
+            // Count first, so a narrow screen still shows it.
+            put(
+                buf,
+                body,
+                y,
+                &plain::ellipsize(
+                    &format!(
+                        "{} test files already cut by the {} limit ({}).",
+                        r.tests_cut,
+                        codepack::fmt_bytes(codepack::MAX_PACK_BYTES),
+                        if r.has_tests {
+                            "some tests remain"
+                        } else {
+                            "all of the tests"
+                        }
+                    ),
+                    usize::from(body.width.saturating_sub(2)),
+                ),
+                theme.quiet_chrome(),
+            );
+            y += 1;
+        }
         y += 1;
         if let Some(typed) = &self.paths {
             put(

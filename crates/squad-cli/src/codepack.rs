@@ -25,6 +25,9 @@ pub const MAX_SOURCE_BYTES: u64 = 1024 * 1024;
 /// bigger repo is cut here (with the rest listed as skipped) instead of filling memory.
 pub const MAX_PACK_BYTES: u64 = 6 * 1024 * 1024;
 
+/// How a file cut by [`MAX_PACK_BYTES`] is listed in the skipped files.
+const SIZE_LIMIT_WHY: &str = "pack size limit reached";
+
 /// What goes into the pack beyond the default.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PackOptions {
@@ -104,6 +107,14 @@ impl Pack {
     }
     pub fn count(&self, class: Class) -> usize {
         self.files.iter().filter(|f| f.class == class).count()
+    }
+    /// Test files the size limit cut before they could be read. Tests come last, so a big
+    /// repo can lose all of them; leaving tests out then changes nothing.
+    pub fn tests_cut_by_size(&self) -> usize {
+        self.skipped
+            .iter()
+            .filter(|s| s.why.starts_with(SIZE_LIMIT_WHY) && classify(&s.path) == Class::Test)
+            .count()
     }
     /// The pack's code without line numbers, normalised like the PRD text is for a quote check.
     pub fn checked(&self) -> &str {
@@ -1115,7 +1126,7 @@ pub fn build_cancellable(
         }
         if total_read + meta.len() > MAX_PACK_BYTES {
             skipped.push(skip(format!(
-                "pack size limit reached ({} of code is the most Squad reads)",
+                "{SIZE_LIMIT_WHY} ({} of code is the most Squad reads)",
                 fmt_bytes(MAX_PACK_BYTES)
             )));
             continue;
@@ -2040,9 +2051,14 @@ mod tests {
                 &"let value = 12345;\n".repeat(47_000),
             );
         }
+        // Tests are read last, so the cap cuts them first. The cap skips file by file, so a
+        // test smaller than the room left (about 40 KB here) would still be read.
+        write(r, "tests/it.rs", &"// a long test file\n".repeat(5_000));
         let pack = build(r, &PackOptions::default()).unwrap();
         assert!(pack.bytes <= MAX_PACK_BYTES, "{}", pack.bytes);
         assert!(kept_paths(&pack).contains(&"README.md"));
+        assert_eq!(pack.count(Class::Test), 0);
+        assert_eq!(pack.tests_cut_by_size(), 1);
         assert!(
             pack.skipped
                 .iter()

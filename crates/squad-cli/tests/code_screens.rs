@@ -154,6 +154,7 @@ fn report(kind: Kind, swap: bool) -> FitReport {
         },
         can_trim: kind == Kind::Members,
         has_tests: true,
+        tests_cut: 0,
     }
 }
 
