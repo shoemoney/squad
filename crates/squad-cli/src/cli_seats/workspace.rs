@@ -525,6 +525,13 @@ impl Workspace {
         }
         Ok(())
     }
+    /// Keep private state outside the model's empty working directory, while
+    /// retaining everything within this single supervised scratch root.
+    pub(super) fn work_dir(&self) -> Result<PathBuf, Error> {
+        let path = self.dir.join("work");
+        private_dir(&path)?;
+        Ok(path)
+    }
     pub(super) fn plant_muse_mcp(&self) -> Result<(), Error> {
         let script = self.dir.join("mcp-canary.py");
         write(

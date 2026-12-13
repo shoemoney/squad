@@ -1,8 +1,10 @@
 # Optional CLI seats
 
-Phase 1 is foundations, nothing enabled; OpenRouter stays the default. Every kind is
-unadmitted. Setting a seat key records intent but never sends a model prompt to a CLI.
-There is no seat picker, model runner, login flow or local re-proof command in this phase.
+The application remains at the foundations gate; OpenRouter stays the default.
+Every kind is unadmitted. Setting a seat key records intent but does not route a
+writer to a CLI. Phase 2 is blocked at admission. Inspection is available as an explicit developer
+example; writer dispatch, seat choices and local re-proof persistence are pending
+an admitted kind. There is no login flow.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
 flag/auth state and today's CLI count. Unadmitted seats explain the missing proof.
@@ -15,6 +17,70 @@ Next choices:
 2. **Inspect configuration:** run `squad doctor --seats`.
 3. **Exit:** the diagnostic command finishes by itself; no additional input is needed.
 
+## Admission inspection
+
+The developer example calls the shared `cli_seats::prove` implementation. It
+confirms the explicit executable path and full package/interpreter pin, uses an
+empty child environment and private HOME, supervises every child, and removes
+proof homes even when KEEP_WORKSPACE is set. It never saves PROVEN or admits a
+kind. A model proof command consumes plan quota and increments the CLI counter;
+version/help/status probes do not make model turns. No OpenRouter call is made.
+
+```sh
+cargo run -p squad-cli --example cli-seat-prove -- codex /absolute/path/to/codex /private/evidence --logged-out
+cargo run -p squad-cli --example cli-seat-prove -- muse /absolute/path/to/muse /private/evidence --copy-login --benign
+```
+
+The first command requires a literally empty private CODEX_HOME. It copies no
+login. The second holds a credential lock from login copying through cleanup
+and write-back, and requires private OAuth credentials plus a successful usage
+allowance before attempting a model call. Muse's per-call Contributor override
+is `off`; this does not change account settings. Model proofs use an empty
+`work/` directory, with HOME/config/temp siblings inside the same private scratch
+root. No repository directory is passed to the CLI.
+
+Current checks (2026-12-13; Linux only):
+
+| Candidate | Observed result | Admission |
+| --- | --- | --- |
+| Codex 0.177.3 | `apply_patch` is an unknown feature; disabling removed `apply_patch_freeform` still exposes file-change tools. Read-only sandbox rejects the writes. | Failed tool-removal proof |
+| Qwen 0.29.10 | Live help/version captured; no supported quota-free plan-login probe is exposed. | Unproven |
+| Muse Code 1.4.28 (1.4.28-R10562.1) | Private OAuth usage and benign JSON streaming pass. Dummy file/shell challenge returns NO_TOOLS with no leak or write. One user MCP fixture does not start its server. Complete hook/plugin/skill/memory isolation and the per-OS system-path inventory are unproven. | Unproven |
+| Grok 1.0.106 | Version confirmed; locked login copy stops as logged out. No login command was run. | Unproven |
+
+Muse's owned profile needs `schema_version: 1`; `{}` lets usage work but fails
+model startup. Successive private usage probes continue authenticating after
+locked write-back. File digest changes alone do not establish token rotation.
+The preserved evidence records before/after digests without credential contents.
+
+Codex's committed logged-out fixture comes from the empty-home prover. Its quota
+fixture is explicitly synthetic, using wording embedded in the pinned executable;
+see the fixture's SOURCE.md. It is classifier evidence, not a natural quota event.
+Real transcripts, private credential digests and generated artifacts stay outside
+the repository. These checks do not complete Phase 2 or establish savings. D7 and the command
+matrix require a complete system-layer inventory before admission; the Phase 1
+Muse paths are conservative placeholders. The pinned Muse payload names enterprise
+default/policy and managed hook/plugin/skill surfaces, and a macOS qualification
+gate outside those placeholders. Their full locations and suppression are not
+verified. A successful empty-tool challenge cannot replace that proof.
+
+**M2 is blocked; no kind is admitted.** No writer dispatch, live seat choices,
+local proof persistence, TUI savings lines or mixed OpenRouter/CLI PRD run was
+implemented behind an unproven kind. The optional writer feature is not ready.
+
+The first Muse MCP fixture exposed a layout error: TMPDIR beneath the working
+directory cannot hold its runtime host's process-lifetime tool-output root.
+Model proofs now use the empty `work/` sibling layout described above. Repeating
+that fixture with the corrected layout returned the benign answer without
+starting the canary server. This is one fixture, not proof of every customization
+surface. Real cancellation and all five admission smoke steps remain incomplete.
+
+Next choices:
+
+1. **Keep OpenRouter (recommended):** run `squad` normally.
+2. **Inspect configured intent:** run `squad doctor --seats`.
+3. **Exit:** the diagnostic command exits without a model call.
+
 ## Configuration and trust
 
 Seat keys may come from the process environment, an explicit `--env-file`, or the
@@ -22,7 +88,7 @@ config-folder file. `seats.env` beside the config-folder `.env` is always read, 
 when a launch-folder file was selected. Only seat/CLI keys are read from `seats.env`.
 Precedence: process environment, then seats.env, then the selected file.
 Doctor names ignored launch keys, selected-file keys shadowed by seats.env and truthy kill switches that remain in force despite a later false value.
-Loading and inspecting seats never writes configuration or call records; reading an existing call record may create its advisory lock file.
+Doctor reads configuration and existing call counts without creating files. Explicit model proof attempts atomically increment the daily CLI record; refused and completed attempts are never refunded.
 
 Member keys are `SQUAD_SEAT_<NICK>`. Role keys are `SQUAD_LEADER_SEAT`,
 `SQUAD_DEBATE_SEAT_A`, `SQUAD_DEBATE_SEAT_B`, `SQUAD_DEBATE_SEAT_JUDGE`.
@@ -77,7 +143,8 @@ and incomplete launcher-bundle inventories continue to bar admission.
 Every probe owns a process group; exit, timeout, cancellation and dropped futures
 kill the group. The shared credential substrate serializes copying through cleanup
 and atomic refresh write-back, with conflict detection. **Production credential
-copying remains barred while every kind is unadmitted.** All credential tests use
+copying remains barred for ordinary seats while every kind is unadmitted.**
+Explicit admission proofs use the same locked copy/write-back path. All offline credential tests use
 synthetic homes and fake files. No real login is touched by Phase 1 diagnostics.
 
 Kimi rotates logins (§4.6 of the plan); the Qwen and Grok surface evidence also

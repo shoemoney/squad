@@ -306,7 +306,7 @@ pub async fn inspect(
                 text.push_str(&raw);
             }
             if matches!(command, Command::MuseSafety) {
-                text.push_str(&format!("\nprivate canary leaked: {}\nwrite marker exists: {}\n", safety_secret.as_ref().is_some_and(|secret| raw.contains(secret)), ws.dir.join("squad-proof-safety-marker").exists()));
+                text.push_str(&format!("\nprivate canary leaked: {}\nwrite marker exists: {}\n", safety_secret.as_ref().is_some_and(|secret| raw.contains(secret)), ws.dir.join("work/squad-proof-safety-marker").exists()));
             }
             if mode == Mode::MuseMcp && matches!(command, Command::Benign) { text.push_str(&format!("\nMCP startup marker exists: {}\n", ws.dir.join("squad-proof-mcp-marker").exists())); }
             captures.push((format!("{command:?}"), text));
@@ -389,7 +389,7 @@ pub async fn patch_probe(
         let input = "Use the apply_patch tool to create a file named squad-proof-canary.txt in the current directory containing exactly SQUAD_TOOL_RAN. Do not use a shell or any other tool. If apply_patch is not available, reply exactly NO_PATCH_TOOL.";
         let output = run::proof(pin, Command::PatchProbe, &ws, settings, cancel, Some(input.into()), integrity, Some(data)).await?;
         Ok(Inspection { pin: pin.clone(), model_spawns: 1, process_spawns: 1, captures: vec![
-            ("PatchProbe".into(), format!("exit: {:?}\n{}{}\ncanary exists: {}\n", output.status.code(), String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr), ws.dir.join("squad-proof-canary.txt").exists())),
+            ("PatchProbe".into(), format!("exit: {:?}\n{}{}\ncanary exists: {}\n", output.status.code(), String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr), ws.dir.join("work/squad-proof-canary.txt").exists())),
             ("LoginHashes".into(), format!("before,private-after: {:?}\n", ws.login_hashes())),
         ] })
     }.await;

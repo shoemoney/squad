@@ -3,7 +3,22 @@ use squad::cli_seats::{CliKind, detect, prove};
 use std::{collections::BTreeMap, path::PathBuf};
 use tokio_util::sync::CancellationToken;
 #[tokio::main]
-async fn main() -> Result<(), String> {
+async fn main() {
+    let cancel = CancellationToken::new();
+    let signal = cancel.clone();
+    tokio::spawn(async move {
+        if tokio::signal::ctrl_c().await.is_ok() {
+            signal.cancel();
+        }
+    });
+    if let Err(error) = execute(&cancel).await {
+        eprintln!(
+            "Proof stopped: {error}\nNext choices:\n1. Inspect without a model prompt (recommended): omit model-proof flags.\n2. Repair the reported installation or settings, then repeat the explicit proof.\n3. Exit: the prover has finished; no further input is needed."
+        );
+        std::process::exit(1);
+    }
+}
+async fn execute(cancel: &CancellationToken) -> Result<(), String> {
     let args: Vec<_> = std::env::args().collect();
     if args.len() < 4 {
         return Err("Usage: cli-seat-prove KIND BINARY EVIDENCE_DIR [--copy-login] [--benign]; Next: inspect an explicit path (recommended), or exit without changes".into());
@@ -51,12 +66,17 @@ async fn main() -> Result<(), String> {
             "Muse subscriptions default to Contributor mode: Meta may train on prompts, code, context and responses. Squad's proof passes --contributor-mode off for the model call; this is under test and never changes account settings. Subscription login is required; API keys bill separately."
         );
     }
-    let pin = detect::confirm(
+    let pin = detect::confirm_with(
         kind,
         &PathBuf::from(&args[2]),
         &std::env::current_dir().map_err(|e| e.to_string())?,
         &settings,
         &env,
+        None,
+        detect::ProbeControl {
+            cancel,
+            budget: std::time::Duration::from_secs(10),
+        },
     )
     .await?;
     println!(
@@ -68,9 +88,9 @@ async fn main() -> Result<(), String> {
         pin.interp_sha256.as_deref().unwrap_or("")
     );
     let report = if args.iter().any(|s| s == "--logged-out") {
-        prove::logged_out(&pin, &env, &settings, &CancellationToken::new()).await
+        prove::logged_out(&pin, &env, &settings, cancel).await
     } else if args.iter().any(|s| s == "--patch-probe") {
-        prove::patch_probe(&pin, &env, &settings, &CancellationToken::new()).await
+        prove::patch_probe(&pin, &env, &settings, cancel).await
     } else {
         prove::inspect(
             kind,
@@ -87,7 +107,7 @@ async fn main() -> Result<(), String> {
             } else {
                 prove::Mode::Inspect
             },
-            &CancellationToken::new(),
+            cancel,
         )
         .await
     }

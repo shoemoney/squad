@@ -269,7 +269,16 @@ where
 #[cfg(test)]
 mod tests {
     #[test]
-    fn codex_recorded_wording_classifies_synthetic_quota() {
+    fn codex_recorded_wording_classifies_auth_and_synthetic_quota() {
+        let logged_out = include_str!("../../tests/fixtures/cli/codex/0.177.3/logged-out.txt");
+        assert_eq!(
+            super::auth_from_status(super::CliKind::Codex, logged_out),
+            super::Auth::LoggedOut
+        );
+        assert_eq!(
+            super::classify(super::CliKind::Codex, Some(1), logged_out),
+            super::CliOutcome::LoggedOut
+        );
         let text = include_str!("../../tests/fixtures/cli/codex/0.177.3/quota.synthetic.txt");
         assert_eq!(
             super::classify(super::CliKind::Codex, Some(1), text),

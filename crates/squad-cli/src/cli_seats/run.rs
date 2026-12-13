@@ -194,10 +194,15 @@ async fn supervise(
     } else {
         Command::new(&pin.bin)
     };
+    let cwd = if input.is_some() {
+        ws.work_dir()?
+    } else {
+        ws.dir.clone()
+    };
     cmd.args(args)
         .env_clear()
         .envs(workspace::child_env(ws, Some(pin), &ws.admitted_env))
-        .current_dir(&ws.dir)
+        .current_dir(cwd)
         .stdin(if input.is_some() {
             Stdio::piped()
         } else {

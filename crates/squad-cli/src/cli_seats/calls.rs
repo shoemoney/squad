@@ -118,6 +118,43 @@ impl CallCounter {
 mod tests {
     use super::*;
     #[tokio::test]
+    async fn cancelling_a_counter_lock_wait_never_counts() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let guard = super::super::lock::Guard::acquire(
+            &t.path().join("cli-calls.lock"),
+            &CancellationToken::new(),
+        )
+        .await
+        .unwrap_or_else(|_| panic!("lock"));
+        let stop = CancellationToken::new();
+        let child = stop.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+            child.cancel();
+        });
+        assert_eq!(
+            CallCounter::open(t.path()).count_spawn(200, &stop).await,
+            Err(CallRefusal::Cancelled)
+        );
+        assert!(!t.path().join("cli-calls.json").exists());
+        drop(guard);
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_symlinked_record_cannot_overwrite_another_file() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let victim = t.path().join("unrelated");
+        fs::write(&victim, "untouched").unwrap();
+        std::os::unix::fs::symlink(&victim, t.path().join("cli-calls.json")).unwrap();
+        assert_eq!(
+            CallCounter::open(t.path())
+                .count_spawn(200, &CancellationToken::new())
+                .await,
+            Err(CallRefusal::Storage)
+        );
+        assert_eq!(fs::read_to_string(&victim).unwrap(), "untouched");
+    }
+    #[tokio::test]
     async fn every_spawn_counts_and_none_is_refunded() {
         let t = crate::cli_seats::workspace::test_dir();
         let c = CallCounter::open(t.path());
