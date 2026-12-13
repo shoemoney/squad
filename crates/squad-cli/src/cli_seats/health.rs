@@ -268,6 +268,15 @@ where
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn codex_recorded_wording_classifies_synthetic_quota() {
+        let text = include_str!("../../tests/fixtures/cli/codex/0.177.3/quota.synthetic.txt");
+        assert_eq!(
+            super::classify(super::CliKind::Codex, Some(1), text),
+            super::CliOutcome::Quota
+        );
+    }
+
     use super::*;
     #[test]
     fn only_timeout_and_unknown_exit_retry() {

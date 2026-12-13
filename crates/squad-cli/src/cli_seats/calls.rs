@@ -11,6 +11,15 @@ pub enum CallRefusal {
     Storage,
     Cancelled,
 }
+impl std::fmt::Display for CallRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Cap { used, cap } => write!(f, "This would pass your daily CLI call cap: {used} used today, cap {cap} (SQUAD_CLI_DAILY_MAX_CALLS). Nothing was sent."),
+            Self::Storage => f.write_str("Squad cannot save its daily CLI call record, so it will not start a CLI. Nothing was sent."),
+            Self::Cancelled => f.write_str("CLI call cancelled before dispatch. Nothing was sent."),
+        }
+    }
+}
 pub struct CallCounter {
     path: PathBuf,
 }
@@ -32,7 +41,16 @@ impl CallCounter {
         cancel: &CancellationToken,
     ) -> Result<u64, CallRefusal> {
         let parent = self.path.parent().ok_or(CallRefusal::Storage)?;
-        std::fs::create_dir_all(parent).map_err(|_| CallRefusal::Storage)?;
+        let mut directories = std::fs::DirBuilder::new();
+        directories.recursive(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            directories.mode(0o700);
+        }
+        directories
+            .create(parent)
+            .map_err(|_| CallRefusal::Storage)?;
         let _guard = super::lock::Guard::acquire(&parent.join("cli-calls.lock"), cancel)
             .await
             .map_err(|e| match e {
@@ -52,7 +70,19 @@ impl CallCounter {
         if cancel.is_cancelled() {
             return Err(CallRefusal::Cancelled);
         }
-        crate::config::write_private(&self.path, &text).map_err(|_| CallRefusal::Storage)?;
+        use std::io::Write;
+        let mut temporary =
+            tempfile::NamedTempFile::new_in(parent).map_err(|_| CallRefusal::Storage)?;
+        temporary
+            .write_all(text.as_bytes())
+            .map_err(|_| CallRefusal::Storage)?;
+        temporary
+            .as_file()
+            .sync_all()
+            .map_err(|_| CallRefusal::Storage)?;
+        temporary
+            .persist(&self.path)
+            .map_err(|_| CallRefusal::Storage)?;
         Ok(calls)
     }
     pub async fn today(&self, cancel: &CancellationToken) -> Result<u64, CallRefusal> {

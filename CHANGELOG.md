@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- CLI-seat admission work adds an explicit private-home prover example and atomic daily spawn counting. Codex 0.177.3 fails patch-tool removal; Muse Code 1.4.28 requires a schema-versioned owned profile. No kind is enabled by inspection.
+
 ### Added
 
 - Optional CLI seats: foundations, nothing enabled; OpenRouter stays the default. Adds configuration/trust, private probe and pin foundations, and `squad doctor --seats`; every CLI kind remains unadmitted.

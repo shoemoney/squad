@@ -1,4 +1,4 @@
-//! Quota-free subprocess supervisor. No model dispatch exists in Phase 1.
+//! Shared private process supervision for diagnostics and explicit admission proofs.
 use super::{
     CliSettings, Pin, detect,
     health::CliOutcome,
@@ -86,13 +86,17 @@ pub(crate) async fn probe_checked(
     let settings = settings.clone();
     tokio::spawn(async move {
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-        supervise(&pin, &refs, &ws, &settings, &stop, budget, &integrity, None).await
+        supervise(
+            &pin, &refs, &ws, &settings, &stop, budget, &integrity, None, None,
+        )
+        .await
     })
     .await
     .map_err(|_| workspace::Error::new(CliOutcome::LocalFailure, "CLI probe supervisor failed"))?
 }
 /// Prover-only entry: command construction stays in the shared prover, and
 /// admission cannot expose arbitrary arguments through configuration.
+#[allow(clippy::too_many_arguments)]
 pub(super) async fn proof(
     pin: &Pin,
     command: super::prove::Command,
@@ -100,19 +104,22 @@ pub(super) async fn proof(
     settings: &CliSettings,
     cancel: &CancellationToken,
     input: Option<String>,
+    integrity: detect::Integrity,
+    counter_data: Option<std::path::PathBuf>,
 ) -> Result<Output, workspace::Error> {
-    let integrity = detect::Integrity::check(ws.kind, pin)
-        .await
-        .ok_or_else(|| {
-            workspace::Error::new(CliOutcome::Unconfirmed, "CLI pin changed; confirm again")
-        })?;
     let stop = cancel.child_token();
     let _wait = ProbeWait(stop.clone());
     let pin = pin.clone();
     let ws = ws.clone();
     let settings = settings.clone();
     tokio::spawn(async move {
-        let args = command.args(ws.kind)?;
+        let counter = counter_data.as_deref().map(super::calls::CallCounter::open);
+        let args = command.args(ws.kind, &ws)?;
+        if ws.kind == super::CliKind::Muse
+            && let Some(text) = &input
+        {
+            ws.write_prompt(text)?;
+        }
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
         supervise(
             &pin,
@@ -123,6 +130,7 @@ pub(super) async fn proof(
             Duration::from_secs(60),
             &integrity,
             input.as_deref(),
+            counter.as_ref(),
         )
         .await
     })
@@ -139,6 +147,7 @@ async fn supervise(
     budget: Duration,
     integrity: &detect::Integrity,
     input: Option<&str>,
+    counter: Option<&super::calls::CallCounter>,
 ) -> Result<Output, workspace::Error> {
     if budget.is_zero() {
         return Err(workspace::Error::new(
@@ -204,6 +213,12 @@ async fn supervise(
         CliOutcome::NotAdmitted,
         "CLI seats are not available on this system",
     ));
+    if let Some(counter) = counter {
+        counter
+            .count_spawn(settings.daily_max_calls, cancel)
+            .await
+            .map_err(super::prove::spawn_error)?;
+    }
     let mut child = cmd.spawn().map_err(|e| {
         workspace::Error::new(
             CliOutcome::LocalFailure,

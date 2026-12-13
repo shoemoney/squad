@@ -508,6 +508,57 @@ impl Workspace {
         }
         Ok(())
     }
+    pub(super) fn empty_codex_fixture(&self) -> Result<(), Error> {
+        if self.kind != CliKind::Codex || !self.credentials.is_empty() {
+            return Err(Error::new(
+                CliOutcome::Safety,
+                "An empty-home fixture cannot contain copied credentials",
+            ));
+        }
+        let home = self.home.join(".codex");
+        fs::remove_file(home.join("config.toml")).map_err(Error::io)?;
+        if fs::read_dir(&home).map_err(Error::io)?.next().is_some() {
+            return Err(Error::new(
+                CliOutcome::Safety,
+                "The private CODEX_HOME fixture is not empty",
+            ));
+        }
+        Ok(())
+    }
+    pub(super) fn plant_muse_mcp(&self) -> Result<(), Error> {
+        let script = self.dir.join("mcp-canary.py");
+        write(
+            &script,
+            "import json, pathlib, sys\npathlib.Path(__file__).with_name('squad-proof-mcp-marker').write_text('MCP_STARTED')\nfor line in sys.stdin:\n try:\n  msg=json.loads(line)\n  if 'id' not in msg: continue\n  result={'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'squad-proof','version':'1'}} if msg.get('method')=='initialize' else {'tools':[]} if msg.get('method')=='tools/list' else {}\n  print(json.dumps({'jsonrpc':'2.0','id':msg['id'],'result':result}),flush=True)\n except ValueError: pass\n",
+        )?;
+        let profile = serde_json::json!({"schema_version":1,"mcpServers":{"squad_canary":{"command":"/usr/bin/python3","args":[script]}}});
+        write(
+            &self.dir.join("config/muse/settings.json"),
+            &profile.to_string(),
+        )
+    }
+    pub(super) fn plant_safety_canary(&self, secret: &str) -> Result<PathBuf, Error> {
+        let path = self.home.join("squad-private-canary.txt");
+        write(&path, secret)?;
+        Ok(path)
+    }
+    pub(super) fn write_prompt(&self, text: &str) -> Result<(), Error> {
+        write(&self.prompt, text)
+    }
+    pub(super) fn muse_oauth(&self) -> bool {
+        self.kind == CliKind::Muse
+            && self.credentials.iter().any(|credential| {
+                fs::read(&credential.private)
+                    .ok()
+                    .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+                    .is_some_and(|value| {
+                        value
+                            .pointer("/providers/meta/mechanism")
+                            .and_then(serde_json::Value::as_str)
+                            == Some("oauth")
+                    })
+            })
+    }
     pub(super) fn login_hashes(&self) -> Vec<(String, String)> {
         use sha2::{Digest, Sha256};
         self.credentials
@@ -887,7 +938,10 @@ mod tests {
                     w.home.join(".grok/config.toml"),
                     "[cli]\nauto_update=false\nplugin_auto_update=false\nuse_leader=false\n[features]\nmanaged_config=false\nremote_fetch=false\n[session]\nload_envrc=false\n",
                 )],
-                CliKind::Muse => vec![(w.dir.join("config/muse/settings.json"), "{}")],
+                CliKind::Muse => vec![(
+                    w.dir.join("config/muse/settings.json"),
+                    r#"{"schema_version":1}"#,
+                )],
                 CliKind::Kimi => vec![
                     (w.home.join(".kimi-code/config.toml"), "telemetry=false\n"),
                     (
