@@ -88,6 +88,7 @@ class QualityGate(unittest.TestCase):
         self.assertIn('X ARTIFACT\nwriter B', prompt)
         self.assertNotIn('habit', prompt)
         self.assertNotIn('final Ultimate', prompt)
+        self.assertIn('Evaluate each alternative independently', prompt)
 
     def test_randomized_labels_are_reversed_and_reproducible(self):
         seen = set()
@@ -120,6 +121,9 @@ class QualityGate(unittest.TestCase):
             summary = {'folder': str(folder)}
             self.assertEqual([p.name for p in judge.artifact_paths(summary, 'writers')], ['run-gemini.prd.md', 'run-gpt.prd.md'])
             self.assertEqual(judge.artifact_paths(summary, 'ultimate')[0].name, 'run-ultimate-v2.prd.md')
+            text = judge.artifact_text(judge.artifact_paths(summary, 'writers'), 'writers')
+            self.assertIn('WRITER ALTERNATIVE 1', text)
+            self.assertIn('END WRITER ALTERNATIVE 2', text)
 
     def test_json_with_extra_prose_is_recovered_without_paid_retry(self):
         self.assertEqual(judge.parse_verdict('{"X":8,"Y":7,"winner":"X"}\nExplanation.' )['X'], 8)
