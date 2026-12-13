@@ -2225,3 +2225,26 @@ async fn the_estimate_bounds_the_real_combine_quote_for_full_length_prds() {
         "real worst case {real} passed the estimate {estimate}"
     );
 }
+
+/// Baseline captured on 051b66ba1 before CLI-seat engine changes.
+#[tokio::test]
+async fn no_seats_idea_golden() {
+    let server = OfflineServer::start(&ids()).await;
+    for (_, model) in MODELS {
+        server.behave(model, Reply::Text(full_prd(model, 260)), 0, Some(0.01));
+    }
+    let mut rig = new_rig(config(&server, &[]));
+    let quote = rig.quote().await;
+    let Ev::Quote { quote, .. } = quote else {
+        panic!("quote")
+    };
+    rig.run_members(6).await;
+    let mut bodies = server.chat_bodies();
+    bodies.sort_by_key(|b| b["model"].to_string());
+    let actual = serde_json::to_string_pretty(
+        &serde_json::json!({"quote": format!("{quote:?}"), "requests": bodies}),
+    )
+    .unwrap()
+        + "\n";
+    assert_eq!(actual, include_str!("fixtures/golden/idea.json"));
+}
