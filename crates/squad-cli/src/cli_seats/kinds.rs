@@ -85,8 +85,10 @@ impl CliKind {
         }
     }
     pub fn missing_proof(self) -> &'static str {
-        if self == Self::Claude {
-            "Claude Code needs its admitted Linux version and inherited plan token. Next: claude setup-token (recommended), keep OpenRouter, or prove locally; macOS needs local proof"
+        if self == Self::Claude && !cfg!(target_os = "linux") {
+            "Claude Code has no native admission proof on this OS. Next: keep OpenRouter (recommended), follow the local qualification checklist in docs/cli-seats.md, or Back"
+        } else if self == Self::Claude {
+            "Claude Code needs its qualified Linux native pin and inherited plan token. Next: claude setup-token (recommended), keep OpenRouter, or follow the local proof checklist in docs/cli-seats.md"
         } else {
             "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
         }

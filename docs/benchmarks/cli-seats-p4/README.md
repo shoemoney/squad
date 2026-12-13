@@ -36,6 +36,8 @@ Paths below are relative to `/data/cache/cli-seats/evidence-p4/`.
 
 The release proof also binds the exact native binary checksum above; a different binary with the same version banner, a runtime delegate or an interpreter does not reuse that proof.
 
+The cancellation capture’s original scope label mentioned an outside sentinel that the fixture did not plant. Its actual proof is the complete scratch-root content diff plus the exact-path syscall audit; no sentinel-preservation result is claimed. The raw capture is retained, the derived audit explains the correction, and the helper label is fixed.
+
 No host system config was altered. macOS qualification is not claimed;
 `r3/macos-inventory.txt` records the missing exact executable on wick.
 

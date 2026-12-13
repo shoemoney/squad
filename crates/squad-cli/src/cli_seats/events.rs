@@ -15,6 +15,15 @@ impl ClaudeInventory {
         if tool_use(&event) {
             return Err(Error::new(ErrorKind::PermissionDenied, "Claude tool event"));
         }
+        if event
+            .get("num_turns")
+            .is_some_and(|turns| turns.as_u64().is_some_and(|n| n > 1))
+        {
+            return Err(Error::new(
+                ErrorKind::PermissionDenied,
+                "Claude exceeded one turn",
+            ));
+        }
         if event["type"] == "system" && event["subtype"] == "init" {
             if self.initialized {
                 return Err(Error::new(ErrorKind::InvalidData, "Repeated Claude init"));
@@ -82,15 +91,6 @@ impl ClaudeInventory {
                 Value::Array(values) => values.iter().any(tool_use),
                 _ => false,
             }
-        }
-        if event
-            .get("num_turns")
-            .is_some_and(|turns| turns.as_u64().is_some_and(|n| n > 1))
-        {
-            return Err(Error::new(
-                ErrorKind::PermissionDenied,
-                "Claude exceeded one turn",
-            ));
         }
         if event
             .get("num_turns")
@@ -367,6 +367,13 @@ mod tests {
     }
     #[test]
     fn claude_real_r2_inventory_passes_but_multiple_turns_do_not() {
+        assert_eq!(
+            ClaudeInventory::default()
+                .check(br#"{"type":"result","num_turns":2}"#)
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::PermissionDenied
+        );
         let mut gate = ClaudeInventory::default();
         gate.check(include_bytes!(
             "../../tests/fixtures/cli/claude/2.1.346/plugins-disabled-init.json"

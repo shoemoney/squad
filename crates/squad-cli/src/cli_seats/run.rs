@@ -1431,7 +1431,7 @@ mod tests {
             .collect();
         let prefix = ws.dir.strip_prefix(t.path()).unwrap().display().to_string();
         assert!(changed.iter().all(|key| key.starts_with(&prefix)));
-        fs::write(evidence.join("native-cancellation.json"), serde_json::json!({"outcome":"Cancelled", "native_pid":pid, "group_absent":true, "changed_files":changed, "before":before, "after":after, "scope":"entire scratch root, including outside sentinels; syscall trace audits other filesystem writes"}).to_string()).unwrap();
+        fs::write(evidence.join("native-cancellation.json"), serde_json::json!({"outcome":"Cancelled", "native_pid":pid, "group_absent":true, "changed_files":changed, "before":before, "after":after, "scope":"entire scratch root, including paths outside the private workspace; syscall trace audits writes elsewhere"}).to_string()).unwrap();
         Workspace::finish_shared(ws).unwrap();
     }
     #[tokio::test]
