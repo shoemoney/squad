@@ -342,6 +342,41 @@ pub(super) fn inspection_args(kind: CliKind, args: &[&str]) -> bool {
     )
 }
 
+/// Pinned Claude print command: stdin only, no execution or session persistence.
+pub fn claude_model_args(model: Option<&str>) -> Result<Vec<String>, String> {
+    let mut args: Vec<String> = [
+        "-p",
+        "--effort",
+        "low",
+        "--tools",
+        "",
+        "--permission-prompts",
+        "none",
+        "--safe-mode",
+        "--strict-mcp-config",
+        "--setting-sources",
+        "user",
+        "--disable-slash-commands",
+        "--no-session-persistence",
+        "--output-format",
+        "stream-json",
+        "--include-partial-messages",
+        "--verbose",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    if let Some(model) = model {
+        if model.is_empty() || model.starts_with('-') || model.chars().any(char::is_control) {
+            return Err(
+                "Choose a nonempty Claude model name without flags or control characters".into(),
+            );
+        }
+        args.extend(["--model".into(), model.into()]);
+    }
+    Ok(args)
+}
+
 /// Fixed reviewed Muse model command shared by admission and the seat argv arm.
 /// No user-controlled flags, workspace paths or provider/billing overrides.
 pub fn muse_model_args(
@@ -1804,45 +1839,33 @@ esac
 mod local_admission_tests {
     use super::*;
     #[tokio::test]
-    async fn claude_captured_exclusion_keeps_every_admission_gate_closed() {
+    async fn claude_admission_is_linux_token_only() {
         let kind = CliKind::Claude;
         let record: serde_json::Value = serde_json::from_str(include_str!(
-            "../../tests/fixtures/cli/claude/2.1.346/exclusion.json"
+            "../../tests/fixtures/cli/claude/2.1.346/admission.json"
         ))
         .unwrap();
         let pin = Pin {
             bin: "/never-run-claude".into(),
             sha256: "fixture-binary".into(),
             version: record["version"].as_str().unwrap().into(),
-            runtime_sha256: Some("fixture-runtime".into()),
+            runtime_sha256: None,
             interp: None,
             interp_sha256: None,
         };
-        let mut settings = CliSettings::default();
-        assert!(!kind.admitted());
-        assert!(kind.admitted_versions().is_empty());
-        assert!(kind.admission_platforms().is_empty());
-        assert_eq!(kind.prompt_token_limit(), 0);
-        assert!(kind.rotating());
-        assert!(kind.missing_proof().contains("built-in agents"));
-        assert!(
-            record["auth_modes"]["inherited_token"]
-                .as_str()
-                .unwrap()
-                .contains("fails D7")
+        let settings = CliSettings::default();
+        assert_eq!(kind.admitted(), cfg!(target_os = "linux"));
+        assert_eq!(
+            kind.prompt_token_limit(),
+            if cfg!(target_os = "linux") {
+                120_000
+            } else {
+                0
+            }
         );
-        assert!(
-            record["auth_modes"]["stored_login_copy"]
-                .as_str()
-                .unwrap()
-                .contains("unproven")
-        );
-        for os in ["linux", "macos"] {
-            assert!(!version_is_proven_on(kind, &pin, &settings, os));
-        }
-        // A copied/manufactured binding cannot enable a held kind or its prover.
-        settings.proven.insert(kind, binding(&pin));
-        assert!(!super::super::admitted(kind, &settings));
+        assert_eq!(kind.admission_platforms(), &["linux"]);
+        assert!(version_is_proven_on(kind, &pin, &settings, "linux"));
+        assert!(!version_is_proven_on(kind, &pin, &settings, "macos"));
         let t = workspace::test_dir();
         let env = BTreeMap::from([
             ("HOME".into(), t.path().join("home").display().to_string()),
@@ -1850,19 +1873,22 @@ mod local_admission_tests {
                 "XDG_RUNTIME_DIR".into(),
                 t.path().join("runtime").display().to_string(),
             ),
-            (
-                "XDG_DATA_HOME".into(),
-                t.path().join("data").display().to_string(),
-            ),
-            (
-                "CLAUDE_CODE_OAUTH_TOKEN".into(),
-                "synthetic-plan-credential".into(),
-            ),
         ]);
-        let error = complete(kind, &pin, &env, &settings, &CancellationToken::new())
-            .await
-            .unwrap_err();
+        let error = match Workspace::create(
+            kind,
+            "leader",
+            &env,
+            &settings,
+            true,
+            &CancellationToken::new(),
+        )
+        .await
+        {
+            Ok(_) => panic!("stored login admitted"),
+            Err(error) => error,
+        };
         assert_eq!(error.outcome, CliOutcome::NotAdmitted);
+        assert!(error.message.contains("setup-token"));
         assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);
         let init = |text| serde_json::from_str::<serde_json::Value>(text).unwrap();
         let base = init(include_str!(

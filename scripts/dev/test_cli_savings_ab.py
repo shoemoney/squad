@@ -22,6 +22,23 @@ judge = load('judge', 'cli-savings-quality.py')
 
 
 class MeasurementGate(unittest.TestCase):
+    def test_phase4_preflight_failure_exports_without_inventing_a_run_folder(self):
+        summary={'folder':None,'success':False,'actualMicros':0,'startedAt':'2026-12-13T12:00:00Z','endedAt':'2026-12-13T12:00:01Z','reason':'capacity refused'}
+        result=exporter.arm_record(2,'B','plan',{'summary':summary,'startedAt':summary['startedAt']})
+        self.assertTrue(result['preflightOnly'])
+        self.assertFalse(result['pipelineComplete'])
+        self.assertEqual(result['turns'],[])
+
+    def test_phase4_muse_budget_subtracts_only_recorded_claude_dispatches(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'round-data').mkdir()
+            (root / 'round-data/cli-calls.json').write_text(json.dumps({'calls': 14}))
+            folder = root / 'pair-1-B/squad-prds/run'
+            folder.mkdir(parents=True)
+            (folder / 'run.json').write_text(json.dumps({'turns': [{'model':'cli:claude','dispatched':True}, {'model':'cli:claude','dispatched':True}, {'model':'cli:claude','dispatched':False}]}))
+            self.assertEqual(ab.muse_turns(root), 12)
+
     def test_alternation_and_strict_washout(self):
         self.assertEqual([ab.first_arm(n) for n in range(1, 5)], ['A', 'B', 'A', 'B'])
         record = {'firstArm': 'A', 'arms': {'A': {'summary': {'endedAt': '2026-12-13T12:00:00Z'}}}}

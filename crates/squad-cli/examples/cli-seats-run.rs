@@ -42,7 +42,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     env.insert("SQUAD_CLI_DAILY_MAX_CALLS".into(), "140".into());
     // Keys and approved settings enter only through the environment.
     for (key, value) in &process {
-        if key == "OPENROUTER_API_KEY" || key.starts_with("SQUAD_") {
+        if key == "OPENROUTER_API_KEY"
+            || key == "CLAUDE_CODE_OAUTH_TOKEN"
+            || key.starts_with("SQUAD_")
+        {
             env.insert(key.clone(), value.clone());
         }
     }
@@ -80,7 +83,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             cfg.seats
                 .insert(format!("member:{}", m.nick), CliKind::Muse);
         }
-        cfg.seats.insert("leader".into(), CliKind::Muse);
+        let leader_kind = if let Some(binary) = process.get("SQUAD_BENCH_CLAUDE_BIN") {
+            let pin = detect::confirm(
+                CliKind::Claude,
+                &PathBuf::from(binary),
+                &root,
+                &cfg.cli,
+                &env,
+            )
+            .await?;
+            cfg.cli.pins.insert(CliKind::Claude, pin);
+            cfg.cli.models.insert(CliKind::Claude, "opus".into());
+            CliKind::Claude
+        } else {
+            CliKind::Muse
+        };
+        cfg.seats.insert("leader".into(), leader_kind);
     } else if args[3] != "baseline" {
         return Err("Arm must be baseline or routed; Next: choose one, or exit".into());
     }
@@ -269,6 +287,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             Ev::Combine(CombineEv::Done { cost, .. }) => {
                 add(&mut stages, "combine".into(), cost);
+                if args[3] == "leader-smoke" {
+                    success = true;
+                    break;
+                }
                 cmd.send(Cmd::PrepareBlow)?;
             }
             Ev::Combine(CombineEv::Failed { reason: r, cost }) => {
@@ -303,7 +325,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 break;
             }
             Ev::SeatIssue { kind, problems } => {
-                if kind == Kind::Members
+                if !process.contains_key("SQUAD_BENCH_CLAUDE_BIN")
+                    && kind == Kind::Members
                     && problems.iter().any(|p| p.leader_capacity_writers.is_some())
                 {
                     mixed = true;

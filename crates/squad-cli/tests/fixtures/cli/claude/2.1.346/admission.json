@@ -1,0 +1,38 @@
+{
+  "version": "2.1.346 (Claude Code)",
+  "admitted": true,
+  "platform": "linux",
+  "macos": "unadmitted: exact version absent on wick; needs full local qualification",
+  "reason": "Linux D7 proofs pass with empty execution inventories and only pinned inert built-in agent types; inherited-token mode only.",
+  "steps": {
+    "4.1": "PASS: six native Linux D7 proofs; stored-login copy and macOS remain unadmitted",
+    "4.2": "ClaudeStreamJson stdin adapter with runtime inventory/tool/turn gate",
+    "4.3": "PASS: native five-step evidence and real Opus combine section check"
+  },
+  "model_processes": 21,
+  "openrouter_paid_usd": 0,
+  "muse_turns": 0,
+  "raw_evidence": "/data/cache/cli-seats/evidence-p4/",
+  "auth_modes": {
+    "inherited_token": "admitted on Linux for 2.1.346 with private token environment",
+    "stored_login_copy": "unadmitted: real stored-login refresh/write-back unproven"
+  },
+  "r2_model_processes": 2,
+  "r2_raw_evidence": "/data/cache/cli-seats/evidence-p4/r2/",
+  "builtin_agents": [
+    "claude",
+    "Explore",
+    "general-purpose",
+    "Plan"
+  ],
+  "r3_raw_evidence": "/data/cache/cli-seats/evidence-p4/r3/",
+  "prompt_token_limit": 120000,
+  "capacity_proof": {
+    "input_bytes": 480433,
+    "native_input_tokens": 202139,
+    "output_tokens": 21260,
+    "words": 9249,
+    "nonce_framing_valid": true
+  },
+  "r3_model_processes_before_benchmark": 14
+}

@@ -8,6 +8,9 @@ from pathlib import Path
 import re
 import subprocess
 import time
+import urllib.request
+import urllib.parse
+import socket
 
 
 def timestamp(value):
@@ -62,11 +65,23 @@ def paid(root):
     return total + sum(read(p).get('costMicros', 0) for p in root.rglob('*-receipt.json'))
 
 
+def muse_turns(root):
+    # The shared counter includes Claude. Charge any unrecorded spawn to Muse
+    # conservatively, while subtracting only proven dispatched Claude turns.
+    counter = root / 'round-data/cli-calls.json'
+    all_cli = read(counter).get('calls', 0) if counter.exists() else 0
+    claude = sum(t.get('dispatched', False) and t.get('model') == 'cli:claude'
+                 for path in root.glob('pair-*/squad-prds/*/run.json')
+                 for t in read(path).get('turns', []))
+    return max(0, all_cli - claude)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root', type=Path, required=True)
     p.add_argument('--binary', type=Path, required=True)
     p.add_argument('--muse', type=Path, required=True)
+    p.add_argument('--claude', type=Path, help='Phase 4: Muse writers/attackers and Claude Opus leader; fresh aigate selection per B arm')
     p.add_argument('--paid-cap', type=float, default=15)
     p.add_argument('--turn-cap', type=int, default=60)
     p.add_argument('--pairs', nargs='+', type=int)
@@ -99,8 +114,8 @@ def main():
                 if paid(root) + 5_000_000 > args.paid_cap * 1e6:
                     raise SystemExit('Paid projection exceeds cap. Next: inspect receipts (recommended), finish judging within remaining budget, or exit.')
                 count_path = root / 'round-data/cli-calls.json'
-                turns = read(count_path).get('calls', 0) if count_path.exists() else 0
-                projected = 2 * len(pair['members']) + 2
+                turns = muse_turns(root) if args.claude else read(count_path).get('calls', 0) if count_path.exists() else 0
+                projected = 2 * len(pair['members']) + (0 if args.claude else 2)
                 if arm == 'B' and turns + projected > args.turn_cap:
                     raise SystemExit('Muse turn projection exceeds cap; inspect evidence or exit.')
                 if not pair['arms']:
@@ -114,7 +129,17 @@ def main():
                 dest = root / f"pair-{pair['pair']}-{arm}{suffix}"
                 dest.mkdir()
                 env = os.environ.copy()
-                env.update(SQUAD_DATA_DIR=str(root / 'round-data'), SQUAD_CLI_DAILY_MAX_CALLS=str(args.turn_cap), SQUAD_BENCH_MODE=pair['mode'], SQUAD_BENCH_MAX_USD=str(min(8, args.paid_cap - paid(root) / 1e6 - 1)))
+                env.update(SQUAD_DATA_DIR=str(root / 'round-data'), SQUAD_CLI_DAILY_MAX_CALLS=str(args.turn_cap + 2 * len(state) if args.claude else args.turn_cap), SQUAD_BENCH_MODE=pair['mode'], SQUAD_BENCH_MAX_USD=str(min(8, args.paid_cap - paid(root) / 1e6 - 1)))
+                env.pop('CLAUDE_CODE_OAUTH_TOKEN', None)
+                if args.claude and arm == 'B':
+                    query = urllib.parse.urlencode({'host': socket.gethostname().split('.')[0]})
+                    request = urllib.request.Request(os.environ['AIGATE_URL'] + '/api/select?' + query, headers={'Authorization': 'Bearer ' + os.environ['AIGATE_TOKEN']})
+                    with urllib.request.urlopen(request, timeout=20) as response:
+                        selected = json.load(response)
+                    if not selected.get('setup_token'):
+                        raise SystemExit('No Claude token selected. Next: inspect aigate availability (recommended), reselect after a quota window, or exit.')
+                    env['CLAUDE_CODE_OAUTH_TOKEN'] = selected['setup_token']
+                    env['SQUAD_BENCH_CLAUDE_BIN'] = str(args.claude.resolve())
                 pair['arms'][arm] = {'startedAt': dt.datetime.now(dt.timezone.utc).isoformat(), 'priorAttempts': prior}
                 save(root / 'benchmark-state.json', state)
                 with (root / f"pair-{pair['pair']}-{arm}.log").open('w') as log:
@@ -124,11 +149,15 @@ def main():
                 save(root / 'benchmark-state.json', state)
                 print(json.dumps({'pair': pair['pair'], 'arm': arm, 'success': summary['success'], 'routing': summary.get('routing'), 'paidMicros': paid(root)}), flush=True)
                 if not summary['success']:
+                    if args.claude and arm == 'B' and any(t.get('outcome') == 'plan quota unavailable' and t.get('model') == 'cli:claude' for t in load_run(summary).get('turns', [])):
+                        request = urllib.request.Request(os.environ['AIGATE_URL'] + '/api/events/limit', data=json.dumps({'account': selected['account'], 'host': socket.gethostname().split('.')[0]}).encode(), headers={'Authorization': 'Bearer ' + os.environ['AIGATE_TOKEN'], 'Content-Type': 'application/json'})
+                        with urllib.request.urlopen(request, timeout=20) as response:
+                            response.read()
                     raise SystemExit('Pipeline stopped; retain attempt and inspect summary before repair.')
         if not pending:
             break
         time.sleep(5)
-    save(root / 'benchmark-finished.json', {'paidMicros': paid(root), 'museTurns': read(root / 'round-data/cli-calls.json')['calls'], 'selectedPairs': args.pairs, 'allPairsComplete': all(all(p['arms'].get(a,{}).get('summary',{}).get('success') for a in ['A','B']) for p in state)})
+    save(root / 'benchmark-finished.json', {'paidMicros': paid(root), 'museTurns': muse_turns(root) if args.claude else read(root / 'round-data/cli-calls.json')['calls'], 'selectedPairs': args.pairs, 'allPairsComplete': all(all(p['arms'].get(a,{}).get('summary',{}).get('success') for a in ['A','B']) for p in state)})
     print('Complete. Next: export records (recommended), judge saved PRDs, or exit.')
 
 

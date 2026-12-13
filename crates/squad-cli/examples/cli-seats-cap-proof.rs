@@ -18,14 +18,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         root.join("data").display().to_string(),
     );
     let cfg = config::from_entries(&[], &env, None).map_err(|e| format!("{e:?}"))?;
-    let pin = detect::confirm(
-        CliKind::Muse,
-        &PathBuf::from(&args[2]),
-        &root,
-        &cfg.cli,
-        &env,
-    )
-    .await?;
+    let kind = if std::env::var("SQUAD_CAP_PROOF_KIND").as_deref() == Ok("claude") {
+        CliKind::Claude
+    } else {
+        CliKind::Muse
+    };
+    let pin = detect::confirm(kind, &PathBuf::from(&args[2]), &root, &cfg.cli, &env).await?;
     let rows: usize = args[3].parse()?;
     let section_words: usize = std::env::var("SQUAD_CAP_PROOF_SECTION_WORDS")
         .ok()
@@ -46,11 +44,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         auth: squad::cli_seats::health::Auth::Plan,
         on_failure: FailurePolicy::Fail,
         openrouter_model: String::new(),
-        kind: CliKind::Muse,
+        kind,
         seat: "leader".into(),
         bin: pin.bin.clone(),
         pin: pin.clone(),
-        model: None,
+        model: std::env::var("SQUAD_CLI_CLAUDE_MODEL").ok(),
         budget: Duration::from_secs(1800),
     };
     let started = chrono::Utc::now().to_rfc3339();
@@ -67,10 +65,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         |_| {},
     )
     .await;
-    let mut record = serde_json::json!({"version":pin.version,"rows":rows,"inputBytes":input.len(),"estimatedInputTokens":squad::money::input_tokens(input.chars().count()),"startedAt":started,"endedAt":chrono::Utc::now().to_rfc3339(),"contributorMode":"off","minimumAnswerWords":section_words * 11,"nonceFramingValid":result.is_ok()});
+    let mut record = serde_json::json!({"version":pin.version,"rows":rows,"inputBytes":input.len(),"estimatedInputTokens":squad::money::input_tokens(input.chars().count()),"startedAt":started,"endedAt":chrono::Utc::now().to_rfc3339(),"kind":kind.bin_name(),"contributorMode":if kind==CliKind::Muse {Some("off")} else {None},"minimumAnswerWords":section_words * 11,"nonceFramingValid":result.is_ok()});
     match result {
         Ok(c) => {
             config::write_private(&root.join("answer.txt"), &c.text)?;
+            record["servedModel"] = c.served_model.clone().into();
             record["reportedInputTokens"] = c.usage.as_ref().and_then(|u| u.prompt_tokens).into();
             record["reportedOutputTokens"] =
                 c.usage.as_ref().and_then(|u| u.completion_tokens).into();

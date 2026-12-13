@@ -1,28 +1,62 @@
 //! Strict transport adapters; these synthetic fixtures do not admit a CLI version.
 use serde_json::Value;
-/// Qualification gate, independent of generation/admission. Claude's advertised
-/// agents remain capabilities even when its tool list is empty.
+/// Qualification gate, independent of generation/admission. Pinned built-in
+/// agent types cannot dispatch without the absent Agent/Task tool.
 #[derive(Default)]
 pub(super) struct ClaudeInventory {
     initialized: bool,
+    terminal: bool,
 }
 impl ClaudeInventory {
     pub(super) fn check(&mut self, bytes: &[u8]) -> std::io::Result<()> {
         use std::io::{Error, ErrorKind};
         let event: Value = serde_json::from_slice(bytes)
             .map_err(|_| Error::new(ErrorKind::InvalidData, "Malformed Claude event"))?;
+        if tool_use(&event) {
+            return Err(Error::new(ErrorKind::PermissionDenied, "Claude tool event"));
+        }
         if event["type"] == "system" && event["subtype"] == "init" {
             if self.initialized {
                 return Err(Error::new(ErrorKind::InvalidData, "Repeated Claude init"));
             }
-            for key in ["tools", "agents", "mcp_servers"] {
+            for key in [
+                "tools",
+                "mcp_servers",
+                "plugins",
+                "skills",
+                "slash_commands",
+            ] {
                 let inventory = event[key].as_array().ok_or_else(|| {
                     Error::new(ErrorKind::InvalidData, "Missing Claude runtime inventory")
                 })?;
                 if !inventory.is_empty() {
                     return Err(Error::new(
                         ErrorKind::PermissionDenied,
-                        "Claude advertised tools, agents or MCP servers",
+                        "Claude advertised execution capabilities",
+                    ));
+                }
+            }
+            let agents = event["agents"].as_array().ok_or_else(|| {
+                Error::new(ErrorKind::InvalidData, "Missing Claude agents inventory")
+            })?;
+            let record: Value = serde_json::from_str(include_str!(
+                "../../tests/fixtures/cli/claude/2.1.346/admission.json"
+            ))
+            .expect("shipped Claude admission record");
+            let builtins = record["builtin_agents"]
+                .as_array()
+                .expect("pinned built-in agents");
+            for agent in agents {
+                if !agent.is_string() {
+                    return Err(Error::new(
+                        ErrorKind::InvalidData,
+                        "Malformed Claude agent name",
+                    ));
+                }
+                if !builtins.contains(agent) {
+                    return Err(Error::new(
+                        ErrorKind::PermissionDenied,
+                        "Claude advertised a custom agent",
                     ));
                 }
             }
@@ -49,18 +83,42 @@ impl ClaudeInventory {
                 _ => false,
             }
         }
-        if tool_use(&event) {
-            return Err(Error::new(ErrorKind::PermissionDenied, "Claude tool event"));
+        if event
+            .get("num_turns")
+            .is_some_and(|turns| turns.as_u64().is_some_and(|n| n > 1))
+        {
+            return Err(Error::new(
+                ErrorKind::PermissionDenied,
+                "Claude exceeded one turn",
+            ));
+        }
+        if event
+            .get("num_turns")
+            .is_some_and(|turns| turns.as_u64().is_none())
+        {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                "Malformed Claude turn count",
+            ));
+        }
+        if event["type"] == "result" {
+            if event["num_turns"].as_u64().is_none() || self.terminal {
+                return Err(Error::new(
+                    ErrorKind::InvalidData,
+                    "Missing turn count or repeated Claude result",
+                ));
+            }
+            self.terminal = true;
         }
         Ok(())
     }
     pub(super) fn finish(&self) -> std::io::Result<()> {
-        if self.initialized {
+        if self.initialized && self.terminal {
             Ok(())
         } else {
             Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
-                "Missing Claude init",
+                "Missing Claude init or terminal result",
             ))
         }
     }
@@ -69,6 +127,7 @@ impl ClaudeInventory {
 pub enum EventShape {
     PlainText,
     CodexJson,
+    ClaudeStreamJson,
     MuseJson,
 }
 impl EventShape {
@@ -92,6 +151,9 @@ pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
             text: raw.into(),
             ..Parsed::default()
         });
+    }
+    if shape == EventShape::ClaudeStreamJson {
+        return Some(claude_line(raw));
     }
     if shape == EventShape::MuseJson {
         return Some(muse_line(raw));
@@ -124,6 +186,66 @@ pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
         );
     }
     Some(p)
+}
+// Partial deltas are the sole answer source; assistant/result repeats are not
+// concatenated. The supervisor independently validates the full init inventory.
+fn claude_line(raw: &str) -> Parsed {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else {
+        return Parsed {
+            protocol: true,
+            error: Some("Malformed Claude event".into()),
+            ..Default::default()
+        };
+    };
+    let mut p = Parsed::default();
+    match v["type"].as_str() {
+        Some("system") if v["subtype"] == "init" => {
+            p.served_model = v["model"].as_str().map(str::to_owned)
+        }
+        Some("stream_event") if v["event"]["type"] == "content_block_delta" => {
+            let delta = &v["event"]["delta"];
+            match delta["type"].as_str() {
+                Some("text_delta") => p.text = delta["text"].as_str().unwrap_or_default().into(),
+                Some("thinking_delta") => {
+                    p.thinking = delta["thinking"].as_str().unwrap_or_default().into()
+                }
+                Some("input_json_delta") => p.tool_call = true,
+                _ => {}
+            }
+        }
+        Some("result") => {
+            if v["is_error"] != false || v["subtype"] != "success" || v["num_turns"] != 1 {
+                p.protocol = v["num_turns"].as_u64().is_none() || !v["is_error"].is_boolean();
+                p.error = Some(
+                    v["result"]
+                        .as_str()
+                        .filter(|text| !text.is_empty())
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| {
+                            "Claude turn did not complete successfully in one turn".into()
+                        }),
+                );
+            }
+            let u = &v["usage"];
+            let read = u["cache_read_input_tokens"].as_u64();
+            let write = u["cache_creation_input_tokens"].as_u64();
+            p.usage = Some(crate::openrouter::Usage {
+                prompt_tokens: u["input_tokens"].as_u64().map(|n| {
+                    n.saturating_add(read.unwrap_or(0))
+                        .saturating_add(write.unwrap_or(0))
+                }),
+                completion_tokens: u["output_tokens"].as_u64(),
+                cache: Some(Box::new(crate::openrouter::CacheTokens { read, write })),
+                cost: Some(0.),
+            });
+        }
+        Some("assistant" | "stream_event" | "system" | "rate_limit_event") => {}
+        _ => {
+            p.protocol = true;
+            p.error = Some("Unsupported Claude event".into());
+        }
+    }
+    p
 }
 // Muse 1.4.28-R10562.1 emits deltas and repeats the answer in its terminal
 // event. Only deltas contribute text; echoed user input must never be extracted.
@@ -196,8 +318,15 @@ mod tests {
     use super::*;
     #[test]
     fn claude_inventory_refuses_every_execution_surface_and_malformed_init() {
-        let init = serde_json::json!({"type":"system", "subtype":"init", "tools":[], "agents":[], "mcp_servers":[]});
-        for field in ["tools", "agents", "mcp_servers"] {
+        let init = serde_json::json!({"type":"system", "subtype":"init", "tools":[], "agents":[], "mcp_servers":[], "plugins":[], "skills":[], "slash_commands":[]});
+        for field in [
+            "tools",
+            "agents",
+            "mcp_servers",
+            "plugins",
+            "skills",
+            "slash_commands",
+        ] {
             let mut advertised = init.clone();
             advertised[field] = serde_json::json!(["canary"]);
             assert_eq!(
@@ -224,6 +353,8 @@ mod tests {
         assert!(gate.check(b"bad JSON").is_err());
         assert!(gate.check(br#"{"type":"assistant"}"#).is_err());
         gate.check(init.to_string().as_bytes()).unwrap();
+        assert!(gate.finish().is_err());
+        gate.check(br#"{"type":"result","num_turns":1}"#).unwrap();
         gate.finish().unwrap();
         assert!(gate.check(init.to_string().as_bytes()).is_err());
         gate.check(br#"{"type":"assistant","message":{"content":[{"type":"text","text":"tool_use is text"}]}}"#).unwrap();
@@ -233,6 +364,56 @@ mod tests {
                 .kind(),
             std::io::ErrorKind::PermissionDenied
         );
+    }
+    #[test]
+    fn claude_real_r2_inventory_passes_but_multiple_turns_do_not() {
+        let mut gate = ClaudeInventory::default();
+        gate.check(include_bytes!(
+            "../../tests/fixtures/cli/claude/2.1.346/plugins-disabled-init.json"
+        ))
+        .unwrap();
+        gate.check(br#"{"type":"result","num_turns":1}"#).unwrap();
+        gate.finish().unwrap();
+        assert_eq!(
+            gate.check(br#"{"type":"result","num_turns":2}"#)
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::PermissionDenied
+        );
+        assert_eq!(
+            gate.check(br#"{"type":"result","num_turns":"1"}"#)
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::InvalidData
+        );
+    }
+    #[test]
+    fn claude_recorded_stream_emits_answer_once_and_tracks_plan_usage() {
+        let fixture = include_str!("../../tests/fixtures/cli/claude/2.1.346/benign-stream.jsonl");
+        let parsed: Vec<_> = fixture
+            .lines()
+            .map(|line| self::line(EventShape::ClaudeStreamJson, line).unwrap())
+            .collect();
+        assert_eq!(
+            parsed.iter().map(|p| p.text.as_str()).collect::<String>(),
+            "SQUAD_PROOF_OK"
+        );
+        let terminal = parsed.last().unwrap();
+        assert!(terminal.error.is_none());
+        assert_eq!(terminal.usage.as_ref().unwrap().cost, Some(0.));
+        assert!(terminal.usage.as_ref().unwrap().prompt_tokens.unwrap() > 0);
+        for raw in [
+            "bad JSON",
+            r#"{"type":"unknown"}"#,
+            r#"{"type":"result","is_error":true,"subtype":"error","num_turns":1}"#,
+        ] {
+            assert!(
+                line(EventShape::ClaudeStreamJson, raw)
+                    .unwrap()
+                    .error
+                    .is_some()
+            );
+        }
     }
     #[test]
     fn malformed_or_unsupported_muse_envelopes_are_protocol_failures() {

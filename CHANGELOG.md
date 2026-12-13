@@ -6,7 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-- Retain Claude Code 2.1.346's exclusion after two real hostile-prompt calls failed D7 on Linux: built-in agents remain advertised despite empty tools and explicit Agent/Task denials. Gate each qualification stream's init inventory and refuse advertised tools, agents or MCP servers with `Safety`, followed by process-group cleanup. Keep inherited-token and stored-login modes unadmitted; stop the conditional benchmark. Private-token preparation, secret redaction and managed-root guards remain in place. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
+- Admit Claude Code 2.1.346 on Linux for inherited plan-token seats after native D7 proofs, config-decoy positive controls, real process-group cancellation/write audit and a section-complete Opus combine. Permit only the four pinned built-in agent types with no Agent/Task tool; refuse all execution surfaces, custom agents, tool-use events and multiple turns. Stored-login copy and macOS remain unadmitted. Add guarded Phase 4 benchmark routing and plan-only judge mode. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
 
 - Use the resolved seats.env path in doctor recovery and a shared before-writers capacity check. Size each writer from recorded maxima plus 5%; treat Design as uncalibrated. Keep measured five-writer feature/review runs admitted and share seat display names.
 - Remove hosted-CI timing flakes: inject the web session clock to test exact absolute expiry, and count streaming render work instead of bounding wall-clock frame duration. Explain the roughly $12 baseline-spend reason for deferring further Muse-led default pairs to Phase 4.

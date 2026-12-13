@@ -280,6 +280,17 @@ impl Workspace {
         if settings.off {
             return Err(Error::new(CliOutcome::NotAdmitted, "CLI seats are off"));
         }
+        if login
+            && kind == CliKind::Claude
+            && env
+                .get("CLAUDE_CODE_OAUTH_TOKEN")
+                .is_none_or(|token| token.is_empty())
+        {
+            return Err(Error::new(
+                CliOutcome::NotAdmitted,
+                "Stored Claude login copy is unadmitted. Next: claude setup-token (recommended), keep OpenRouter, or prove locally.",
+            ));
+        }
         if login && !super::admitted(kind, settings) {
             return Err(Error::new(CliOutcome::NotAdmitted, kind.missing_proof()));
         }
@@ -1229,7 +1240,7 @@ mod tests {
         assert!(!child_env(&other, None, &BTreeMap::new()).contains_key("CLAUDE_CODE_OAUTH_TOKEN"));
     }
     #[tokio::test]
-    async fn claude_token_cannot_bypass_admission_or_cancelled_login() {
+    async fn claude_token_cannot_bypass_seats_off_or_cancelled_login() {
         let (t, mut w) = fixture(CliKind::Claude);
         let env = BTreeMap::from([
             (
@@ -1246,7 +1257,10 @@ mod tests {
             CliKind::Claude,
             "held",
             &env,
-            &CliSettings::default(),
+            &CliSettings {
+                off: true,
+                ..Default::default()
+            },
             true,
             &stop,
         )

@@ -31,7 +31,11 @@ def single_arm_record(pair,arm,mode,a):
  fields=['model','servedModel','seat','outcome','costMicros','promptTokens','completionTokens','cacheReadTokens','cacheWriteTokens','dispatched','pack','endedAt','framing']
  return {'label':'OpenRouter' if arm=='A' else 'mixed: Muse writers and attackers; Squad Leader and ruling on OpenRouter' if s.get('routing')=='mixed' else 'Muse writers, attackers and leader','startedAt':s['startedAt'],'coordinatorStartedAt':a['startedAt'],'endedAt':s['endedAt'],'lastPackCallEndedAt':max(pack_calls) if pack_calls else None,'lastCallEndedAt':max(calls) if calls else None,'pipelineComplete':s['success'],'finalV2Saved':bool(v2),'effectiveFinalVersion':'v2' if v2 else 'v1 retained' if v1 else None,'actualMicros':s['actualMicros'],'maxUsd':s.get('maxUsd',8),'stageMicros':dict(stages),'stageUsd':{k:round(v/1e6,6) for k,v in stages.items()},'cliCalls':run.get('cliCalls',0),'openrouterCalls':sum(t.get('dispatched',False) for t in turns if not t.get('seat')),'seatFallbacks':run.get('seatFallbacks',0),'failures':failures,'v2GuardRejections':guards,'repairs':{'writerRetryCommands':sum('writerRepair' in x for x in s.get('events',[])),'blowReruns':max(0,sum(x.get('quote')=='Blow' for x in s.get('events',[]))-1),'combineReruns':max(0,sum(x.get('quote')=='Combine' for x in s.get('events',[]))-1),'openrouterRepairOrFallbackModelCalls':repair_model_calls},'writerRepairEvents':[x for x in s.get('events',[]) if 'writerRepair' in x],'resumedAttempts':len(a.get('priorAttempts',[])),'wordCounts':{m['file']:m['words'] for m in measured},'sectionChecks':measured,'primarySectionChecks':writers+([final] if final else []),'turns':[{k:t[k] for k in fields if k in t} for t in turns],'actualIdeaSha256':sha(folder/'idea.txt'),'packSha256':sha(folder/'code-pack.md'),'unknownCostStages':[x['stage'] for x in run.get('stages',[]) if x.get('unknown')],'stopReason':s.get('reason') or 'completed'}
 def arm_record(pair,arm,mode,a):
+ if not a['summary'].get('folder'):
+  summary=a['summary']
+  return {'pipelineComplete':False,'actualMicros':summary.get('actualMicros',0),'startedAt':summary['startedAt'],'endedAt':summary['endedAt'],'stopReason':summary.get('reason'),'preflightOnly':True,'cliCalls':0,'turns':[],'failures':summary.get('events',[])}
  current=single_arm_record(pair,arm,mode,a)
+ current['preflightAttempts']=[{'startedAt':s['startedAt'],'endedAt':s['endedAt'],'actualMicros':s.get('actualMicros',0),'reason':s.get('reason')} for s in a.get('priorAttempts',[]) if not s.get('folder')]
  seen={a['summary']['folder']};prior=[]
  for summary in a.get('priorAttempts',[]):
   if summary.get('folder') and summary['folder'] not in seen:
@@ -128,6 +132,18 @@ def records(root, legacy):
  return all_records
 
 
+def phase4_records(root):
+ result=[]
+ for pair in read(root/'benchmark-state.json'):
+  arms={a:arm_record(pair['pair'],a,pair['mode'],item) for a,item in pair['arms'].items() if item.get('summary')}
+  if not arms:continue
+  if 'B' in arms:arms['B']['label']='Muse writers/attackers; Claude Opus Squad Leader/ruling'
+  complete=set(arms)=={'A','B'} and all(a['pipelineComplete'] for a in arms.values())
+  washout=validate_pair(arms,pair['firstArm']) if complete else None
+  quality=root/f"quality-pair-{pair['pair']}"/'result.json'
+  result.append({'schemaVersion':4,'pair':pair['pair'],'mode':'idea' if pair['mode']=='plan' else pair['mode'],'task':pair['task'],'firstArm':pair['firstArm'],'rosterOption':pair['rosterOption'],'arms':arms,'washoutSeconds':washout,'comparableCompletePipeline':complete,'completePipelineSavingPct':round((1-arms['B']['actualMicros']/arms['A']['actualMicros'])*100,6) if complete and arms['A']['actualMicros'] else None,'blindQuality':read(quality) if quality.exists() else None})
+ return result
+
 def main():
  import argparse
  p=argparse.ArgumentParser(description='Deterministic, secret-free benchmark export from saved evidence.')
@@ -135,12 +151,15 @@ def main():
  p.add_argument('--legacy-root',type=Path,required=True)
  p.add_argument('--output',type=Path,required=True)
  p.add_argument('--measure',type=Path,required=True)
+ p.add_argument('--phase4',action='store_true',help='Export Phase 4 attempts without importing Phase 3 results')
  p.add_argument('--historical',action='store_true',help='Reproduce the original ten r2 records, including their superseded quality')
  args=p.parse_args()
  global E,MEASURE
  MEASURE=args.measure
  args.output.mkdir(parents=True,exist_ok=True)
- if args.historical:
+ if args.phase4:
+  result=phase4_records(args.root);prefix='p4'
+ elif args.historical:
   E=args.legacy_root
   result=historical_records();prefix='r2'
  else:

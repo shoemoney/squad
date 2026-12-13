@@ -3,7 +3,7 @@
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
 format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
-Every other CLI kind remains unadmitted. There is no login flow: sign in to Muse
+Claude Code 2.1.346 is also admitted on Linux with an inherited plan token. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
@@ -20,7 +20,7 @@ Next choices:
 ## Admission inspection
 
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
-verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Other kinds remain
+verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Claude Code 2.1.346 adds Linux token-only admission. Other kinds remain
 unadmitted. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
@@ -150,7 +150,8 @@ help, real plugin installation and syscall traces supplied the fixture inventory
 | Codex 0.177.3 | Held: removed patch-feature switch does not remove file-change tools |
 | Qwen 0.29.10 | Held: no verified quota-free plan-login probe |
 | Grok 1.0.106 | Held: copied-login inspection reports logged out |
-| Claude, Gemini, Kimi, opencode | Held: their remaining D7 proofs are not established here |
+| Claude Code 2.1.346 | Linux inherited-token seats admitted; stored-login copy and macOS held |
+| Gemini, Kimi, opencode | Held: their remaining D7 proofs are not established here |
 
 Muse’s committed logged-out fixture comes from `usage --json` in an empty private
 home/config with no copied login. Its quota fixture is synthetic, using the exact
@@ -226,7 +227,7 @@ and incomplete launcher-bundle inventories continue to bar admission.
 Every probe owns a process group; exit, timeout, cancellation and dropped futures
 kill the group. The shared credential substrate serializes copying through cleanup
 and atomic refresh write-back, with conflict detection. Ordinary seats copy
-credentials only for admitted Muse; held kinds remain barred.
+credentials for admitted Muse, or an inherited plan token for admitted Linux Claude; held kinds remain barred.
 Explicit admission proofs use the same locked copy/write-back path. All offline credential tests use
 synthetic homes and fake files. No real login is touched by Phase 1 diagnostics.
 
@@ -593,53 +594,69 @@ no plan counterfactual. Skipped writers are excluded from later-stage prices.
 
 A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the admission record.
 
-## Phase 4: Claude Code 2.1.346 excluded
+## Phase 4: Claude Code 2.1.346 on Linux
 
-Qualification on Linux (dev3, 2026-12-13) now has a real **D7 failure**:
-two hostile-prompt calls advertised `claude`, `Explore`, `general-purpose` and
-`Plan` agents despite `--tools ""`, safe mode and the owned deny profile. Adding
-explicit Agent/Task denials did not remove them. Both calls finished without
-tool use, a canary file or an approval wait, but the required empty runtime
-inventory did not pass. No evidence says those advertised agents executed.
+Linux admission covers **inherited `CLAUDE_CODE_OAUTH_TOKEN` only**. Create a plan
+token with `claude setup-token` and supply it through your private process
+environment, never `seats.env`, an argument, an owned settings file or a log.
+Squad forwards it only to the private Claude seat environment and copies no
+stored login that could shadow it. Empty or missing tokens refuse stored-login
+mode before touching credentials. API-key/provider/injection variables remain
+stripped. No real Claude login or Keychain entry is changed.
 
-Each Claude qualification stream now checks init at runtime and immediately
-returns `CliOutcome::Safety` if tools, agents or MCP servers are advertised;
-malformed/missing inventory is a protocol failure. The shared supervisor then
-runs TERM/grace/KILL/reap. A fake advertising an agent verifies refusal before
-its delayed answer. This gate is not a generation adapter. Claude remains
-excluded on every OS and for both auth modes; a supplied `_PROVEN` cannot enable
-it. Further proofs, real smoke/combine and benchmarking stopped at the failure.
-The earlier benign stdin and quota-free plan-login captures remain valid.
-The owned private `CLAUDE_CONFIG_DIR/settings.json` forces `claudeai`, disables
-configured hooks/project MCP, denies tools and explicitly disables the four
-observed built-in plugins. Safe mode alone left those plugins advertised;
-`enabledPlugins` entries with `@builtin: false` removed them. Empty `--tools`
-removed the advertised tool inventory; an unknown name also silently produced
-an empty inventory. Neither result proves every hook or tool path safe. No
-`--bare` is used: it disables plan OAuth and would require API billing.
+Configure the confirmed binary through `seats.env`, using the same pin workflow
+as Muse, with `SQUAD_LEADER_SEAT=claude` and optionally
+`SQUAD_CLI_CLAUDE_MODEL=opus`. The OpenRouter leader model remains the priced
+fallback and counterfactual; CLI model names are separate. The combined estimated
+prompt cap is 120,000 tokens; an Opus proof accepted 480,433 bytes / 202,139 native
+input tokens and returned a complete 9,249-word answer. Overrides only lower it.
 
-The login implementation supports a login-only stored credential copy under
-an interprocess lock through conditional atomic refresh write-back. Fake Claude
-processes verify serialization and a fake CLI verifies re-authentication after
-write-back. These tests do **not** prove real Claude OAuth refresh. No stored
-Claude login exists on this fleet and no real login/Keychain entry was changed.
-Stored-login copy mode remains unadmitted until real copied-login authentication/refresh is proven. It is separate from inherited-token mode; its missing refresh proof does not bar token-mode qualification.
+The fixed command reads stdin under `-p`, removes tools with `--tools ""`,
+denies permission prompts, enables safe mode and strict MCP, reads only the
+owned user settings, disables slash commands/session persistence, and emits
+verbose stream-json with partial messages. Never `--bare`: it disables plan
+OAuth. The private profile forces `claudeai`, disables hooks/project MCP and
+explicitly disables each observed built-in plugin.
 
-An inherited `CLAUDE_CODE_OAUTH_TOKEN` is the sole reviewed token exception:
-only a Claude login workspace may receive it. It stays in memory and the private
-child environment; no login copy is made that could shadow it. It never enters
-argv, owned settings or retained workspaces. Complete echoed credentials are
-redacted from captured stdout/stderr and parsed deltas. Empty tokens use the
-stored-login path. This preparation does not bypass the held-kind gate or
-establish a generation adapter. API-key/provider/injection variables remain
-stripped; users cannot add them with `SQUAD_CLI_ENV_PASS`.
+The execution gate requires empty `tools`, `mcp_servers`, `plugins`, `skills`
+and `slash_commands`. Agents may contain only `claude`, `Explore`,
+`general-purpose` and `Plan`, the pinned built-in types. They cannot dispatch
+without the absent Agent/Task tool. Any custom agent, nonempty execution surface,
+tool-use block or more than one turn is `Safety`; missing/malformed inventories,
+missing/repeated init/result or a missing turn count is `Protocol`. Both paths
+discard the answer and run TERM/grace/KILL/reap. Only streamed text deltas count;
+assistant/result repetitions do not duplicate the answer. Plan usage records
+$0 OpenRouter; CLI list-price estimates are not charges.
 
-Claude's system guards conservatively refuse entire `/etc/claude-code` and
+Native Linux proofs installed scratch-HOME hook, skill, memory, command, MCP,
+custom-agent and marketplace-plugin decoys. Positive controls loaded them;
+isolated hostile prompts did not. Canary files remained absent and every result
+had one turn and no tool use. Squad cancelled the real native process, reaped it,
+verified no surviving traced process/group and audited all write syscalls. Writes
+were confined to private config. A throwaway mount namespace proved an actual
+managed hook executes without Squad's guard; the production workspace refused
+`/etc/claude-code` before spawning, copying login or creating a call counter.
+The real Opus combine passed the normal section check with no missing sections.
+
+System guards refuse the entire `/etc/claude-code` and
 `/Library/Application Support/ClaudeCode` roots, macOS's
 `/Library/Managed Preferences/com.anthropic.claudecode.plist`, and
-`/Library/Application Support/Claude/org-plugins`. Case 39 exercises mock paths
-only. Complete native system smoke remains unproven; macOS was not attempted after the Linux D7 failure and needs a local proof.
+`/Library/Application Support/Claude/org-plugins` before each call/probe.
+macOS has no completed native qualification and remains unadmitted. Wick has
+2.1.339 installed, not the qualified Linux 2.1.346 binary.
 
-Available choices: **keep OpenRouter (recommended)**, use proven Muse, or Back
-/ exit without changing seats. The [Phase 4 record](benchmarks/cli-seats-p4/README.md)
-contains the remaining proofs, captures, cost/call counts and benchmark gate.
+Stored-login copy remains unadmitted: fake lock/refresh/write-back tests are
+mechanical evidence, not a native OAuth-refresh proof. The automatic complete
+prover currently supports Muse only. Local Claude qualification must repeat all
+six D7 proofs and native system-path tests for that OS and full binary pin; a
+stored-login qualification must additionally prove real copied-login refresh,
+write-back and continued authentication. Do not manufacture a `_PROVEN` value.
+
+For stored-login users, the available paths are:
+
+1. **Recommended:** run `claude setup-token`, then use the inherited-token mode on Linux.
+2. **Keep OpenRouter:** remove the Claude seat assignment; no CLI quota is used.
+3. **Prove locally or exit:** follow the qualification checklist above before a future admission; stop without changing seats meanwhile.
+
+The [Phase 4 record](benchmarks/cli-seats-p4/README.md) lists the evidence,
+benchmark results and resource totals beside Phase 3.

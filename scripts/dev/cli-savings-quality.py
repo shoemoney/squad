@@ -155,7 +155,7 @@ def run_cli(alias, prompt, work):
     prompt_path = work / 'prompt.txt'
     prompt_path.write_text(prompt)
     env = os.environ.copy()
-    for key in ['OPENAI_API_KEY', 'CODEX_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'OPENROUTER_API_KEY', 'ANTHROPIC_API_KEY']:
+    for key in ['OPENAI_API_KEY', 'CODEX_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'OPENROUTER_API_KEY', 'ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'AIGATE_TOKEN', 'AIGATE_URL']:
         env.pop(key, None)
     command = cli_command(alias, prompt_path.name)
     result = native_run(command, cwd=work, env=env, input=prompt if alias == 'codex' else '', capture_output=True, text=True, timeout=300)
@@ -174,6 +174,7 @@ def main():
     p.add_argument('--legacy-root', type=Path, required=True)
     p.add_argument('--pairs', nargs='*', type=int)
     p.add_argument('--stages', nargs='+', choices=STAGES, default=STAGES)
+    p.add_argument('--no-paid-fallback', action='store_true', help='Require both plan CLI judges; stop and retain failed receipt without OpenRouter spend')
     p.add_argument('--paid-cap', type=float, default=15)
     args = p.parse_args()
     root = args.root.resolve()
@@ -214,6 +215,8 @@ def main():
                 except Exception as ex:
                     receipt['cliFailure'] = clean(str(ex))
                     save(receipt_path, receipt)
+                    if args.no_paid_fallback:
+                        raise RuntimeError('Plan judge failed. Next: inspect the saved receipt (recommended), rerun the failed judge after repair, or exit.') from ex
                     # One cheap OpenRouter comparison replaces only this failed CLI call.
                     model = FALLBACKS[index]
                     rates = catalog[model]['pricing']

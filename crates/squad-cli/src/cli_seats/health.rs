@@ -100,6 +100,20 @@ pub fn retryable(o: &CliOutcome) -> bool {
 }
 pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     let s = stderr.to_ascii_lowercase();
+    if kind == CliKind::Claude
+        && (s.contains("rate_limit_error")
+            || s.contains("you've hit your limit")
+            || stderr.lines().any(|line| {
+                serde_json::from_str::<serde_json::Value>(line)
+                    .ok()
+                    .is_some_and(|v| {
+                        v["type"] == "rate_limit_event"
+                            && v["rate_limit_info"]["status"] == "rejected"
+                    })
+            }))
+    {
+        return CliOutcome::Quota;
+    }
     if kind == CliKind::Qwen && code == Some(55) {
         return if s.contains("tool") && (s.contains("cap") || s.contains("max-tool")) {
             CliOutcome::Safety
@@ -123,6 +137,22 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     }
 }
 pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
+    if kind == CliKind::Claude {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else {
+            return Auth::Unknown;
+        };
+        return if v["loggedIn"] == false {
+            Auth::LoggedOut
+        } else if v["loggedIn"] == true
+            && v["authMethod"] == "oauth_token"
+            && v["apiProvider"] == "firstParty"
+            && v["forcedLoginMethod"] == "claudeai"
+        {
+            Auth::Plan
+        } else {
+            Auth::Unknown
+        };
+    }
     let s = text.to_ascii_lowercase();
     if s.contains("not logged in") || s.contains("logged out") {
         return Auth::LoggedOut;
@@ -365,6 +395,42 @@ where
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn claude_limits_are_terminal_even_when_only_stdout_reports_them() {
+        for text in [
+            r#"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected"}}"#,
+            "You've hit your limit; resets later",
+            "rate_limit_error",
+        ] {
+            let outcome = classify(CliKind::Claude, Some(1), text);
+            assert_eq!(outcome, CliOutcome::Quota);
+            assert!(!retryable(&outcome));
+        }
+        assert_ne!(
+            classify(
+                CliKind::Claude,
+                Some(1),
+                r#"{"type":"rate_limit_event","rate_limit_info":{"status":"allowed"}}"#
+            ),
+            CliOutcome::Quota
+        );
+    }
+    #[test]
+    fn claude_plan_status_requires_inherited_first_party_forced_plan_shape() {
+        let fixture = include_str!("../../tests/fixtures/cli/claude/2.1.346/plan-status.json");
+        assert_eq!(auth_from_status(CliKind::Claude, fixture), Auth::Plan);
+        let value: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        for field in ["loggedIn", "authMethod", "apiProvider", "forcedLoginMethod"] {
+            let mut changed = value.clone();
+            changed.as_object_mut().unwrap().remove(field);
+            assert_ne!(
+                auth_from_status(CliKind::Claude, &changed.to_string()),
+                Auth::Plan,
+                "{field}"
+            );
+        }
+        assert_eq!(auth_from_status(CliKind::Claude, "not JSON"), Auth::Unknown);
+    }
     #[test]
     fn muse_recorded_fresh_window_requires_oauth_and_exact_subscription_response() {
         let fixture =

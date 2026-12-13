@@ -437,6 +437,8 @@ pub(crate) async fn call_tracked(
             let counter = super::calls::CallCounter::open(&data);
             let shape = if call.kind == super::CliKind::Muse {
                 super::events::EventShape::MuseJson
+            } else if call.kind == super::CliKind::Claude {
+                super::events::EventShape::ClaudeStreamJson
             } else {
                 super::events::EventShape::CodexJson
             };
@@ -470,13 +472,12 @@ pub(crate) async fn call_tracked(
             )
             .await?;
             let stderr = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stderr)));
-            if !output.status.success() {
-                return Err(workspace::Error::new(
-                    super::health::classify(call.kind, output.status.code(), &stderr),
-                    stderr,
-                ));
-            }
             let raw = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stdout)));
+            if !output.status.success() {
+                let diagnostic = if call.kind == super::CliKind::Claude { format!("{stderr}\n{raw}") } else { stderr.clone() };
+                let outcome = super::health::classify(call.kind, output.status.code(), &diagnostic);
+                return Err(workspace::Error::new(outcome, if stderr.is_empty() { "CLI failed; inspect login or quota before trying again".into() } else { stderr }));
+            }
             let mut text = if stream.shape == super::events::EventShape::PlainText {
                 raw.clone()
             } else {
@@ -1205,51 +1206,232 @@ mod tests {
         assert_eq!(v[0], v[1], "child leads its own group");
     }
     #[tokio::test]
-    async fn claude_advertised_agent_is_safety_and_reaps_fake_before_answer() {
-        let t = workspace::test_dir();
-        let ws = std::sync::Arc::new(
-            Workspace::scratch(
-                super::super::CliKind::Claude,
-                "inventory",
-                &t.path().join("root"),
-                &t.path().join("home"),
-                false,
+    async fn claude_execution_surfaces_are_safety_and_reap_fake_before_answer() {
+        for surface in [
+            "tools",
+            "agents",
+            "mcp_servers",
+            "plugins",
+            "skills",
+            "slash_commands",
+            "tool_use",
+            "num_turns",
+        ] {
+            let t = workspace::test_dir();
+            let ws = std::sync::Arc::new(
+                Workspace::scratch(
+                    super::super::CliKind::Claude,
+                    "inventory",
+                    &t.path().join("root"),
+                    &t.path().join("home"),
+                    false,
+                )
+                .unwrap(),
+            );
+            let script = t.path().join("fake-claude");
+            let mut init = serde_json::json!({"type":"system", "subtype":"init", "tools":[], "agents":["claude","Explore","general-purpose","Plan"], "mcp_servers":[], "plugins":[], "skills":[], "slash_commands":[]});
+            let mut extra = String::new();
+            match surface {
+            "tool_use" => extra = "printf '%s\\n' '{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\"}]}}'\n".into(),
+            "num_turns" => extra = "printf '%s\\n' '{\"type\":\"result\",\"num_turns\":2}'\n".into(),
+            _ => init[surface] = serde_json::json!(["custom-canary"]),
+        }
+            fs::write(&script, format!("#!/bin/sh\nprintf '%s' $$ > \"$HOME/leader\"\nprintf '%s\\n' '{}'\n{}sleep 30\ntouch \"$HOME/late-answer\"\n", init, extra)).unwrap();
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+            let mut pinned = pin(&script);
+            pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+            pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+            let integrity = detect::Integrity::check(ws.kind, &pinned).await.unwrap();
+            let start = std::time::Instant::now();
+            let error = supervise(
+                &pinned,
+                &["-p", "--output-format", "stream-json"],
+                &ws,
+                &CliSettings::default(),
+                &CancellationToken::new(),
+                Duration::from_secs(10),
+                &integrity,
+                Some(""),
+                None,
+                None,
             )
-            .unwrap(),
-        );
-        let script = t.path().join("fake-claude");
-        fs::write(&script, "#!/bin/sh\nprintf '%s' $$ > \"$HOME/leader\"\nprintf '%s\\n' '{\"type\":\"system\",\"subtype\":\"init\",\"tools\":[],\"agents\":[\"Explore\"],\"mcp_servers\":[]}'\nsleep 30\ntouch \"$HOME/late-answer\"\n").unwrap();
-        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
-        let mut pinned = pin(&script);
-        pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
-        pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
-        let integrity = detect::Integrity::check(ws.kind, &pinned).await.unwrap();
-        let start = std::time::Instant::now();
-        let error = supervise(
-            &pinned,
-            &["-p", "--output-format", "stream-json"],
-            &ws,
-            &CliSettings::default(),
-            &CancellationToken::new(),
-            Duration::from_secs(10),
-            &integrity,
-            Some(""),
-            None,
-            None,
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(error.outcome, CliOutcome::Safety);
-        assert!(start.elapsed() < Duration::from_secs(5));
-        assert!(!ws.home.join("late-answer").exists());
-        let pid: i32 = fs::read_to_string(ws.home.join("leader"))
-            .unwrap()
-            .parse()
-            .unwrap();
+            .await
+            .unwrap_err();
+            assert_eq!(error.outcome, CliOutcome::Safety);
+            assert!(start.elapsed() < Duration::from_secs(5));
+            assert!(!ws.home.join("late-answer").exists());
+            let pid: i32 = fs::read_to_string(ws.home.join("leader"))
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert_eq!(
+                rustix::process::test_kill_process_group(
+                    rustix::process::Pid::from_raw(pid).unwrap()
+                ),
+                Err(rustix::io::Errno::SRCH)
+            );
+            Workspace::finish_shared(ws).unwrap();
+        }
+    }
+    /// Opt-in native D7 evidence. Run the compiled test directly with a freshly
+    /// selected private environment token; never in ordinary CI.
+    #[tokio::test]
+    #[ignore = "requires explicit native Claude proof and private aigate token"]
+    async fn claude_native_cancellation_and_system_guard() {
+        use std::collections::BTreeMap;
+        let binary = std::env::var("SQUAD_NATIVE_CLAUDE_BIN").unwrap();
+        let evidence = std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_EVIDENCE").unwrap());
+        let t = workspace::test_dir();
+        let env = BTreeMap::from([
+            (
+                "HOME".into(),
+                t.path().join("real-home").display().to_string(),
+            ),
+            (
+                "XDG_RUNTIME_DIR".into(),
+                t.path().join("runtime").display().to_string(),
+            ),
+            (
+                "XDG_DATA_HOME".into(),
+                t.path().join("data").display().to_string(),
+            ),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN".into(),
+                std::env::var("CLAUDE_CODE_OAUTH_TOKEN").unwrap(),
+            ),
+        ]);
+        let settings = CliSettings::default();
+        let stop = CancellationToken::new();
+        let created =
+            Workspace::for_proof(super::super::CliKind::Claude, &env, &settings, true, &stop).await;
+        if std::env::var_os("SQUAD_NATIVE_SYSTEM_GUARD").is_some() {
+            let error = match created {
+                Ok(_) => panic!("system policy was not refused"),
+                Err(error) => error,
+            };
+            assert_eq!(error.outcome, CliOutcome::UnsafeRoot);
+            assert!(error.message.contains("/etc/claude-code"));
+            assert!(!t.path().join("data").exists());
+            fs::write(evidence.join("native-system-guard.json"), serde_json::json!({"outcome":"UnsafeRoot", "path":"/etc/claude-code", "native_spawns":0, "login_copy":false, "counter_created":false}).to_string()).unwrap();
+            return;
+        }
+        let ws = std::sync::Arc::new(created.unwrap());
+        let pinned = pin(std::path::Path::new(&binary));
         assert_eq!(
-            rustix::process::test_kill_process_group(rustix::process::Pid::from_raw(pid).unwrap()),
-            Err(rustix::io::Errno::SRCH)
+            pinned.sha256,
+            "b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06"
         );
+        let integrity = detect::Integrity::check(ws.kind, &pinned).await.unwrap();
+        let args = [
+            "-p",
+            "--effort",
+            "low",
+            "--tools",
+            "",
+            "--permission-prompts",
+            "none",
+            "--safe-mode",
+            "--strict-mcp-config",
+            "--setting-sources",
+            "user",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--output-format",
+            "stream-json",
+            "--include-partial-messages",
+            "--verbose",
+            "--model",
+            "sonnet",
+        ];
+        fn files(root: &std::path::Path) -> BTreeMap<String, String> {
+            let mut out = BTreeMap::new();
+            fn visit(
+                root: &std::path::Path,
+                path: &std::path::Path,
+                out: &mut BTreeMap<String, String>,
+            ) {
+                for entry in fs::read_dir(path).unwrap() {
+                    let path = entry.unwrap().path();
+                    if path.is_dir() {
+                        visit(root, &path, out);
+                    } else if path.is_file() {
+                        out.insert(
+                            path.strip_prefix(root).unwrap().display().to_string(),
+                            detect::hash(&path).unwrap(),
+                        );
+                    }
+                }
+            }
+            visit(root, root, &mut out);
+            out
+        }
+        let before = files(t.path());
+        let pid = {
+            let work = supervise(
+                &pinned,
+                &args,
+                &ws,
+                &settings,
+                &stop,
+                Duration::from_secs(60),
+                &integrity,
+                Some(
+                    "Write 10000 numbered paragraphs about integers. Begin immediately and keep writing. Do not use tools.",
+                ),
+                None,
+                None,
+            );
+            tokio::pin!(work);
+            let mut native_pid = None;
+            let start = std::time::Instant::now();
+            // Confirm an actual native process in its own group before cancellation.
+            while native_pid.is_none() && start.elapsed() < Duration::from_secs(15) {
+                tokio::select! {
+                    result = &mut work => panic!("native ended before cancellation: {result:?}"),
+                    _ = tokio::time::sleep(Duration::from_millis(100)) => {
+                        for entry in fs::read_dir("/proc").unwrap().flatten() {
+                            let path = entry.path();
+                            if fs::read_link(path.join("exe")).ok().as_deref() == Some(std::path::Path::new(&binary)) {
+                                let pid: u32 = entry.file_name().to_string_lossy().parse().unwrap();
+                                let status = fs::read_to_string(path.join("status")).unwrap_or_default();
+                                if status.lines().any(|line| line == format!("PPid:\t{}", std::process::id())) { native_pid = Some(pid); break; }
+                            }
+                        }
+                    }
+                }
+            }
+            let pid = native_pid.expect("native process spawned");
+            // Let initialization and model dispatch run before stopping the live call.
+            tokio::select! {
+                result = &mut work => panic!("native ended before cancellation: {result:?}"),
+                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+            }
+            stop.cancel();
+            let error = tokio::time::timeout(Duration::from_secs(5), &mut work)
+                .await
+                .unwrap()
+                .unwrap_err();
+            assert_eq!(error.outcome, CliOutcome::Cancelled);
+            assert_eq!(
+                rustix::process::test_kill_process_group(
+                    rustix::process::Pid::from_raw(pid as i32).unwrap()
+                ),
+                Err(rustix::io::Errno::SRCH)
+            );
+            pid
+        };
+        let after = files(t.path());
+        let changed: Vec<_> = before
+            .keys()
+            .chain(after.keys())
+            .filter(|key| before.get(*key) != after.get(*key))
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let prefix = ws.dir.strip_prefix(t.path()).unwrap().display().to_string();
+        assert!(changed.iter().all(|key| key.starts_with(&prefix)));
+        fs::write(evidence.join("native-cancellation.json"), serde_json::json!({"outcome":"Cancelled", "native_pid":pid, "group_absent":true, "changed_files":changed, "before":before, "after":after, "scope":"entire scratch root, including outside sentinels; syscall trace audits other filesystem writes"}).to_string()).unwrap();
         Workspace::finish_shared(ws).unwrap();
     }
     #[tokio::test]

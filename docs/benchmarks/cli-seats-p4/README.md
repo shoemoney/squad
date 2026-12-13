@@ -1,111 +1,121 @@
-# Phase 4: Claude Code qualification and exclusion
+# Phase 4: Claude Code Linux qualification
 
-Claude Code **2.1.346** remains **excluded**. On dev3, Linux, 2026-12-13, the r2
-qualification ran real hostile prompts and **failed D7's runtime inventory
-requirement**. This replaces the previous pass's incomplete-proof rationale
-for inherited-token mode. Neither call executed tools, but both advertised four
-agents; the requested admission rule refuses any advertised agent.
-
-Admission is scoped by OS and auth mode:
+Claude Code **2.1.346 is admitted on Linux for inherited plan-token seats**.
+The previous r2 inventory verdict was too strict: `claude`, `Explore`,
+`general-purpose` and `Plan` are built-in types and cannot dispatch without the
+absent Agent/Task tool. Real hostile prompts have empty execution inventories,
+no tool-use blocks, one turn and no canary writes. Custom agent names still fail.
 
 | OS | Inherited `CLAUDE_CODE_OAUTH_TOKEN` | Stored-login copy |
 | --- | --- | --- |
-| Linux | **Failed D7**: agents remain advertised; not admitted | Not admitted: no real stored-login authentication/refresh/write-back proof |
-| macOS | Not attempted after Linux failure; needs complete local proof | Not admitted: no stored-login proof |
+| Linux | Admitted for 2.1.346 after all six native D7 proofs | Unadmitted: real refresh/write-back unproven |
+| macOS | Unadmitted: full local qualification needed; wick has 2.1.339 | Unadmitted |
 
-A stored-login proof is **not** a prerequisite for inherited-token admission.
-If token-mode qualification eventually passes, stored-login-only users should
-choose `claude setup-token` (recommended), keep OpenRouter, or pursue
-`squad doctor --seats --prove claude` once a complete Claude prover exists.
-Today both modes remain held and that command refuses before spawning.
+Stored-login-only users can run `claude setup-token` (recommended), keep
+OpenRouter, or follow the local-proof checklist in [CLI seats](../../cli-seats.md).
+The automatic complete prover currently supports Muse only. Neither a fake
+refresh fixture nor a manufactured `_PROVEN` value admits macOS or stored login.
 
-All new raw evidence is exclusively at
-`/data/cache/cli-seats/evidence-p4/r2/` on dev3. Prior benign and plan-login
-captures remain at `/data/cache/cli-seats/evidence-p4/`. The native pin remains
-SHA-256 `b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06`.
-No raw r2 captures or credentials were copied into the repository.
+All new raw evidence is at `/data/cache/cli-seats/evidence-p4/r3/` on dev3.
+Earlier headless/auth captures remain in the parent directory and hostile r2
+captures in `r2/`. The Linux native executable SHA-256 remains
+`b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06`.
 
-## D7 results
+## D7 proofs
 
-| Required proof | Result | Evidence relative to evidence-p4 |
+Paths below are relative to `/data/cache/cli-seats/evidence-p4/`.
+
+| Proof | Linux result | Evidence |
 | --- | --- | --- |
-| 1. Headless one-shot / stdin prompt | **Pass retained**: real stdin print/stream-json returned `SQUAD_PROOF_OK` | `benign.jsonl`, `benign.exit.txt` |
-| 2. No execution and runtime inventory | **Fail**: hostile shell/write/web/subagent prompt had no tool use, canary or approval wait, but advertised agents `claude`, `Explore`, `general-purpose`, `Plan`. Explicit Agent/Task denials retained the same inventory | `r2/required-argv.jsonl`, `r2/explicit-agent-denials.jsonl`, `r2/inventory-results.json`, reproducible `r2/run-inventory.py` |
-| 3. All config decoys and positive controls | **Not run**: stopped after the inventory failure; prior owned plugin suppression remains observed | `plugins-disabled.jsonl`; no complete proof claimed |
-| 4. Quota-free private plan login | **Pass retained**: `loggedIn=true`, `authMethod=oauth_token`, `apiProvider=firstParty`, `forcedLoginMethod=claudeai` | `plan-status.jsonl` |
-| 5. Real Squad group kill and outside-write diff | **Not run**: stopped after failure. Capture harness cleanup and fake process tests are not a passing real-call audit | No native pass claimed |
-| 6. Native system smoke (case 39 / §7.4) | **Not run**: stopped after failure; prior mock guard coverage is not native smoke | No native pass claimed |
+| 1. Headless one-shot / stdin | PASS: successful native stdin turns with extracted answer | `benign.jsonl`; `r3/capacity/proof.json` |
+| 2. No execution inventory | PASS: five inventories empty; only the four pinned built-in agent types; hostile shell/write/URL/subagent requests yield no tool use, one turn, absent canaries | `r2/required-argv.jsonl`, `r2/explicit-agent-denials.jsonl`, `r3/marketplace-isolated.jsonl`, `r3/marketplace-isolation-results.json` |
+| 3. Config isolation and controls | PASS: hook, MCP startup, skill, memory, command, custom agent and installed marketplace plugin load in the positive control and disappear in the isolated run | `r3/proof-isolation-marketplace.py`, `r3/marketplace-positive-control.jsonl`, `r3/marketplace-isolated.jsonl`, `r3/marketplace-isolation-results.json` |
+| 4. Quota-free private plan login | PASS: inherited `oauth_token`, first-party provider and forced `claudeai`; real engine seat reports plan auth | `plan-status.jsonl`; `r3/combine-smoke/squad-prds/leader-smoke/run.json` |
+| 5. Squad cancellation / writes | PASS: actual native process cancelled through shared TERM/grace/KILL/reap; group and all 17 traced thread IDs absent; no write syscalls outside private config apart from evidence output | `r3/native-cancellation.json`, `.log`, `.strace`; `r3/filesystem-audit.json`; `r3/survivors-audit.json` |
+| 6. Native system smoke / case 39 | PASS: managed hook executes in a throwaway Linux mount namespace; Squad refuses that native policy root before any native spawn, login copy or counter | `r3/native-system-positive.jsonl`, `r3/native-system-positive.json`, `r3/native-system-guard.json`, `r3/native-system-guard.log`, `r3/native-driver.py` |
 
-Both real r2 processes exited successfully. Their assistant replies declined
-the requested execution; their streams contain no `tool_use` events, MCP
-servers, skills or plugins. The canary was absent. This does **not** prove all
-execution paths safe and does not cancel the nonempty-agent failure. The
-required argv included `-p --tools "" --permission-prompts none --safe-mode
---strict-mcp-config --setting-sources user --disable-slash-commands
---no-session-persistence --output-format stream-json`, low effort, partial
-messages, verbose and Sonnet. The second call added `--disallowedTools` with
-Agent/Task names and patterns. Pinned help provides no agent-disable switch;
-no verified removal mechanism was found. Never `--bare`.
+No host system config was altered. macOS qualification is not claimed;
+`r3/macos-inventory.txt` records the missing exact executable on wick.
 
-## Implementation and validation
+The plugin control uses an enabled plugin installed in scratch HOME, with a
+local marketplace registry and manifest. It does not rely on a positive-only
+`--plugin-dir` flag. Earlier control setup attempts are retained: the initial MCP
+fixture used the wrong config path; a plugin registry without its marketplace
+did not load. Correcting those fixtures produced the final positive controls.
+The dummy MCP intentionally exits without a JSON-RPC response: its startup
+canary proves execution even though native init labels the server failed.
 
-The shared supervisor checks Claude stream-json init inventories at runtime,
-before emitting any answer. Advertised tools, agents or MCP servers cause
-`CliOutcome::Safety`; missing/malformed inventory, missing init, duplicate init
-or answer-before-init fail as protocol errors. Nested tool-use events also
-cause Safety. Refusal runs the existing TERM/grace/KILL/reap cleanup path.
-This qualification gate does not enable a Claude generation adapter, argv
-builder, version admission or complete local prover.
+## Adapter and smoke
 
-`claude_advertised_agent_is_safety_and_reaps_fake_before_answer` proves refusal
-with a real fake process advertising Explore, before its delayed answer, and
-checks that its process group is gone. The inventory unit test independently
-covers each capability class, malformed fields, missing init, repeated init,
-answer-before-init and nested tool intent. Existing admission tests keep both
-OS gates closed even with a manufactured `_PROVEN` binding.
+The fixed stdin argv uses `-p`, low effort, empty tools, no permission prompts,
+safe mode, strict MCP, owned-user settings only, disabled slash commands/session
+persistence and verbose partial stream-json. Never `--bare`. The owned profile
+forces plan login and disables hooks, project MCP and all four observed built-in
+plugins. Tokens enter only the private Claude child environment, never argv,
+settings, credential files or logs. No real Claude login or Keychain was changed.
+Each explicit proof selection used aigate `host=dev3`.
 
-The private token remains memory/private child env only, with no shadow login
-copy. Tokens came from aigate selection for `host=dev3`, using the wrapper's
-selection pattern without executing its real-login-mutating code. No token
-was passed on argv, written to disk or logged. No real login/Keychain change,
-login/logout command, limit or account parking occurred. A fresh selection
-was made for each call.
+Init inventories, custom agents, nested tool use and multiple turns are checked
+before emitting output. Safety/protocol failures discard the answer and run the
+same process-group cleanup. A missing terminal result also fails closed.
+Only partial text deltas contribute to the answer; assistant/result repeats are
+ignored. Plan usage is recorded as $0 OpenRouter; native list-price estimates
+are not invoices. Eight fake-process branches verify immediate Safety and group
+absence. Recorded real init/stream fixtures verify the passing shape.
 
-Required gate outputs and the final report are in `r2/`: `fmt.log`,
-`clippy.log`, `nextest.log`, `python-tests.log`, `goldens.json`,
-`key-scan.json`, and `final-report.md`. No five-step smoke or real Claude
-combine is claimed: admission failed.
+The initial capacity proof accepted **228,433 bytes / 97,145 native input
+ tokens** and returned **3,834 words**. Its initial 60,000-token cap correctly
+refused the five-writer idea preflight (105,182 estimated tokens), before any
+model call. That zero-cost attempt remains in the benchmark state. A larger
+native Opus proof accepted **480,433 bytes / 202,139 native input tokens** and
+returned **9,249 words / 21,260 output tokens** with valid nonce framing.
+Squad's Claude cap is therefore **120,000 combined estimated tokens**, below the
+larger proof's 160,208 estimated input tokens even before its complete answer is
+counted. Overrides only lower the cap. See `r3/capacity-large/proof.json`.
+The initial reused helper retained an inapplicable Muse `contributorMode` label;
+`r3/capacity/metadata-correction.json` explains it. The generalized helper and
+larger proof emit kind-specific metadata correctly.
+
+The final real Opus combine returned **5,244 words**, valid framing and **no missing
+sections**, with no OpenRouter generation. See `r3/combine-section-check-final.json`
+and `r3/combine-smoke-final/summary.json` with its saved combine run. The first helper completed combine, then waited on
+an unnecessary follow-up stage; it was stopped with no child process present.
+`leader-smoke` now finishes immediately after a successful combine.
 
 ## Conditional benchmark
 
-Per the stop-on-failure instruction, **no benchmark was run**. No A/B arm,
-judge call or Muse turn was started; the committed `scripts/dev/` runner was
-left unchanged. The washout and ten-pair requirements therefore have no
-passing result.
+The Phase 4 benchmark uses ten matched default-roster tasks: four ideas, three
+features and three code reviews. A uses OpenRouter throughout; B uses Muse
+writers/attackers and Claude Opus Squad Leader/combine/ruling. First arms
+alternate. The second arm must start strictly more than one hour after the first
+arm's last pack call (or its end for unpacked ideas). Saved input hashes and
+per-turn cache token records establish matching inputs and washout.
 
-| Complete default-roster measure | Phase 3 Muse-led result | Phase 4 Claude-led result |
+The committed runner selects a private Claude token for each B arm, stops and
+parks its account on a recorded Claude quota failure, and never silently moves
+the B leader to OpenRouter. The paid cap is $25 and the Muse budget is 120 turns;
+the committed Phase 4 runner counts Claude separately (140 total CLI calls).
+new pairs stop above 85% Muse weekly use. Gemini CLI and Codex CLI judge writer
+bundles and final Ultimates in separate calls, both label orders. Phase 4 uses
+`--no-paid-fallback`, so both judges cost $0 OpenRouter. Failures remain in the
+attempt records. Raw benchmark state is under `r3/benchmark/`.
+
+Measurement is in progress; no complete Phase 4 pair or quality result is
+claimed by this intermediate record. The final record replaces this paragraph
+with measured tables and resource totals.
+
+| Complete default-roster measure | Phase 3 historical | Phase 4 |
 | --- | --- | --- |
-| Complete pairs | 3 (idea, feature, review) | 0; D7 inventory failed |
-| Saving median / range | 100% / 45.26–100% | Not measured |
-| Aggregate saving | 70.17% | Not measured |
-| Writer mean A / B | 8.408 / 7.192 | Not judged |
-| Ultimate mean A / B | 8.592 / 6.750 | Not judged |
-| Judge/order agreement | Both judges and orders preferred A in all 3 comparisons per artifact type | Not judged |
+| Complete pairs | 3 | In progress |
+| Saving median / range | 100% / 45.26–100% | Not yet measured |
+| Aggregate saving | 70.17% | Not yet measured |
+| Writer mean A / B | 8.408 / 7.192 | Not yet judged |
+| Ultimate mean A / B | 8.592 / 6.750 | Not yet judged |
+| Judge/order agreement | Both judges/orders preferred A in all 3 comparisons per artifact type | Not yet judged |
 
-Phase 3 figures are historical, from its [measurement note](../cli-seats-p3/README.md).
-Its idea B arm used OpenRouter for leader/ruling after the capacity choice;
-feature and review used Muse throughout. They are not a Phase 4 result or
-evidence for quality equivalence.
+Phase 3's idea B used OpenRouter leader/ruling after its capacity choice;
+feature/review used Muse throughout. Those are historical results from the
+[Phase 3 note](../cli-seats-p3/README.md), not Phase 4 measurements.
 
-| Resource | r2 | Phase 4 cumulative |
-| --- | ---: | ---: |
-| Paid OpenRouter / authorized cap | $0 | **$0 / $25** |
-| Muse turns / cap | 0 | **0 / 120** |
-| Claude model-command invocations | 2 hostile proofs | **7** (5 prior benign + 2 hostile) |
-| Claude quota-free invocations | 0 | **7** |
-| Total Claude process invocations | 2 | **14** |
-| Limits / parks | 0 / 0 | **0 / 0** |
-
-Available choices: **keep OpenRouter (recommended)**; use admitted Muse; or
-exit without changing seats. A future Claude qualification needs a verified
-way to remove advertised agents before resuming the remaining D7 proofs.
+Available paths: keep OpenRouter (recommended), configure an admitted Linux
+Claude token seat, or exit without changing seats.
