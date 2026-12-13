@@ -396,6 +396,7 @@ struct Reader {
 pub struct App {
     seat_issue: Option<(Kind, crate::engine::SeatProblem)>,
     seat_selected: usize,
+    seat_detail_scroll: u16,
     seat_proving: bool,
     seat_problems: Vec<(Kind, crate::engine::SeatProblem)>,
     seat_problem_at: usize,
@@ -599,6 +600,7 @@ impl App {
             fit: None,
             seat_issue: None,
             seat_selected: 0,
+            seat_detail_scroll: 0,
             seat_proving: false,
             seat_problems: vec![],
             seat_problem_at: 0,
@@ -1406,6 +1408,7 @@ impl App {
                 self.seat_issue = self.seat_problems.get(self.seat_problem_at).cloned();
                 if active.is_none() || replaced_active {
                     self.seat_selected = 0;
+                    self.seat_detail_scroll = 0;
                     self.seat_path = None;
                 }
                 self.screen = Screen::SeatIssue;
@@ -3847,7 +3850,12 @@ impl App {
                     % len;
                 self.seat_issue = Some(self.seat_problems[self.seat_problem_at].clone());
                 self.seat_selected = 0;
+                self.seat_detail_scroll = 0;
             }
+            KeyCode::PageDown => {
+                self.seat_detail_scroll = self.seat_detail_scroll.saturating_add(8)
+            }
+            KeyCode::PageUp => self.seat_detail_scroll = self.seat_detail_scroll.saturating_sub(8),
             KeyCode::Char(c) if ('1'..='9').contains(&c) => {
                 let index = (c as u8 - b'1') as usize;
                 if index < options.len() {
@@ -4017,7 +4025,18 @@ impl App {
                 } else if p.proof {
                     format!("Proof for {} on {} did not pass", p.who, p.kind.bin_name())
                 } else {
-                    format!("{} on {}: {}", p.who, p.kind.bin_name(), p.outcome.label())
+                    format!(
+                        "{} on {}: {}",
+                        p.who,
+                        p.kind.bin_name(),
+                        if p.outcome == crate::cli_seats::health::CliOutcome::CallCap
+                            && p.detail.contains("SQUAD_CLI_DAILY_MAX_CALLS=0")
+                        {
+                            "CLI calls turned off"
+                        } else {
+                            p.outcome.label()
+                        }
+                    )
                 },
             ));
             if !(p.proof && p.outcome == crate::cli_seats::health::CliOutcome::Cancelled) {
@@ -4044,18 +4063,54 @@ impl App {
         if let Some(n) = &self.notice {
             lines.push(Line::raw(n.clone()));
         }
-        lines.push(Line::raw(""));
-        for (i, option) in self.seat_options().iter().enumerate() {
-            lines.push(Line::raw(format!(
-                "{} {}. {}",
-                if i == self.seat_selected { "▶" } else { " " },
-                i + 1,
-                option
-            )));
+        let options: Vec<_> = self
+            .seat_options()
+            .iter()
+            .enumerate()
+            .map(|(i, option)| {
+                Line::raw(format!(
+                    "{} {}. {}",
+                    if i == self.seat_selected { "▶" } else { " " },
+                    i + 1,
+                    option
+                ))
+            })
+            .collect();
+        let menu = Paragraph::new(options).wrap(Wrap { trim: false });
+        let menu_height = (menu.line_count(body.width) as u16).min(body.height);
+        let detail_height = body.height.saturating_sub(menu_height);
+        let detail = Rect {
+            height: detail_height.saturating_sub(1),
+            ..body
+        };
+        let disclosure = Paragraph::new(lines).wrap(Wrap { trim: false });
+        let max_scroll = disclosure
+            .line_count(body.width)
+            .saturating_sub(detail.height as usize)
+            .min(u16::MAX as usize) as u16;
+        self.seat_detail_scroll = self.seat_detail_scroll.min(max_scroll);
+        let clipped = max_scroll > 0;
+        disclosure
+            .scroll((self.seat_detail_scroll, 0))
+            .render(detail, buf);
+        if clipped && detail_height > 0 {
+            Paragraph::new("PgUp/PgDn: read all details · Options stay below").render(
+                Rect {
+                    y: body.y + detail.height,
+                    height: 1,
+                    ..body
+                },
+                buf,
+            );
         }
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: false })
-            .render(body, buf);
+        menu.render(
+            Rect {
+                y: body.y + detail_height,
+                height: menu_height,
+                ..body
+            },
+            buf,
+        );
     }
 
     fn draw_fit(&mut self, area: Rect, buf: &mut Buffer) {
@@ -4278,7 +4333,7 @@ impl App {
             area,
             buf,
             if self.seat_proving {
-                "Squad · Proving muse… (spends plan quota, about 4 calls)"
+                "Squad · Proving muse… (spends plan quota, about 4 plan model turns)"
             } else {
                 "Squad · Checking prices"
             },
@@ -4293,7 +4348,7 @@ impl App {
             .status(theme.palette.chrome())
             .thinking(self.clock);
         let what = if self.seat_proving {
-            "Proving muse… (spends plan quota, about 4 calls). Esc: cancel proof."
+            "Proving muse… (spends plan quota, about 4 plan model turns). Esc: cancel proof."
         } else {
             match kind {
                 Kind::Members if self.mode == Mode::Design => {
@@ -7245,6 +7300,137 @@ mod seat_tests {
         }
     }
     #[test]
+    fn every_seat_option_is_visible_at_80x24() {
+        use crate::cli_seats::health::CliOutcome;
+        for (name, outcome, proof) in [
+            ("unproven", CliOutcome::Unproven, false),
+            ("unconfirmed", CliOutcome::Unconfirmed, false),
+            ("missing", CliOutcome::Missing, false),
+            ("quota", CliOutcome::Quota, false),
+            ("cap", CliOutcome::CallCap, false),
+            ("api-billing", CliOutcome::ApiBilling, false),
+            ("unsafe", CliOutcome::UnsafeRoot, false),
+            ("logged-out", CliOutcome::LoggedOut, false),
+            ("bad-flags", CliOutcome::BadFlags, false),
+            ("not-admitted", CliOutcome::NotAdmitted, false),
+            ("too-big", CliOutcome::TooBig, false),
+            ("proof-failed", CliOutcome::Safety, true),
+            ("proof-no-pin", CliOutcome::Unconfirmed, true),
+            ("proof-logged-out", CliOutcome::LoggedOut, true),
+            ("proof-cancelled", CliOutcome::Cancelled, true),
+        ] {
+            for before_writers in [false, true] {
+                let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+                let mut app = App::new(Look::plain(), vec![], tx);
+                let mut p = problem("writer");
+                p.outcome = outcome.clone();
+                p.proof = proof;
+                if outcome == CliOutcome::Unconfirmed {
+                    p.candidate = Some(PathBuf::from(
+                        "/private/var/long folder name/another long folder name/confirmed muse binary",
+                    ));
+                }
+                p.detail = "Detailed refusal with a long explanation. ".repeat(30);
+                app.engine(Ev::SeatIssue {
+                    kind: if before_writers {
+                        Kind::Members
+                    } else {
+                        Kind::Retry(0)
+                    },
+                    problems: vec![p],
+                });
+                app.notice = Some("Notice with more information. ".repeat(30));
+                let options = app.seat_options();
+                let backend = ratatui::backend::TestBackend::new(80, 24);
+                let mut terminal = ratatui::Terminal::new(backend).unwrap();
+                terminal
+                    .draw(|f| app.render(f.area(), f.buffer_mut()))
+                    .unwrap();
+                let buffer = terminal.backend().buffer();
+                let text = (0..24)
+                    .map(|y| (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                let compact = text.replace('│', "").split_whitespace().collect::<String>();
+                for (i, option) in options.iter().enumerate() {
+                    assert!(
+                        compact.contains(&format!(
+                            "{}.{}",
+                            i + 1,
+                            option.split_whitespace().collect::<String>()
+                        )),
+                        "{name}: option {option} missing\n{text}"
+                    );
+                }
+                assert!(options[0].contains("recommended"));
+                assert!(options.iter().any(|o| o.starts_with("Back")));
+                if let Ok(dir) = std::env::var("SQUAD_TEST_SEAT_EVIDENCE") {
+                    let dir = std::path::PathBuf::from(dir);
+                    std::fs::create_dir_all(&dir).unwrap();
+                    std::fs::write(
+                        dir.join(format!(
+                            "{name}-{}.txt",
+                            if before_writers { "before" } else { "after" }
+                        )),
+                        &text,
+                    )
+                    .unwrap();
+                }
+                for _ in 0..50 {
+                    app.key_seat(KeyEvent::new(KeyCode::PageDown, KeyModifiers::NONE));
+                }
+                terminal
+                    .draw(|f| app.render(f.area(), f.buffer_mut()))
+                    .unwrap();
+                let bottom = terminal.backend().buffer();
+                let bottom_text = (0..24)
+                    .map(|y| (1..79).map(|x| bottom[(x, y)].symbol()).collect::<String>())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                assert!(bottom_text.contains("Notice with more information."));
+                for _ in 0..50 {
+                    app.key_seat(KeyEvent::new(KeyCode::PageUp, KeyModifiers::NONE));
+                }
+                assert_eq!(app.seat_detail_scroll, 0);
+            }
+        }
+    }
+    #[test]
+    fn proof_failure_recommends_the_prerequisite_and_dispatches_it() {
+        use crate::cli_seats::health::CliOutcome;
+        for outcome in [
+            CliOutcome::Unconfirmed,
+            CliOutcome::Missing,
+            CliOutcome::LoggedOut,
+            CliOutcome::AuthUnknown,
+        ] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            let mut p = problem("writer");
+            p.proof = true;
+            p.outcome = outcome.clone();
+            app.engine(Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![p],
+            });
+            app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+            if matches!(outcome, CliOutcome::Missing | CliOutcome::Unconfirmed) {
+                assert!(app.seat_path.is_some());
+            } else {
+                assert!(
+                    app.notice
+                        .as_ref()
+                        .unwrap()
+                        .contains(crate::cli_seats::CliKind::Muse.login_command())
+                );
+            }
+            assert!(
+                rx.try_recv().is_err(),
+                "prerequisite must not start proof or login"
+            );
+        }
+    }
+    #[test]
     fn new_seat_failure_preserves_active_problem_selection_and_path_entry() {
         for typing in [false, true] {
             let (tx, _) = tokio::sync::mpsc::unbounded_channel();
@@ -7286,7 +7472,7 @@ mod seat_tests {
         use crate::cli_seats::health::CliOutcome;
         let mut p = problem("writer");
         for outcome in [CliOutcome::ApiBilling, CliOutcome::UnsafeRoot] {
-            p.outcome = outcome;
+            p.outcome = outcome.clone();
             let options = p.options(false);
             assert_eq!(options.len(), 3);
             assert!(!options.iter().any(|o| o.starts_with("Check again")));

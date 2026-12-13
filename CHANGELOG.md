@@ -6,6 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Fix CLI-seat proof scope by OS, local dispatch queuing, 80×24 recovery menus,
+  Muse's proven token cap, and actionable doctor/proof/call-cap messages.
+
 - Optional CLI writers gain a fake-only harness, supervised streaming, nonce answer extraction, zero-dollar plans, live seat state, backend-first quotes and TUI failure choices. Muse 1.4.28 is admitted; other kinds remain held. Re-proof commands refuse incomplete inspection evidence; automatic paid fallback remains deferred.
 
 ### Added
@@ -21,7 +24,7 @@ All notable changes to Squad will be documented in this file, following
 - CLI seats now fail closed on unknown Muse launchers or missing runtime pins. Doctor shares local-proof readiness with dispatch and reports held writer kinds as blocked. Recovery keeps active input, cancelled proofs recommend Back, and inventory contention has a cancellable three-check limit. Quotes and proof notices disclose Muse Contributor defaults and the forced per-call opt-out.
 
 - CLI writer recovery retains every concurrent failure and every quote-time seat problem. Leaving a member out works on later ideas and code jobs in the same session.
-- Muse requires a complete local proof on every machine, including for its shipped version. Proof screens show quota use and distinguish cancellation from failure; local web recovery text follows the actual problem.
+- Muse uses the shipped version’s Linux admission proof; macOS and other versions require a complete local proof. Proof screens show quota use and distinguish cancellation from failure; local web recovery text follows the actual problem.
 - Slow Muse inventory checks no longer hold the daily counter lock. Lowering concurrency preserves in-flight accounting. Savings now reflect net shared-model cache effects, and terminal, web and estimate retain all quote notes.
 - Approved CLI writer runs save secret-free per-seat kind/version/model/flags/auth records in `cli-seats.json`; older folders remain readable. Validation docs record the real missing-marker answer and explicit retry.
 

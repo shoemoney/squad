@@ -15,7 +15,8 @@ pub enum CallRefusal {
 impl std::fmt::Display for CallRefusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Cap { used, cap } => write!(f, "{used} calls used today, limit {cap} (SQUAD_CLI_DAILY_MAX_CALLS). Resets at 00:00 local time tomorrow. Nothing was sent."),
+            Self::Cap { cap: 0, .. } => f.write_str("CLI calls are turned off (SQUAD_CLI_DAILY_MAX_CALLS=0). Nothing was sent."),
+            Self::Cap { used, cap } => write!(f, "Used {used} of {cap} CLI calls today (SQUAD_CLI_DAILY_MAX_CALLS). Resets at 00:00 local time tomorrow. Nothing was sent."),
             Self::Timeout => f.write_str("Timed out waiting for the CLI call counter. Nothing was sent; try again or Back."),
             Self::Storage => f.write_str("Squad cannot save its daily CLI call record, so it will not start a CLI. Nothing was sent."),
             Self::Cancelled => f.write_str("CLI call cancelled before dispatch. Nothing was sent."),
@@ -45,6 +46,34 @@ impl CallCounter {
     ) -> Result<u64, CallRefusal> {
         let _guard = self.spawn_guard(cancel).await?;
         self.count_locked(cap, cancel).await
+    }
+    /// Queue local dispatches before inventory and the bounded interprocess wait.
+    pub(super) async fn local_guard(
+        &self,
+        cancel: &CancellationToken,
+    ) -> Result<tokio::sync::OwnedMutexGuard<()>, CallRefusal> {
+        use std::sync::{Arc, Mutex, OnceLock, Weak};
+        static QUEUES: OnceLock<
+            Mutex<std::collections::BTreeMap<PathBuf, Weak<tokio::sync::Mutex<()>>>>,
+        > = OnceLock::new();
+        let queue = {
+            let mut queues = QUEUES.get_or_init(Mutex::default).lock().unwrap();
+            queues.retain(|_, v| v.strong_count() > 0);
+            let slot = queues.entry(self.path.clone()).or_default();
+            match slot.upgrade() {
+                Some(queue) => queue,
+                None => {
+                    let queue = Arc::new(tokio::sync::Mutex::new(()));
+                    *slot = Arc::downgrade(&queue);
+                    queue
+                }
+            }
+        };
+        tokio::select! {
+            biased;
+            _ = cancel.cancelled() => Err(CallRefusal::Cancelled),
+            guard = queue.lock_owned() => Ok(guard),
+        }
     }
     pub(super) async fn spawn_guard(
         &self,
@@ -154,12 +183,10 @@ impl Limiter {
         self.changed.notify_waiters();
     }
     #[cfg(test)]
-    #[cfg(test)]
     pub fn available_permits(&self) -> usize {
         let (limit, running) = *self.state.lock().unwrap();
         limit.saturating_sub(running)
     }
-    #[cfg(test)]
     #[cfg(test)]
     pub fn add_permits(&self, n: usize) {
         self.state.lock().unwrap().0 += n;
@@ -192,6 +219,44 @@ impl Drop for Permit {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn local_dispatch_queue_waits_without_touching_the_process_lock_and_cancels() {
+        use std::{future::Future, task::Poll};
+        for cancel_wait in [false, true] {
+            let t = crate::cli_seats::workspace::test_dir();
+            let counter = CallCounter::open(t.path());
+            let first = counter
+                .local_guard(&CancellationToken::new())
+                .await
+                .unwrap();
+            let other = CallCounter::open(t.path());
+            let cancel = CancellationToken::new();
+            let second = other.local_guard(&cancel);
+            tokio::pin!(second);
+            std::future::poll_fn(|cx| {
+                assert!(second.as_mut().poll(cx).is_pending());
+                Poll::Ready(())
+            })
+            .await;
+            assert!(!t.path().join("cli-calls.lock").exists());
+            if cancel_wait {
+                cancel.cancel();
+                assert!(matches!(second.await, Err(CallRefusal::Cancelled)));
+                drop(first);
+            } else {
+                drop(first);
+                assert!(second.await.is_ok());
+            }
+        }
+    }
+    #[test]
+    fn cap_messages_distinguish_disabled_and_reached() {
+        let off = CallRefusal::Cap { used: 0, cap: 0 }.to_string();
+        assert!(off.contains("CLI calls are turned off (SQUAD_CLI_DAILY_MAX_CALLS=0)"));
+        assert!(!off.contains("cap reached"));
+        let reached = CallRefusal::Cap { used: 7, cap: 7 }.to_string();
+        assert!(reached.contains("Used 7 of 7") && reached.contains("00:00 local time tomorrow"));
+    }
     #[tokio::test]
     async fn cancelling_a_counter_lock_wait_never_counts() {
         let t = crate::cli_seats::workspace::test_dir();

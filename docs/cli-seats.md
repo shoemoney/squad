@@ -34,6 +34,17 @@ No login/logout command is started and no PROVEN value is saved by inspection.
 cargo run -p squad-cli --example cli-seat-prove -- muse /absolute/path/to/muse /private/evidence --copy-login --benign
 ```
 
+### Admission proof scope
+
+A version in `admitted_versions` needs no local `_PROVEN` on an OS with a
+recorded admission proof. Muse Code 1.4.28 (1.4.28-R10562.1) has a Linux
+admission proof. macOS requires a matching local four-field proof until macOS
+admission is recorded. Every version outside `admitted_versions` always requires
+that local proof. Engine and doctor share this predicate; integrity, plan health
+and runtime inventory checks still apply to every call. Muse's proven prompt
+cap is 8192 tokens, including input and requested output.
+
+
 ### Muse consent before use
 
 Muse subscriptions default to Contributor mode: Meta may train future models on
@@ -60,7 +71,7 @@ payloads, so a different installed inventory has a different runtime digest. A r
 | Runtime digest | `fae2062fb8494b8382718531b2af6e0c42974a17a46a8d53cba673d15b9e08d8` |
 | Interpreter | `/usr/bin/bash` |
 | Interpreter SHA-256 | `3efccc187bafa75ff1e37d246270ab3e7aa559f242c7a52bf3ec2a1b5450bdbd` |
-| Prompt transport | Private file; conservative 32,768-token combined budget (16,000 reserved for the writer answer) |
+| Prompt transport | Private file; conservative 8192-token combined budget (4096 reserved for the writer answer) |
 | Large-file qualification | 98,455-byte inert prompt, successful terminal answer; Muse reported 51,606 total input tokens including its own context |
 | Observed model | `muse-wonder-1.0`; optional model selection uses CLI-native ids |
 
@@ -279,11 +290,10 @@ Independent writer failures remain available with Tab/Shift+Tab navigation.
 Each new idea or code job resets run-specific choices, so leaving a member out
 works before approval on every run. Reloading a lower concurrency limit retains
 in-flight accounting and blocks new calls until the running count falls below it.
-Muse enterprise inventory runs before the short counter lock; a lock wait forces
-a fresh inventory before dispatch, followed by workspace and full-pin checks.
+See Enterprise inventory timing below for dispatch ordering and contention.
 
 `doctor --seats --prove muse` and the TUI's **Prove this version now** use the same
-complete proof entry point. Before consent they show up to four plan model turns,
+complete proof entry point. Before consent they show about four plan model turns,
 process counts, login-copy/write-back effects, private fixture cleanup, counter
 writes and the `seats.env` save. The suite checks private OAuth/Power login, a
 framed benign answer, hostile tool/file/web denial, user/project customization
@@ -292,11 +302,9 @@ cancellation with group reaping. Failure or cancellation saves nothing. Pass
 atomically writes `_PROVEN=<version>:<binary hash>:<runtime hash>:<interpreter hash>`
 and updates the live engine without restart. Inspection alone still saves no proof.
 The proof always removes its private homes, including with KEEP_WORKSPACE enabled.
-Every machine, on Linux and macOS alike, needs its own local `_PROVEN` record,
-even for the shipped Muse version. A matching version string alone never admits
-a seat. The record binds the version, binary, runtime and interpreter; changes
-require confirmation and a new complete proof. The terminal offers “Prove this
-version now (spends about 4 plan calls)” and Esc cancels without saving.
+Local proof is required for versions outside `admitted_versions`, and on an OS
+without recorded admission proof for the shipped version. Muse 1.4.28 has Linux
+admission; macOS currently requires local proof. See Admission proof scope above.
 
 ### TUI choice checklist
 
@@ -327,7 +335,7 @@ workspaces may contain repository context; login copies must always be removed.
 
 ## Status and deviations
 
-- **Enterprise inventory timing:** Muse's `config status --json` preflight runs before each attempt queues for the shared daily-counter lock, so a slow inventory never blocks other seats. Pins, runtime files and unsafe ancestors are rechecked after the lock, immediately before spawning. An enterprise policy installed during the few seconds an attempt waits in that queue is caught on the next attempt.
+- **Enterprise inventory timing:** Muse inventory runs before the counter lock and is re-run after any contended interprocess wait. Pins, runtime files, workspace/system paths and ancestors are rechecked after the lock, immediately before count/spawn. Local dispatches queue on an async mutex, so only cross-process contention consumes the three-check budget.
 
 Muse is admitted; all other kinds are held. Automatic paid fallback policies,
 leader/attack/debate routing, the full setup/seat overlay, persisted savings and
@@ -341,9 +349,8 @@ file-lock API, and hashes run on the blocking pool. Known runtime inventories bi
 filenames, links and bytes; unknown layouts fail closed. Remote web and MCP force
 seats off; TUI and local web retain the user's off switch.
 
-The CLI token-fit reservation uses the writer's 16,000-token fit allowance, since
-Muse has no OpenRouter `max_tokens` argument. Its combined 32,768-token cap is
-conservative against the recorded 51,606-input-token file proof. The 64,000-token
+Muse uses its proven 8192-token combined cap and reserves 4096 tokens for the
+writer answer. Muse has no OpenRouter `max_tokens` argument. The 64,000-token
 OpenRouter output ceiling remains unchanged for API calls.
 
 ## Phase 2 validation
@@ -453,7 +460,24 @@ shuffle stable; only the temporary repository path in review/feature is normaliz
 - Local web reports every failure in plain words and explicitly directs seat
   recovery to the terminal app. The full web seat picker remains a later phase.
 - Counter-lock waits are cancellable and bounded at two seconds. After acquiring
-  the lock, Muse enterprise inventory, workspace/system and all pin checks run
-  again before counting and spawning. The lock is released immediately after spawn.
+  the lock, workspace/system and all pin checks run again before counting and
+  spawning; see Enterprise inventory timing for the inventory refresh. The lock is released immediately after spawn.
   Final output drains for up to two seconds after leader exit, within the call’s
   overall deadline and cancellation boundary.
+
+### Test placement and recovery deviations
+
+Plan §7.3 test-placement deviation: most Phase 2 scenarios live in
+`engine/seats_tests.rs` because they exercise crate-internal engine state,
+commands and fake supervisor fixtures through the real execution path. The two
+public integration tests remain in `tests/cli_seats.rs`.
+
+The §4.10 recovery rows retain their prescribed choices, including no skip for
+an unconfirmed binary. Proof failures specialize recovery: confirm a missing or
+changed pin first; show the kind's plan-login command when logged out; otherwise
+retry the proof. The command is displayed for the user to run. Proof cost wording
+is consistently “about 4 plan model turns”. A zero daily limit says CLI calls are
+turned off; a reached positive limit shows used N of N and the local midnight reset.
+
+At 80×24 the recovery menu reserves its own space. PgUp/PgDn scroll the full
+proof disclosure, refusal detail and notices while every menu option stays visible.

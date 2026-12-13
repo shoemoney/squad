@@ -226,22 +226,8 @@ async fn seat_checks(
     let cancel = tokio_util::sync::CancellationToken::new();
     let mut health_by_kind = BTreeMap::new();
     for (seat, kind) in &cfg.seats {
-        if !cfg.cli.off && seat.starts_with("member:") {
-            if !kind.admitted() {
-                next_step = Some("Remove the unadmitted seat line to use OpenRouter (recommended), or wait for admission".into());
-            } else if !cfg
-                .cli
-                .pins
-                .get(kind)
-                .is_some_and(|p| crate::cli_seats::prove::version_is_proven(*kind, p, &cfg.cli))
-            {
-                next_step = Some("squad doctor --seats --prove muse (recommended; spends up to 4 plan model turns)".into());
-                line(
-                    "Local seat proof",
-                    Some(false),
-                    "Complete local proof required before use".into(),
-                );
-            }
+        if !cfg.cli.off && seat.starts_with("member:") && !kind.admitted() {
+            next_step = Some("Remove the unadmitted seat line to use OpenRouter (recommended), or wait for admission".into());
         }
         let (pin, version, checks) = match cfg.cli.pins.get(kind) {
             Some(p) => {
@@ -296,8 +282,33 @@ async fn seat_checks(
                     .get(kind)
                     .is_some_and(|h| h.outcome.is_none())
         });
+        let recovery = if !cfg.cli.pins.contains_key(kind) || pin.starts_with("unconfirmed") {
+            format!(
+                "Confirm the {} CLI path first (recommended), or remove the seat line to use OpenRouter",
+                kind.bin_name()
+            )
+        } else if health_by_kind.get(kind).is_some_and(|h| {
+            matches!(
+                h.outcome,
+                Some(
+                    health::CliOutcome::LoggedOut
+                        | health::CliOutcome::AuthUnknown
+                        | health::CliOutcome::ApiBilling
+                )
+            )
+        }) {
+            format!(
+                "Sign in yourself: {} (recommended), then run doctor again; or remove the seat line to use OpenRouter",
+                kind.login_command()
+            )
+        } else {
+            format!(
+                "squad doctor --seats --prove {} (recommended; spends about 4 plan model turns); repair any pin/login failure first, or remove the seat line to use OpenRouter",
+                kind.bin_name()
+            )
+        };
         if !cfg.cli.off && seat.starts_with("member:") && kind.admitted() && !ready {
-            next_step = Some("squad doctor --seats --prove muse (recommended; spends up to 4 plan model turns); repair any pin/login failure first".into());
+            next_step = Some(recovery.clone());
         }
         line(
             &format!(
@@ -319,7 +330,7 @@ async fn seat_checks(
             },
             if !cfg.cli.off && seat.starts_with("member:") && !kind.admitted() {
                 format!(
-                    "{} (configured); effective backend blocked; nothing sent\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: not admitted: {}\n    Seat next step: remove the seat line to use OpenRouter (recommended), or wait for admission; Back",
+                    "{} (configured); effective backend blocked; nothing sent\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: not admitted: {}\n    Seat next step: remove the seat line to use OpenRouter (recommended), or wait for admission; exit",
                     kind.bin_name(),
                     kind.missing_proof()
                 )
@@ -328,9 +339,9 @@ async fn seat_checks(
                     "{} (configured); effective backend {}\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: admitted kind; {}\n    Seat next step: {}",
                     kind.bin_name(),
                     if ready {
-                        "Muse plan quota"
+                        format!("{} plan quota", kind.bin_name())
                     } else {
-                        "blocked; nothing sent"
+                        "blocked; nothing sent".into()
                     },
                     if ready {
                         "version proven"
@@ -340,7 +351,7 @@ async fn seat_checks(
                     if ready {
                         "start Squad to price the mixed roster"
                     } else {
-                        "squad doctor --seats --prove muse (recommended; spends up to 4 plan model turns); check pins/login first if needed, or remove the seat line to use OpenRouter"
+                        &recovery
                     }
                 )
             } else {
@@ -657,75 +668,107 @@ mod seat_tests {
         assert!(std::process::Command::new(&bin).status().unwrap().success());
         assert_eq!(fs::read_to_string(&trace).unwrap(), "spawned");
     }
-    #[cfg(unix)]
     #[tokio::test]
-    async fn doctor_requires_local_full_pin_proof_even_for_shipped_muse() {
-        use crate::cli_seats::{CliKind, Pin, detect, fakecli, prove, workspace};
-        let t = workspace::test_dir();
-        let mut env = fakecli::env(t.path());
+    async fn doctor_without_a_pin_recommends_confirmation_and_has_no_back() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let mut env = crate::cli_seats::fakecli::env(t.path());
         env.insert(
             "SQUAD_DATA_DIR".into(),
             t.path().join("data").display().to_string(),
         );
         env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
         env.insert("SQUAD_SEAT_GPT".into(), "muse".into());
-        let bin = fakecli::write(&t.path().join("fixture"), "muse-success");
-        let version = CliKind::Muse.admitted_versions()[0];
-        let script = std::fs::read_to_string(&bin)
-            .unwrap()
-            .replace("synthetic-1", version);
-        std::fs::write(&bin, script).unwrap();
-        let interp = fakecli::interpreter();
-        let pin = Pin {
-            bin: bin.clone(),
-            sha256: detect::hash(&bin).unwrap(),
-            version: version.into(),
-            runtime_sha256: detect::runtime_hash(CliKind::Muse, &bin),
-            interp_sha256: detect::hash(&interp),
-            interp: Some(interp),
-        };
-        env.extend(detect::pin_lines(CliKind::Muse, &pin));
-        let home = std::path::PathBuf::from(&env["HOME"]);
-        std::fs::create_dir_all(home.join(".config/muse")).unwrap();
-        std::fs::write(
-            home.join(".config/muse/auth.json"),
-            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
-        )
-        .unwrap();
         let options = LoadOptions {
             working_dir: t.path().into(),
             env_file: None,
         };
-        for proof in [
-            None,
-            Some(prove::binding(&pin)),
-            Some(prove::binding(&Pin {
-                sha256: "0".repeat(64),
-                ..pin.clone()
-            })),
+        let (text, code) = run_with_seats(&options, &env, false, true).await;
+        assert_eq!(code, 1);
+        assert!(
+            text.contains("Next: Confirm the muse CLI path first (recommended)"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("--prove") && !text.contains("Back"),
+            "{text}"
+        );
+        assert!(!t.path().join("data").exists());
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn doctor_uses_admission_and_local_full_pin_proof_for_both_version_cases() {
+        use crate::cli_seats::{CliKind, Pin, detect, fakecli, prove, workspace};
+        for version in [
+            CliKind::Muse.admitted_versions()[0],
+            "unadmitted-test-version",
         ] {
-            env.remove("SQUAD_CLI_MUSE_PROVEN");
-            if let Some(value) = &proof {
-                env.insert("SQUAD_CLI_MUSE_PROVEN".into(), value.clone());
+            let t = workspace::test_dir();
+            let mut env = fakecli::env(t.path());
+            env.insert(
+                "SQUAD_DATA_DIR".into(),
+                t.path().join("data").display().to_string(),
+            );
+            env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
+            env.insert("SQUAD_SEAT_GPT".into(), "muse".into());
+            let bin = fakecli::write(&t.path().join("fixture"), "muse-success");
+            let script = std::fs::read_to_string(&bin)
+                .unwrap()
+                .replace("synthetic-1", version);
+            std::fs::write(&bin, script).unwrap();
+            let interp = fakecli::interpreter();
+            let pin = Pin {
+                bin: bin.clone(),
+                sha256: detect::hash(&bin).unwrap(),
+                version: version.into(),
+                runtime_sha256: detect::runtime_hash(CliKind::Muse, &bin),
+                interp_sha256: detect::hash(&interp),
+                interp: Some(interp),
+            };
+            env.extend(detect::pin_lines(CliKind::Muse, &pin));
+            let home = std::path::PathBuf::from(&env["HOME"]);
+            std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+            std::fs::write(
+                home.join(".config/muse/auth.json"),
+                r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+            )
+            .unwrap();
+            let options = LoadOptions {
+                working_dir: t.path().into(),
+                env_file: None,
+            };
+            for proof in [
+                None,
+                Some(prove::binding(&pin)),
+                Some(prove::binding(&Pin {
+                    sha256: "0".repeat(64),
+                    ..pin.clone()
+                })),
+            ] {
+                env.remove("SQUAD_CLI_MUSE_PROVEN");
+                if let Some(value) = &proof {
+                    env.insert("SQUAD_CLI_MUSE_PROVEN".into(), value.clone());
+                }
+                let (text, code) = run_with_seats(&options, &env, false, true).await;
+                let ready = (cfg!(target_os = "linux")
+                    && version == CliKind::Muse.admitted_versions()[0])
+                    || proof.as_ref() == Some(&prove::binding(&pin));
+                assert_eq!(code, if ready { 0 } else { 1 }, "{text}");
+                if ready {
+                    assert!(
+                        text.contains("version proven") && text.contains("start Squad to price"),
+                        "{text}"
+                    );
+                } else {
+                    assert!(!text.contains("version proven"), "{text}");
+                    assert!(
+                        text.contains("effective backend blocked; nothing sent"),
+                        "{text}"
+                    );
+                    assert!(text.contains("Next: squad doctor --seats --prove muse (recommended; spends about 4 plan model turns)"),"{text}");
+                }
             }
-            let (text, code) = run_with_seats(&options, &env, false, true).await;
-            let ready = proof.as_ref() == Some(&prove::binding(&pin));
-            assert_eq!(code, if ready { 0 } else { 1 }, "{text}");
-            if ready {
-                assert!(
-                    text.contains("version proven") && text.contains("start Squad to price"),
-                    "{text}"
-                );
-            } else {
-                assert!(!text.contains("version proven"), "{text}");
-                assert!(
-                    text.contains("effective backend blocked; nothing sent"),
-                    "{text}"
-                );
-                assert!(text.contains("Next: squad doctor --seats --prove muse (recommended; spends up to 4 plan model turns)"),"{text}");
-            }
+            assert!(!t.path().join("fixture/spawns").exists());
         }
-        assert!(!t.path().join("fixture/spawns").exists());
     }
     #[tokio::test]
     async fn unadmitted_writer_is_blocked_with_concrete_fix() {

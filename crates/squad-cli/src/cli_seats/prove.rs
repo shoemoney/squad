@@ -47,10 +47,15 @@ pub(crate) fn version_is_proven(kind: CliKind, pin: &Pin, settings: &CliSettings
     if settings.fake && !settings.fake_require_proof {
         return true;
     }
-    settings.proven.get(&kind) == Some(&binding(pin))
+    version_is_proven_on(kind, pin, settings, std::env::consts::OS)
+}
+fn version_is_proven_on(kind: CliKind, pin: &Pin, settings: &CliSettings, os: &str) -> bool {
+    (kind.admission_platforms().contains(&os)
+        && kind.admitted_versions().contains(&pin.version.as_str()))
+        || settings.proven.get(&kind) == Some(&binding(pin))
 }
 pub const MUSE_CONSENT: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts.";
-pub const COMPLETE_NOTICE: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Complete Muse proof spends up to 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. Pass alone atomically saves the four-field PROVEN value to seats.env. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
+pub const COMPLETE_NOTICE: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Complete Muse proof spends about 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. Pass alone atomically saves the four-field PROVEN value to seats.env. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
 
 /// Run every D7 challenge with the shipped builder and supervisor. Unsupported
 /// kinds fail closed; cancellation and any failed check cannot yield CompleteProof.
@@ -1798,41 +1803,43 @@ esac
 mod local_admission_tests {
     use super::*;
     #[test]
-    fn linux_and_macos_first_use_require_local_full_pin_proof() {
-        // The admission predicate has no OS exception. Exercise the respective
-        // local runtime/interpreter bindings, including a shipped version.
+    fn admission_proof_is_platform_scoped_and_other_versions_need_full_local_proof() {
         for os in ["linux", "macos"] {
-            let mut settings = CliSettings {
-                fake_require_proof: true,
-                ..Default::default()
-            };
-            let pin = Pin {
-                bin: format!("/{os}/muse").into(),
-                version: CliKind::Muse.admitted_versions()[0].into(),
-                sha256: "binary".into(),
-                runtime_sha256: Some(format!("{os}-runtime")),
-                interp: Some(format!("/{os}/python").into()),
-                interp_sha256: Some(format!("{os}-interpreter")),
-            };
-            assert!(!version_is_proven(CliKind::Muse, &pin, &settings), "{os}");
-            settings.proven.insert(CliKind::Muse, binding(&pin));
-            assert!(version_is_proven(CliKind::Muse, &pin, &settings));
-            for field in 0..4 {
-                let mut changed = pin.clone();
-                match field {
-                    0 => changed.version.push('x'),
-                    1 => changed.sha256.push('x'),
-                    2 => changed.runtime_sha256 = Some("changed".into()),
-                    _ => changed.interp_sha256 = Some("changed".into()),
-                }
-                assert!(
-                    !version_is_proven(CliKind::Muse, &changed, &settings),
-                    "{os} field {field}"
+            for shipped in [false, true] {
+                let mut settings = CliSettings::default();
+                let pin = Pin {
+                    bin: format!("/{os}/muse").into(),
+                    version: if shipped {
+                        CliKind::Muse.admitted_versions()[0].into()
+                    } else {
+                        "new-version".into()
+                    },
+                    sha256: "binary".into(),
+                    runtime_sha256: Some(format!("{os}-runtime")),
+                    interp: Some(format!("/{os}/python").into()),
+                    interp_sha256: Some(format!("{os}-interpreter")),
+                };
+                let admitted = os == "linux" && shipped;
+                assert_eq!(
+                    version_is_proven_on(CliKind::Muse, &pin, &settings, os),
+                    admitted
                 );
+                settings.proven.insert(CliKind::Muse, binding(&pin));
+                assert!(version_is_proven_on(CliKind::Muse, &pin, &settings, os));
+                for field in 0..4 {
+                    let mut changed = pin.clone();
+                    match field {
+                        0 => changed.version.push('x'),
+                        1 => changed.sha256.push('x'),
+                        2 => changed.runtime_sha256 = Some("changed".into()),
+                        _ => changed.interp_sha256 = Some("changed".into()),
+                    }
+                    assert_eq!(
+                        version_is_proven_on(CliKind::Muse, &changed, &settings, os),
+                        admitted && field != 0
+                    );
+                }
             }
-            let mut other_os = pin.clone();
-            other_os.runtime_sha256 = Some("other-machine-runtime".into());
-            assert!(!version_is_proven(CliKind::Muse, &other_os, &settings));
         }
     }
 }

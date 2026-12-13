@@ -28,13 +28,41 @@ impl SeatProblem {
         if self.proof && self.outcome == CliOutcome::Cancelled {
             return vec![
                 "Back (recommended)".into(),
-                "Prove again (spends up to 4 plan calls)".into(),
+                "Prove again (spends about 4 plan model turns)".into(),
                 "Use this seat's OpenRouter model (price shown next)".into(),
             ];
         }
-        if self.proof {
+        if self.proof
+            && matches!(
+                self.outcome,
+                CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::ApiBilling
+            )
+        {
             return vec![
-                "Retry the proof (spends about 4 plan calls) (recommended)".into(),
+                "Sign in with your plan (shows the command) (recommended)".into(),
+                "Keep this seat on OpenRouter (price shown next)".into(),
+                "Back".into(),
+            ];
+        }
+        if self.proof && matches!(self.outcome, CliOutcome::Missing | CliOutcome::Unconfirmed) {
+            return vec![
+                "Confirm the CLI path (recommended)".into(),
+                "Keep this seat on OpenRouter (price shown next)".into(),
+                "Back".into(),
+            ];
+        }
+        if self.proof
+            && !matches!(
+                self.outcome,
+                CliOutcome::Unconfirmed
+                    | CliOutcome::Missing
+                    | CliOutcome::LoggedOut
+                    | CliOutcome::AuthUnknown
+                    | CliOutcome::ApiBilling
+            )
+        {
+            return vec![
+                "Retry the proof (spends about 4 plan model turns) (recommended)".into(),
                 "Keep this seat on OpenRouter (price shown next)".into(),
                 "Back".into(),
             ];
@@ -59,7 +87,7 @@ impl SeatProblem {
             ],
             CliOutcome::Unproven => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Prove this version now (spends about 4 plan calls)",
+                "Prove this version now (spends about 4 plan model turns)",
                 "Confirm another binary",
             ],
             CliOutcome::BadFlags => vec![
@@ -87,6 +115,7 @@ impl SeatProblem {
             && !matches!(
                 self.outcome,
                 CliOutcome::CallCap
+                    | CliOutcome::Unconfirmed
                     | CliOutcome::TooBig
                     | CliOutcome::UnsafeRoot
                     | CliOutcome::ApiBilling
@@ -180,7 +209,7 @@ impl Shared {
                 + money::input_tokens(system.chars().count() + user.chars().count())
                 // CLI argv has no OpenRouter max_tokens flag. Reserve the
                 // writer fit allowance, rather than the API's 64k hard ceiling.
-                + out.min(MEMBER_FIT_OUTPUT_TOKENS),
+                + out.min(if kind == CliKind::Muse { 4096 } else { MEMBER_FIT_OUTPUT_TOKENS }),
             limit_tokens: state
                 .settings
                 .token_limits

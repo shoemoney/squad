@@ -602,6 +602,14 @@ async fn supervise(
     ));
     // Enterprise inventory may take ten seconds: never hold the shared counter
     // lock across it. Full integrity and workspace checks follow the lock wait.
+    let local_guard = match counter {
+        Some(c) => Some(
+            c.local_guard(cancel)
+                .await
+                .map_err(super::prove::spawn_error)?,
+        ),
+        None => None,
+    };
     let mut inventory_attempts = 0;
     let _spawn_guard = loop {
         if counter.is_some() && ws.kind == super::CliKind::Muse {
@@ -656,6 +664,7 @@ async fn supervise(
         )
     })?;
     drop(_spawn_guard);
+    drop(local_guard);
     if let Some(flag) = stream.and_then(|s| s.dispatched.as_ref()) {
         flag.store(true, std::sync::atomic::Ordering::SeqCst);
     }
@@ -1364,13 +1373,53 @@ pub(crate) mod writer_tests {
         assert!(std::fs::read_dir(root).unwrap().next().is_none());
     }
     #[tokio::test]
+    async fn four_muse_seats_at_concurrency_four_all_dispatch() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-success");
+        let limiter = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(4));
+        let mut tasks = tokio::task::JoinSet::new();
+        for i in 0..4 {
+            let mut c = c.clone();
+            c.seat = format!("member:{i}");
+            let s = s.clone();
+            let e = e.clone();
+            let limiter = limiter.clone();
+            tasks.spawn(async move {
+                call(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    4096,
+                    &s,
+                    &e,
+                    limiter,
+                    &crate::config::ApiKey::new("synthetic-key".into()),
+                    |_| {},
+                )
+                .await
+            });
+        }
+        while let Some(result) = tasks.join_next().await {
+            assert!(result.unwrap().is_ok());
+        }
+        assert_eq!(
+            super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                .today(&CancellationToken::new())
+                .await,
+            Ok(4)
+        );
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            4
+        );
+    }
+    #[tokio::test]
     async fn counter_queue_timeout_and_mutations_refuse_before_count_or_spawn() {
-        // Mutation 3 (an enterprise policy appearing during the queue wait) is not part of this
-        // race: the Muse inventory runs before the counter lock (so a slow inventory never holds
-        // it), and a policy present before the call is refused by
-        // muse_preflight_refuses_before_model_spawn_or_count_and_runs_on_retry. Pins, runtime
-        // and ancestors are rechecked after the lock; those mutations stay here.
-        for mutation in [0, 1, 2, 4, 5] {
+        for mutation in 0..=5 {
             let t = workspace::test_dir();
             let (c, s, e, paths) = three_pin_fixture(t.path(), "muse-success");
             let data = crate::config::data_dir(&e).unwrap();
@@ -1383,11 +1432,18 @@ pub(crate) mod writer_tests {
             .unwrap();
             let work = invoke(&c, &s, &e, None);
             tokio::pin!(work);
-            assert!(
-                tokio::time::timeout(Duration::from_millis(150), &mut work)
-                    .await
-                    .is_err()
-            );
+            tokio::time::timeout(Duration::from_secs(10), async {
+                loop {
+                    tokio::select! {
+                        result = &mut work => panic!("finished before lock wait: {result:?}"),
+                        _ = tokio::task::yield_now() => {
+                            if data.join("cli-calls.waiting").exists() { break; }
+                        }
+                    }
+                }
+            })
+            .await
+            .expect("attempt reached counter lock wait");
             if mutation < 3 {
                 use std::io::Write;
                 std::fs::OpenOptions::new()

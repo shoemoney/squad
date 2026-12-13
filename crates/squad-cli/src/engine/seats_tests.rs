@@ -1005,6 +1005,50 @@ async fn routed_quote_ignores_catalogue_window_and_unknown_baseline() {
     }
 }
 #[tokio::test]
+async fn muse_proven_token_cap_accepts_small_prompts_and_refuses_large_ones() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://localhost/", "muse-success");
+    let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    pin.version = CliKind::Muse.admitted_versions()[0].into();
+    cfg.cli.fake_require_proof = true;
+    if !cfg!(target_os = "linux") {
+        cfg.cli
+            .proven
+            .insert(CliKind::Muse, cli_seats::prove::binding(&pin));
+    }
+    cfg.cli.pins.insert(CliKind::Muse, pin);
+    cfg.seats.insert("member:fake".into(), CliKind::Muse);
+    let (shared, _) = shared_fixture(cfg, t.path());
+    let size = shared.seat_size(
+        CliKind::Muse,
+        "system",
+        "user",
+        openrouter::MAX_OUTPUT_TOKENS,
+    );
+    assert_eq!(size.limit_tokens, 8192);
+    assert!(size.est_tokens > 4096 && size.est_tokens < 8192);
+    assert!(
+        shared
+            .plan_seat("member:fake", "vendor/own", None, "system", "user")
+            .await
+            .is_ok()
+    );
+    match shared
+        .plan_seat(
+            "member:fake",
+            "vendor/own",
+            None,
+            "system",
+            &"x".repeat(40000),
+        )
+        .await
+    {
+        Err(QuoteErr::Seat(problems)) => assert_eq!(problems[0].outcome, CliOutcome::TooBig),
+        _ => panic!("large prompt must be refused"),
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+#[tokio::test]
 async fn byte_and_token_limits_refuse_before_spawning() {
     for bytes in [true, false] {
         let t = workspace::test_dir();
@@ -1745,7 +1789,7 @@ async fn real_unproven_seat_proof_ui_spends_notice_and_cancel_are_specific() {
     let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
     let mut cfg = config(t.path(), &server.base_url, "muse-proof");
     let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
-    pin.version = CliKind::Muse.admitted_versions()[0].into();
+    pin.version = "unadmitted-test-version".into();
     cfg.cli.pins.insert(CliKind::Muse, pin);
     cfg.cli.fake_require_proof = true;
     cfg.seats.insert("member:fake".into(), CliKind::Muse);
@@ -1778,7 +1822,7 @@ async fn real_unproven_seat_proof_ui_spends_notice_and_cancel_are_specific() {
         }
     }
     let notice = screen_text(&mut app);
-    assert!(notice.contains("spends about 4 plan calls"));
+    assert!(notice.contains("spends about 4 plan model turns"));
     assert!(notice.contains("Contributor mode") && notice.contains("Meta may train"));
     assert!(notice.contains("--contributor-mode off"));
     app.update(Msg::Key(KeyEvent::new(
@@ -1787,7 +1831,7 @@ async fn real_unproven_seat_proof_ui_spends_notice_and_cancel_are_specific() {
     )));
     let running = screen_text(&mut app);
     assert!(running.contains("Proving muse"), "{running}");
-    assert!(running.contains("about 4 calls"), "{running}");
+    assert!(running.contains("about 4 plan model turns"), "{running}");
     assert!(running.contains("Esc"), "{running}");
     assert!(!running.contains("Checking prices"));
     app.update(Msg::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)));
@@ -1994,13 +2038,9 @@ async fn muse_cap_screen_names_count_and_reset_once_without_internal_attempt_pre
         }
     }
     let text = screen_text(&mut app);
-    assert_eq!(
-        text.matches("daily CLI call cap reached").count(),
-        1,
-        "{text}"
-    );
+    assert_eq!(text.matches("CLI calls turned off").count(), 1, "{text}");
     assert!(
-        text.contains("0 calls used today, limit 0") && text.contains("00:00 local time tomorrow"),
+        text.contains("CLI calls are turned off (SQUAD_CLI_DAILY_MAX_CALLS=0)"),
         "{text}"
     );
     assert!(!text.contains("cli:muse attempt"), "{text}");

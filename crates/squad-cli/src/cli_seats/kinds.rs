@@ -69,10 +69,16 @@ impl CliKind {
     pub fn admitted(self) -> bool {
         self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos"))
     }
-    #[cfg(test)]
     pub fn admitted_versions(self) -> &'static [&'static str] {
         match self {
             Self::Muse => &["Muse Code 1.4.28 (1.4.28-R10562.1)"],
+            _ => &[],
+        }
+    }
+    /// OSes with completed admission evidence for the shipped versions above.
+    pub fn admission_platforms(self) -> &'static [&'static str] {
+        match self {
+            Self::Muse => &["linux"],
             _ => &[],
         }
     }
@@ -289,7 +295,7 @@ impl CliKind {
     /// held kinds retain zero so generation stays barred.
     pub fn prompt_token_limit(self) -> u64 {
         if self == Self::Muse && self.admitted() {
-            32768
+            8192
         } else {
             0
         }
@@ -926,7 +932,7 @@ mod tests {
             CliKind::Muse.admitted_versions(),
             ["Muse Code 1.4.28 (1.4.28-R10562.1)"]
         );
-        assert_eq!(CliKind::Muse.prompt_token_limit(), 32768);
+        assert_eq!(CliKind::Muse.prompt_token_limit(), 8192);
         assert!(!CliKind::Muse.rotating());
         for model in ["", "--yolo", "two words", "bad\nmodel", "bad\0model"] {
             call.model = Some(model.into());

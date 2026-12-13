@@ -87,17 +87,14 @@ pub fn candidates(kind: CliKind, env: &BTreeMap<String, String>, launch: &Path) 
     let mut seen = BTreeSet::new();
     inputs
         .into_iter()
-        .filter_map(|(p, source)| {
+        .filter_map(|(p, _source)| {
             check_path(&p, launch)
                 .ok()
                 .filter(|p| seen.insert(p.clone()))
-                .map(|bin| {
-                    let _ = &source;
-                    Candidate {
-                        bin,
-                        #[cfg(test)]
-                        source,
-                    }
+                .map(|bin| Candidate {
+                    bin,
+                    #[cfg(test)]
+                    source: _source,
                 })
         })
         .collect()

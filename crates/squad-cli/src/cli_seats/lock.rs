@@ -44,6 +44,11 @@ impl Guard {
                 }
                 Err(std::fs::TryLockError::WouldBlock) => {
                     contended = true;
+                    #[cfg(test)]
+                    if path.file_name().is_some_and(|n| n == "cli-calls.lock") {
+                        std::fs::write(path.with_extension("waiting"), "waiting")
+                            .map_err(LockError::Storage)?;
+                    }
                 }
                 Err(std::fs::TryLockError::Error(e)) => return Err(LockError::Storage(e)),
             }
