@@ -947,7 +947,10 @@ mod tests {
                 )],
                 CliKind::Muse => vec![(
                     w.dir.join("config/muse/settings.json"),
-                    r#"{"schema_version":1}"#,
+                    concat!(
+                        r#"{"schema_version":1,"contributor_mode_enabled":false,"tools":{"web_search":{"mode":"off"},"web_fetch":{"enabled":false}},"telemetry":{"enabled":false},"tui":{"feedback_enabled":false}}"#,
+                        "\n"
+                    ),
                 )],
                 CliKind::Kimi => vec![
                     (w.home.join(".kimi-code/config.toml"), "telemetry=false\n"),
@@ -1026,7 +1029,27 @@ mod tests {
                 }
                 CliKind::Qwen => assert_eq!(e["QWEN_CODE_SKIP_UPDATE_CHECK_ONCE"], "true"),
                 CliKind::Grok => assert_eq!(e["GROK_SHARED_DAEMON"], "0"),
-                CliKind::Muse => assert_eq!(e["MUSE_NO_AUTO_UPDATE"], "1"),
+                CliKind::Muse => {
+                    assert_eq!(e["MUSE_NO_AUTO_UPDATE"], "1");
+                    let settings: serde_json::Value = serde_json::from_slice(
+                        &fs::read(w.dir.join("config/muse/settings.json")).unwrap(),
+                    )
+                    .unwrap();
+                    assert_eq!(settings["schema_version"], 1);
+                    for pointer in [
+                        "/contributor_mode_enabled",
+                        "/telemetry/enabled",
+                        "/tui/feedback_enabled",
+                        "/tools/web_fetch/enabled",
+                    ] {
+                        assert_eq!(
+                            settings.pointer(pointer),
+                            Some(&serde_json::json!(false)),
+                            "{pointer}"
+                        );
+                    }
+                    assert_eq!(settings["tools"]["web_search"]["mode"], "off");
+                }
                 CliKind::Kimi => {
                     let a = fs::read_to_string(w.dir.join("agent.yaml")).unwrap();
                     assert!(a.contains("tools: []\nsubagents: []"));

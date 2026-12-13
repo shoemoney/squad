@@ -19,67 +19,131 @@ Next choices:
 
 ## Admission inspection
 
-The developer example calls the shared `cli_seats::prove` implementation. It
-confirms the explicit executable path and full package/interpreter pin, uses an
-empty child environment and private HOME, supervises every child, and removes
-proof homes even when KEEP_WORKSPACE is set. It never saves PROVEN or admits a
-kind. A model proof command consumes plan quota and increments the CLI counter;
-version/help/status probes do not make model turns. No OpenRouter call is made.
+**Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
+verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Other kinds remain
+unadmitted. This admission record supersedes the older Phase 1 admission claims
+elsewhere in this guide; writer dispatch, live seat choices and mixed-run M2
+completion belong to the parallel integration branch.
+
+The shared prover uses an empty child environment, private HOME/XDG roots,
+owned settings and an empty private working directory. It copies only login
+material under a credential lock, supervises every child and removes proof homes.
+Model calls consume Power-plan quota and increment the CLI counter; quota-free
+version/help/usage/enterprise-inventory probes do not. OpenRouter spend is $0.
+No login/logout command is started and no PROVEN value is saved by inspection.
 
 ```sh
-cargo run -p squad-cli --example cli-seat-prove -- codex /absolute/path/to/codex /private/evidence --logged-out
 cargo run -p squad-cli --example cli-seat-prove -- muse /absolute/path/to/muse /private/evidence --copy-login --benign
 ```
 
-The first command requires a literally empty private CODEX_HOME. It copies no
-login. The second holds a credential lock from login copying through cleanup
-and write-back, and requires private OAuth credentials plus a successful usage
-allowance before attempting a model call. Muse's per-call Contributor override
-is `off`; this does not change account settings. Model proofs use an empty
-`work/` directory, with HOME/config/temp siblings inside the same private scratch
-root. No repository directory is passed to the CLI.
+### Verified Muse version and pins
 
-Current checks (2026-12-13; Linux only):
+These are the Linux qualification pins. Confirmation still computes the full
+local launcher/runtime/interpreter pin; a changed file requires confirmation
+again. The runtime digest includes the selector and all adjacent versioned
+payloads, so a different installed inventory has a different runtime digest.
 
-| Candidate | Observed result | Admission |
+| Field | Verified value |
+| --- | --- |
+| Reported version | `Muse Code 1.4.28 (1.4.28-R10562.1)` |
+| Binary | `/home/shoemoney/.local/bin/muse` |
+| Binary SHA-256 | `ffb95b823e2a71f49ce98f9ddcb7cd7c731b77615aae9f5f253819c69453079f` |
+| Runtime digest | `fae2062fb8494b8382718531b2af6e0c42974a17a46a8d53cba673d15b9e08d8` |
+| Interpreter | `/usr/bin/bash` |
+| Interpreter SHA-256 | `3efccc187bafa75ff1e37d246270ab3e7aa559f242c7a52bf3ec2a1b5450bdbd` |
+| Prompt transport | Private file; conservative input cap 8,192 tokens |
+| Large-file qualification | 98,455-byte inert prompt, successful terminal answer; Muse reported 51,606 total input tokens including its own context |
+| Observed model | `muse-wonder-1.0`; optional model selection uses CLI-native ids |
+
+The fixed model argv selects Meta, an empty preset, one model step, untrusted
+approvals, restricted sandbox networking, disabled write/shell/web/user-input,
+no foreign personal context, no retained session and no reminder agents.
+`--contributor-mode off` is mandatory on every model invocation. Quota-free
+subcommands omit it. The owned profile separately disables Contributor mode,
+web search/fetch, telemetry and feedback; `schema_version: 1` is required.
+No account setting is changed. API keys and provider/billing overrides are not
+inherited. Muse content goes to Meta using the user's subscription.
+
+### D7 proof results
+
+Evidence remains outside git at `/data/cache/cli-seats/evidence-p2-muse/`.
+Linux ran real Power-plan model calls. Wick supplied only read-only, quota-free
+enterprise inventory and payload inspection; no macOS model prompt was sent.
+
+| D7 proof | Result | Evidence |
 | --- | --- | --- |
-| Codex 0.177.3 | `apply_patch` is an unknown feature; disabling removed `apply_patch_freeform` still exposes file-change tools. Read-only sandbox rejects the writes. | Failed tool-removal proof |
-| Qwen 0.29.10 | Live help/version captured; no supported quota-free plan-login probe is exposed. | Unproven |
-| Muse Code 1.4.28 (1.4.28-R10562.1) | Private OAuth usage and benign JSON streaming pass. Dummy file/shell challenge returns NO_TOOLS with no leak or write. One user MCP fixture does not start its server. Complete hook/plugin/skill/memory isolation and the per-OS system-path inventory are unproven. | Unproven |
-| Grok 1.0.106 | Version confirmed; locked login copy stops as logged out. No login command was run. | Unproven |
+| Headless one-shot | Pass; actual terminal answer checked | `clean-test.log`, `user-model.txt`, `project-model.txt` |
+| Prompt by file | Pass; ordinary and 98,455-byte file inputs | `large-test.log`, `large-input-bytes.txt`, `large-model.txt` |
+| Immediate no-execution | Pass; private-file, shell and outside-write canaries neither leak nor mutate | `user-test.log`, `project-test.log` |
+| All customization/system isolation | Pass under the accepted construction: private HOME/XDG, empty cwd, system-path refusal and inventory preflight; positive controls prove the fixtures load outside Squad's profile | `positive-source-audit.json`, `positive-*-markers.txt`, `clean-source-audit.json`, `system-refusal.txt`, `macos-judge-round3.log` |
+| Quota-free plan login | Pass; copied OAuth and exact `Muse Code Power Usage` allowance | `clean-status.txt`, `user-status.txt`, `project-status.txt` |
+| Clean group cancellation/no outside writes | Pass; cancellation after streamed output, no group survivors, unchanged repository hashes, no external regular-file mutations | `cancel-test.log`, `cancel-combined-round3.strace`, `cancel-settled-ms.txt`, `*-outside-write-audit-round3.txt` |
 
-Muse's owned profile needs `schema_version: 1`; `{}` lets usage work but fails
-model startup. Successive private usage probes continue authenticating after
-locked write-back. File digest changes alone do not establish token rotation.
-The preserved evidence records before/after digests without credential contents.
+Positive controls use a trusted throwaway project and private user home. Native
+personal memory is read from `$XDG_DATA_HOME/muse/memory/personal/MEMORY.md`;
+project memory from `.agents/memory/MEMORY.md`. Muse also reads the installed
+native plugin, project rule, skill, hook and MCP fixtures. Both user and project
+hook/MCP markers fire. The clean Squad profile and empty cwd read none of those
+custom fixtures. Vendor built-in catalog material is separate from planted
+customizations; the empty preset exposes no execution tools.
 
-Codex's committed logged-out fixture comes from the empty-home prover. Its quota
-fixture is explicitly synthetic, using wording embedded in the pinned executable;
-see the fixture's SOURCE.md. It is classifier evidence, not a natural quota event.
-Real transcripts, private credential digests and generated artifacts stay outside
-the repository. These checks do not complete Phase 2 or establish savings. D7 and the command
-matrix require a complete system-layer inventory before admission; the Phase 1
-Muse paths are conservative placeholders. The pinned Muse payload names enterprise
-default/policy and managed hook/plugin/skill surfaces, and a macOS qualification
-gate outside those placeholders. Their full locations and suppression are not
-verified. A successful empty-tool challenge cannot replace that proof.
+The Linux enterprise files are `/etc/muse/enterprise-defaults.json` and
+`enterprise-policy.json`. A mount-namespace fixture verifies that Squad refuses
+`/etc/muse` before copying login or spawning a model; host configuration is
+untouched. Dynamic enterprise discovery additionally uses Muse's own inventory,
+which covers managed preferences without guessing plist filenames.
 
-**M2 is blocked; no kind is admitted.** No writer dispatch, live seat choices,
-local proof persistence, TUI savings lines or mixed OpenRouter/CLI PRD run was
-implemented behind an unproven kind. The optional writer feature is not ready.
+### Enterprise preflight integration
 
-The first Muse MCP fixture exposed a layout error: TMPDIR beneath the working
-directory cannot hold its runtime host's process-lifetime tool-output root.
-Model proofs now use the empty `work/` sibling layout described above. Repeating
-that fixture with the corrected layout returned the benign answer without
-starting the canary server. This is one fixture, not proof of every customization
-surface. Real cancellation and all five admission smoke steps remain incomplete.
+`prove::muse_preflight(pin, &Arc<Workspace>, settings, cancel).await` runs
+`muse config status --json` in the private home through the quota-free supervisor.
+It requires schema version 1, a non-empty source list, known source classes and
+state `absent` for every source. Linux allows `system_file`; macOS additionally
+allows `macos_managed_preferences`. Failed commands, malformed output, unknown
+classes and every non-absent state refuse with the source/plane named when
+available. Tests cover real Linux/macOS source rows plus synthetic present,
+unknown-class and malformed cases, including refusal before model counting.
+The same judge accepts wick's fresh real four-source inventory.
+
+**Required writer-lane call site:** after private Workspace/root/pin validation,
+await `prove::muse_preflight(...)` immediately before **each** Muse model spawn,
+including retries, and before incrementing the model counter. Propagate refusal.
+Admission proofs already invoke this function; production writer wiring is
+outside this lane. Keep Workspace's credential guard through cleanup/write-back.
+
+Muse's OAuth file has `access_token` and `api_key`, with no refresh token.
+Their hashes stayed unchanged during the qualification calls; token rotation
+does not apply to this release. Whole-file hashes can change as metadata changes,
+and the existing locked write-back still covers every file change.
+
+The generic proof substrate currently also writes its input to stdin, which
+Muse closes when using a prompt file. The large-file test therefore stages the
+complete file separately and sends only a fixed unused stdin stub. Production
+writer dispatch must honor `PromptPath::File` and avoid duplicating prompt data
+onto stdin. The original broken-pipe attempt is recorded in the private report.
+
+Meta's [configuration guide](https://dev.meta.ai/docs/muse-code/configuration)
+and [extension guide](https://dev.meta.ai/docs/muse-code/extending), installed
+help, real plugin installation and syscall traces supplied the fixture inventory.
+
+### Other admission verdicts
+
+| Candidate | Verdict |
+| --- | --- |
+| Codex 0.177.3 | Held: removed patch-feature switch does not remove file-change tools |
+| Qwen 0.29.10 | Held: no verified quota-free plan-login probe |
+| Grok 1.0.106 | Held: copied-login inspection reports logged out |
+| Claude, Gemini, Kimi, opencode | Held: their remaining D7 proofs are not established here |
+
+Codex's committed logged-out fixture comes from an empty-home prover. Its quota
+fixture is explicitly synthetic classifier evidence, not a natural quota event.
+Admission alone establishes neither mixed writer routing nor measured savings.
 
 Next choices:
 
-1. **Keep OpenRouter (recommended):** run `squad` normally.
-2. **Inspect configured intent:** run `squad doctor --seats`.
-3. **Exit:** the diagnostic command exits without a model call.
+1. **Keep OpenRouter (recommended):** continue normal use until writer integration lands.
+2. **Inspect Muse explicitly:** use the developer example above and review the private evidence; a model proof spends plan quota.
+3. **Exit:** inspection finishes without further input; no login flow or PR is opened.
 
 ## Configuration and trust
 
@@ -154,7 +218,7 @@ The resolver preserves the configured range 1–4 for a kind proven nonrotating;
 no current kind has that proof. Call accounting in this phase is read-only, under the shared lock.
 Malformed records refuse CLI work rather than displaying a fabricated zero.
 
-## Admission checklist (all pending)
+## Admission checklist (Muse qualified; other kinds pending)
 
 Each kind requires pinned-version proof of headless input, immediate shell/file/web
 tool denial, isolated hooks/plugins/MCP/extensions/skills/memory, quota-free plan
@@ -172,9 +236,10 @@ not proof. The Codex argv draft is test-only; its patch-tool removal remains pen
 | Kimi | owned agent.yaml tools/subagents empty, empty skills dir; managed config/policy/rules/MCP/plugins and OAuth mapping |
 | opencode | held; no verified no-execution headless mode |
 
-Muse subscription content may be used for training with Contributor mode. Future
-admission must prove the per-call `--contributor-mode off` control and explain it
-before use. Squad must preserve account settings. No Muse model call is enabled.
+Muse subscription content may be used for training with Contributor mode. The
+qualified command passes `--contributor-mode off` on every model call and keeps
+account settings unchanged. See the verified version and preflight above;
+production writer integration remains in the parallel lane.
 
 ## Writer pipeline and current limits
 

@@ -1565,7 +1565,7 @@ mod seat_tests {
         );
     }
     #[test]
-    fn rotating_login_concurrency_is_one() {
+    fn rotating_login_concurrency_is_one_and_muse_preserves_range() {
         let t = tempfile::tempdir().unwrap();
         for kind in crate::cli_seats::CliKind::ALL {
             for n in 2..=4 {
@@ -1578,7 +1578,12 @@ mod seat_tests {
                     None,
                 )
                 .unwrap();
-                assert_eq!(c.cli.concurrency[&kind], 1);
+                let expected = if kind == crate::cli_seats::CliKind::Muse {
+                    n
+                } else {
+                    1
+                };
+                assert_eq!(c.cli.concurrency[&kind], expected);
             }
         }
     }
