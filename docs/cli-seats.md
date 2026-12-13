@@ -87,6 +87,14 @@ Evidence stays in `/data/cache/cli-seats/evidence-p2-muse/`. Raw rejected-argume
 captures are `usage-flag.txt` and `config-status-flag.txt`; the shared-prover
 capture, pins and private-login hashes are in `status-contract/`. The earlier
 successful experiments remain in dev3's `/data/cache/cli-seats/evidence-p2/`.
+The follow-up shared-prover test reproduced status exit 2 with three native CLI
+spawns and zero model spawns. The real login-file SHA-256 was unchanged before,
+in the private copy after, and after cleanup. Validation passed: workspace
+Nextest 779 passed / 5 skipped, the explicit live contract test 1 passed, workspace
+all-target Clippy with warnings denied, and fmt check. Full candidate pins and
+credential digests are retained in the private evidence directory; no version
+was added to the admission allow-list.
+
 
 | D7 proof | Follow-up result |
 | --- | --- |
