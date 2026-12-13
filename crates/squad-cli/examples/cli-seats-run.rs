@@ -46,6 +46,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             env.insert(key.clone(), value.clone());
         }
     }
+    if args[3] == "baseline" {
+        env.insert("SQUAD_SEATS_OFF".into(), "1".into());
+    }
     let mut cfg = config::from_entries(&[], &env, None).map_err(|e| format!("{e:?}"))?;
     cfg.daily_max_usd = 8.;
     cfg.members.truncate(2);
