@@ -29,6 +29,12 @@ class MeasurementGate(unittest.TestCase):
             self.assertEqual(ab.ready(record, 'B', ab.timestamp('2026-12-13T' + time + 'Z'))[0], allowed)
         self.assertFalse(ab.ready({'firstArm': 'B', 'arms': {}}, 'A', ab.timestamp('2026-12-13T14:00:00Z'))[0])
 
+    def test_wrong_first_arm_is_refused_before_any_provider_work(self):
+        ab.validate_order({'pair':11,'firstArm':'A'})
+        ab.validate_order({'pair':12,'firstArm':'B'})
+        for record in [{'pair':11,'firstArm':'B'},{'pair':12,'firstArm':'A'}]:
+            with self.assertRaises(ValueError): ab.validate_order(record)
+
     def test_export_retains_attempts_and_null_cache_information(self):
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)

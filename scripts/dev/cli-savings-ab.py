@@ -18,6 +18,11 @@ def first_arm(pair):
     return 'A' if pair % 2 else 'B'
 
 
+def validate_order(record):
+    if record['firstArm'] != first_arm(record['pair']):
+        raise ValueError('First arms must alternate A/B by pair number')
+
+
 def ready(record, arm, now):
     first = record['firstArm']
     if arm == first:
@@ -69,6 +74,8 @@ def main():
     if root.is_relative_to(Path(__file__).resolve().parents[2]):
         p.error('Evidence must be outside the repository')
     state = read(root / 'benchmark-state.json')
+    for pair in state:
+        validate_order(pair)
     while True:
         pending = False
         for pair in state:

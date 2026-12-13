@@ -64,6 +64,7 @@ def records(root, legacy):
  old=historical_records()
  all_records=[]
  for record in old:
+  assert record['firstArm']==('A' if record['pair']%2 else 'B')
   record['schemaVersion']=3
   record['measurementRound']=2
   record['judgingRound']=3
@@ -71,18 +72,25 @@ def records(root, legacy):
   record['roster']=[{'nick':n,'model':m} for n,m in zip(['gemini','gpt'],record['openrouterMembers'])]
   record['blindQuality']=read(root/f"quality-pair-{record['pair']}"/'result.json')
   record['supersededRound3Judgments']=[{k:v for k,v in receipt.items() if k in ['model','stage','mapping','costMicros','startedAt','endedAt','usage']} for path in sorted((root/f"quality-pair-{record['pair']}").glob('*-receipt.json')) if not (receipt:=read(path)).get('judgeId')]
+  record['supersededCliWriterJudgments']=[read(path) for path in sorted((root/'cli-writer-bundle-superseded'/f"quality-pair-{record['pair']}").glob('writers-*-receipt.json'))]
+
 
   all_records.append(record)
  E=root
  for pair in read(root/'benchmark-state.json'):
+  assert pair['firstArm']==('A' if pair['pair']%2 else 'B')
   if not all(pair['arms'].get(a,{}).get('summary',{}).get('success') for a in ['A','B']):continue
   arms={a:arm_record(pair['pair'],a,pair['mode'],pair['arms'][a]) for a in ['A','B']}
   first=pair['firstArm'];second='B' if first=='A' else 'A'
   washout=validate_pair(arms,first)
+  assert all(pair['arms'][arm]['summary']['rosterOption']==pair['rosterOption'] for arm in ['A','B'])
   roster=pair['arms']['A']['summary']['roster']
+  cli_seats=read(Path(pair['arms']['B']['summary']['folder'])/'run.json').get('seats',[])
+  measurement=read(root/'measurement-config.json')
+
   assert roster==pair['arms']['B']['summary']['roster']
   quality=read(root/f"quality-pair-{pair['pair']}"/'result.json')
-  all_records.append({'schemaVersion':3,'measurementRound':3,'judgingRound':3,'pair':pair['pair'],'mode':'idea' if pair['mode']=='plan' else pair['mode'],'task':pair['task'],'taskInput':{'ideaSha256':sha(root/f"task-{pair['pair']}"/'idea.txt'),'files':{p.name:sha(p) for p in sorted((root/f"task-{pair['pair']}"/'repo').glob('*')) if p.is_file()}},'firstArm':first,'rosterOption':pair['rosterOption'],'roster':roster,'leader':'~anthropic/claude-opus-latest','arms':arms,'washoutSeconds':washout,'washoutFrom':'last pack call' if arms[first]['lastPackCallEndedAt'] else 'first arm end (idea mode has no pack)','sameSavedPack':True,'sameSavedIdea':True,'comparableCompletePipeline':True,'completePipelineSavingPct':round((1-arms['B']['actualMicros']/arms['A']['actualMicros'])*100,6),'blindQuality':quality})
+  all_records.append({'schemaVersion':3,'measurementRound':3,'judgingRound':3,'pair':pair['pair'],'mode':'idea' if pair['mode']=='plan' else pair['mode'],'task':pair['task'],'taskInput':{'ideaSha256':sha(root/f"task-{pair['pair']}"/'idea.txt'),'files':{p.name:sha(p) for p in sorted((root/f"task-{pair['pair']}"/'repo').glob('*')) if p.is_file()}},'firstArm':first,'rosterOption':pair['rosterOption'],'roster':roster,'cliSeats':cli_seats,'cliPromptTokenLimit':measurement['musePromptCapTokens'],'leader':'~anthropic/claude-opus-latest','arms':arms,'washoutSeconds':washout,'washoutFrom':'last pack call' if arms[first]['lastPackCallEndedAt'] else 'first arm end (idea mode has no pack)','sameSavedPack':True,'sameSavedIdea':True,'comparableCompletePipeline':True,'completePipelineSavingPct':round((1-arms['B']['actualMicros']/arms['A']['actualMicros'])*100,6),'blindQuality':quality})
  return all_records
 
 

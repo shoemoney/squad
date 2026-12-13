@@ -325,7 +325,7 @@ Web and MCP remain gated as documented above. Measured complete-run results for 
 
 Use `SQUAD_SEATS_OFF=1` or remove seats.env. Neither changes OpenRouter models.
 The new optional record is `<data_dir>/cli-calls.json` (`day`, `calls`) with its
-lock. Approved Phase 2 CLI writer runs also save `cli-seats.json` in the run
+lock. Approved runs with CLI seats also save `cli-seats.json` in the run
 folder: each routed seat has `seat`, `kind`, `version`, `model` (null for the CLI
 default), `flags_ok` and `auth` (`plan`). This contains no login material.
 OpenRouter-only runs do not create it, and older folders still open without it.
