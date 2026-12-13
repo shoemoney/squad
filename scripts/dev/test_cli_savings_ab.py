@@ -86,6 +86,20 @@ class MeasurementGate(unittest.TestCase):
             receipt.write_text(json.dumps({'costMicros': 5}))
             self.assertEqual(ab.paid(root), 25)
 
+
+    def test_default_haiku_writer_and_attack_are_not_format_repairs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);folder=root/'run';folder.mkdir()
+            measure=root/'measure';measure.write_text('#!/bin/sh\nprintf \'[]\\n\'\n');measure.chmod(0o700);exporter.MEASURE=measure
+            summary={'folder':str(folder),'success':True,'actualMicros':2,'maxUsd':8,'startedAt':'2026-12-13T10:00:00Z','endedAt':'2026-12-13T10:01:00Z','roster':[{'nick':'haiku','model':'~anthropic/claude-haiku-latest'}]}
+            run={'stages':[{'stage':'writer:0','micros':1},{'stage':'attack:0','micros':1}], 'turns':[{'model':'~anthropic/claude-haiku-latest','dispatched':True,'outcome':'complete','endedAt':summary['endedAt']} for _ in range(2)]}
+            (folder/'run.json').write_text(json.dumps(run))
+            got=exporter.arm_record(11,'A','plan',{'summary':summary,'startedAt':summary['startedAt']})
+            self.assertEqual(got['repairs']['openrouterRepairOrFallbackModelCalls'],0)
+            run['turns'].append(dict(run['turns'][0]));(folder/'run.json').write_text(json.dumps(run))
+            got=exporter.arm_record(11,'A','plan',{'summary':summary,'startedAt':summary['startedAt']})
+            self.assertEqual(got['repairs']['openrouterRepairOrFallbackModelCalls'],1)
+
     def test_fresh_repair_keeps_failed_attempt_costs_and_first_start(self):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary)
