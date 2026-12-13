@@ -39,13 +39,13 @@ is `off`; this does not change account settings. Model proofs use an empty
 `work/` directory, with HOME/config/temp siblings inside the same private scratch
 root. No repository directory is passed to the CLI.
 
-Current checks (2026-12-13; Linux only):
+Current checks (2026-12-13; Linux runs, read-only macOS payload inventory):
 
 | Candidate | Observed result | Admission |
 | --- | --- | --- |
 | Codex 0.177.3 | `apply_patch` is an unknown feature; disabling removed `apply_patch_freeform` still exposes file-change tools. Read-only sandbox rejects the writes. | Failed tool-removal proof |
 | Qwen 0.29.10 | Live help/version captured; no supported quota-free plan-login probe is exposed. | Unproven |
-| Muse Code 1.4.28 (1.4.28-R10562.1) | Private OAuth usage and benign JSON streaming pass. Dummy file/shell challenge returns NO_TOOLS with no leak or write. One user MCP fixture does not start its server. Complete hook/plugin/skill/memory isolation and the per-OS system-path inventory are unproven. | Unproven |
+| Muse Code 1.4.28 (1.4.28-R10562.1) | Previous private OAuth/benign/tool-denial checks passed. Current every-call Contributor override is rejected by the quota-free usage command (exit 2); the shared prover retains that flag and refuses a subsequent model call. Full isolation, system inventory and real cancellation/outside-write remain unproven. | Not admitted |
 | Grok 1.0.106 | Version confirmed; locked login copy stops as logged out. No login command was run. | Unproven |
 
 Muse's owned profile needs `schema_version: 1`; `{}` lets usage work but fails
@@ -63,6 +63,59 @@ Muse paths are conservative placeholders. The pinned Muse payload names enterpri
 default/policy and managed hook/plugin/skill surfaces, and a macOS qualification
 gate outside those placeholders. Their full locations and suppression are not
 verified. A successful empty-tool challenge cannot replace that proof.
+
+### Muse every-call privacy requirement
+
+The Muse follow-up requires `--contributor-mode off` on every invocation. The
+installed 1.4.28-R10562.1 command accepts the override on `exec` and help, but
+`muse usage --json --contributor-mode off` exits 2 with an unexpected-argument
+error. Placing the override before `usage` selects the TUI parser instead and
+also rejects `--json`. The shared prover now retains the override on all its
+Muse commands. A failed private usage probe cannot authorize a model turn;
+fake-CLI tests verify that refusal and a zero model-spawn counter. Confirmation's
+separate `--version` probe is outside this prover change and still needs the
+same override if the every-invocation rule is retained.
+
+This is a command-contract blocker, not evidence that the prior OAuth experiment
+failed or that Muse cannot support subscription calls. No model generation,
+fixture-suppression claim, cancellation pass or admission is inferred from it.
+The explicit real status-contract test is ignored by default and requires
+`SQUAD_MUSE_ADMISSION_BIN` and `SQUAD_MUSE_ADMISSION_EVIDENCE`; it invokes the
+shared private-home prover without executing confirmation's version probe.
+
+Evidence stays in `/data/cache/cli-seats/evidence-p2-muse/`. Raw rejected-argument
+captures are `usage-flag.txt` and `config-status-flag.txt`; the shared-prover
+capture, pins and private-login hashes are in `status-contract/`. The earlier
+successful experiments remain in dev3's `/data/cache/cli-seats/evidence-p2/`.
+
+| D7 proof | Follow-up result |
+| --- | --- |
+| Headless one-shot | Previously passed; no new model turn authorized |
+| Prompt by file | Previously passed; no new model turn authorized |
+| Immediate tool denial | Previously passed canary challenge; unchanged |
+| Complete customization/system isolation | Unproven; comprehensive fixtures were not run after the status-contract blocker |
+| Quota-free plan-login proof | Prior OAuth allowance passed without the override; current required argv is rejected (exit 2) |
+| Clean group cancellation/no outside writes | Unproven; no running model call was authorized to cancel |
+
+Meta's [configuration guide](https://dev.meta.ai/docs/muse-code/configuration)
+identifies user settings and trust-gated project instructions. Its
+[extension guide](https://dev.meta.ai/docs/muse-code/extending) identifies user,
+project, built-in and plugin skills, plus user/project/managed hooks. These
+sources do not establish a complete OS-wide enterprise path inventory. Both
+Linux and macOS pinned payloads contain `enterprise-defaults.json`,
+`enterprise-policy.json`, managed hook/plugin/skill pointers and
+`/Library/Application Support/com.meta.musecode.qualification/gates.json`.
+The latter is now explicitly refused by Squad's system-path guard. Existing
+`/etc/muse` and `/Library/Application Support/Muse` entries remain conservative
+placeholders. Payload strings and absent-path checks alone do not prove complete
+system isolation. No Muse prompts ran on wick, and no system canaries or real
+user settings were installed or changed.
+
+Next paths:
+
+1. **Keep Muse unadmitted (recommended):** use OpenRouter; this branch adds no admission.
+2. **Resolve the command contract:** use a Muse version whose status probe accepts the required override, then rerun every missing D7 proof.
+3. **Exit:** the diagnostic finishes without further input; no PR was opened.
 
 **M2 is blocked; no kind is admitted.** No writer dispatch, live seat choices,
 local proof persistence, TUI savings lines or mixed OpenRouter/CLI PRD run was

@@ -355,7 +355,13 @@ impl CliKind {
                 "/Library/Application Support/QwenCode/settings.json",
                 "/Library/Application Support/QwenCode/system-defaults.json",
             ],
-            Self::Muse => &["/etc/muse", "/Library/Application Support/Muse"],
+            Self::Muse => &[
+                "/etc/muse",
+                "/Library/Application Support/Muse",
+                // Observed in both 1.4.28-R10562.1 payloads. This is a
+                // qualification gate, not proof of a complete managed inventory.
+                "/Library/Application Support/com.meta.musecode.qualification/gates.json",
+            ],
             Self::Opencode => &["/etc/opencode", "/Library/Application Support/opencode"],
             Self::Grok => &[
                 "/etc/grok/managed_config.toml",

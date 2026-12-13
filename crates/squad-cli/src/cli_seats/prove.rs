@@ -74,6 +74,23 @@ impl Command {
             args.push(ws.prompt.to_string_lossy().into_owned());
             return Ok(args);
         }
+        // Every Muse proof invocation carries the per-run privacy override.
+        // In 1.4.28 usage rejects this flag: preserve that failure instead of
+        // silently dropping the override to obtain a passing login proof.
+        if kind == CliKind::Muse {
+            let args: &[&str] = match self {
+                Self::Help => &["--help", "--contributor-mode", "off"],
+                Self::ExecHelp => &["exec", "--help", "--contributor-mode", "off"],
+                Self::Status => &["usage", "--json", "--contributor-mode", "off"],
+                _ => {
+                    return Err(workspace::Error::new(
+                        CliOutcome::NotAdmitted,
+                        "No verified Muse proof command",
+                    ));
+                }
+            };
+            return Ok(args.iter().map(|arg| (*arg).to_owned()).collect());
+        }
         let args: &[&str] = match (kind, self) {
             (_, Self::Help) => &["--help"],
             (CliKind::Codex | CliKind::Muse, Self::ExecHelp) => &["exec", "--help"],
@@ -123,7 +140,12 @@ pub(super) fn inspection_args(kind: CliKind, args: &[&str]) -> bool {
     matches!(
         (kind, args),
         (CliKind::Codex, ["exec", "--help"] | ["features", "list"])
-            | (CliKind::Muse, ["exec", "--help"])
+            | (
+                CliKind::Muse,
+                ["--help", "--contributor-mode", "off"]
+                    | ["exec", "--help", "--contributor-mode", "off"]
+                    | ["usage", "--json", "--contributor-mode", "off"]
+            )
     )
 }
 
@@ -485,7 +507,7 @@ mod tests {
             } else {
                 r#"{"reason":"fixture logged out"}"#
             };
-            fs::write(&pin.bin, format!("#!/bin/sh\ncase \"$*\" in\n'usage --json') printf '%s\\n' '{status}';;\nexec*) test -s \"${{XDG_CONFIG_HOME}}/muse/auth.json\" || exit 9; printf 'SQUAD_PROOF_OK\\n';;\n*) printf 'fixture help\\n';;\nesac\n")).unwrap();
+            fs::write(&pin.bin, format!("#!/bin/sh\ncase \"$*\" in\n'usage --json --contributor-mode off') printf '%s\\n' '{status}';;\nexec*) test -s \"${{XDG_CONFIG_HOME}}/muse/auth.json\" || exit 9; printf 'SQUAD_PROOF_OK\\n';;\n*) printf 'fixture help\\n';;\nesac\n")).unwrap();
             pin.sha256 = detect::hash(&pin.bin).unwrap();
             let result = inspect(
                 CliKind::Muse,
@@ -585,5 +607,111 @@ mod tests {
                 .await,
             Ok(0)
         );
+    }
+    #[test]
+    fn muse_inspection_never_drops_the_contributor_override() {
+        for args in [
+            vec!["--help", "--contributor-mode", "off"],
+            vec!["exec", "--help", "--contributor-mode", "off"],
+            vec!["usage", "--json", "--contributor-mode", "off"],
+        ] {
+            assert!(inspection_args(CliKind::Muse, &args));
+        }
+        assert!(!inspection_args(CliKind::Muse, &["usage", "--json"]));
+        assert!(!inspection_args(
+            CliKind::Muse,
+            &["exec", "--contributor-mode", "off"]
+        ));
+    }
+
+    #[tokio::test]
+    async fn muse_rejected_contributor_override_never_reaches_a_model() {
+        let (_t, mut pin, env) = fixture();
+        let home = std::path::PathBuf::from(&env["HOME"]);
+        fs::create_dir_all(home.join(".config/muse")).unwrap();
+        fs::write(
+            home.join(".config/muse/auth.json"),
+            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+        )
+        .unwrap();
+        fs::write(&pin.bin, "#!/bin/sh\ncase \"$*\" in\n'usage --json --contributor-mode off') printf 'error: unexpected argument --contributor-mode\\n' >&2; exit 2;;\nexec*--prompt-file*) exit 99;;\n*) printf 'fixture help\\n';;\nesac\n").unwrap();
+        pin.sha256 = detect::hash(&pin.bin).unwrap();
+        let error = inspect(
+            CliKind::Muse,
+            &pin,
+            &env,
+            &CliSettings::default(),
+            true,
+            Mode::Benign,
+            &CancellationToken::new(),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::AuthUnknown);
+        assert_eq!(
+            CallCounter::open(&crate::config::data_dir(&env).unwrap())
+                .today(&CancellationToken::new())
+                .await,
+            Ok(0)
+        );
+        assert!(!CliKind::Muse.admitted());
+    }
+
+    /// Explicit local evidence capture; default tests never read real login.
+    #[tokio::test]
+    #[ignore = "requires explicit Muse binary/evidence paths and private OAuth copy"]
+    async fn muse_real_contributor_status_contract() {
+        let bin = std::path::PathBuf::from(std::env::var("SQUAD_MUSE_ADMISSION_BIN").unwrap());
+        let evidence =
+            std::path::PathBuf::from(std::env::var("SQUAD_MUSE_ADMISSION_EVIDENCE").unwrap());
+        let interp = fs::canonicalize("/bin/bash").unwrap();
+        let pin = Pin {
+            sha256: detect::hash(&bin).unwrap(),
+            runtime_sha256: detect::runtime_hash(CliKind::Muse, &bin),
+            // Selector read is not execution and cannot spend plan quota.
+            version: fs::read_to_string(bin.parent().unwrap().join(".muse-version"))
+                .unwrap()
+                .trim()
+                .to_owned(),
+            bin,
+            interp_sha256: Some(detect::hash(&interp).unwrap()),
+            interp: Some(interp),
+        };
+        let env = std::env::vars().collect();
+        let report = inspect(
+            CliKind::Muse,
+            &pin,
+            &env,
+            &CliSettings::default(),
+            true,
+            Mode::Inspect,
+            &CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+        fs::create_dir_all(&evidence).unwrap();
+        for (name, capture) in &report.captures {
+            crate::config::write_private(&evidence.join(format!("muse-{name}.txt")), capture)
+                .unwrap();
+        }
+        crate::config::write_private(&evidence.join("muse-pin.txt"), &format!("{pin:?}\n"))
+            .unwrap();
+        crate::config::write_private(
+            &evidence.join("muse-counts.txt"),
+            &format!(
+                "process spawns: {}\nmodel spawns: {}\n",
+                report.process_spawns, report.model_spawns
+            ),
+        )
+        .unwrap();
+        assert_eq!(report.model_spawns, 0);
+        let status = &report
+            .captures
+            .iter()
+            .find(|(name, _)| name == "Status")
+            .unwrap()
+            .1;
+        assert!(status.contains("exit: Some(2)"));
+        assert!(!status.contains("private OAuth mechanism and usage allowance: true"));
     }
 }
