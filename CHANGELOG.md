@@ -14,6 +14,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- CLI-seat integrity checks now cover known package chunks, dependencies and native payloads. Local process failures do not retry as CLI exits; TERM failures still run KILL, reap and integrity checks. Fixed child HOME/PATH values take precedence over pass-through values.
+- Doctor uses one shared seat footer and explains truthy off switches accurately. Pin replacement recognizes tabbed and spaced `export` lines.
 - CLI seat pins now replace earlier launcher/interpreter pins completely, and diagnostics honor seat-off settings. Probe timeouts clean up their process groups and report workspace failures with the affected path.
 - CLI seat configuration names are checked for typos. Doctor explains how to repair seat configuration and reset an unreadable daily count.
 

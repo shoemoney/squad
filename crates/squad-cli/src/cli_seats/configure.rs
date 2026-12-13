@@ -123,7 +123,7 @@ pub fn parse(
             match n.parse::<u8>() {
                 Ok(n) if (1..=4).contains(&n) => {
                     cli.concurrency
-                        .insert(kind, if kind.rotating() { 1 } else { n });
+                        .insert(kind, CliKind::resolved_concurrency(n, kind.rotating()));
                 }
                 _ => errors.push(ConfigError::CliSetting(format!("{prefix}CONCURRENCY"))),
             }
@@ -167,9 +167,9 @@ pub fn parse(
             // Suffix completeness is syntax-only; load/use checks extensionless headers.
             let script = bin
                 .extension()
-                .is_some_and(|e| matches!(e.to_str(), Some("js" | "py" | "sh")));
+                .is_some_and(|e| matches!(e.to_str(), Some("js" | "mjs" | "cjs" | "py" | "sh")));
             if (!script || interp.is_some() && ih.is_some())
-                && (kind.runtime_files(&bin).is_empty() || runtime.is_some())
+                && (!kind.requires_runtime_pin(&bin) || runtime.is_some())
                 && (interp.is_some() == ih.is_some())
             {
                 cli.pins.insert(

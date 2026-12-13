@@ -39,7 +39,10 @@ async fn drain<R: tokio::io::AsyncRead + Unpin>(
             return Ok(());
         }
         if data.len() + n > cap {
-            return Err(std::io::Error::other("CLI probe output cap exceeded"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "CLI probe output cap exceeded",
+            ));
         }
         data.extend_from_slice(&block[..n]);
     }
@@ -86,7 +89,7 @@ pub(crate) async fn probe_checked(
         supervise(&pin, &refs, &ws, &settings, &stop, budget, &integrity).await
     })
     .await
-    .map_err(|_| workspace::Error::new(CliOutcome::Failed(-1), "CLI probe supervisor failed"))?
+    .map_err(|_| workspace::Error::new(CliOutcome::LocalFailure, "CLI probe supervisor failed"))?
 }
 #[allow(clippy::too_many_arguments)]
 async fn supervise(
@@ -153,17 +156,23 @@ async fn supervise(
         CliOutcome::NotAdmitted,
         "CLI seats are not available on this system",
     ));
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| workspace::Error::io_at(&pin.bin, e))?;
+    let mut child = cmd.spawn().map_err(|e| {
+        workspace::Error::new(
+            CliOutcome::LocalFailure,
+            format!("Could not start CLI {}: {e}", pin.bin.display()),
+        )
+    })?;
     let pid = child.id().ok_or_else(|| {
-        workspace::Error::new(CliOutcome::Failed(-1), "CLI probe has no process id")
+        workspace::Error::new(CliOutcome::LocalFailure, "CLI probe has no process id")
     })?;
     let stdout = child.stdout.take().ok_or_else(|| {
-        workspace::Error::new(CliOutcome::Failed(-1), "CLI probe output unavailable")
+        workspace::Error::new(CliOutcome::LocalFailure, "CLI probe output unavailable")
     })?;
     let stderr = child.stderr.take().ok_or_else(|| {
-        workspace::Error::new(CliOutcome::Failed(-1), "CLI probe error output unavailable")
+        workspace::Error::new(
+            CliOutcome::LocalFailure,
+            "CLI probe error output unavailable",
+        )
     })?;
     let mut group = Group {
         child,
@@ -201,31 +210,52 @@ async fn supervise(
         _ = cancel.cancelled() => Err(workspace::Error::new(CliOutcome::Cancelled, "CLI probe cancelled")),
         r = tokio::time::timeout(budget, work) => match r {
             Ok(Ok(output)) => Ok(output),
-            Ok(Err(_)) => Err(workspace::Error::new(CliOutcome::Protocol, "CLI probe output failed or exceeded its cap")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, "CLI probe output exceeded its cap")),
+            Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
         }
     };
-    signal_group(pid, rustix::process::Signal::TERM)?;
-    // A responsive leader may already be reaped; KILL still removes remaining helpers.
+    workspace::combine_finish(
+        result,
+        cleanup_group(&mut group, integrity, signal_group).await,
+    )
+}
+
+async fn cleanup_group(
+    group: &mut Group,
+    integrity: &detect::Integrity,
+    mut signal: impl FnMut(u32, rustix::process::Signal) -> Result<(), workspace::Error>,
+) -> Result<(), workspace::Error> {
+    let mut cleanup = signal(group.pid, rustix::process::Signal::TERM);
+    // Every stage runs even if signalling failed. The armed drop guard remains a final backstop.
     let _ = tokio::time::timeout(Duration::from_secs(2), group.child.wait()).await;
-    signal_group(pid, rustix::process::Signal::KILL)?;
-    match tokio::time::timeout(Duration::from_secs(2), group.child.wait()).await {
-        Ok(Ok(_)) => group.armed = false,
-        Ok(Err(e)) => return Err(workspace::Error::io(e)),
-        Err(_) => {
-            return Err(workspace::Error::new(
-                CliOutcome::Timeout,
-                "CLI process could not be reaped after KILL",
-            ));
+    let kill = signal(group.pid, rustix::process::Signal::KILL);
+    let killed = kill.is_ok();
+    cleanup = workspace::combine_finish(cleanup, kill);
+    let reap = match tokio::time::timeout(Duration::from_secs(2), group.child.wait()).await {
+        Ok(Ok(_)) => {
+            group.armed = !killed;
+            Ok(())
         }
-    }
-    if !integrity.unchanged() {
-        return Err(workspace::Error::new(
+        Ok(Err(e)) => Err(workspace::Error::new(
+            CliOutcome::LocalFailure,
+            format!("Could not reap CLI process: {e}"),
+        )),
+        Err(_) => Err(workspace::Error::new(
+            CliOutcome::LocalFailure,
+            "CLI process could not be reaped after KILL",
+        )),
+    };
+    cleanup = workspace::combine_finish(cleanup, reap);
+    let checked = if integrity.unchanged() {
+        Ok(())
+    } else {
+        Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
             "CLI changed during the probe; confirm again",
-        ));
-    }
-    result
+        ))
+    };
+    workspace::combine_finish(cleanup, checked)
 }
 
 #[cfg(all(test, unix))]
@@ -241,6 +271,94 @@ mod tests {
             interp: None,
             interp_sha256: None,
         }
+    }
+    #[tokio::test]
+    async fn term_failure_still_kills_reaps_and_rechecks_integrity() {
+        for rewrite in [false, true] {
+            let t = workspace::test_dir();
+            let bin = t.path().join("pinned");
+            fs::write(&bin, "original").unwrap();
+            let integrity = detect::Integrity::check(super::super::CliKind::Codex, &pin(&bin))
+                .await
+                .unwrap();
+            let mut command = Command::new("/bin/sh");
+            command
+                .args(["-c", "exec sleep 60"])
+                .process_group(0)
+                .kill_on_drop(true);
+            let child = command.spawn().unwrap();
+            let pid = child.id().unwrap();
+            let mut group = Group {
+                child,
+                pid,
+                armed: true,
+            };
+            let mut signals = Vec::new();
+            let err = cleanup_group(&mut group, &integrity, |pid, sig| {
+                signals.push(sig);
+                if sig == rustix::process::Signal::TERM {
+                    if rewrite {
+                        fs::write(&bin, "changed").unwrap();
+                    }
+                    Err(workspace::Error::new(
+                        CliOutcome::LocalFailure,
+                        "injected TERM failure",
+                    ))
+                } else {
+                    signal_group(pid, sig)
+                }
+            })
+            .await
+            .unwrap_err();
+            assert_eq!(
+                signals,
+                [rustix::process::Signal::TERM, rustix::process::Signal::KILL]
+            );
+            assert!(!group.armed, "leader was reaped");
+            assert!(group.child.try_wait().unwrap().is_some());
+            assert!(err.message.contains("injected TERM failure"));
+            assert_eq!(
+                err.outcome,
+                if rewrite {
+                    CliOutcome::Unconfirmed
+                } else {
+                    CliOutcome::LocalFailure
+                }
+            );
+            assert!(!super::super::health::retryable(&err.outcome));
+        }
+    }
+    #[tokio::test]
+    async fn spawn_failure_is_local_and_names_the_program() {
+        let t = workspace::test_dir();
+        let bin = t.path().join("not-executable");
+        fs::write(&bin, "native fixture").unwrap();
+        fs::set_permissions(&bin, fs::Permissions::from_mode(0o600)).unwrap();
+        let ws = std::sync::Arc::new(
+            Workspace::scratch(
+                super::super::CliKind::Codex,
+                "spawn",
+                &t.path().join("root"),
+                &t.path().join("home"),
+                false,
+            )
+            .unwrap(),
+        );
+        let err = probe(
+            &pin(&bin),
+            &["--version"],
+            &ws,
+            &CliSettings::default(),
+            &CancellationToken::new(),
+            Duration::from_secs(1),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(err.outcome, CliOutcome::LocalFailure);
+        assert!(!super::super::health::retryable(&err.outcome));
+        assert!(err.message.contains("Could not start CLI"));
+        assert!(err.message.contains("not-executable"));
+        assert!(!err.message.contains("workspace"));
     }
     #[tokio::test]
     async fn disallowed_probe_argv_spawns_nothing() {
@@ -539,10 +657,13 @@ mod cleanup_tests {
 
 fn signal_group(pid: u32, signal: rustix::process::Signal) -> Result<(), workspace::Error> {
     let pid = rustix::process::Pid::from_raw(pid as i32).ok_or_else(|| {
-        workspace::Error::new(CliOutcome::Failed(-1), "Invalid CLI process group")
+        workspace::Error::new(CliOutcome::LocalFailure, "Invalid CLI process group")
     })?;
     match rustix::process::kill_process_group(pid, signal) {
         Ok(()) | Err(rustix::io::Errno::SRCH) => Ok(()),
-        Err(e) => Err(workspace::Error::io(e.into())),
+        Err(e) => Err(workspace::Error::new(
+            CliOutcome::LocalFailure,
+            format!("Could not signal CLI process group: {e}"),
+        )),
     }
 }

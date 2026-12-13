@@ -123,22 +123,34 @@ fn stream_hash(path: &Path, h: &mut Sha256, mut runtime: Option<&mut Sha256>) ->
         }
     }
 }
-fn runtime_hash(kind: CliKind, bin: &Path) -> Option<String> {
+pub(crate) fn runtime_hash(kind: CliKind, bin: &Path) -> Option<String> {
     let files = kind.runtime_files(bin);
     if files.is_empty() {
         return None;
     }
     let mut h = Sha256::new();
     for file in files {
+        hash_runtime_name(&mut h, bin, &file);
         h.update(fs::metadata(&file).ok()?.len().to_le_bytes());
         stream_hash(&file, &mut h, None)?;
     }
     Some(format!("{:x}", h.finalize()))
 }
+fn hash_runtime_name(digest: &mut Sha256, bin: &Path, file: &Path) {
+    let name = file
+        .strip_prefix(bin.parent().unwrap_or(Path::new("/")))
+        .unwrap_or(file);
+    let bytes = name.as_os_str().as_encoded_bytes();
+    digest.update((bytes.len() as u64).to_le_bytes());
+    digest.update(bytes);
+}
 /// A check hashes each unique path once, then detects replacements or writes from
 /// identity/size/mtime/ctime before and after every probe. No cache crosses checks.
 #[derive(Clone)]
 pub(crate) struct Integrity {
+    kind: CliKind,
+    bin: PathBuf,
+    runtime_files: Vec<PathBuf>,
     files: BTreeMap<PathBuf, FileStamp>,
 }
 #[derive(Clone, PartialEq, Eq)]
@@ -177,6 +189,7 @@ impl Integrity {
             let mut runtime = Sha256::new();
             let mut hashes = BTreeMap::new();
             for path in &runtime_files {
+                hash_runtime_name(&mut runtime, &pin.bin, path);
                 runtime.update(before.get(path)?.len.to_le_bytes());
                 let mut digest = Sha256::new();
                 stream_hash(path, &mut digest, Some(&mut runtime))?;
@@ -203,7 +216,12 @@ impl Integrity {
             if runtime_hash != pin.runtime_sha256 {
                 return None;
             }
-            let result = Self { files: before };
+            let result = Self {
+                kind,
+                bin: pin.bin.clone(),
+                runtime_files,
+                files: before,
+            };
             result.unchanged().then_some(result)
         })
         .await
@@ -211,9 +229,11 @@ impl Integrity {
         .flatten()
     }
     pub(crate) fn unchanged(&self) -> bool {
-        self.files
-            .iter()
-            .all(|(p, before)| stamp(p).as_ref() == Some(before))
+        self.kind.runtime_files(&self.bin) == self.runtime_files
+            && self
+                .files
+                .iter()
+                .all(|(p, before)| stamp(p).as_ref() == Some(before))
     }
 }
 pub async fn pin_matches_async(kind: CliKind, pin: &Pin) -> bool {
@@ -285,20 +305,6 @@ pub fn interpreter(
         }
         check_path(Path::new(parts[0]), launch).map(Some)
     }
-}
-pub fn pin_matches(kind: CliKind, pin: &Pin) -> bool {
-    if pin.version.is_empty() || hash(&pin.bin).as_deref() != Some(&pin.sha256) {
-        return false;
-    }
-    if shebang(&pin.bin).is_some() && pin.interp.is_none() {
-        return false;
-    }
-    match (&pin.interp, &pin.interp_sha256) {
-        (Some(p), Some(h)) if p.is_absolute() && hash(p).as_ref() == Some(h) => {}
-        (None, None) => {}
-        _ => return false,
-    }
-    runtime_hash(kind, &pin.bin) == pin.runtime_sha256
 }
 pub struct ProbeControl<'a> {
     pub cancel: &'a CancellationToken,
@@ -452,6 +458,97 @@ mod tests {
         assert_eq!(shebang(&device_link), None);
     }
     #[tokio::test]
+    async fn every_known_runtime_inventory_rejects_payload_changes_and_links() {
+        for (kind, launcher, names) in [
+            (
+                CliKind::Qwen,
+                "cli-entry.js",
+                vec![
+                    "package.json",
+                    "cli.js",
+                    "chunks/runtime.js",
+                    "node_modules/dependency/index.js",
+                ],
+            ),
+            (
+                CliKind::Gemini,
+                "bundle/gemini.js",
+                vec![
+                    "package.json",
+                    "bundle/chunk.js",
+                    "node_modules/dependency/index.js",
+                ],
+            ),
+            (
+                CliKind::Kimi,
+                "dist/main.mjs",
+                vec![
+                    "package.json",
+                    "dist/addon.node",
+                    "node_modules/dependency/index.js",
+                ],
+            ),
+            (
+                CliKind::Muse,
+                "muse",
+                vec![".muse-version", "muse-bin-1.4.28-R10562.1"],
+            ),
+            (
+                CliKind::Codex,
+                "bin/codex",
+                vec![
+                    "codex-package.json",
+                    "bin/codex-exec-server",
+                    "bin/codex-code-mode-host",
+                    "codex-resources/bwrap",
+                    "codex-path/rg",
+                ],
+            ),
+        ] {
+            let t = workspace::test_dir();
+            let bin = t.path().join(launcher);
+            for name in std::iter::once(launcher).chain(names.iter().copied()) {
+                let path = t.path().join(name);
+                fs::create_dir_all(path.parent().unwrap()).unwrap();
+                fs::write(path, name).unwrap();
+            }
+            let pin = Pin {
+                sha256: hash(&bin).unwrap(),
+                runtime_sha256: runtime_hash(kind, &bin),
+                bin,
+                version: "1".into(),
+                interp: None,
+                interp_sha256: None,
+            };
+            assert!(pin.runtime_sha256.is_some());
+            for name in names {
+                let path = t.path().join(name);
+                let before = fs::read(&path).unwrap();
+                let integrity = Integrity::check(kind, &pin).await.unwrap();
+                fs::write(&path, "changed").unwrap();
+                assert!(!integrity.unchanged(), "{kind:?}: {name}");
+                assert!(
+                    Integrity::check(kind, &pin).await.is_none(),
+                    "{kind:?}: {name}"
+                );
+                fs::write(&path, &before).unwrap();
+                let renamed = path.with_extension("renamed");
+                fs::rename(&path, &renamed).unwrap();
+                assert!(Integrity::check(kind, &pin).await.is_none());
+                fs::rename(&renamed, &path).unwrap();
+                let outside = tempfile::tempdir().unwrap();
+                let target = outside.path().join("outside-payload");
+                fs::write(&target, &before).unwrap();
+                fs::remove_file(&path).unwrap();
+                std::os::unix::fs::symlink(&target, &path).unwrap();
+                assert!(Integrity::check(kind, &pin).await.is_none());
+                fs::remove_file(&path).unwrap();
+                fs::remove_file(target).unwrap();
+                fs::write(&path, &before).unwrap();
+            }
+        }
+    }
+    #[tokio::test]
     async fn integrity_hashes_binary_interpreter_and_runtime_once_per_check() {
         let t = crate::cli_seats::workspace::test_dir();
         let bin = t.path().join("launcher.js");
@@ -585,7 +682,7 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(p.interp.as_ref(), Some(&fs::canonicalize(&node).unwrap()));
-        assert!(pin_matches(CliKind::Codex, &p));
+        assert!(pin_matches_async(CliKind::Codex, &p).await);
         assert_eq!(p.version, "fake-1");
         let lines = pin_lines(CliKind::Codex, &p);
         let save = t.path().join("seats.env");
@@ -595,7 +692,7 @@ mod tests {
         let (_, s) = super::super::configure::parse(&values, &[], Default::default()).unwrap();
         assert_eq!(s.pins[&CliKind::Codex], p);
         fs::write(node, "changed").unwrap();
-        assert!(!pin_matches(CliKind::Codex, &p));
+        assert!(!pin_matches_async(CliKind::Codex, &p).await);
     }
     #[test]
     fn repo_interpreters_fail() {
@@ -606,8 +703,8 @@ mod tests {
         fs::copy("/bin/sh", t.path().join("node")).unwrap();
         assert!(interpreter(&b, t.path(), &e, None).is_err());
     }
-    #[test]
-    fn a_changed_file_breaks_the_pin() {
+    #[tokio::test]
+    async fn a_changed_file_breaks_the_pin() {
         let t = crate::cli_seats::workspace::test_dir();
         let b = binary(&t, "native");
         let p = Pin {
@@ -618,9 +715,9 @@ mod tests {
             interp: None,
             interp_sha256: None,
         };
-        assert!(pin_matches(CliKind::Codex, &p));
+        assert!(pin_matches_async(CliKind::Codex, &p).await);
         fs::write(b, "changed").unwrap();
-        assert!(!pin_matches(CliKind::Codex, &p));
+        assert!(!pin_matches_async(CliKind::Codex, &p).await);
     }
     #[tokio::test]
     async fn hanging_version_times_out_and_reaps_group() {
@@ -707,8 +804,8 @@ mod tests {
         assert_eq!(p.version, "fake-1");
         assert_eq!(p.interp, Some(fs::canonicalize("/bin/sh").unwrap()));
     }
-    #[test]
-    fn pin_fields_fail_independently_and_kind_is_explicit() {
+    #[tokio::test]
+    async fn pin_fields_fail_independently_and_kind_is_explicit() {
         let t = crate::cli_seats::workspace::test_dir();
         let bin = t.path().join("arbitrary.js");
         fs::write(&bin, "#!/bin/sh\n").unwrap();
@@ -721,18 +818,19 @@ mod tests {
             interp_sha256: hash(&interp),
             interp: Some(interp),
         };
-        assert!(pin_matches(CliKind::Codex, &pin));
-        for n in 0..3 {
+        assert!(pin_matches_async(CliKind::Codex, &pin).await);
+        for n in 0..4 {
             let mut p = pin.clone();
             match n {
                 0 => p.version.clear(),
                 1 => p.runtime_sha256 = None,
+                2 => p.interp_sha256 = None,
                 _ => {
                     p.interp = None;
                     p.interp_sha256 = None;
                 }
             }
-            assert!(!pin_matches(CliKind::Codex, &p));
+            assert!(!pin_matches_async(CliKind::Codex, &p).await);
         }
     }
 }

@@ -29,6 +29,7 @@ pub enum CliOutcome {
     Protocol,
     Safety,
     NoText,
+    LocalFailure,
     Failed(i32),
 }
 #[derive(Clone, Debug)]
@@ -267,6 +268,7 @@ mod tests {
             CliOutcome::Protocol,
             CliOutcome::Safety,
             CliOutcome::NoText,
+            CliOutcome::LocalFailure,
         ] {
             assert!(!retryable(&o));
         }
@@ -486,17 +488,70 @@ mod synthetic_tests {
     }
     #[tokio::test]
     async fn missing_pin_fields_are_unconfirmed() {
-        let (_t, p, e) = fixture("echo unknown");
-        for which in 0..3 {
+        let (_t, mut p, e) = fixture("echo unknown");
+        let bin = p.bin.with_extension("js");
+        fs::rename(&p.bin, &bin).unwrap();
+        p.bin = bin;
+        p.runtime_sha256 = detect::runtime_hash(CliKind::Codex, &p.bin);
+        assert!(detect::Integrity::check(CliKind::Codex, &p).await.is_some());
+        for which in 0..4 {
             let mut p = p.clone();
             match which {
                 0 => p.version.clear(),
                 1 => p.interp = None,
-                _ => p.interp_sha256 = None,
+                2 => p.interp_sha256 = None,
+                _ => p.runtime_sha256 = None,
             }
             let h = check(CliKind::Codex, &p, &e, &CliSettings::default()).await;
             assert_eq!(h.outcome, Some(CliOutcome::Unconfirmed));
         }
+    }
+    #[tokio::test]
+    async fn rewritten_binary_interpreter_and_bundle_are_unconfirmed_without_spawning() {
+        let t = workspace::test_dir();
+        let root = t.path().join("package");
+        fs::create_dir_all(root.join("chunks")).unwrap();
+        let bin = root.join("cli-entry.js");
+        let runtime = root.join("cli.js");
+        let interp = t.path().join("node");
+        fs::write(root.join("package.json"), "{}").unwrap();
+        fs::write(&bin, "#!/usr/bin/env node\nlauncher").unwrap();
+        fs::write(&runtime, "runtime one").unwrap();
+        fs::write(&interp, "interpreter one").unwrap();
+        let p = Pin {
+            sha256: detect::hash(&bin).unwrap(),
+            version: "1".into(),
+            runtime_sha256: detect::runtime_hash(CliKind::Qwen, &bin),
+            interp_sha256: detect::hash(&interp),
+            interp: Some(interp.clone()),
+            bin: bin.clone(),
+        };
+        let settings = CliSettings::default();
+        let env = BTreeMap::new();
+        assert_eq!(
+            check(CliKind::Qwen, &p, &env, &settings).await.outcome,
+            Some(CliOutcome::NotAdmitted)
+        );
+        for file in [&bin, &interp, &runtime] {
+            let before = fs::read(file).unwrap();
+            let integrity = detect::Integrity::check(CliKind::Qwen, &p).await.unwrap();
+            fs::write(file, "changed").unwrap();
+            assert!(!integrity.unchanged());
+            assert!(detect::Integrity::check(CliKind::Qwen, &p).await.is_none());
+            assert_eq!(
+                check(CliKind::Qwen, &p, &env, &settings).await.outcome,
+                Some(CliOutcome::Unconfirmed)
+            );
+            fs::write(file, before).unwrap();
+        }
+        let integrity = detect::Integrity::check(CliKind::Qwen, &p).await.unwrap();
+        let added = root.join("chunks/new.js");
+        fs::write(&added, "new runtime").unwrap();
+        assert!(!integrity.unchanged());
+        assert!(detect::Integrity::check(CliKind::Qwen, &p).await.is_none());
+        fs::remove_file(added).unwrap();
+        fs::rename(&runtime, root.join("renamed.js")).unwrap();
+        assert!(detect::Integrity::check(CliKind::Qwen, &p).await.is_none());
     }
     #[tokio::test]
     async fn io_error_has_workspace_message_only() {
@@ -525,8 +580,8 @@ mod synthetic_tests {
             true,
         )
         .await;
-        assert_eq!(h.outcome, Some(CliOutcome::Failed(-1)));
-        assert!(h.detail.contains("could not create a private workspace"));
+        assert_eq!(h.outcome, Some(CliOutcome::LocalFailure));
+        assert!(h.detail.contains("local CLI filesystem operation failed"));
         assert!(h.detail.contains("prompt.md"));
         assert!(
             h.detail.to_ascii_lowercase().contains("directory"),

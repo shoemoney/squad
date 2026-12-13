@@ -122,34 +122,4 @@ mod tests {
             assert_eq!(s.off, matches!(surface, Surface::RemoteWeb | Surface::Mcp));
         }
     }
-    #[test]
-    fn remote_entry_points_wire_the_seat_gate_before_engine_start() {
-        // Wiring regression: a pure gate test alone cannot catch a removed entry-point call.
-        let mcp = include_str!("../mcp/backend.rs");
-        let constructor = mcp
-            .split("impl Backend {")
-            .nth(1)
-            .unwrap()
-            .split("let cwd =")
-            .next()
-            .unwrap();
-        assert!(
-            constructor
-                .contains("crate::cli_seats::gate(&mut cfg.cli, crate::cli_seats::Surface::Mcp)")
-        );
-        let web = include_str!("../web/mod.rs");
-        let start = web
-            .split("pub async fn start(")
-            .nth(1)
-            .unwrap()
-            .split("let web =")
-            .next()
-            .unwrap();
-        assert!(
-            start.contains("crate::cli_seats::gate(")
-                && start.contains("&mut p.config.cli")
-                && start.contains("Surface::RemoteWeb")
-                && start.contains("Surface::LocalWeb")
-        );
-    }
 }

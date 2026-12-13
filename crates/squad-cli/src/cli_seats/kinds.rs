@@ -78,12 +78,111 @@ impl CliKind {
     pub fn isolation(self) -> Isolation {
         Isolation::PrivateHome
     }
-    // Rotation is unproven for every kind: conservatively serialize every credential copy.
+    /// Kimi is rotating per §4.6; Qwen/Grok refresh in the surface evidence.
+    /// All other kinds remain VERIFY and conservatively serialized until proof.
     pub fn rotating(self) -> bool {
-        true
+        self.login_rotates().unwrap_or(true)
     }
+    fn login_rotates(self) -> Option<bool> {
+        match self {
+            Self::Kimi | Self::Qwen | Self::Grok => Some(true),
+            Self::Codex | Self::Claude | Self::Gemini | Self::Muse | Self::Opencode => None,
+        }
+    }
+    pub(crate) fn resolved_concurrency(requested: u8, rotating: bool) -> u8 {
+        if rotating { 1 } else { requested }
+    }
+    /// Syntax-only completeness check; parsing must never inspect program files.
+    pub fn requires_runtime_pin(self, bin: &Path) -> bool {
+        matches!(
+            bin.extension().and_then(|s| s.to_str()),
+            Some("js" | "mjs" | "cjs")
+        ) || (self == Self::Muse && bin.file_name().is_some_and(|n| n == "muse"))
+            || (self == Self::Codex
+                && bin.file_name().is_some_and(|n| n == "codex")
+                && bin
+                    .parent()
+                    .and_then(Path::file_name)
+                    .is_some_and(|n| n == "bin"))
+    }
+    /// Inventories known package layouts from the offline surface evidence.
+    /// Unknown layouts remain unadmitted; a launcher digest is not bundle proof.
     pub fn runtime_files(self, bin: &Path) -> Vec<PathBuf> {
-        if bin.extension().is_some_and(|e| e == "js") {
+        let parent = bin.parent().unwrap_or(Path::new("/"));
+        let package = match self {
+            Self::Qwen if bin.file_name().is_some_and(|n| n == "cli-entry.js") => Some(parent),
+            Self::Gemini if parent.file_name().is_some_and(|n| n == "bundle") => parent.parent(),
+            Self::Kimi
+                if bin.file_name().is_some_and(|n| n == "main.mjs")
+                    && parent.file_name().is_some_and(|n| n == "dist") =>
+            {
+                parent.parent()
+            }
+            _ => None,
+        };
+        if let Some(root) = package {
+            let mut files = vec![root.join("package.json")];
+            if self == Self::Qwen {
+                files.push(root.join("cli.js"));
+            }
+            // Include bundled chunks, native assets and dependencies. Refuse symlinks
+            // during hashing rather than following an unaudited external dependency.
+            if inventory(root, &mut files).is_err() {
+                files.push(root.to_owned());
+            }
+            files.sort();
+            files.dedup();
+            return files;
+        }
+        if self == Self::Muse && bin.file_name().is_some_and(|n| n == "muse") {
+            let mut files = vec![parent.join(".muse-version")];
+            // Inventory all adjacent versioned payloads rather than trusting the
+            // mutable selector. Missing/linked/unreadable files fail pin checks.
+            match std::fs::read_dir(parent) {
+                Ok(entries) => {
+                    for entry in entries {
+                        match entry {
+                            Ok(entry)
+                                if entry.file_name().to_string_lossy().starts_with("muse-bin-") =>
+                            {
+                                files.push(entry.path())
+                            }
+                            Ok(_) => {}
+                            Err(_) => files.push(parent.to_owned()),
+                        }
+                    }
+                }
+                Err(_) => files.push(parent.to_owned()),
+            }
+            if files.len() == 1 {
+                files.push(parent.to_owned());
+            }
+            files.sort();
+            return files;
+        }
+        if self == Self::Codex
+            && bin.file_name().is_some_and(|n| n == "codex")
+            && parent.file_name().is_some_and(|n| n == "bin")
+            && let Some(root) = parent.parent()
+        {
+            let mut files = vec![
+                root.join("codex-package.json"),
+                parent.join("codex-exec-server"),
+                parent.join("codex-code-mode-host"),
+            ];
+            for dir in ["codex-resources", "codex-path"] {
+                if inventory(&root.join(dir), &mut files).is_err() {
+                    files.push(root.to_owned());
+                }
+            }
+            files.sort();
+            files.dedup();
+            return files;
+        }
+        if matches!(
+            bin.extension().and_then(|s| s.to_str()),
+            Some("js" | "mjs" | "cjs")
+        ) {
             vec![bin.to_owned()]
         } else {
             Vec::new()
@@ -136,21 +235,6 @@ impl CliKind {
             self.bin_name(),
             self.missing_proof()
         ))
-    }
-    pub fn login_files(self) -> &'static [&'static str] {
-        match self {
-            Self::Codex => &[".codex/auth.json"],
-            Self::Claude => &[".claude/.credentials.json"],
-            Self::Gemini => &[".gemini/oauth_creds.json", ".gemini/google_accounts.json"],
-            Self::Qwen => &[
-                ".qwen/subscription_credentials.json",
-                ".qwen/oauth_creds.json",
-            ],
-            Self::Grok => &[".grok/auth.json"],
-            Self::Muse => &[".config/muse/auth.json"],
-            Self::Kimi => &[".kimi-code/credentials/kimi-code.json"],
-            Self::Opencode => &[],
-        }
     }
     /// Resolve parent login locations independently from the owned child homes.
     pub fn login_paths(
@@ -302,6 +386,26 @@ impl CliKind {
             .collect()
     }
 }
+// Bounded traversal: unreadable, oversized or linked inventories cannot be confirmed.
+fn inventory(root: &Path, files: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    let mut dirs = vec![root.to_owned()];
+    let mut visited = 0;
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            visited += 1;
+            if visited > 100_000 {
+                return Err(std::io::Error::other("runtime inventory exceeds limit"));
+            }
+            if entry.file_type()?.is_dir() {
+                dirs.push(entry.path());
+            } else {
+                files.push(entry.path());
+            }
+        }
+    }
+    Ok(())
+}
 pub fn valid_model(model: &str) -> bool {
     !model.is_empty()
         && !model.starts_with('-')
@@ -336,6 +440,90 @@ fn argv_draft(model: Option<&str>) -> Result<Vec<String>, String> {
 mod tests {
     use super::*;
     #[test]
+    fn rotating_and_verify_kinds_serialize_but_nonrotating_preserves_range() {
+        for n in 1..=4 {
+            assert_eq!(CliKind::resolved_concurrency(n, true), 1);
+            assert_eq!(CliKind::resolved_concurrency(n, false), n);
+        }
+        for kind in CliKind::ALL {
+            assert!(kind.rotating());
+        }
+        assert_eq!(CliKind::Kimi.login_rotates(), Some(true));
+        assert_eq!(CliKind::Codex.login_rotates(), None);
+    }
+    #[test]
+    fn known_package_runtime_inventories_include_chunks_dependencies_and_native_assets() {
+        for (kind, launcher) in [
+            (CliKind::Qwen, "cli-entry.js"),
+            (CliKind::Gemini, "bundle/gemini.js"),
+            (CliKind::Kimi, "dist/main.mjs"),
+        ] {
+            let t = tempfile::tempdir().unwrap();
+            let root = t.path();
+            for name in [
+                launcher,
+                "package.json",
+                "cli.js",
+                "chunks/runtime.js",
+                "node_modules/dependency/index.js",
+                "native/addon.node",
+            ] {
+                let path = root.join(name);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(path, name).unwrap();
+            }
+            let files = kind.runtime_files(&root.join(launcher));
+            for name in [
+                launcher,
+                "package.json",
+                "cli.js",
+                "chunks/runtime.js",
+                "node_modules/dependency/index.js",
+                "native/addon.node",
+            ] {
+                assert!(files.contains(&root.join(name)), "{kind:?}: {name}");
+            }
+            assert!(files.windows(2).all(|w| w[0] < w[1]));
+            assert!(!kind.admitted());
+        }
+    }
+    #[test]
+    fn muse_and_codex_known_native_payloads_are_inventoried() {
+        let t = tempfile::tempdir().unwrap();
+        let root = t.path();
+        for name in [
+            ".muse-version",
+            "muse-bin-1.4.28-R10562.1",
+            "codex-package.json",
+            "bin/codex",
+            "bin/codex-exec-server",
+            "bin/codex-code-mode-host",
+            "codex-resources/bwrap",
+            "codex-path/rg",
+        ] {
+            let path = root.join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, name).unwrap();
+        }
+        assert_eq!(
+            CliKind::Muse.runtime_files(&root.join("muse")),
+            [
+                root.join(".muse-version"),
+                root.join("muse-bin-1.4.28-R10562.1")
+            ]
+        );
+        let files = CliKind::Codex.runtime_files(&root.join("bin/codex"));
+        for name in [
+            "codex-package.json",
+            "bin/codex-exec-server",
+            "bin/codex-code-mode-host",
+            "codex-resources/bwrap",
+            "codex-path/rg",
+        ] {
+            assert!(files.contains(&root.join(name)));
+        }
+    }
+    #[test]
     fn an_unadmitted_kind_has_no_argv() {
         for k in CliKind::ALL {
             assert!(!k.admitted());
@@ -365,7 +553,7 @@ mod tests {
         }
     }
     #[test]
-    fn argv_is_allow_listed_for_every_admitted_kind() {
+    fn codex_argv_draft_is_allow_listed_by_captured_help() {
         let args = argv_draft(Some("gpt-sol")).unwrap();
         let help = include_str!("../../tests/fixtures/cli/codex/help-0.177.3.txt");
         let documented: std::collections::BTreeSet<_> = help

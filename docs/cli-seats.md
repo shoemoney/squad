@@ -21,7 +21,7 @@ Seat keys may come from the process environment, an explicit `--env-file`, or th
 config-folder file. `seats.env` beside the config-folder `.env` is always read, even
 when a launch-folder file was selected. Only seat/CLI keys are read from `seats.env`.
 Precedence: process environment, then seats.env, then the selected file.
-Doctor names ignored launch keys and selected-file keys shadowed by seats.env.
+Doctor names ignored launch keys, selected-file keys shadowed by seats.env and truthy kill switches that remain in force despite a later false value.
 Loading and inspecting seats never writes configuration or call records; reading an existing call record may create its advisory lock file.
 
 Member keys are `SQUAD_SEAT_<NICK>`. Role keys are `SQUAD_LEADER_SEAT`,
@@ -80,8 +80,11 @@ and atomic refresh write-back, with conflict detection. **Production credential
 copying remains barred while every kind is unadmitted.** All credential tests use
 synthetic homes and fake files. No real login is touched by Phase 1 diagnostics.
 
-Rotation has not been proven per kind; all concurrency overrides conservatively
-resolve to 1. Call accounting in this phase is read-only, under the shared lock.
+Kimi rotates logins (§4.6 of the plan); the Qwen and Grok surface evidence also
+identifies refresh writes. Codex, Claude, Gemini, Muse and opencode remain VERIFY
+for login rotation, so their concurrency overrides conservatively resolve to 1 too.
+The resolver preserves the configured range 1–4 for a kind proven nonrotating;
+no current kind has that proof. Call accounting in this phase is read-only, under the shared lock.
 Malformed records refuse CLI work rather than displaying a fabricated zero.
 
 ## Admission checklist (all pending)
@@ -127,12 +130,25 @@ Phase 1 is dark: every kind remains unadmitted. No live login, model, tool-denia
 refresh or system-isolation proof has been performed. Later phases own routing,
 consent pickers, counting spawns and admission.
 
-- `rustix` is an added dependency for the current uid used by owner checks; `sha2`
+- `rustix` is an added dependency for the current uid used by owner checks and
+  in-process process-group TERM/KILL signals. This replaces the plan's system
+  `kill` program, avoiding an external executable and its PATH resolution. `sha2`
   hashes pins and credential-lock paths. Locks use Rust's file-lock API rather than
   a separate locking crate or the external `flock` utility.
-- Admission evidence is incomplete for every kind. Runtime inventories currently
-  cover only `.js` launchers themselves, not their full dependency bundles. No
-  extra inherited environment variables are admitted; concurrency resolves to one.
+- Admission evidence is incomplete for every kind. Known Qwen `cli-entry.js`,
+  Gemini `bundle/gemini.js` and Kimi `dist/main.mjs` layouts inventory their package
+  files, including manifests, chunks, dependencies and native assets. Qwen also
+  requires the sibling `cli.js`. Known Codex standalone packages inventory their
+  manifest, companion executables, resources and auxiliary PATH directory. The
+  Muse launcher inventories `.muse-version` and adjacent versioned payloads.
+  Runtime hashes bind names and bytes; additions, removals, renames and writes
+  invalidate integrity. Earlier launcher-only runtime digests require confirmation
+  again. Linked, unreadable or oversized package inventories are
+  refused. Alternate layouts and transitive system dependencies remain unaudited;
+  a generic JS/MJS/CJS launcher pin alone never proves a complete bundle. Claude
+  native and opencode runtime dependencies remain unproven. Every kind stays
+  unadmitted. No extra inherited environment variables are admitted; fixed HOME,
+  PATH and other owned values always win over reviewed pass-through names.
 - The public `from_entries` signature remains compatible; `load` carries launch
   ceilings through an internal `from_entries_with_limits` entry point. The
   read-only `CallCounter::today` API is async and returns `Result`, allowing
@@ -159,6 +175,12 @@ consent pickers, counting spawns and admission.
   (`051b66ba1`), then reproduced byte for byte on this branch.
 - Probes drain pipes for 100 ms after the leader exits, then terminate its process
   group so inherited pipes cannot consume the remaining ten-second probe budget.
+- Local filesystem, spawn, signal and reap failures have a nonretryable
+  `LocalFailure` outcome, separate from unknown CLI exits. Spawn errors name the
+  program. A TERM failure still proceeds through KILL, reap and integrity checks;
+  awaited errors retain earlier cleanup failures in their detail.
+- Doctor labels each CLI seat separately from its OpenRouter member, gives that
+  seat its own next step, and prints one shared Next/Inspect/Exit footer.
 - Phase 1 keeps shared workspace references through supervisor cleanup. A dropped
   caller has no receiver for cleanup errors; awaited health/confirmation paths
   always report cleanup errors, combined with any probe failure.
@@ -199,7 +221,7 @@ s = p.read_text().replace(
     '.join("tests/fixtures/golden/idea.json"), actual).unwrap();')
 p.write_text(s)
 PY
-(cd "$capture" && CARGO_TARGET_DIR=/data/cache/targets/cli-seats-p1 CARGO_BUILD_JOBS=12 nice -n 10 cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8)
+(cd "$capture" && CARGO_TARGET_DIR="$capture/target" CARGO_BUILD_JOBS=12 nice -n 10 cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8)
 diff -ru "$repo/crates/squad-cli/tests/fixtures/golden" "$capture/crates/squad-cli/tests/fixtures/golden"
 git -C "$repo" diff --exit-code -- crates/squad-cli/tests/fixtures/golden
 ```

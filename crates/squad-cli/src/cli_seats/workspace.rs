@@ -35,8 +35,8 @@ impl Error {
     }
     pub fn io(cause: std::io::Error) -> Self {
         Self::new(
-            CliOutcome::Failed(-1),
-            format!("Squad could not create a private workspace: {cause}. Nothing was sent."),
+            CliOutcome::LocalFailure,
+            format!("Squad local CLI filesystem operation failed: {cause}."),
         )
     }
 }
@@ -105,6 +105,13 @@ pub fn check_ancestors(root: &Path, real_home: &Path) -> Result<(), Error> {
     if root.starts_with(&home) {
         return Err(unsafe_root(root, "root must be outside the real HOME"));
     }
+    #[cfg(test)]
+    let boundary = test_boundary(root);
+    #[cfg(not(test))]
+    let boundary: Option<PathBuf> = None;
+    walk_ancestors(root, boundary.as_deref(), inspect_ancestor)
+}
+fn inspect_ancestor(ancestor: &Path) -> Result<(), Error> {
     const MARKERS: [&str; 20] = [
         ".env",
         ".git",
@@ -127,47 +134,52 @@ pub fn check_ancestors(root: &Path, real_home: &Path) -> Result<(), Error> {
         ".cursorrules",
         ".clinerules",
     ];
-    #[cfg(test)]
-    let boundary = test_boundary(root);
-    #[cfg(not(test))]
-    let boundary: Option<PathBuf> = None;
-    for ancestor in root
-        .ancestors()
-        .take_while(|a| boundary.as_ref().is_none_or(|b| a.starts_with(b)))
-    {
-        match fs::symlink_metadata(ancestor) {
-            Ok(m) => {
-                if m.file_type().is_symlink() || !m.is_dir() {
-                    return Err(unsafe_root(
-                        ancestor,
-                        "ancestor must be a directory and cannot be a symlink",
-                    ));
-                }
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(_) => {
+    match fs::symlink_metadata(ancestor) {
+        Ok(m) => {
+            if m.file_type().is_symlink() || !m.is_dir() {
                 return Err(unsafe_root(
                     ancestor,
-                    "path cannot be inspected or resolved",
+                    "ancestor must be a directory and cannot be a symlink",
                 ));
             }
         }
-        for e in fs::read_dir(ancestor)
-            .map_err(|_| unsafe_root(ancestor, "path cannot be inspected or resolved"))?
-        {
-            let e = e.map_err(|_| unsafe_root(ancestor, "path cannot be inspected or resolved"))?;
-            if MARKERS.contains(
-                &e.file_name()
-                    .to_string_lossy()
-                    .to_ascii_lowercase()
-                    .as_str(),
-            ) {
-                return Err(unsafe_root(
-                    &e.path(),
-                    "ancestor contains a CLI configuration or guidance marker",
-                ));
-            }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(_) => {
+            return Err(unsafe_root(
+                ancestor,
+                "path cannot be inspected or resolved",
+            ));
         }
+    }
+    for e in fs::read_dir(ancestor)
+        .map_err(|_| unsafe_root(ancestor, "path cannot be inspected or resolved"))?
+    {
+        let e = e.map_err(|_| unsafe_root(ancestor, "path cannot be inspected or resolved"))?;
+        if MARKERS.contains(
+            &e.file_name()
+                .to_string_lossy()
+                .to_ascii_lowercase()
+                .as_str(),
+        ) {
+            return Err(unsafe_root(
+                &e.path(),
+                "ancestor contains a CLI configuration or guidance marker",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn walk_ancestors(
+    root: &Path,
+    boundary: Option<&Path>,
+    mut inspect: impl FnMut(&Path) -> Result<(), Error>,
+) -> Result<(), Error> {
+    for ancestor in root
+        .ancestors()
+        .take_while(|a| boundary.is_none_or(|b| a.starts_with(b)))
+    {
+        inspect(ancestor)?;
     }
     Ok(())
 }
@@ -477,7 +489,7 @@ impl Workspace {
         match std::sync::Arc::try_unwrap(ws) {
             Ok(mut ws) => ws.finish(),
             Err(_) => Err(Error::new(
-                CliOutcome::Failed(-1),
+                CliOutcome::LocalFailure,
                 "CLI workspace is still in use",
             )),
         }
@@ -573,7 +585,7 @@ pub fn child_env(
     pin: Option<&super::Pin>,
     admitted: &BTreeMap<String, String>,
 ) -> BTreeMap<String, String> {
-    let mut env = BTreeMap::new();
+    let mut env = admitted.clone();
     for (k, p) in [
         ("HOME", ws.home.clone()),
         ("XDG_CONFIG_HOME", ws.dir.join("config")),
@@ -600,7 +612,6 @@ pub fn child_env(
         ("NO_COLOR".into(), "1".into()),
         ("TERM".into(), "dumb".into()),
     ]);
-    env.extend(admitted.clone());
     env.extend(ws.kind.update_off_env());
     if matches!(ws.kind, CliKind::Gemini | CliKind::Qwen) {
         let prefix = if ws.kind == CliKind::Gemini {
@@ -632,6 +643,84 @@ mod tests {
         fs::create_dir(&home).unwrap();
         let w = Workspace::scratch(kind, "test", &root, &home, false).unwrap();
         (t, w)
+    }
+    #[test]
+    fn production_ancestor_walk_visits_slash_under_a_controlled_root() {
+        let t = test_dir();
+        let logical = Path::new("/controlled/deep/root");
+        let mut visited = Vec::new();
+        walk_ancestors(logical, None, |ancestor| {
+            visited.push(ancestor.to_owned());
+            let mapped = t.path().join(ancestor.strip_prefix("/").unwrap());
+            fs::create_dir_all(&mapped).unwrap();
+            inspect_ancestor(&mapped)
+        })
+        .unwrap();
+        assert_eq!(
+            visited,
+            [
+                "/controlled/deep/root",
+                "/controlled/deep",
+                "/controlled",
+                "/"
+            ]
+            .map(PathBuf::from)
+        );
+        fs::write(t.path().join("AGENTS.md"), "controlled root guidance").unwrap();
+        let err = walk_ancestors(logical, None, |ancestor| {
+            let mapped = t.path().join(ancestor.strip_prefix("/").unwrap());
+            inspect_ancestor(&mapped)
+        })
+        .unwrap_err();
+        assert_eq!(err.outcome, CliOutcome::UnsafeRoot);
+    }
+    #[test]
+    fn fixed_child_environment_wins_over_reviewed_pass_through() {
+        for kind in CliKind::ALL {
+            let (_t, ws) = fixture(kind);
+            let fixed = child_env(&ws, None, &BTreeMap::new());
+            let mut injected: BTreeMap<_, _> = fixed
+                .keys()
+                .map(|k| (k.clone(), "foreign".into()))
+                .collect();
+            injected.insert("SQUAD_REVIEWED_TEST_VALUE".into(), "allowed".into());
+            let actual = child_env(&ws, None, &injected);
+            for (key, value) in fixed {
+                assert_eq!(actual[&key], value, "{kind:?}: {key}");
+            }
+            assert_eq!(actual["SQUAD_REVIEWED_TEST_VALUE"], "allowed");
+        }
+    }
+    #[test]
+    fn every_kind_refuses_each_system_path_at_use_time() {
+        for kind in CliKind::ALL {
+            let (t, mut ws) = fixture(kind);
+            let paths: Vec<_> = kind
+                .system_config_paths()
+                .iter()
+                .map(|p| t.path().join(p.trim_start_matches('/')))
+                .collect();
+            ws.system_paths = paths.clone();
+            ws.recheck().unwrap();
+            for path in paths {
+                fs::create_dir_all(path.parent().unwrap()).unwrap();
+                for directory in [false, true] {
+                    if directory {
+                        fs::create_dir(&path).unwrap();
+                    } else {
+                        fs::write(&path, "managed").unwrap();
+                    }
+                    let err = ws.recheck().unwrap_err();
+                    assert_eq!(err.outcome, CliOutcome::UnsafeRoot, "{kind:?}: {path:?}");
+                    assert!(err.message.contains(path.to_str().unwrap()));
+                    if directory {
+                        fs::remove_dir(&path).unwrap();
+                    } else {
+                        fs::remove_file(&path).unwrap();
+                    }
+                }
+            }
+        }
     }
     #[test]
     fn root_and_every_ancestor_marker_refuse() {

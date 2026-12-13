@@ -61,8 +61,11 @@ pub async fn run_with_seats(
                         | config::ConfigError::CliModel(_)
                         | config::ConfigError::CliSetting(_)
                         | config::ConfigError::UnknownCliKey(_, _)
-                ) || matches!(error, config::ConfigError::EnvFileUnreadable(p) if Some(p) == config::seats_file(env).as_ref())
-                    || error.to_string().contains("seats.env");
+                ) || matches!(error,
+                    config::ConfigError::EnvFileUnreadable(p)
+                    | config::ConfigError::EnvFileNotFound(p)
+                    | config::ConfigError::EnvFileSyntax { path: p, .. }
+                    if Some(p) == config::seats_file(env).as_ref());
                 if seats
                     && seat_error
                     && let Some(path) = config::seats_file(env)
@@ -231,19 +234,21 @@ async fn seat_checks(
             None => ("unconfirmed", "not pinned"),
         };
         line(
-            &seat
-                .strip_prefix("member:")
-                .map(|n| format!("Member {n}"))
-                .unwrap_or_else(|| match seat.as_str() {
-                    "leader" => "Squad Leader".into(),
-                    "debate_a" => "Debater A".into(),
-                    "debate_b" => "Debater B".into(),
-                    "debate_judge" => "Debate judge".into(),
-                    _ => seat.clone(),
-                }),
+            &format!(
+                "CLI seat for {}",
+                seat.strip_prefix("member:")
+                    .map(|n| format!("Member {n}"))
+                    .unwrap_or_else(|| match seat.as_str() {
+                        "leader" => "Squad Leader".into(),
+                        "debate_a" => "Debater A".into(),
+                        "debate_b" => "Debater B".into(),
+                        "debate_judge" => "Debate judge".into(),
+                        _ => seat.clone(),
+                    })
+            ),
             None,
             format!(
-                "{} (configured); effective backend OpenRouter\n    Pin: {pin}; version: {version}\n    Checks: flags not probed; auth unknown\n    Admission: not admitted: {}\n    Next: nothing to do yet; CLI seats are not available in this version. Keep OpenRouter (recommended): run squad; inspect: squad doctor --seats; exit: command finishes automatically",
+                "{} (configured); effective backend OpenRouter\n    Pin: {pin}; version: {version}\n    Checks: flags not probed; auth unknown\n    Admission: not admitted: {}\n    Seat next step: keep this seat on OpenRouter until admission proof is available",
                 kind.bin_name(),
                 kind.missing_proof()
             ),
@@ -309,14 +314,23 @@ mod seat_tests {
         assert!(!t.path().join("data").exists());
         let path = config::seats_file(&env).unwrap();
         config::save_seat_lines(&path, &[("SQUAD_SEAT_GPT".into(), "codex".into())]).unwrap();
+        config::save_seat_lines(&path, &[("SQUAD_LEADER_SEAT".into(), "kimi".into())]).unwrap();
         env.insert("SQUAD_SEATS_OFF".into(), "1".into());
         let (text, code) = run_with_seats(&opts, &env, false, true).await;
         assert_eq!(code, 0);
-        assert!(text.contains("Member gpt: codex"));
+        assert!(text.contains("CLI seat for Member gpt: codex"));
         assert!(text.contains("not admitted:"));
         assert!(text.contains("auth unknown"));
         assert!(text.contains("flags not probed"));
         assert!(text.contains("0 of 200"));
+        assert!(text.contains("CLI seat for Squad Leader: kimi"));
+        assert_eq!(text.matches("Next:").count(), 1);
+        assert_eq!(text.matches("Exit:").count(), 1);
+        assert_eq!(
+            text.lines().filter(|l| l.contains("Member gpt:")).count(),
+            2
+        );
+        assert_eq!(text.matches("Seat next step:").count(), 2);
         assert!(!t.path().join("data").exists());
     }
     #[tokio::test]
@@ -352,6 +366,13 @@ mod seat_tests {
             "{text}"
         );
         assert!(!text.contains("Next: Fix the failure (recommended): squad setup"));
+        std::fs::write(&path, "malformed line").unwrap();
+        let (text, code) = run_with_seats(&options, &env, false, true).await;
+        assert_eq!(code, 1);
+        assert!(text.contains(&format!(
+            "Next: Fix seat configuration (recommended): edit {}",
+            path.display()
+        )));
         std::fs::write(&path, "SQUAD_SEAT_GPT=codex\n").unwrap();
         std::fs::create_dir_all(t.path().join("data")).unwrap();
         let counter = t.path().join("data/cli-calls.json");
@@ -365,7 +386,9 @@ mod seat_tests {
             )),
             "{text}"
         );
-        assert!(text.contains("nothing to do yet; CLI seats are not available in this version"));
+        assert!(text.contains(
+            "Seat next step: keep this seat on OpenRouter until admission proof is available"
+        ));
         assert!(text.contains("\n    Pin:"));
         assert_eq!(std::fs::read_to_string(counter).unwrap(), "corrupt");
     }

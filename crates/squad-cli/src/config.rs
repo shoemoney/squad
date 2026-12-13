@@ -559,8 +559,18 @@ pub fn load(
                                 .cap
                                 .is_some_and(|cap| v.parse::<u64>().is_ok_and(|n| cap < n)))
                     {
+                        let effect = if k == "SQUAD_SEATS_OFF"
+                            && entries
+                                .iter()
+                                .any(|(old, value)| old == &k && yolo_truthy(value))
+                            && !yolo_truthy(&v)
+                        {
+                            "keeps seats off despite the false value in"
+                        } else {
+                            "is shadowed by"
+                        };
                         notes.push(format!(
-                            "{k} in {} is shadowed by {}",
+                            "{k} in {} {effect} {}",
                             selected
                                 .as_ref()
                                 .map_or(String::new(), |p| p.display().to_string()),
@@ -1209,7 +1219,9 @@ pub fn save_seat_lines(path: &Path, lines: &[(String, String)]) -> std::io::Resu
     for line in old.lines() {
         let key = line
             .trim()
-            .strip_prefix("export ")
+            .strip_prefix("export")
+            .filter(|rest| rest.starts_with(char::is_whitespace))
+            .map(str::trim_start)
             .unwrap_or(line.trim())
             .split_once('=')
             .map(|(k, _)| k.trim());
@@ -1310,6 +1322,26 @@ mod seat_tests {
         );
         assert!(c.seats.is_empty());
         assert!(c.seat_notes.iter().any(|n| n.contains("shadowed")));
+    }
+    #[test]
+    fn truthy_selected_kill_switch_is_not_reported_as_shadowed() {
+        for explicit in [true, false] {
+            let cfg = load_fixture("SQUAD_SEATS_OFF=1\n", "SQUAD_SEATS_OFF=0\n", &[], explicit);
+            assert!(cfg.cli.off);
+            assert!(
+                cfg.seat_notes
+                    .iter()
+                    .any(|n| n.contains("keeps seats off despite the false value"))
+            );
+            assert!(
+                !cfg.seat_notes
+                    .iter()
+                    .any(|n| n.contains("SQUAD_SEATS_OFF") && n.contains("shadowed"))
+            );
+        }
+        let cfg = load_fixture("SQUAD_SEATS_OFF=0\n", "SQUAD_SEATS_OFF=1\n", &[], true);
+        assert!(cfg.cli.off);
+        assert!(cfg.seat_notes.iter().any(|n| n.contains("shadowed")));
     }
     #[test]
     fn a_launch_file_can_only_lower_the_call_cap() {
@@ -1421,6 +1453,60 @@ mod seat_tests {
             .unwrap();
             assert_eq!(c.cli.timeout.as_secs(), want);
         }
+    }
+    #[test]
+    fn replacing_pin_recognizes_all_export_whitespace() {
+        let t = tempfile::tempdir().unwrap();
+        let path = t.path().join("seats.env");
+        for whitespace in ["\t", "   ", " \t "] {
+            std::fs::write(&path, format!("# retained\nexport{whitespace}SQUAD_CLI_CODEX_INTERP=/old\nexport{whitespace}SQUAD_CLI_CODEX_SHA256=old\nSQUAD_SEAT_GPT=codex\n")).unwrap();
+            save_seat_lines(
+                &path,
+                &[
+                    ("SQUAD_CLI_CODEX_BIN".into(), "/new".into()),
+                    ("SQUAD_CLI_CODEX_SHA256".into(), "new".into()),
+                ],
+            )
+            .unwrap();
+            let text = std::fs::read_to_string(&path).unwrap();
+            let entries = parse_env(&text, &path).unwrap();
+            assert!(!entries.iter().any(|(k, _)| k.ends_with("INTERP")));
+            assert_eq!(
+                entries
+                    .iter()
+                    .filter(|(k, _)| k.ends_with("SHA256"))
+                    .collect::<Vec<_>>(),
+                vec![&("SQUAD_CLI_CODEX_SHA256".into(), "new".into())]
+            );
+            assert!(text.contains("# retained") && text.contains("SQUAD_SEAT_GPT=codex"));
+        }
+    }
+    #[test]
+    fn only_exact_kill_switch_disables_seats() {
+        let t = tempfile::tempdir().unwrap();
+        for key in [
+            "SQUAD_SEATS_OFF_EXTRA",
+            "SQUAD_SEATS_OFFLINE",
+            "SQUAD_SEAT_OFF",
+            "XSQUAD_SEATS_OFF",
+        ] {
+            let c = from_entries(&[(key.into(), "1".into())], &env(t.path()), None);
+            // Look-alikes may be rejected as unknown seat keys, but cannot turn seats off.
+            if let Ok(c) = c {
+                assert!(!c.cli.off, "{key}");
+            }
+            assert!(!load_fixture(&format!("{key}=1\n"), "", &[], false).cli.off);
+        }
+        assert!(
+            from_entries(
+                &[("SQUAD_SEATS_OFF".into(), "1".into())],
+                &env(t.path()),
+                None
+            )
+            .unwrap()
+            .cli
+            .off
+        );
     }
     #[test]
     fn rotating_login_concurrency_is_one() {
@@ -1539,6 +1625,53 @@ mod seat_tests {
             assert!(
                 message.contains(key) && message.contains(expected),
                 "{message}"
+            );
+        }
+    }
+    #[test]
+    fn known_runtime_layout_pin_completeness_is_syntax_only() {
+        use crate::cli_seats::CliKind;
+        let t = tempfile::tempdir().unwrap();
+        for (kind, name, script) in [
+            (CliKind::Codex, "bin/codex", false),
+            (CliKind::Muse, "muse", false),
+            (CliKind::Qwen, "cli-entry.js", true),
+            (CliKind::Gemini, "bundle/gemini.js", true),
+            (CliKind::Kimi, "dist/main.mjs", true),
+            (CliKind::Codex, "launcher.cjs", true),
+        ] {
+            // Nothing exists at this path. Completeness cannot depend on disk state.
+            let prefix = format!("SQUAD_CLI_{}_", kind.env_name());
+            let mut values: BTreeMap<_, _> = [
+                (
+                    format!("{prefix}BIN"),
+                    t.path().join(name).display().to_string(),
+                ),
+                (format!("{prefix}SHA256"), "a".repeat(64)),
+                (format!("{prefix}VERSION"), "1".into()),
+            ]
+            .into();
+            if script {
+                values.insert(
+                    format!("{prefix}INTERP"),
+                    t.path().join("interpreter").display().to_string(),
+                );
+                values.insert(format!("{prefix}INTERP_SHA256"), "b".repeat(64));
+            }
+            assert!(
+                configure::parse(&values, &[], Default::default())
+                    .unwrap()
+                    .1
+                    .pins
+                    .is_empty()
+            );
+            values.insert(format!("{prefix}RUNTIME_SHA256"), "c".repeat(64));
+            assert!(
+                configure::parse(&values, &[], Default::default())
+                    .unwrap()
+                    .1
+                    .pins
+                    .contains_key(&kind)
             );
         }
     }
