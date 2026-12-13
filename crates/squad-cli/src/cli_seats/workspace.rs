@@ -257,6 +257,8 @@ pub struct Workspace {
     system_paths: Vec<PathBuf>,
     real_home: PathBuf,
     credentials: Vec<Credential>,
+    // Only Claude plan authentication may bypass login-file copying. Never persisted.
+    claude_oauth: Option<crate::config::ApiKey>,
     guard: Option<Guard>,
     keep: bool,
     pub(crate) admitted_env: BTreeMap<String, String>,
@@ -389,6 +391,7 @@ impl Workspace {
                 .collect(),
             real_home: real_home.into(),
             credentials: Vec::new(),
+            claude_oauth: None,
             guard: None,
             keep,
             admitted_env: BTreeMap::new(),
@@ -446,6 +449,17 @@ impl Workspace {
         cancel: &CancellationToken,
     ) -> Result<(), Error> {
         use sha2::{Digest, Sha256};
+        if cancel.is_cancelled() {
+            return Err(Error::new(CliOutcome::Cancelled, "CLI login cancelled"));
+        }
+        if self.kind == CliKind::Claude
+            && let Some(token) = env.get("CLAUDE_CODE_OAUTH_TOKEN").filter(|t| !t.is_empty())
+        {
+            // A copied stored login can outrank an injected setup token. Choose
+            // exactly one mechanism; the inherited token never reaches a file.
+            self.claude_oauth = Some(crate::config::ApiKey::new(token.clone()));
+            return Ok(());
+        }
         let paths = self
             .kind
             .login_paths(env, &child_env(self, None, &BTreeMap::new()));
@@ -599,6 +613,16 @@ impl Workspace {
             })
             .collect()
     }
+    pub(super) fn redact(&self, text: &str) -> String {
+        self.claude_oauth
+            .as_ref()
+            .map_or_else(|| text.to_owned(), |token| token.redact(text))
+    }
+    pub(super) fn oauth_redactor(&self) -> crate::config::ApiKey {
+        self.claude_oauth
+            .clone()
+            .unwrap_or_else(|| crate::config::ApiKey::new(String::new()))
+    }
     pub fn finish_shared(ws: std::sync::Arc<Self>) -> Result<(), Error> {
         match std::sync::Arc::try_unwrap(ws) {
             Ok(mut ws) => ws.finish(),
@@ -609,6 +633,7 @@ impl Workspace {
         }
     }
     pub fn finish(&mut self) -> Result<(), Error> {
+        self.claude_oauth = None;
         let mut result = Ok(());
         let mut scrub_failed = false;
         for c in &self.credentials {
@@ -727,6 +752,11 @@ pub fn child_env(
         ("TERM".into(), "dumb".into()),
     ]);
     env.extend(ws.kind.update_off_env());
+    if ws.kind == CliKind::Claude
+        && let Some(token) = &ws.claude_oauth
+    {
+        env.insert("CLAUDE_CODE_OAUTH_TOKEN".into(), token.expose().into());
+    }
     if matches!(ws.kind, CliKind::Gemini | CliKind::Qwen) {
         let prefix = if ws.kind == CliKind::Gemini {
             "GEMINI_CLI"
@@ -952,10 +982,9 @@ mod tests {
                     w.home.join(".codex/config.toml"),
                     "check_for_update_on_startup=false\nforced_login_method=\"chatgpt\"\n",
                 )],
-                CliKind::Claude => vec![(
-                    w.home.join(".claude/settings.json"),
-                    r#"{"forceLoginMethod":"claudeai"}"#,
-                )],
+                CliKind::Claude => {
+                    vec![(w.home.join(".claude/settings.json"), CLAUDE_PROFILE)]
+                }
                 CliKind::Qwen => vec![(
                     w.home.join(".qwen/settings.json"),
                     r#"{"general":{"enableAutoUpdate":false}}"#,
@@ -1154,6 +1183,120 @@ mod tests {
         assert_eq!(e["PATH"], "/usr/bin:/bin");
     }
     #[tokio::test]
+    async fn claude_token_is_private_env_only_and_never_copies_a_shadow_login() {
+        let (t, mut w) = fixture(CliKind::Claude);
+        let home = t.path().join("fake-home");
+        let login = home.join(".claude/.credentials.json");
+        fs::create_dir_all(login.parent().unwrap()).unwrap();
+        fs::write(&login, "stored-login-fixture").unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), home.display().to_string()),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN".into(),
+                "synthetic-plan-credential".into(),
+            ),
+            ("ANTHROPIC_API_KEY".into(), "must-not-pass".into()),
+        ]);
+        w.copy_login(&env, &t.path().join("data"), &CancellationToken::new())
+            .await
+            .unwrap();
+        let child = child_env(&w, None, &BTreeMap::new());
+        assert_eq!(
+            child["CLAUDE_CODE_OAUTH_TOKEN"],
+            "synthetic-plan-credential"
+        );
+        assert!(!child.contains_key("ANTHROPIC_API_KEY"));
+        assert!(!w.home.join(".claude/.credentials.json").exists());
+        assert!(w.credentials.is_empty());
+        assert!(w.guard.is_none());
+        assert!(!t.path().join("data/locks").exists());
+        assert_eq!(
+            w.redact("echo synthetic-plan-credential"),
+            "echo [redacted key]"
+        );
+        assert!(!format!("{:?}", w.oauth_redactor()).contains("synthetic-plan-credential"));
+        w.finish().unwrap();
+        assert!(w.claude_oauth.is_none());
+        assert_eq!(fs::read_to_string(login).unwrap(), "stored-login-fixture");
+        // The exception is scoped to Claude, never arbitrary *_TOKEN forwarding.
+        let (_t, mut other) = fixture(CliKind::Codex);
+        assert!(
+            other
+                .copy_login(&env, &t.path().join("data"), &CancellationToken::new())
+                .await
+                .is_err()
+        );
+        assert!(!child_env(&other, None, &BTreeMap::new()).contains_key("CLAUDE_CODE_OAUTH_TOKEN"));
+    }
+    #[tokio::test]
+    async fn claude_token_cannot_bypass_admission_or_cancelled_login() {
+        let (t, mut w) = fixture(CliKind::Claude);
+        let env = BTreeMap::from([
+            (
+                "HOME".into(),
+                t.path().join("fake-home").display().to_string(),
+            ),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN".into(),
+                "synthetic-plan-credential".into(),
+            ),
+        ]);
+        let stop = CancellationToken::new();
+        let err = Workspace::create(
+            CliKind::Claude,
+            "held",
+            &env,
+            &CliSettings::default(),
+            true,
+            &stop,
+        )
+        .await
+        .err()
+        .unwrap();
+        assert_eq!(err.outcome, CliOutcome::NotAdmitted);
+        stop.cancel();
+        assert_eq!(
+            w.copy_login(&env, &t.path().join("data"), &stop)
+                .await
+                .unwrap_err()
+                .outcome,
+            CliOutcome::Cancelled
+        );
+        assert!(w.claude_oauth.is_none());
+    }
+    #[test]
+    fn claude_owned_settings_disable_hooks_mcp_and_each_observed_builtin_plugin() {
+        let (_t, w) = fixture(CliKind::Claude);
+        let settings: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(w.home.join(".claude/settings.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(settings["forceLoginMethod"], "claudeai");
+        assert_eq!(settings["disableAllHooks"], true);
+        assert_eq!(settings["enableAllProjectMcpServers"], false);
+        assert_eq!(settings["enabledMcpjsonServers"], serde_json::json!([]));
+        let init: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/benign-init.json"
+        ))
+        .unwrap();
+        for plugin in init["plugins"].as_array().unwrap() {
+            let name = plugin["source"].as_str().unwrap();
+            assert_eq!(settings["enabledPlugins"][name], false, "{name}");
+        }
+        let files: Vec<_> = fs::read_dir(w.home.join(".claude"))
+            .unwrap()
+            .map(|p| p.unwrap().file_name())
+            .collect();
+        assert_eq!(files, [std::ffi::OsString::from("settings.json")]);
+        assert!(
+            settings["permissions"]["deny"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|t| t == "mcp__*")
+        );
+    }
+    #[tokio::test]
     async fn missing_login_is_logged_out() {
         let (t, mut w) = fixture(CliKind::Codex);
         let e = w
@@ -1261,8 +1404,11 @@ mod process_tests {
             .unwrap()
             .push(fs::canonicalize(&root).unwrap());
         let home = root.join("fake-home");
-        let mut w =
-            Workspace::scratch(CliKind::Kimi, "process", &root.join("root"), &home, false).unwrap();
+        let kind = std::env::var("SQUAD_TEST_CREDENTIAL_KIND")
+            .ok()
+            .and_then(|s| CliKind::parse(&s))
+            .unwrap_or(CliKind::Kimi);
+        let mut w = Workspace::scratch(kind, "process", &root.join("root"), &home, false).unwrap();
         let role = std::env::var("SQUAD_TEST_CREDENTIAL_ROLE").unwrap();
         if role == "second" {
             let lock = fs::read_dir(root.join("data/locks"))
@@ -1312,10 +1458,19 @@ mod process_tests {
     }
     #[tokio::test]
     async fn two_credential_processes_refresh_in_sequence() {
+        credential_process_sequence(CliKind::Kimi).await;
+    }
+    #[tokio::test]
+    async fn claude_credential_processes_hold_lock_through_refresh_writeback() {
+        credential_process_sequence(CliKind::Claude).await;
+    }
+    async fn credential_process_sequence(kind: CliKind) {
         let t = crate::cli_seats::workspace::test_dir();
-        let cred = t
-            .path()
-            .join("fake-home/.kimi-code/credentials/kimi-code.json");
+        let cred = t.path().join(match kind {
+            CliKind::Claude => "fake-home/.claude/.credentials.json",
+            CliKind::Kimi => "fake-home/.kimi-code/credentials/kimi-code.json",
+            _ => unreachable!(),
+        });
         fs::create_dir_all(cred.parent().unwrap()).unwrap();
         fs::write(&cred, "0").unwrap();
         let launch = |role: &str| {
@@ -1329,6 +1484,7 @@ mod process_tests {
             .env("PATH", "/usr/bin:/bin")
             .env("SQUAD_TEST_CREDENTIAL_ROOT", t.path())
             .env("SQUAD_TEST_CREDENTIAL_ROLE", role)
+            .env("SQUAD_TEST_CREDENTIAL_KIND", kind.bin_name())
             .kill_on_drop(true);
             c.spawn().unwrap()
         };

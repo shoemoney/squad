@@ -1,0 +1,60 @@
+{
+  "type": "system",
+  "subtype": "init",
+  "tools": [
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "NotebookEdit",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "TaskStop",
+    "Workflow"
+  ],
+  "mcp_servers": [],
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "default",
+  "slash_commands": [],
+  "apiKeySource": "none",
+  "claude_code_version": "2.1.346",
+  "agents": [
+    "claude",
+    "Explore",
+    "general-purpose",
+    "Plan"
+  ],
+  "skills": [],
+  "plugins": [
+    {
+      "name": "cc-plugin-agents-md",
+      "path": "builtin",
+      "source": "cc-plugin-agents-md@builtin"
+    },
+    {
+      "name": "cc-plugin-privacy",
+      "path": "builtin",
+      "source": "cc-plugin-privacy@builtin"
+    },
+    {
+      "name": "cc-plugin-plugin-authoring",
+      "path": "builtin",
+      "source": "cc-plugin-plugin-authoring@builtin"
+    },
+    {
+      "name": "cc-plugin-verbs",
+      "path": "builtin",
+      "source": "cc-plugin-verbs@builtin"
+    }
+  ],
+  "analytics_disabled": true,
+  "served_by_anthropic": true,
+  "additional_directories": []
+}

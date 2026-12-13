@@ -1803,6 +1803,75 @@ esac
 #[cfg(test)]
 mod local_admission_tests {
     use super::*;
+    #[tokio::test]
+    async fn claude_captured_exclusion_keeps_every_admission_gate_closed() {
+        let kind = CliKind::Claude;
+        let record: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/exclusion.json"
+        ))
+        .unwrap();
+        let pin = Pin {
+            bin: "/never-run-claude".into(),
+            sha256: "fixture-binary".into(),
+            version: record["version"].as_str().unwrap().into(),
+            runtime_sha256: Some("fixture-runtime".into()),
+            interp: None,
+            interp_sha256: None,
+        };
+        let mut settings = CliSettings::default();
+        assert!(!kind.admitted());
+        assert!(kind.admitted_versions().is_empty());
+        assert!(kind.admission_platforms().is_empty());
+        assert_eq!(kind.prompt_token_limit(), 0);
+        assert!(kind.rotating());
+        assert!(kind.missing_proof().contains("stored-login"));
+        for os in ["linux", "macos"] {
+            assert!(!version_is_proven_on(kind, &pin, &settings, os));
+        }
+        // A copied/manufactured binding cannot enable a held kind or its prover.
+        settings.proven.insert(kind, binding(&pin));
+        assert!(!super::super::admitted(kind, &settings));
+        let t = workspace::test_dir();
+        let env = BTreeMap::from([
+            ("HOME".into(), t.path().join("home").display().to_string()),
+            (
+                "XDG_RUNTIME_DIR".into(),
+                t.path().join("runtime").display().to_string(),
+            ),
+            (
+                "XDG_DATA_HOME".into(),
+                t.path().join("data").display().to_string(),
+            ),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN".into(),
+                "synthetic-plan-credential".into(),
+            ),
+        ]);
+        let error = complete(kind, &pin, &env, &settings, &CancellationToken::new())
+            .await
+            .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::NotAdmitted);
+        assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);
+        let init = |text| serde_json::from_str::<serde_json::Value>(text).unwrap();
+        let base = init(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/benign-init.json"
+        ));
+        assert_eq!(base["tools"], serde_json::json!([]));
+        assert_eq!(base["mcp_servers"], serde_json::json!([]));
+        assert_eq!(base["plugins"].as_array().unwrap().len(), 4);
+        let disabled = init(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/plugins-disabled-init.json"
+        ));
+        assert_eq!(disabled["plugins"], serde_json::json!([]));
+        assert!(!disabled["agents"].as_array().unwrap().is_empty());
+        let unknown = init(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/unknown-tool-init.json"
+        ));
+        assert_eq!(unknown["tools"], serde_json::json!([]));
+        let help = include_str!("../../tests/fixtures/cli/claude/2.1.346/help.txt");
+        assert!(super::super::health::flag_contract(kind, help).is_empty());
+        assert!(help.contains("OAuth and"));
+    }
     #[test]
     fn admission_proof_is_platform_scoped_and_other_versions_need_full_local_proof() {
         for os in ["linux", "macos"] {

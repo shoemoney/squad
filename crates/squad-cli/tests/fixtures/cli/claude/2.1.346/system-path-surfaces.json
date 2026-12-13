@@ -1,0 +1,27 @@
+{
+  "source": "Exact literals present in pinned 2.1.346 native binary; not exhaustive source discovery or a system smoke",
+  "paths": [
+    {
+      "literal": "/etc/claude-code",
+      "present_in_binary": true,
+      "exists_on_dev3": false
+    },
+    {
+      "literal": "/Library/Application Support/ClaudeCode",
+      "present_in_binary": true,
+      "exists_on_dev3": false
+    },
+    {
+      "literal": "/Library/Managed Preferences/com.anthropic.claudecode.plist",
+      "present_in_binary": true,
+      "exists_on_dev3": false
+    },
+    {
+      "literal": "/Library/Application Support/Claude/org-plugins",
+      "present_in_binary": true,
+      "exists_on_dev3": false
+    }
+  ],
+  "linux_native_system_smoke": "not proven",
+  "macos_native_system_smoke": "needs local proof"
+}

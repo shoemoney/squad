@@ -1,0 +1,17 @@
+{
+  "version": "2.1.346 (Claude Code)",
+  "admitted": false,
+  "platform": "linux",
+  "macos": "needs local proof; not run",
+  "reason": "Stored-login real authentication and refresh/write-back not proven; full customization, hook, system and cancellation proofs incomplete.",
+  "steps": {
+    "4.1": "exclusion: captured facts and private inherited-token proof; remaining D7 proofs incomplete",
+    "4.2": "exclusion; no generation adapter or parser shipped",
+    "4.3": "exclusion documented; live smoke/combine and benchmark gated"
+  },
+  "model_processes": 5,
+  "claude_processes": 12,
+  "openrouter_paid_usd": 0,
+  "muse_turns": 0,
+  "raw_evidence": "/data/cache/cli-seats/evidence-p4/"
+}

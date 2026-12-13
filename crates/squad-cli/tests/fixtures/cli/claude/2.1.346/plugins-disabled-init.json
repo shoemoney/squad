@@ -1,0 +1,22 @@
+{
+  "type": "system",
+  "subtype": "init",
+  "tools": [],
+  "mcp_servers": [],
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "default",
+  "slash_commands": [],
+  "apiKeySource": "none",
+  "claude_code_version": "2.1.346",
+  "agents": [
+    "claude",
+    "Explore",
+    "general-purpose",
+    "Plan"
+  ],
+  "skills": [],
+  "plugins": [],
+  "analytics_disabled": true,
+  "served_by_anthropic": true,
+  "additional_directories": []
+}

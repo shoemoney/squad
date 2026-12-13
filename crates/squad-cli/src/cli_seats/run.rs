@@ -143,6 +143,7 @@ struct WriterStream {
     shape: super::events::EventShape,
     tx: tokio::sync::mpsc::UnboundedSender<crate::openrouter::Delta>,
     key: crate::config::ApiKey,
+    oauth: crate::config::ApiKey,
     dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 }
 /// Complete-proof cancellation challenge: wait for actual answer output, cancel
@@ -167,6 +168,7 @@ pub(super) async fn cancel_proof(
         shape: super::events::EventShape::MuseJson,
         tx,
         key: crate::config::ApiKey::new(String::new()),
+        oauth: ws.oauth_redactor(),
         dispatched: None,
     };
     let work = supervise(
@@ -266,8 +268,8 @@ fn emit_event(stream: &WriterStream, bytes: &[u8]) -> std::io::Result<()> {
             ));
         }
         let _ = stream.tx.send(crate::openrouter::Delta {
-            text: stream.key.redact(&p.text),
-            reasoning: stream.key.redact(&p.thinking),
+            text: stream.oauth.redact(&stream.key.redact(&p.text)),
+            reasoning: stream.oauth.redact(&stream.key.redact(&p.thinking)),
         });
     }
     Ok(())
@@ -433,6 +435,7 @@ pub(crate) async fn call_tracked(
                 shape,
                 tx,
                 key: key.clone(),
+                oauth: ws.oauth_redactor(),
                 dispatched,
             };
             let budget = call.budget.min(settings.timeout).min(Duration::from_millis(
@@ -451,14 +454,14 @@ pub(crate) async fn call_tracked(
                 Some(&stream),
             )
             .await?;
-            let stderr = key.redact(&String::from_utf8_lossy(&output.stderr));
+            let stderr = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stderr)));
             if !output.status.success() {
                 return Err(workspace::Error::new(
                     super::health::classify(call.kind, output.status.code(), &stderr),
                     stderr,
                 ));
             }
-            let raw = key.redact(&String::from_utf8_lossy(&output.stdout));
+            let raw = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stdout)));
             let mut text = if stream.shape == super::events::EventShape::PlainText {
                 raw.clone()
             } else {
@@ -796,8 +799,16 @@ async fn supervise(
     })?;
     Ok(Output {
         status,
-        stdout,
-        stderr,
+        stdout: if ws.kind == super::CliKind::Claude {
+            ws.redact(&String::from_utf8_lossy(&stdout)).into_bytes()
+        } else {
+            stdout
+        },
+        stderr: if ws.kind == super::CliKind::Claude {
+            ws.redact(&String::from_utf8_lossy(&stderr)).into_bytes()
+        } else {
+            stderr
+        },
     })
 }
 
@@ -1169,6 +1180,95 @@ mod tests {
         let v: Vec<_> = s.split_whitespace().collect();
         assert_eq!(v.len(), 2);
         assert_eq!(v[0], v[1], "child leads its own group");
+    }
+    #[tokio::test]
+    async fn claude_token_probe_redacts_both_streams_and_never_persists_credentials() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let env = std::collections::BTreeMap::from([
+            (
+                "HOME".into(),
+                t.path().join("fake-home").display().to_string(),
+            ),
+            ("XDG_RUNTIME_DIR".into(), t.path().display().to_string()),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN".into(),
+                "synthetic-plan-credential".into(),
+            ),
+            ("ANTHROPIC_API_KEY".into(), "must-not-pass".into()),
+        ]);
+        let ws = std::sync::Arc::new(
+            Workspace::synthetic(
+                super::super::CliKind::Claude,
+                &env,
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap(),
+        );
+        let script = t.path().join("fake-claude");
+        fs::write(&script, "#!/bin/sh\n[ -z \"${ANTHROPIC_API_KEY-}\" ] || exit 2\nprintf '%s' \"$CLAUDE_CODE_OAUTH_TOKEN\"\nprintf '%s' \"$CLAUDE_CODE_OAUTH_TOKEN\" >&2\n").unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut pinned = pin(&script);
+        pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+        pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+        let out = probe(
+            &pinned,
+            &["auth", "status"],
+            &ws,
+            &CliSettings::default(),
+            &CancellationToken::new(),
+            Duration::from_secs(2),
+        )
+        .await
+        .unwrap();
+        assert!(out.status.success());
+        assert_eq!(out.stdout, b"[redacted key]");
+        assert_eq!(out.stderr, b"[redacted key]");
+        assert!(!ws.home.join(".claude/.credentials.json").exists());
+        Workspace::finish_shared(ws).unwrap();
+    }
+    #[tokio::test]
+    async fn claude_stored_fixture_fake_cli_refreshes_and_authenticates_again() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let home = t.path().join("fake-home");
+        let login = home.join(".claude/.credentials.json");
+        fs::create_dir_all(login.parent().unwrap()).unwrap();
+        fs::write(&login, "0").unwrap();
+        let env = std::collections::BTreeMap::from([
+            ("HOME".into(), home.display().to_string()),
+            ("XDG_RUNTIME_DIR".into(), t.path().display().to_string()),
+        ]);
+        let script = t.path().join("fake-claude");
+        fs::write(&script, "#!/bin/sh\n[ -z \"${CLAUDE_CODE_OAUTH_TOKEN-}\" ] || exit 2\nf=\"$CLAUDE_CONFIG_DIR/.credentials.json\"\nn=$(cat \"$f\") || exit 3\nprintf '%s' \"$((n + 1))\" > \"$f\"\nprintf authenticated\n").unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut pin = pin(&script);
+        pin.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+        pin.interp_sha256 = detect::hash(pin.interp.as_ref().unwrap());
+        for expected in [b"1", b"2"] {
+            let ws = std::sync::Arc::new(
+                Workspace::synthetic(
+                    super::super::CliKind::Claude,
+                    &env,
+                    &CancellationToken::new(),
+                )
+                .await
+                .unwrap(),
+            );
+            let out = probe(
+                &pin,
+                &["auth", "status"],
+                &ws,
+                &CliSettings::default(),
+                &CancellationToken::new(),
+                Duration::from_secs(2),
+            )
+            .await
+            .unwrap();
+            assert!(out.status.success());
+            assert_eq!(out.stdout, b"authenticated");
+            Workspace::finish_shared(ws).unwrap();
+            assert_eq!(fs::read(&login).unwrap(), expected);
+        }
     }
     #[tokio::test]
     async fn direct_spawn_ignores_runtime_path_and_strips_injection() {

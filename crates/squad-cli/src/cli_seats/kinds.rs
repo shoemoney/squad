@@ -83,7 +83,11 @@ impl CliKind {
         }
     }
     pub fn missing_proof(self) -> &'static str {
-        "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
+        if self == Self::Claude {
+            "Claude Code 2.1.346: real stored-login copy/refresh, complete tool and hook isolation, system-layer and cleanup proofs incomplete; keep OpenRouter (recommended), use proven Muse, or Back"
+        } else {
+            "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
+        }
     }
     pub fn isolation(self) -> Isolation {
         Isolation::PrivateHome
@@ -415,10 +419,12 @@ impl CliKind {
                 "/Library/Application Support/GeminiCli/policies",
             ],
             Self::Claude => &[
-                "/etc/claude-code/managed-settings.json",
-                "/etc/claude-code/managed-settings.d",
-                "/Library/Application Support/ClaudeCode/managed-settings.json",
-                "/Library/Application Support/ClaudeCode/managed-settings.d",
+                // Refuse whole policy/plugin roots, including future drop-ins.
+                // macOS MDM is independent of HOME and the settings-source flag.
+                "/etc/claude-code",
+                "/Library/Application Support/ClaudeCode",
+                "/Library/Managed Preferences/com.anthropic.claudecode.plist",
+                "/Library/Application Support/Claude/org-plugins",
             ],
             Self::Qwen => &[
                 "/etc/qwen-code/settings.json",

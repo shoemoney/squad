@@ -592,3 +592,46 @@ cancellation; destructors perform no record I/O. MCP forces seats off and omits
 no plan counterfactual. Skipped writers are excluded from later-stage prices.
 
 A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the admission record.
+
+## Phase 4: Claude Code 2.1.346 excluded
+
+Qualification on Linux (dev3, 2026-12-13) captured the pinned binary's help,
+quota-free private `auth status`, stdin print/stream-json response and tool/plugin
+inventories. This is an **exclusion**, not an admitted generation adapter. Muse
+remains the only admitted kind. `admitted()` remains false for Claude on every
+OS, and the shared complete prover refuses Claude before copying credentials,
+spawning or counting a call. A manually supplied `_PROVEN` cannot enable it.
+
+The owned private `CLAUDE_CONFIG_DIR/settings.json` forces `claudeai`, disables
+configured hooks/project MCP, denies tools and explicitly disables the four
+observed built-in plugins. Safe mode alone left those plugins advertised;
+`enabledPlugins` entries with `@builtin: false` removed them. Empty `--tools`
+removed the advertised tool inventory; an unknown name also silently produced
+an empty inventory. Neither result proves every hook or tool path safe. No
+`--bare` is used: it disables plan OAuth and would require API billing.
+
+The login implementation supports a login-only stored credential copy under
+an interprocess lock through conditional atomic refresh write-back. Fake Claude
+processes verify serialization and a fake CLI verifies re-authentication after
+write-back. These tests do **not** prove real Claude OAuth refresh. No stored
+Claude login exists on this fleet and no real login/Keychain entry was changed.
+A real copied-login authentication/refresh proof remains required for admission.
+
+An inherited `CLAUDE_CODE_OAUTH_TOKEN` is the sole reviewed token exception:
+only a Claude login workspace may receive it. It stays in memory and the private
+child environment; no login copy is made that could shadow it. It never enters
+argv, owned settings or retained workspaces. Complete echoed credentials are
+redacted from captured stdout/stderr and parsed deltas. Empty tokens use the
+stored-login path. This preparation does not bypass the held-kind gate or
+establish a generation adapter. API-key/provider/injection variables remain
+stripped; users cannot add them with `SQUAD_CLI_ENV_PASS`.
+
+Claude's system guards conservatively refuse entire `/etc/claude-code` and
+`/Library/Application Support/ClaudeCode` roots, macOS's
+`/Library/Managed Preferences/com.anthropic.claudecode.plist`, and
+`/Library/Application Support/Claude/org-plugins`. Case 39 exercises mock paths
+only. Complete native system smoke remains unproven; macOS needs a local proof.
+
+Available choices: **keep OpenRouter (recommended)**, use proven Muse, or Back
+/ exit without changing seats. The [Phase 4 record](benchmarks/cli-seats-p4/README.md)
+contains the remaining proofs, captures, cost/call counts and benchmark gate.
