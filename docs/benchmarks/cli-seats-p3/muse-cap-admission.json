@@ -9,17 +9,32 @@
     {
       "complete": true,
       "contributorMode": "off",
-      "endedAt": "2026-12-13T14:43:32.849630189+00:00",
-      "estimatedInputTokens": 46208,
-      "inputBytes": 138433,
+      "endedAt": "2026-12-13T14:34:21.491437566+00:00",
+      "estimatedInputTokens": 41168,
+      "inputBytes": 123313,
       "nonceFramingValid": true,
-      "reportedInputTokens": 64960,
-      "reportedOutputTokens": 3910,
-      "rows": 11500,
-      "startedAt": "2026-12-13T14:42:16.792428680+00:00",
+      "rows": 10240,
+      "startedAt": "2026-12-13T14:33:04.515726722+00:00",
       "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
-      "words": 3110,
-      "evidenceDirectory": "cap-65k-usage"
+      "words": 3092,
+      "evidenceDirectory": "cap-64k",
+      "numberedSectionCount": 11,
+      "completionMarkerPresent": true
+    },
+    {
+      "complete": true,
+      "contributorMode": "off",
+      "endedAt": "2026-12-13T14:36:22.086224383+00:00",
+      "estimatedInputTokens": 65744,
+      "inputBytes": 197041,
+      "nonceFramingValid": true,
+      "rows": 16384,
+      "startedAt": "2026-12-13T14:35:01.309443355+00:00",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+      "words": 3251,
+      "evidenceDirectory": "cap-100k",
+      "numberedSectionCount": 11,
+      "completionMarkerPresent": true
     },
     {
       "complete": true,
@@ -34,7 +49,9 @@
       "startedAt": "2026-12-13T14:37:10.555357820+00:00",
       "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
       "words": 3281,
-      "evidenceDirectory": "cap-100k-usage"
+      "evidenceDirectory": "cap-100k-usage",
+      "numberedSectionCount": 11,
+      "completionMarkerPresent": true
     },
     {
       "complete": true,
@@ -49,7 +66,44 @@
       "startedAt": "2026-12-13T14:39:58.694074941+00:00",
       "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
       "words": 3232,
-      "evidenceDirectory": "cap-105k"
+      "evidenceDirectory": "cap-105k",
+      "numberedSectionCount": 11,
+      "completionMarkerPresent": true
+    },
+    {
+      "complete": true,
+      "contributorMode": "off",
+      "endedAt": "2026-12-13T14:43:32.849630189+00:00",
+      "estimatedInputTokens": 46208,
+      "inputBytes": 138433,
+      "nonceFramingValid": true,
+      "reportedInputTokens": 64960,
+      "reportedOutputTokens": 3910,
+      "rows": 11500,
+      "startedAt": "2026-12-13T14:42:16.792428680+00:00",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+      "words": 3110,
+      "evidenceDirectory": "cap-65k-usage",
+      "numberedSectionCount": 11,
+      "completionMarkerPresent": true
+    },
+    {
+      "complete": true,
+      "contributorMode": "off",
+      "endedAt": "2026-12-13T14:49:20.204209151+00:00",
+      "estimatedInputTokens": 46208,
+      "inputBytes": 138433,
+      "nonceFramingValid": true,
+      "reportedInputTokens": 64963,
+      "reportedOutputTokens": 4025,
+      "rows": 11500,
+      "startedAt": "2026-12-13T14:48:01.114150586+00:00",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+      "words": 3154,
+      "evidenceDirectory": "cap-65k-leader",
+      "numberedSectionCount": 11,
+      "completionMarkerPresent": true,
+      "note": "Extra short-answer repeat; the previously built helper requested 250 words per section, so it is excluded from long-answer qualification."
     },
     {
       "complete": true,
@@ -65,8 +119,30 @@
       "startedAt": "2026-12-13T14:47:59.808129649+00:00",
       "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
       "words": 13040,
-      "evidenceDirectory": "cap-100k-long-leader"
+      "evidenceDirectory": "cap-100k-long-leader",
+      "numberedSectionCount": 11,
+      "completionMarkerPresent": true
+    },
+    {
+      "complete": false,
+      "contributorMode": "off",
+      "endedAt": "2026-12-13T14:52:28.164932086+00:00",
+      "estimatedInputTokens": 46208,
+      "inputBytes": 138433,
+      "minimumAnswerWords": 8800,
+      "nonceFramingValid": true,
+      "reportedInputTokens": 64959,
+      "reportedOutputTokens": 9217,
+      "rows": 11500,
+      "startedAt": "2026-12-13T14:50:40.412244805+00:00",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+      "words": 6851,
+      "evidenceDirectory": "cap-65k-long-leader",
+      "numberedSectionCount": 11,
+      "completionMarkerPresent": true,
+      "failure": "Valid nonce and completion marker, but 6851 answer words fell below the requested 8800-word minimum."
     }
   ],
-  "margin": "Largest passed input estimates at 82208 tokens, 22208 above the chosen combined cap before counting the complete answer; native Muse input count is not the Squad estimator."
+  "margin": "Largest passed input estimates at 82208 tokens, 22208 above the chosen combined cap before counting the complete answer; native Muse input count is not the Squad estimator.",
+  "turnsUsed": 8
 }

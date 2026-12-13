@@ -93,7 +93,11 @@ impl Turn {
                 e.cli
                     .as_ref()
                     .map(|o| o.label())
-                    .unwrap_or("OpenRouter failed")
+                    .unwrap_or(if e.message == "cancelled" {
+                        "cancelled"
+                    } else {
+                        "OpenRouter failed"
+                    })
                     .to_owned(),
                 e.usage.as_ref(),
             ),

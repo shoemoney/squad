@@ -14,7 +14,7 @@ use std::{
 };
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let started_at = chrono::Utc::now().to_rfc3339();
+    let mut started_at = chrono::Utc::now().to_rfc3339();
     let args: Vec<_> = std::env::args().collect();
     if args.len() != 7 {
         return Err("Usage: cli-seats-run env OUTPUT_DIR baseline|routed|leader-smoke|attack-smoke MUSE_BINARY IDEA_FILE REPO; Next: supply all arguments, or exit".into());
@@ -77,11 +77,86 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("Arm must be baseline or routed; Next: choose one, or exit".into());
     }
     let members = cfg.members.len();
+    let nicks: Vec<_> = cfg.members.iter().map(|m| m.nick.clone()).collect();
     let idea = std::fs::read_to_string(&args[5])?;
+    let resume = process.get("SQUAD_BENCH_RESUME_FOLDER").map(PathBuf::from);
+    let mut stages = Vec::new();
+    let mut finished = vec![false; members];
+    let mut failed = vec![false; members];
+    let mut retried = vec![false; members];
+    let mut log = Vec::new();
+    let restored = if let Some(path) = resume {
+        if !path.starts_with(&root) {
+            return Err("Resume folder must be inside the evidence arm directory".into());
+        }
+        let mut saved = load_partial_run(&path, &nicks)?;
+        if mode.is_code() && saved.costs.as_ref().and_then(|c| c.code.as_ref()).is_none() {
+            // Older measurement saves discarded CodeInfo. Verify the source pack
+            // is byte-identical before reconstructing metadata needed by Restore.
+            let pack = squad::codepack::build(&PathBuf::from(&args[6]), &Default::default())?;
+            let original = std::fs::read_to_string(saved.dir.pack_file())?;
+            if pack.text.as_str() != original {
+                return Err("The saved and current packs differ; resume refused".into());
+            }
+            let costs = saved.costs.get_or_insert_with(Default::default);
+            costs.code = Some(files::CodeInfo {
+                mode: mode.key().into(),
+                repo: pack.root.display().to_string(),
+                name: pack.name.clone(),
+                pack_sha256: pack.hash.clone(),
+                files: pack.files.len(),
+                skipped: pack.skipped.len(),
+                tokens: pack.tokens,
+            });
+            files::write_costs(&path, costs);
+        }
+        if let Some(costs) = &saved.costs {
+            stages = costs.stages.clone();
+            cfg.daily_max_usd = 8. - costs.total_micros as f64 / 1e6;
+        }
+        finished.fill(true);
+        for (i, plan) in saved.plans.iter().enumerate() {
+            failed[i] = plan.is_none();
+        }
+        let previous: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("summary.json"))?)?;
+        if let Some(start) = previous["startedAt"].as_str() {
+            started_at = start.into();
+        }
+        log = previous["events"].as_array().cloned().unwrap_or_default();
+        log.push(serde_json::json!({"resume":"retry missing writer with fresh nonce; successful PRDs retained"}));
+        let backup = root.join("summary-attempt-1.json");
+        if !backup.exists() {
+            std::fs::copy(root.join("summary.json"), backup)?;
+        }
+        Some(saved)
+    } else {
+        None
+    };
     let ledger = Arc::new(Mutex::new(money::Ledger::in_memory()));
     let (cmd, mut events) = engine::spawn(cfg, root.clone(), ledger)?;
     let mut folder = None;
-    if args[3].ends_with("-smoke") {
+    if let Some(saved) = restored {
+        folder = Some(saved.dir.path.clone());
+        let has_ultimate = saved.ultimate.is_some();
+        cmd.send(Cmd::Restore(Box::new(engine::Restore {
+            idea: saved.idea,
+            dir: saved.dir,
+            plans: saved.plans.into_iter().map(|p| p.map(|f| f.text)).collect(),
+            ultimate: saved.ultimate.map(|f| f.text),
+        })))?;
+        if let Some(i) = failed.iter().position(|f| *f) {
+            retried[i] = true;
+            log.push(serde_json::json!({"writerRepair":i,"reason":"saved failed writer"}));
+            cmd.send(Cmd::PrepareRetry(i))?;
+        } else {
+            cmd.send(if has_ultimate {
+                Cmd::PrepareBlow
+            } else {
+                Cmd::PrepareCombine
+            })?;
+        }
+    } else if args[3].ends_with("-smoke") {
         let f = files::OutputDir::create(&root, "leader-smoke")?;
         let seed = squad::prompts::SECTIONS.iter().enumerate().map(|(i,(name,_))| format!("## {}. {name}\n\nAn offline command toggles one Boolean habit status in a local JSON file. Keep data atomic and reject unknown names.\n", i+1)).collect::<Vec<_>>().join("\n");
         files::write_costs(
@@ -121,11 +196,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }))?;
         }
     }
-    let mut stages = Vec::new();
-    let mut done = 0;
     let mut success = false;
     let mut reason = String::new();
-    let mut log = Vec::new();
     while let Some(ev) = tokio::time::timeout(Duration::from_secs(1900), events.recv()).await? {
         match ev {
             Ev::Quote { kind, quote, .. } => {
@@ -142,18 +214,39 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         &f,
                         &RunCosts {
                             cli: Some(Default::default()),
+                            code: files::read_code_info(&f),
                             ..Default::default()
                         },
                     );
                 }
                 folder = Some(f);
             }
-            Ev::Member(i, MemberEv::Done { cost, .. })
-            | Ev::Member(i, MemberEv::Failed { cost, .. }) => {
+            Ev::Member(i, outcome @ (MemberEv::Done { .. } | MemberEv::Failed { .. })) => {
+                let cost = match &outcome {
+                    MemberEv::Done { cost, .. } | MemberEv::Failed { cost, .. } => *cost,
+                    _ => unreachable!(),
+                };
                 add(&mut stages, format!("writer:{i}"), cost);
-                done += 1;
-                if done == members {
-                    cmd.send(Cmd::PrepareCombine)?;
+                finished[i] = true;
+                failed[i] = matches!(outcome, MemberEv::Failed { .. });
+                if let MemberEv::Failed {
+                    reason: failure, ..
+                } = &outcome
+                {
+                    log.push(serde_json::json!({"writerFailure":i,"reason":failure}));
+                    if retried[i] {
+                        reason = failure.clone();
+                        break;
+                    }
+                }
+                if finished.iter().all(|f| *f) {
+                    if let Some(j) = failed.iter().position(|f| *f) {
+                        retried[j] = true;
+                        log.push(serde_json::json!({"writerRepair":j,"reason":"retry failed writer once with fresh nonce"}));
+                        cmd.send(Cmd::PrepareRetry(j))?;
+                    } else {
+                        cmd.send(Cmd::PrepareCombine)?;
+                    }
                 }
             }
             Ev::Attack(i, MemberEv::Done { cost, .. })
@@ -169,8 +262,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 reason = r;
                 break;
             }
-            Ev::Rule(RuleEv::Done { cost, .. }) => {
+            Ev::Rule(RuleEv::Done {
+                cost,
+                v2,
+                kept_v1,
+                warning,
+                ..
+            }) => {
                 add(&mut stages, "blow".into(), cost);
+                log.push(
+                    serde_json::json!({"v2Saved":v2.is_some(),"keptV1":kept_v1,"warning":warning}),
+                );
+                reason.clear();
                 success = true;
                 break;
             }
@@ -219,6 +322,43 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     Ok(())
 }
+// The product's normal open action requires two PRDs. This evidence-only path
+// restores an explicitly selected failed writer without inventing a second PRD.
+fn load_partial_run(
+    path: &std::path::Path,
+    nicks: &[String],
+) -> Result<files::SavedRun, Box<dyn std::error::Error>> {
+    let path = path.canonicalize()?;
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or("Run folder needs a name")?
+        .to_owned();
+    let dir = files::OutputDir { path, name };
+    let read = |path: PathBuf| {
+        std::fs::read_to_string(&path)
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .map(|text| files::SavedFile { text, path })
+    };
+    let plans = nicks
+        .iter()
+        .map(|n| read(dir.member_file(n, None)))
+        .collect();
+    Ok(files::SavedRun {
+        idea: std::fs::read_to_string(dir.idea_file())?,
+        plans,
+        ultimate: read(dir.ultimate_file()),
+        v2: read(dir.ultimate_v2_file()),
+        findings: read(dir.blow_file()),
+        idea_guessed: false,
+        costs: std::fs::read(dir.costs_file())
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok()),
+        dir,
+    })
+}
+
 fn add(stages: &mut Vec<StageCost>, stage: String, cost: Cost) {
     stages.push(StageCost {
         stage,
@@ -232,6 +372,7 @@ fn save(folder: &std::path::Path, stages: &[StageCost]) {
         folder,
         &RunCosts {
             stages: stages.to_vec(),
+            code: files::read_code_info(folder),
             total_micros: stages.iter().map(|s| s.micros).sum(),
             ..Default::default()
         },
@@ -261,4 +402,61 @@ fn smoke_seed() -> String {
         .map(|(i, ((name, _), body))| format!("## {}. {name}\n\n{body}\n", i + 1))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn partial_repair_restores_one_writer_and_costs_without_inventing_a_prd() {
+        let t = tempfile::tempdir().unwrap();
+        let dir = files::OutputDir::create(t.path(), "partial").unwrap();
+        dir.save(&dir.idea_file(), "same original idea").unwrap();
+        dir.save(&dir.member_file("gemini", None), "original successful PRD")
+            .unwrap();
+        files::write_costs(
+            &dir.path,
+            &RunCosts {
+                total_micros: 42,
+                ..Default::default()
+            },
+        );
+        let nicks = vec!["gemini".into(), "gpt".into()];
+        assert!(files::load_run(&dir.path, &nicks, None).is_err());
+        let saved = load_partial_run(&dir.path, &nicks).unwrap();
+        assert_eq!(
+            saved.plans[0].as_ref().unwrap().text,
+            "original successful PRD\n"
+        );
+        assert!(saved.plans[1].is_none());
+        assert_eq!(saved.idea, "same original idea\n");
+        assert_eq!(saved.costs.unwrap().total_micros, 42);
+    }
+    #[test]
+    fn measurement_save_preserves_code_metadata_for_real_engine_restore() {
+        let t = tempfile::tempdir().unwrap();
+        let code = files::CodeInfo {
+            mode: "review".into(),
+            name: "fixture".into(),
+            pack_sha256: "fixture-hash".into(),
+            ..Default::default()
+        };
+        files::write_costs(
+            t.path(),
+            &RunCosts {
+                code: Some(code.clone()),
+                ..Default::default()
+            },
+        );
+        save(
+            t.path(),
+            &[StageCost {
+                stage: "writer:0".into(),
+                micros: 12,
+                unknown: false,
+                secs: None,
+            }],
+        );
+        assert_eq!(files::read_code_info(t.path()), Some(code));
+    }
 }

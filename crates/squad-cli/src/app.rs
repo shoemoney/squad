@@ -7541,6 +7541,37 @@ mod seat_tests {
         }
     }
     #[test]
+    fn phase3_upfront_capacity_cancel_and_minimum_roster_have_working_exits() {
+        for writers in [2, 5] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            let mut p = problem("leader");
+            p.seat = "leader".into();
+            p.outcome = crate::cli_seats::health::CliOutcome::TooBig;
+            p.detail = format!(
+                "Before writers: the expected combine for {writers} writers exceeds the cap. OpenRouter upper bound: $1."
+            );
+            app.engine(Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![p],
+            });
+            let options = app.seat_options();
+            assert_eq!(options.len(), 3);
+            assert!(options[0].contains("recommended"));
+            if writers == 2 {
+                assert!(options[1].starts_with("Back"));
+            } else {
+                assert!(options[1].contains("fewer writers"));
+            }
+            app.key_seat(KeyEvent::new(KeyCode::Char('3'), KeyModifiers::NONE));
+            assert!(matches!(rx.try_recv().unwrap(), Cmd::Cancel));
+            assert!(!matches!(
+                app.screen,
+                Screen::SeatIssue | Screen::Pricing(_)
+            ));
+        }
+    }
+    #[test]
     fn phase3_leader_recovery_has_priced_stage_actions_and_pauses_yolo() {
         use crate::cli_seats::health::CliOutcome;
         for kind in [Kind::Combine, Kind::Blow] {

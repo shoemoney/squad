@@ -32,7 +32,11 @@ impl SeatProblem {
         {
             return vec![
                 "Combine on OpenRouter (recommended; upper bound shown above)".into(),
-                "Use fewer writers and price again".into(),
+                if self.detail.contains("for 2 writers") {
+                    "Back to edit the CLI cap (two writers is the minimum)".into()
+                } else {
+                    "Use fewer writers and price again".into()
+                },
                 "Cancel".into(),
             ];
         }

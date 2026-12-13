@@ -379,6 +379,7 @@ pub(crate) async fn call_tracked(
     }
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let mut task = tokio::spawn(async move {
+        let mut reported_usage = None;
         let result = async {
         let _permit = tokio::select! {
             _ = stop.cancelled() => return Err(workspace::Error::new(CliOutcome::Cancelled,"Cancelled while waiting for the CLI")),
@@ -484,6 +485,7 @@ pub(crate) async fn call_tracked(
                     if p.served_model.is_some() { served_model = p.served_model; }
                 }
             }
+            reported_usage = usage.clone();
             let extracted = super::extract::answer(&text, &nonce);
             if let Some(framing) = &framing { framing.store(if extracted.is_ok() { 1 } else { 2 }, std::sync::atomic::Ordering::SeqCst); }
             let text = extracted.map_err(|o| {
@@ -508,6 +510,10 @@ pub(crate) async fn call_tracked(
         .await;
         workspace::combine_finish(result, Workspace::finish_shared(ws))
         }.await.map_err(failure);
+        let result = result.map_err(|mut error| {
+            error.usage = reported_usage;
+            error
+        });
         if let Some(turn) = turn.take() {
             turn.finish(&result);
         }
@@ -2167,6 +2173,24 @@ pub(crate) mod writer_tests {
                 u64::from(mode != "muse-unsafe")
             );
         }
+    }
+    #[tokio::test]
+    async fn muse_reported_usage_survives_rejected_nonce_framing() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-protocol");
+        std::fs::write(
+            t.path().join("fixture/usage.json"),
+            r#"{"models":[{"input_tokens":123,"output_tokens":45,"cached_tokens":0}]}"#,
+        )
+        .unwrap();
+        let error = invoke(&c, &s, &e, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Protocol));
+        let usage = error.usage.unwrap();
+        assert_eq!(usage.prompt_tokens, Some(123));
+        assert_eq!(usage.completion_tokens, Some(45));
+        let cache = usage.cache.unwrap();
+        assert_eq!(cache.read, Some(0));
+        assert_eq!(cache.write, None);
     }
     #[tokio::test]
     async fn muse_file_transport_streams_nonce_answer_without_stdin_duplication() {

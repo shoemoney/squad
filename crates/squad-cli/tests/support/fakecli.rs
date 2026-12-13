@@ -99,6 +99,8 @@ if BEHAVIOR == 'late':
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
 if MUSE:
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}),flush=True)
+    if os.path.exists(ROOT+'/usage.json'):
+        print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.usage','payload':json.load(open(ROOT+'/usage.json'))}),flush=True)
     if '10000 numbered paragraphs' in text: time.sleep(60)
 elif MODE == 'plain-delay': print(answer,flush=True)
 else: print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}}),flush=True)

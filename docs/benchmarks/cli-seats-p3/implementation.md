@@ -26,8 +26,20 @@ reported 100,955 native input tokens and 15,809 output tokens, with a complete
 
 Turn records retain Muse-reported input/output/cache-read usage. Unreported
 cache writes remain null. `phase3_muse_usage_retains_reported_tokens_without_inventing_cache_writes`
-covers this distinction.
+covers this distinction. `muse_reported_usage_survives_rejected_nonce_framing` also preserves reported usage when framing is rejected. Earlier first-arm framing refusals lack usage in their receipts; those fields remain null.
 
-Linux workspace validation currently passes 903 tests, zero failures, seven
+Linux workspace validation currently passes 905 tests, zero failures, seven
 existing skips. Strict workspace/all-target Clippy and fmt pass. Native macOS
 and hosted CI have not been rerun. No PR has been opened.
+
+The benchmark harness can retry one failed writer through the normal engine
+command, retaining successful PRDs and prior costs. Its explicit partial-folder
+loader is separate from the product open action, which still requires two PRDs.
+`partial_repair_restores_one_writer_and_costs_without_inventing_a_prd` and
+`measurement_save_preserves_code_metadata_for_real_engine_restore` cover those
+measurement repairs. A resumed code run verifies that the source and saved pack
+are byte-identical before restoring missing legacy metadata. The coordinator
+starts its washout from the repaired arm's final actual call, not its first
+failed attempt. Ruling retries use the normal Blow flow and rerun the attacks.
+
+At the minimum two-writer roster the capacity menu offers Back to change the CLI cap, rather than an ineffective fewer-writers action. `phase3_upfront_capacity_cancel_and_minimum_roster_have_working_exits` checks both that boundary and Cancel.

@@ -20,12 +20,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let text = std::fs::read_to_string(&path)?;
         let master_missing = prompts::missing_master_sections(&text);
-        let missing =
-            if mode == Mode::Plan && name.contains("-ultimate") && master_missing.is_empty() {
-                master_missing
-            } else {
-                prompts::missing_sections_for(mode, &text)
-            };
+        let missing = if mode == Mode::Plan && name.contains("-ultimate") {
+            master_missing
+        } else {
+            prompts::missing_sections_for(mode, &text)
+        };
         entries.push(serde_json::json!({"file":name,"words":text.split_whitespace().count(),"missingSections":missing,"complete":missing.is_empty()}));
     }
     entries.sort_by_key(|v| v["file"].as_str().unwrap_or_default().to_owned());

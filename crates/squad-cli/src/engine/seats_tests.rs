@@ -3021,7 +3021,7 @@ async fn phase3_leader_capacity_choice_precedes_writer_dispatch() {
             let options = problems[0].stage_options(Kind::Members, false);
             assert_eq!(options.len(), 3);
             assert!(options[0].contains("recommended"));
-            assert!(options[1].contains("fewer writers"));
+            assert!(options[1].contains("two writers is the minimum"));
             assert_eq!(options[2], "Cancel");
             break;
         }
