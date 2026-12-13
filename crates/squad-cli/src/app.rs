@@ -3771,6 +3771,10 @@ impl App {
                         options.len() - 1,
                         "Leave out the tests and price again".into(),
                     );
+                    options.insert(
+                        options.len() - 1,
+                        "Limit to some folders or files (type-ahead)".into(),
+                    );
                 }
                 options
             })
@@ -3782,6 +3786,14 @@ impl App {
                 KeyCode::Esc => self.seat_path = None,
                 KeyCode::Backspace => {
                     path.pop();
+                }
+                KeyCode::Tab => {
+                    let suggestions = seat_path_completions(path);
+                    if suggestions.len() == 1 {
+                        *path = suggestions[0].clone();
+                    } else if !suggestions.is_empty() {
+                        *path = crate::codepack::common_prefix(&suggestions);
+                    }
                 }
                 KeyCode::Char(c) => path.push(c),
                 KeyCode::Enter => {
@@ -3837,6 +3849,28 @@ impl App {
                     Some(Cmd::SeatProve { kind, cli: p.kind })
                 } else if option.starts_with("Leave out the tests") {
                     Some(Cmd::FitNoTests)
+                } else if option.starts_with("Limit to some folders") {
+                    let root = self
+                        .repo
+                        .as_ref()
+                        .and_then(|r| r.root().map(Path::to_path_buf))
+                        .or_else(|| self.code_info.as_ref().map(|c| PathBuf::from(&c.repo)));
+                    let report = crate::engine::FitReport {
+                        kind,
+                        too_small: vec![],
+                        needed: 0,
+                        pack_tokens: 0,
+                        swap_to: vec![],
+                        can_trim: true,
+                        has_tests: false,
+                        tests_cut: 0,
+                    };
+                    let mut view = FitView::new(report, root.as_deref());
+                    view.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+                    self.fit = Some(view);
+                    self.seat_issue = None;
+                    self.screen = Screen::Fit;
+                    return;
                 } else {
                     None
                 };
@@ -3890,6 +3924,10 @@ impl App {
         if let Some(path) = &self.seat_path {
             lines.push(Line::raw("Confirm the exact program path. Enter runs its --version in a private home; Esc returns without a write."));
             lines.push(Line::raw(format!("> {path}")));
+            lines.push(Line::raw("Tab: complete · Enter: confirm · Esc: back"));
+            for candidate in seat_path_completions(path).into_iter().take(6) {
+                lines.push(Line::raw(candidate));
+            }
             Paragraph::new(lines)
                 .wrap(Wrap { trim: false })
                 .render(body, buf);
@@ -3903,6 +3941,9 @@ impl App {
                 p.outcome.label()
             )));
             lines.push(Line::raw(p.detail.clone()));
+            if p.outcome == crate::cli_seats::health::CliOutcome::Unproven {
+                lines.push(Line::raw(crate::cli_seats::prove::COMPLETE_NOTICE));
+            }
             if matches!(
                 p.outcome,
                 crate::cli_seats::health::CliOutcome::LoggedOut
@@ -7132,4 +7173,95 @@ mod seat_tests {
         assert!(matches!(app.screen, Screen::Pricing(Kind::Retry(0))));
         assert!(rx.try_recv().is_err(), "no approval sent by YOLO");
     }
+}
+
+#[cfg(test)]
+mod phase2_seat_choices {
+    use super::*;
+    #[test]
+    fn binary_path_tab_completion_keeps_confirmation_and_escape_explicit() {
+        let t = tempfile::tempdir().unwrap();
+        let path = t.path().join("muse-fixture");
+        std::fs::write(&path, "synthetic").unwrap();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.seat_issue = Some((
+            Kind::Members,
+            crate::engine::SeatProblem {
+                seat: "member:muse".into(),
+                who: "muse".into(),
+                kind: crate::cli_seats::CliKind::Muse,
+                outcome: crate::cli_seats::health::CliOutcome::Missing,
+                detail: "missing".into(),
+                candidate: None,
+                size: None,
+                openrouter_model: "vendor/own".into(),
+                openrouter_worst: None,
+            },
+        ));
+        app.seat_path = Some(format!("{}/muse-f", t.path().display()));
+        app.key_seat(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+        assert_eq!(app.seat_path.as_deref(), path.to_str());
+        assert!(rx.try_recv().is_err());
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(matches!(rx.try_recv().unwrap(),Cmd::SeatPin {path:p,..} if p==path));
+        app.seat_path = Some("draft".into());
+        app.key_seat(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        assert!(app.seat_path.is_none());
+        assert!(rx.try_recv().is_err());
+    }
+    #[test]
+    fn code_size_choices_include_both_trims_and_path_choice_opens_typeahead() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.mode = Mode::Review;
+        app.seat_issue = Some((
+            Kind::Members,
+            crate::engine::SeatProblem {
+                seat: "member:muse".into(),
+                who: "muse".into(),
+                kind: crate::cli_seats::CliKind::Muse,
+                outcome: crate::cli_seats::health::CliOutcome::TooBig,
+                detail: "too big".into(),
+                candidate: None,
+                size: None,
+                openrouter_model: "vendor/own".into(),
+                openrouter_worst: None,
+            },
+        ));
+        let options = app.seat_options();
+        assert!(options[0].contains("recommended"));
+        assert!(options.last().unwrap().starts_with("Back"));
+        assert!(options.iter().any(|o| o.starts_with("Leave out the tests")));
+        app.seat_selected = options
+            .iter()
+            .position(|o| o.starts_with("Limit to some folders"))
+            .unwrap();
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(app.screen, Screen::Fit);
+        assert!(rx.try_recv().is_err());
+    }
+}
+
+/// Paths are suggestions only. SeatPin applies the full trust rules before execution.
+fn seat_path_completions(input: &str) -> Vec<String> {
+    let (dir, prefix) = input.rsplit_once('/').map_or((".", input), |(d, p)| {
+        (if d.is_empty() { "/" } else { d }, p)
+    });
+    let mut found: Vec<_> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with(prefix))
+        .map(|e| {
+            format!(
+                "{}{}",
+                e.path().display(),
+                if e.path().is_dir() { "/" } else { "" }
+            )
+        })
+        .collect();
+    found.sort();
+    found.truncate(20);
+    found
 }

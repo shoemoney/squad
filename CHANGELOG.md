@@ -12,7 +12,7 @@ All notable changes to Squad will be documented in this file, following
 
 - CLI-seat admission work adds an explicit private-home prover example and atomic daily spawn counting. Codex 0.177.3 fails patch-tool removal; Muse Code 1.4.28 requires a schema-versioned owned profile. No kind is enabled by inspection: Phase 2 writer routing remains blocked on complete admission proofs.
 
-- Optional CLI seats: foundations, nothing enabled; OpenRouter stays the default. Adds configuration/trust, private probe and pin foundations, and `squad doctor --seats`; every CLI kind remains unadmitted.
+- **Optional CLI seats (preview):** Muse Code 1.4.28 (1.4.28-R10562.1) is the first admitted writer backend. Adds real Muse event streaming, per-attempt enterprise preflight, complete local re-proof, five-minute health caching, live pin/proof reload, separate quota and savings lines, and explicit priced OpenRouter choices. All other CLI kinds remain unadmitted; default OpenRouter behavior is unchanged.
 
 - **`squad_plan_feature` takes `focus`**, like `squad_code_review`: repo-relative files or folders, and only those are read. A repo too big for every model's window can now be planned against the parts that matter instead of copied into a smaller folder first. The same rules apply: no `..`, no absolute paths, at most 200 entries. For both tools `.` now means the whole repository and `src/./lib.rs` reads as `src/lib.rs` (before, either matched nothing).
 

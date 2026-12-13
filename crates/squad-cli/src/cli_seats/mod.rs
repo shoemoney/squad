@@ -56,6 +56,8 @@ pub struct CliSettings {
     #[cfg(test)]
     pub fake: bool,
     #[cfg(test)]
+    pub fake_require_proof: bool,
+    #[cfg(test)]
     pub fake_env: BTreeMap<String, String>,
     #[cfg(test)]
     pub fake_shape: Option<events::EventShape>,
@@ -79,6 +81,8 @@ impl Default for CliSettings {
             off: false,
             #[cfg(test)]
             fake: false,
+            #[cfg(test)]
+            fake_require_proof: false,
             #[cfg(test)]
             fake_env: BTreeMap::new(),
             #[cfg(test)]

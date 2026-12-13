@@ -216,7 +216,7 @@ async fn seat_checks(
     line(
         "CLI seats",
         None,
-        "foundations, nothing enabled; OpenRouter stays the default".into(),
+        "optional writer seats; OpenRouter stays the default".into(),
     );
     if cfg.cli.off {
         line("Seat gate", None, "off because SQUAD_SEATS_OFF is effective; no probe or write allowed; next: unset the switch to inspect seats, or keep OpenRouter".into());
@@ -286,11 +286,44 @@ async fn seat_checks(
                     })
             ),
             None,
-            format!(
-                "{} (configured); effective backend OpenRouter\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: not admitted: {}\n    Seat next step: keep this seat on OpenRouter until admission proof is available",
-                kind.bin_name(),
-                kind.missing_proof()
-            ),
+            if kind.admitted() && !cfg.cli.off && seat.starts_with("member:") {
+                let ready = cfg.cli.pins.get(kind).is_some_and(|p| {
+                    (kind.admitted_versions().contains(&p.version.as_str())
+                        || cfg.cli.proven.get(kind) == Some(&crate::cli_seats::prove::binding(p)))
+                        && health_by_kind
+                            .get(kind)
+                            .is_some_and(|h| h.outcome.is_none())
+                });
+                format!(
+                    "{} (configured); effective backend {}\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: admitted kind; {}\n    Seat next step: {}",
+                    kind.bin_name(),
+                    if ready {
+                        "Muse plan quota"
+                    } else {
+                        "blocked; nothing sent"
+                    },
+                    if ready {
+                        "version proven"
+                    } else {
+                        "confirm pins, plan health and version proof before use"
+                    },
+                    if ready {
+                        "start Squad to price the mixed roster"
+                    } else {
+                        "check the pin and login; prove an unproven version, or choose OpenRouter"
+                    }
+                )
+            } else {
+                format!(
+                    "{} (configured); effective backend OpenRouter\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: {}\n    Seat next step: keep this seat on OpenRouter until admission proof is available for this role",
+                    kind.bin_name(),
+                    if kind.admitted() {
+                        "writer backend admitted; seat disabled or role deferred".into()
+                    } else {
+                        format!("not admitted: {}", kind.missing_proof())
+                    }
+                )
+            },
         );
     }
     match CallCounter::open(&cfg.data_dir)
@@ -335,30 +368,43 @@ pub async fn run_with_proof(
     let Some(name) = prove else {
         return run_with_seats(options, env, online, seats).await;
     };
-    let result = config::load(options, env);
-    let detail = match result {
-        Ok(cfg) if cfg.cli.off => {
-            "CLI seats are off; no proof, spawn or configuration write is allowed".to_string()
-        }
-        Ok(_) => match crate::cli_seats::CliKind::parse(name) {
-            None => format!("Unknown CLI kind: {name}"),
-            Some(kind) => format!(
-                "{}: complete D7 proof is unavailable. The shared developer prover supplies inspection only; inspection cannot persist PROVEN",
-                kind.bin_name()
+    let result = async {
+        let cfg=config::load(options,env).map_err(|e|e.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
+        if cfg.cli.off { return Err("CLI seats are off; no proof, spawn or configuration write is allowed".to_owned()); }
+        let kind=crate::cli_seats::CliKind::parse(name).ok_or_else(||format!("Unknown CLI kind: {name}"))?;
+        if kind!=crate::cli_seats::CliKind::Muse { return Err("No complete proof suite for this kind".to_owned()); }
+        let pin=cfg.cli.pins.get(&kind).ok_or_else(||"Confirm the CLI path first".to_owned())?;
+        let path=cfg.seats_file.as_ref().ok_or_else(||"No seats.env path".to_owned())?;
+        use std::io::{IsTerminal,Write};
+        eprintln!("{}\nSave location: {}\n1. Keep OpenRouter (recommended; Enter)\n2. Prove this version (type prove)\n3. Exit (Esc or EOF)",crate::cli_seats::prove::COMPLETE_NOTICE,path.display());
+        if !std::io::stdin().is_terminal() { return Err("Proof needs interactive consent; rerun this command in a terminal".to_owned()); }
+        let _=std::io::stderr().flush();
+        let mut answer=String::new();
+        std::io::stdin().read_line(&mut answer).map_err(|e|e.to_string())?;
+        if answer.trim()!="prove" { return Err("Proof cancelled; nothing was sent or saved".to_owned()); }
+        let cancel=tokio_util::sync::CancellationToken::new();
+        let mut proof_env=env.clone();
+        proof_env.insert("SQUAD_DATA_DIR".into(),cfg.data_dir.to_string_lossy().into_owned());
+        let work=crate::cli_seats::prove::complete(kind,pin,&proof_env,&cfg.cli,&cancel);
+        tokio::pin!(work);
+        let proof=tokio::select! {r=&mut work=>r.map_err(|e|e.message)?, _=tokio::signal::ctrl_c()=>{cancel.cancel();let _=work.await;return Err("Proof cancelled; no proof saved".into());}};
+        proof.save(path).map_err(|e|e.to_string())?;
+        Ok(format!("Complete proof passed: {} checks, {} model turns. Saved {}",proof.checks.len(),proof.model_spawns,path.display()))
+    }.await;
+    match result {
+        Ok(message) => (
+            format!(
+                "Squad doctor\nPASS {message}\nNext: 1. Start Squad (recommended). 2. Inspect seats with doctor --seats. 3. Exit.\n"
             ),
-        },
-        Err(errors) => errors
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join("; "),
-    };
-    (
-        format!(
-            "Squad doctor\nFAIL CLI proof: {detail}. Nothing was sent.\nNext: 1. Keep OpenRouter (recommended). 2. Inspect with the developer prover. 3. Exit.\n"
+            0,
         ),
-        1,
-    )
+        Err(message) => (
+            format!(
+                "Squad doctor\nFAIL CLI proof: {message}\nNext: 1. Keep OpenRouter (recommended). 2. Check the failure and try again. 3. Exit.\n"
+            ),
+            1,
+        ),
+    }
 }
 
 #[cfg(test)]

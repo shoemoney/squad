@@ -14,7 +14,7 @@ pub enum CallRefusal {
 impl std::fmt::Display for CallRefusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Cap { used, cap } => write!(f, "This would pass your daily CLI call cap: {used} used today, cap {cap} (SQUAD_CLI_DAILY_MAX_CALLS). Nothing was sent."),
+            Self::Cap { used, cap } => write!(f, "This would pass your daily CLI call cap: {used} used today, cap {cap} (SQUAD_CLI_DAILY_MAX_CALLS); it resets tomorrow. Nothing was sent."),
             Self::Storage => f.write_str("Squad cannot save its daily CLI call record, so it will not start a CLI. Nothing was sent."),
             Self::Cancelled => f.write_str("CLI call cancelled before dispatch. Nothing was sent."),
         }

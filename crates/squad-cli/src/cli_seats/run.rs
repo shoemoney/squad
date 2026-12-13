@@ -144,6 +144,59 @@ struct WriterStream {
     tx: tokio::sync::mpsc::UnboundedSender<crate::openrouter::Delta>,
     key: crate::config::ApiKey,
 }
+/// Complete-proof cancellation challenge: wait for actual answer output, cancel
+/// the supervisor and require its group-reap/cleanup path to settle promptly.
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn cancel_proof(
+    pin: &Pin,
+    ws: &std::sync::Arc<Workspace>,
+    settings: &CliSettings,
+    parent: &CancellationToken,
+    input: &str,
+    integrity: detect::Integrity,
+    data: &std::path::Path,
+) -> Result<(), workspace::Error> {
+    let stop = parent.child_token();
+    let args = super::prove::Command::Benign.args(ws.kind, ws)?;
+    let refs: Vec<_> = args.iter().map(String::as_str).collect();
+    let counter = super::calls::CallCounter::open(data);
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let stream = WriterStream {
+        idle: Duration::from_secs(30),
+        shape: super::events::EventShape::MuseJson,
+        tx,
+        key: crate::config::ApiKey::new(String::new()),
+    };
+    let work = supervise(
+        pin,
+        &refs,
+        ws,
+        settings,
+        &stop,
+        Duration::from_secs(60),
+        &integrity,
+        Some(input),
+        Some(&counter),
+        Some(&stream),
+    );
+    tokio::pin!(work);
+    loop {
+        tokio::select! {
+            result=&mut work => return Err(result.err().unwrap_or_else(||workspace::Error::new(CliOutcome::Protocol,"Cancellation challenge completed before streamed cancellation"))),
+            delta=rx.recv() => {
+                if delta.is_some_and(|d| !d.text.is_empty()) {
+                    stop.cancel();
+                    return match tokio::time::timeout(Duration::from_secs(3),&mut work).await {
+                        Ok(Err(e)) if e.outcome == CliOutcome::Cancelled => Ok(()),
+                        Ok(Err(e))=>Err(e),
+                        _=>Err(workspace::Error::new(CliOutcome::Safety,"Cancellation proof failed to reap the model process group within three seconds")),
+                    };
+                }
+            }
+        }
+    }
+}
+
 async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
     mut r: R,
     data: &mut Vec<u8>,
@@ -295,10 +348,24 @@ pub(crate) async fn call_with_nonce(
             .ok_or_else(|| {
                 workspace::Error::new(CliOutcome::Unconfirmed, "CLI pin changed; confirm again")
             })?;
+        if !super::prove::version_is_proven(call.kind, &call.pin, &settings) {
+            return Err(workspace::Error::new(
+                CliOutcome::Unproven,
+                "This exact CLI version and full pin need complete isolation proof. Nothing was sent.",
+            ));
+        }
         let ws = std::sync::Arc::new(
             Workspace::create(call.kind, &call.seat, &env, &settings, true, &stop).await?,
         );
         let result = async {
+            if call.kind == super::CliKind::Muse {
+                // A cached health result must not authorize an API-key login
+                // installed after the quote. Check the actual locked copy.
+                if !ws.muse_oauth() {
+                    return Err(workspace::Error::new(if ws.muse_api_key() {CliOutcome::ApiBilling} else {CliOutcome::AuthUnknown},"Muse needs its plan OAuth login; the copied login changed or uses API billing. Nothing was sent."));
+                }
+                super::prove::muse_preflight(&call.pin, &ws, &settings, &stop).await?;
+            }
             let args = writer_args(&call, &ws, &settings)?;
             ws.write_prompt(&input)?;
             let refs: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -309,7 +376,11 @@ pub(crate) async fn call_with_nonce(
                 )
             })?;
             let counter = super::calls::CallCounter::open(&data);
-            let shape = super::events::EventShape::CodexJson;
+            let shape = if call.kind == super::CliKind::Muse {
+                super::events::EventShape::MuseJson
+            } else {
+                super::events::EventShape::CodexJson
+            };
             #[cfg(test)]
             let shape = settings.fake_shape.unwrap_or(shape);
             let idle = crate::openrouter::IDLE_TIMEOUT;
@@ -404,7 +475,7 @@ fn writer_args(
     settings: &CliSettings,
 ) -> Result<Vec<String>, workspace::Error> {
     #[cfg(test)]
-    if settings.fake {
+    if settings.fake && call.kind != super::CliKind::Muse {
         let mut args: Vec<String> = [
             "exec",
             "--disable",
@@ -535,6 +606,13 @@ async fn supervise(
         workspace::Error::new(CliOutcome::LocalFailure, "CLI probe has no process id")
     })?;
     let stdin = child.stdin.take();
+    // File transports retain input as the model-command capability, but never
+    // duplicate the pack into a pipe the CLI is allowed to close immediately.
+    let input = if ws.kind == super::CliKind::Muse {
+        None
+    } else {
+        input
+    };
     let stdout = child.stdout.take().ok_or_else(|| {
         workspace::Error::new(CliOutcome::LocalFailure, "CLI probe output unavailable")
     })?;
@@ -1151,9 +1229,318 @@ mod cleanup_tests {
 }
 
 #[cfg(all(test, unix))]
-mod writer_tests {
+pub(crate) mod writer_tests {
     use super::*;
     use crate::cli_seats::{CliCall, CliKind, fakecli};
+    #[tokio::test]
+    async fn complete_muse_proof_pass_fail_cancel_cleanup_and_four_field_binding() {
+        for mode in ["muse-proof", "muse-proof-fail", "cancel"] {
+            let t = workspace::test_dir();
+            let (c, s, e) =
+                muse_fixture(t.path(), if mode == "cancel" { "muse-proof" } else { mode });
+            let home = std::path::PathBuf::from(&e["HOME"]);
+            let before = std::fs::read(home.join(".config/muse/auth.json")).unwrap();
+            let cancel = CancellationToken::new();
+            if mode == "cancel" {
+                cancel.cancel();
+            }
+            let result =
+                super::super::prove::complete(CliKind::Muse, &c.pin, &e, &s, &cancel).await;
+            if mode == "muse-proof" {
+                let proof = result.unwrap();
+                assert_eq!(proof.model_spawns, 4);
+                let file = t.path().join("seats.env");
+                proof.save(&file).unwrap();
+                let saved = std::fs::read_to_string(file).unwrap();
+                assert!(saved.contains(&format!(
+                    "synthetic-1:{}::{}",
+                    c.pin.sha256,
+                    c.pin.interp_sha256.as_ref().unwrap()
+                )));
+            } else {
+                assert!(result.is_err());
+                assert!(!t.path().join("seats.env").exists());
+            }
+            assert_eq!(
+                before,
+                std::fs::read(home.join(".config/muse/auth.json")).unwrap()
+            );
+            let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
+            assert!(!root.exists() || std::fs::read_dir(root).unwrap().next().is_none());
+        }
+    }
+    pub(crate) fn three_pin_fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+        Vec<std::path::PathBuf>,
+    ) {
+        let (mut c, s, e) = muse_fixture(t, mode);
+        let bin = c.bin.with_file_name("muse");
+        std::fs::rename(&c.bin, &bin).unwrap();
+        c.bin = bin.clone();
+        c.pin.bin = bin;
+        let runtime = c.bin.with_file_name("muse-bin-synthetic");
+        std::fs::write(&runtime, "synthetic payload").unwrap();
+        std::fs::write(c.bin.with_file_name(".muse-version"), "synthetic-1").unwrap();
+        let interp = c.bin.with_file_name("pinned-python");
+        // A private script interpreter can be mutated on both Linux and macOS;
+        // relocating a Homebrew Python Mach-O breaks its framework lookup.
+        use std::os::unix::fs::PermissionsExt;
+        let python = c
+            .pin
+            .interp
+            .as_ref()
+            .unwrap()
+            .to_string_lossy()
+            .replace('\'', "'\\''");
+        std::fs::write(&interp, format!("#!/bin/sh\nexec '{python}' \"$@\"\n")).unwrap();
+        std::fs::set_permissions(&interp, std::fs::Permissions::from_mode(0o700)).unwrap();
+        c.pin.interp = Some(interp.clone());
+        c.pin.interp_sha256 = detect::hash(&interp);
+        c.pin.runtime_sha256 = detect::runtime_hash(CliKind::Muse, &c.bin);
+        let paths = vec![c.bin.clone(), runtime, interp];
+        (c, s, e, paths)
+    }
+    #[tokio::test]
+    async fn cases_26b_26c_all_three_pins_refuse_queued_and_between_attempt_changes() {
+        for between in [false, true] {
+            for index in 0..3 {
+                let t = workspace::test_dir();
+                let (c, s, e, paths) = three_pin_fixture(t.path(), "muse-unknown");
+                assert!(
+                    detect::Integrity::check(CliKind::Muse, &c.pin)
+                        .await
+                        .is_some()
+                );
+                if between {
+                    assert_eq!(
+                        invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                        Some(CliOutcome::Failed(17))
+                    );
+                }
+                let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
+                let key = crate::config::ApiKey::new("synthetic".into());
+                let future = call(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    16000,
+                    &s,
+                    &e,
+                    sem.clone(),
+                    &key,
+                    |_| {},
+                );
+                tokio::pin!(future);
+                assert!(
+                    tokio::time::timeout(Duration::from_millis(20), &mut future)
+                        .await
+                        .is_err()
+                );
+                use std::io::Write;
+                std::fs::OpenOptions::new()
+                    .append(true)
+                    .open(&paths[index])
+                    .unwrap()
+                    .write_all(b"\nchanged")
+                    .unwrap();
+                sem.add_permits(1);
+                assert_eq!(future.await.unwrap_err().cli, Some(CliOutcome::Unconfirmed));
+                assert_eq!(
+                    super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                        .today(&CancellationToken::new())
+                        .await
+                        .unwrap(),
+                    u64::from(between)
+                );
+            }
+        }
+    }
+    #[tokio::test]
+    async fn case_28_background_updates_all_three_pins_are_killed_and_block_next_call() {
+        for index in 0..3 {
+            let t = workspace::test_dir();
+            let (c, s, e, paths) = three_pin_fixture(t.path(), "muse-background");
+            std::fs::write(
+                t.path().join("fixture/update-target"),
+                paths[index].to_string_lossy().as_bytes(),
+            )
+            .unwrap();
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(CliOutcome::Unconfirmed)
+            );
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(CliOutcome::Unconfirmed)
+            );
+            assert_eq!(
+                std::fs::read_to_string(t.path().join("fixture/spawns"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                1
+            );
+            let pid = std::fs::read_to_string(t.path().join("fixture/updater-pid")).unwrap();
+            let ps = std::process::Command::new("ps")
+                .args(["-o", "stat=", "-p", pid.trim()])
+                .output()
+                .unwrap();
+            let state = String::from_utf8_lossy(&ps.stdout);
+            assert!(
+                state.trim().is_empty() || state.trim().starts_with('Z'),
+                "{state}"
+            );
+        }
+    }
+    #[tokio::test]
+    async fn writer_refresh_worker() {
+        let Ok(root) = std::env::var("SQUAD_WRITER_REFRESH_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        let bin = root.join("fixture/fake-cli.py");
+        let interp = fakecli::interpreter();
+        let c = CliCall {
+            kind: CliKind::Codex,
+            seat: "member:refresh".into(),
+            bin: bin.clone(),
+            pin: Pin {
+                sha256: detect::hash(&bin).unwrap(),
+                bin,
+                version: "synthetic-1".into(),
+                runtime_sha256: None,
+                interp_sha256: detect::hash(&interp),
+                interp: Some(interp),
+            },
+            model: None,
+            budget: Duration::from_secs(5),
+        };
+        let e = [
+            ("HOME", root.join("real-home")),
+            ("XDG_RUNTIME_DIR", root.join("runtime")),
+            ("TMPDIR", root.join("runtime")),
+            ("XDG_DATA_HOME", root.join("data")),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.into(), v.to_string_lossy().into_owned()))
+        .collect();
+        invoke(
+            &c,
+            &CliSettings {
+                fake: true,
+                ..Default::default()
+            },
+            &e,
+            None,
+        )
+        .await
+        .unwrap();
+    }
+    #[tokio::test]
+    async fn case_32_two_writer_processes_refresh_without_reusing_a_credential() {
+        let t = workspace::test_dir();
+        let (_c, _s, _e) = fixture(t.path(), "refresh");
+        std::fs::write(t.path().join("real-home/.codex/auth.json"), "0").unwrap();
+        std::fs::write(t.path().join("fixture/refresh-generation"), "0").unwrap();
+        let mut children = vec![];
+        for _ in 0..2 {
+            children.push(
+                std::process::Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "cli_seats::run::writer_tests::writer_refresh_worker",
+                        "--nocapture",
+                    ])
+                    .env("SQUAD_WRITER_REFRESH_ROOT", t.path())
+                    .stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::piped())
+                    .spawn()
+                    .unwrap(),
+            );
+        }
+        for child in children {
+            let out = child.wait_with_output().unwrap();
+            assert!(
+                out.status.success(),
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("real-home/.codex/auth.json")).unwrap(),
+            "2"
+        );
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/refresh-generation")).unwrap(),
+            "2"
+        );
+    }
+    #[tokio::test]
+    async fn writer_dispatch_checks_the_four_field_proof_after_integrity() {
+        let t = workspace::test_dir();
+        let (c, mut s, e) = fixture(t.path(), "success");
+        s.fake_require_proof = true;
+        assert_eq!(
+            invoke(&c, &s, &e, None).await.unwrap_err().cli,
+            Some(CliOutcome::Unproven)
+        );
+        assert!(!t.path().join("fixture/spawns").exists());
+        s.proven
+            .insert(c.kind, super::super::prove::binding(&c.pin));
+        invoke(&c, &s, &e, None).await.unwrap();
+        use std::io::Write;
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&c.bin)
+            .unwrap()
+            .write_all(b"\n# change")
+            .unwrap();
+        assert_eq!(
+            invoke(&c, &s, &e, None).await.unwrap_err().cli,
+            Some(CliOutcome::Unconfirmed)
+        );
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            1
+        );
+    }
+    #[tokio::test]
+    async fn muse_login_switch_after_health_refuses_api_billing_before_count() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-success");
+        let auth = std::path::PathBuf::from(&e["HOME"]).join(".config/muse/auth.json");
+        for (value, outcome) in [
+            (
+                r#"{"providers":{"meta":{"mechanism":"api_key"}}}"#,
+                CliOutcome::ApiBilling,
+            ),
+            ("{}", CliOutcome::AuthUnknown),
+        ] {
+            std::fs::write(&auth, value).unwrap();
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(outcome)
+            );
+        }
+        assert!(!t.path().join("fixture/spawns").exists());
+        assert_eq!(
+            super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                .today(&CancellationToken::new())
+                .await
+                .unwrap(),
+            0
+        );
+    }
     fn fixture(
         t: &std::path::Path,
         mode: &str,
@@ -1207,6 +1594,79 @@ mod writer_tests {
             |_| {},
         )
         .await
+    }
+    pub(super) fn muse_fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+    ) {
+        let (mut c, s, e) = fixture(t, mode);
+        c.kind = CliKind::Muse;
+        let home = std::path::PathBuf::from(&e["HOME"]);
+        std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+        std::fs::write(
+            home.join(".config/muse/auth.json"),
+            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+        )
+        .unwrap();
+        (c, s, e)
+    }
+    #[tokio::test]
+    async fn muse_preflight_refuses_before_model_spawn_or_count_and_runs_on_retry() {
+        for mode in ["muse-unsafe", "muse-unknown"] {
+            let t = workspace::test_dir();
+            let (c, s, e) = muse_fixture(t.path(), mode);
+            let first = invoke(&c, &s, &e, None).await.unwrap_err();
+            if mode == "muse-unsafe" {
+                assert_eq!(first.cli, Some(CliOutcome::UnsafeRoot));
+                assert!(first.message.contains("policy"));
+                assert!(!t.path().join("fixture/spawns").exists());
+            } else {
+                assert_eq!(first.cli, Some(CliOutcome::Failed(17)));
+                std::fs::write(t.path().join("fixture/deny-preflight"), "deny").unwrap();
+                assert_eq!(
+                    invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                    Some(CliOutcome::UnsafeRoot)
+                );
+                assert_eq!(
+                    std::fs::read_to_string(t.path().join("fixture/preflights"))
+                        .unwrap()
+                        .lines()
+                        .count(),
+                    2
+                );
+                assert_eq!(
+                    std::fs::read_to_string(t.path().join("fixture/spawns"))
+                        .unwrap()
+                        .lines()
+                        .count(),
+                    1
+                );
+            }
+            assert_eq!(
+                super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                    .today(&CancellationToken::new())
+                    .await
+                    .unwrap(),
+                u64::from(mode != "muse-unsafe")
+            );
+        }
+    }
+    #[tokio::test]
+    async fn muse_file_transport_streams_nonce_answer_without_stdin_duplication() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-success");
+        let result = invoke(&c, &s, &e, Some(&"x".repeat(6 * 1024 * 1024)))
+            .await
+            .unwrap();
+        assert_eq!(result.text, "A synthetic PRD with Unicode: café.");
+        let r: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(t.path().join("fixture/assert.json")).unwrap())
+                .unwrap();
+        assert!(r["argv"].to_string().contains("--contributor-mode"));
     }
     #[tokio::test]
     async fn writer_large_pack_argv_env_stream_and_cleanup() {

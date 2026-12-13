@@ -1,10 +1,10 @@
 # Optional CLI seats
 
-OpenRouter stays the default. Every production kind remains unadmitted: a seat key
-records intent and preflight reports its missing proofs. The writer pipeline is
-implemented behind this gate and tested with synthetic CLIs; no fake admission
-switch exists in a release binary. There is no login flow. Admission and a real
-mixed run remain required before enabling a kind.
+OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
+first admitted writer backend. Opt in through `seats.env`; the other writers,
+format repairs, Squad Leader, Design Review and debate stay on OpenRouter.
+Every other CLI kind remains unadmitted. There is no login flow: sign in to Muse
+yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
 flag/auth state and today's CLI count. Unadmitted seats explain the missing proof.
@@ -22,8 +22,7 @@ Next choices:
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
 verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Other kinds remain
 unadmitted. This admission record supersedes the older Phase 1 admission claims
-elsewhere in this guide; writer dispatch, live seat choices and mixed-run M2
-completion belong to the parallel integration branch.
+elsewhere in this guide. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
 owned settings and an empty private working directory. It copies only login
@@ -51,7 +50,7 @@ payloads, so a different installed inventory has a different runtime digest.
 | Runtime digest | `fae2062fb8494b8382718531b2af6e0c42974a17a46a8d53cba673d15b9e08d8` |
 | Interpreter | `/usr/bin/bash` |
 | Interpreter SHA-256 | `3efccc187bafa75ff1e37d246270ab3e7aa559f242c7a52bf3ec2a1b5450bdbd` |
-| Prompt transport | Private file; conservative input cap 8,192 tokens |
+| Prompt transport | Private file; conservative 32,768-token combined budget (16,000 reserved for the writer answer) |
 | Large-file qualification | 98,455-byte inert prompt, successful terminal answer; Muse reported 51,606 total input tokens including its own context |
 | Observed model | `muse-wonder-1.0`; optional model selection uses CLI-native ids |
 
@@ -105,22 +104,19 @@ available. Tests cover real Linux/macOS source rows plus synthetic present,
 unknown-class and malformed cases, including refusal before model counting.
 The same judge accepts wick's fresh real four-source inventory.
 
-**Required writer-lane call site:** after private Workspace/root/pin validation,
-await `prove::muse_preflight(...)` immediately before **each** Muse model spawn,
-including retries, and before incrementing the model counter. Propagate refusal.
-Admission proofs already invoke this function; production writer wiring is
-outside this lane. Keep Workspace's credential guard through cleanup/write-back.
+After private Workspace/root/pin validation, every writer attempt awaits
+`prove::muse_preflight(...)` before its model counter increment or spawn, including
+retries. Refusal propagates with its source/plane message. The credential guard
+stays held through cleanup and write-back.
 
 Muse's OAuth file has `access_token` and `api_key`, with no refresh token.
 Their hashes stayed unchanged during the qualification calls; token rotation
 does not apply to this release. Whole-file hashes can change as metadata changes,
 and the existing locked write-back still covers every file change.
 
-The generic proof substrate currently also writes its input to stdin, which
-Muse closes when using a prompt file. The large-file test therefore stages the
-complete file separately and sends only a fixed unused stdin stub. Production
-writer dispatch must honor `PromptPath::File` and avoid duplicating prompt data
-onto stdin. The original broken-pipe attempt is recorded in the private report.
+Muse uses its owned prompt file. The supervisor keeps model-command accounting
+separate from stdin transport, so it never duplicates a file prompt into stdin.
+The recorded large-input broken-pipe failure motivated this transport distinction.
 
 Meta's [configuration guide](https://dev.meta.ai/docs/muse-code/configuration)
 and [extension guide](https://dev.meta.ai/docs/muse-code/extending), installed
@@ -141,7 +137,7 @@ Admission alone establishes neither mixed writer routing nor measured savings.
 
 Next choices:
 
-1. **Keep OpenRouter (recommended):** continue normal use until writer integration lands.
+1. **Keep OpenRouter (recommended):** run Squad with no seat configuration.
 2. **Inspect Muse explicitly:** use the developer example above and review the private evidence; a model proof spends plan quota.
 3. **Exit:** inspection finishes without further input; no login flow or PR is opened.
 
@@ -206,17 +202,17 @@ and incomplete launcher-bundle inventories continue to bar admission.
 
 Every probe owns a process group; exit, timeout, cancellation and dropped futures
 kill the group. The shared credential substrate serializes copying through cleanup
-and atomic refresh write-back, with conflict detection. **Production credential
-copying remains barred for ordinary seats while every kind is unadmitted.**
+and atomic refresh write-back, with conflict detection. Ordinary seats copy
+credentials only for admitted Muse; held kinds remain barred.
 Explicit admission proofs use the same locked copy/write-back path. All offline credential tests use
 synthetic homes and fake files. No real login is touched by Phase 1 diagnostics.
 
-Kimi rotates logins (§4.6 of the plan); the Qwen and Grok surface evidence also
-identifies refresh writes. Codex, Claude, Gemini, Muse and opencode remain VERIFY
-for login rotation, so their concurrency overrides conservatively resolve to 1 too.
-The resolver preserves the configured range 1–4 for a kind proven nonrotating;
-no current kind has that proof. Call accounting in this phase is read-only, under the shared lock.
-Malformed records refuse CLI work rather than displaying a fabricated zero.
+Kimi rotates logins; the Qwen and Grok surface evidence also identifies refresh
+writes. Unverified kinds serialize conservatively. Muse is verified nonrotating
+for this release and preserves configured concurrency 1–4; the credential guard
+still serializes private-copy/write-back operations. Every accepted model attempt
+increments the daily CLI count, including failures and retries. Diagnostics read
+the counter without changing it; malformed records refuse work.
 
 ## Admission checklist (Muse qualified; other kinds pending)
 
@@ -239,7 +235,7 @@ not proof. The Codex argv draft is test-only; its patch-tool removal remains pen
 Muse subscription content may be used for training with Contributor mode. The
 qualified command passes `--contributor-mode off` on every model call and keeps
 account settings unchanged. See the verified version and preflight above;
-production writer integration remains in the parallel lane.
+writer attempts use the same qualified command.
 
 ## Writer pipeline and current limits
 
@@ -261,15 +257,27 @@ the CLI count is never refunded. Only timeout and unknown exit are retried.
 paid fallback policies remain deferred to Phase 3.
 
 The engine holds live seat state and supports choosing OpenRouter, member-only
-Skip before writers, Check again, pin confirmation and reload. Re-proof command
-names are wired, but fail closed: the current shared prover supplies inspection,
-not a complete D7 verdict, so it cannot save `_PROVEN` or enable a version.
-`doctor --seats --prove KIND` explains this without spawning or writing.
+Skip before writers, Check again, pin confirmation and reload. Health is cached
+for five minutes per complete pin, with fresh integrity checks. A recorded schema-1 `server_sent_no_usage` response is accepted only with private OAuth: it describes an authenticated subscription before first use in a fresh window. Other missing allowances stay unknown. Changed pins,
+configuration reload, Check again and failed calls invalidate the cache.
+
+`doctor --seats --prove muse` and the TUI's **Prove this version now** use the same
+complete proof entry point. Before consent they show up to four plan model turns,
+process counts, login-copy/write-back effects, private fixture cleanup, counter
+writes and the `seats.env` save. The suite checks private OAuth/Power login, a
+framed benign answer, hostile tool/file/web denial, user/project customization
+isolation, absent enterprise inventory, an unchanged outside canary and streamed
+cancellation with group reaping. Failure or cancellation saves nothing. Pass
+atomically writes `_PROVEN=<version>:<binary hash>:<runtime hash>:<interpreter hash>`
+and updates the live engine without restart. Inspection alone still saves no proof.
+The proof always removes its private homes, including with KEEP_WORKSPACE enabled.
 
 ### TUI choice checklist
 
 - Seat problems pause YOLO and preselect the recommended option.
 - Arrow keys select; Enter acts; Esc returns without sending anything.
+- Binary paths offer filesystem type-ahead; Tab completes and Enter confirms through the trust checks.
+- Oversized code prompts offer priced OpenRouter, leaving out tests, limiting folders/files with type-ahead, and Back.
 - OpenRouter choices always open a new price before approval, including with YOLO.
 - Leave this seat out appears only for members before writers start.
 - API billing offers plan sign-in instructions, priced OpenRouter, and Back.
@@ -289,92 +297,38 @@ workspaces may contain repository context; login copies must always be removed.
 
 ## Status and deviations
 
-Every kind remains unadmitted. Writer execution is tested only with synthetic
-CLIs; real admission evidence is recorded in Admission inspection above. Local
-re-proof persistence still requires a complete shared D7 verdict.
+Muse is admitted; all other kinds are held. Automatic paid fallback policies,
+leader/attack/debate routing, the full setup/seat overlay, persisted savings and
+A/B measurement remain later-phase work. A quote is an estimate, not measured
+savings. No default-path golden was regenerated for this phase.
 
-- Surface gating lives in `Backend::new` for MCP and `web::start` for local/remote
-  web, rather than `main.rs`. These entry points also protect embedded callers;
-  TUI preserves the loaded off switch and remote web/MCP force seats off.
-- `rustix` is an added dependency for the current uid used by owner checks and
-  in-process process-group TERM/KILL signals and non-reaping leader-exit checks.
-  This replaces the plan's system `kill` program, avoiding an external executable and its PATH resolution. `sha2`
-  hashes pins and credential-lock paths. Locks use Rust's file-lock API rather than
-  a separate locking crate or the external `flock` utility.
-- Admission evidence is incomplete for every kind. Known Qwen `cli-entry.js`,
-  Gemini `bundle/gemini.js` and Kimi `dist/main.mjs` layouts inventory their package
-  files, including manifests, chunks, dependencies and native assets. Qwen also
-  requires the sibling `cli.js`. Known Codex standalone packages inventory their
-  manifest, companion executables, resources and auxiliary PATH directory. The
-  Muse launcher inventories `.muse-version` and adjacent versioned payloads.
-  Codex is treated as standalone only when its `codex-package.json` exists;
-  cargo, Homebrew and Nix native executables do not need that marker. Gemini's
-  own bounded, regular `package.json` must identify `@google/gemini-cli` and `bundle/gemini.js`
-  before package traversal begins. An incomplete or unidentified Gemini bundle
-  cannot be confirmed. Traversal never goes above that package root.
-  Internal package symlinks bind their link text and target bytes; escaping links,
-  unreadable and oversized inventories are refused. Directory-link cycles are
-  bounded. Runtime digest version 2 binds names, link text and file digests;
-  additions, removals, renames and writes invalidate integrity. Earlier runtime
-  digests require confirmation again. Alternate layouts and transitive system
-  dependencies remain unaudited;
-  a generic JS/MJS/CJS launcher pin alone never proves a complete bundle. Claude
-  native and opencode runtime dependencies remain unproven. Every kind stays
-  unadmitted. No extra inherited environment variables are admitted; fixed HOME,
-  PATH and other owned values always win over reviewed pass-through names.
-- The public `from_entries` signature remains compatible; `load` carries launch
-  ceilings through an internal `from_entries_with_limits` entry point. The
-  read-only `CallCounter::today` API remains async and returns `Result`. It reads
-  an atomic record snapshot without creating a lock or directory, including on
-  read-only storage, and refuses corrupt records instead of inventing zero.
-- All plan-login status formats remain unproven. Production status parsing never
-  accepts synthetic plan JSON. Tests cover the production classifier with fake
-  status responses and the production unadmitted path for every kind; admission
-  and workspace injection exercise probe flows. The supplied evidence directory
-  contains help captures and static surface audits, explicitly stating status was
-  not run; it contains no real status-response captures to turn into fixtures.
-- Confirmation and health APIs take injected settings/environment. Confirmation
-  returns a draft without saving; later pickers own consent and persistence.
-  Confirmation failures, including timeout and spawn errors, give a repair/retry
-  step, with OpenRouter and exit choices when no specific next step is available.
-- Parsing is syntax-only and never opens configured programs. `config::load`
-  removes extensionless script pins without an interpreter after a bounded header
-  inspection. The use-time integrity check independently refuses incomplete pins;
-  direct syntax-parser callers cannot bypass that check. Header inspection checks
-  regular files, uses nonblocking/no-follow opens and reads at most 512 bytes.
-  Discovery and doctor never execute an unadmitted candidate program.
-- Known system paths are refused conservatively, including Qwen defaults even
-  though its child settings are relocated. Claude managed-settings paths are
-  enumerated; Muse `/etc/muse` and `/Library/Application Support/Muse`, and
-  opencode `/etc/opencode` and `/Library/Application Support/opencode` are
-  conservative VERIFY candidates, not a complete inventory. Their unknown system
-  layers continue to bar admission. macOS Codex/Grok managed layers remain unproven.
-- Golden coverage includes member quotes/requests for idea, review and feature,
-  idea notes, the leader combine, debate and design, plus the rendered idea price
-  screen (including its options and total). The added fixtures were
-  captured with test harness changes only against unmodified `origin/main`
-  (`051b66ba1`), then reproduced byte for byte on this branch.
-- Probes observe leader exit without reaping, drain pipes for at most 100 ms,
-  signal the group TERM, wait for leader exit with a two-second bound and give
-  helpers 100 ms grace, then KILL and reap. Inherited pipes cannot consume the
-  remaining ten-second probe budget. Leader PID/group identity remains reserved
-  until group cleanup has finished.
-- Local filesystem, spawn, signal and reap failures have a nonretryable
-  `LocalFailure` outcome, separate from unknown CLI exits. Spawn errors name the
-  program. Filesystem errors say “Squad could not create a private workspace.
-  Nothing was sent.” and include the path, cause and repair step. A TERM failure
-  still proceeds through KILL, reap and integrity checks;
-  awaited errors retain earlier cleanup failures in their detail.
-- Doctor labels each CLI seat separately from its OpenRouter member, gives that
-  seat its own next step, and prints one shared Next/Inspect/Exit footer. Repair
-  advice names the effective source: explicit env file, seats file or process
-  environment. Off gates and unconfirmed pins include their reason. Doctor uses
-  the production health check, which never spawns unadmitted kinds; it caches
-  shared kind results. File hashes are shared for one diagnostic/confirmation run
-  only, and all hash/inventory checks run on the blocking pool.
-- Phase 1 keeps shared workspace references through supervisor cleanup. A dropped
-  caller has no receiver for cleanup errors; awaited health/confirmation paths
-  always report cleanup errors, combined with any probe failure.
+Process groups use in-process rustix TERM/KILL and non-reaping exit checks rather
+than a `kill` executable. macOS zombie-group EPERM is accepted only after positive
+leader-exit evidence; canonical temp paths retain `/private/var`. Locks use Rust's
+file-lock API, and hashes run on the blocking pool. Known runtime inventories bind
+filenames, links and bytes; unknown layouts fail closed. Remote web and MCP force
+seats off; TUI and local web retain the user's off switch.
+
+The CLI token-fit reservation uses the writer's 16,000-token fit allowance, since
+Muse has no OpenRouter `max_tokens` argument. Its combined 32,768-token cap is
+conservative against the recorded 51,606-input-token file proof. The 64,000-token
+OpenRouter output ceiling remains unchanged for API calls.
+
+## Phase 2 validation
+
+On Linux, the verified Muse release passed the shared complete proof: private
+subscription status, framed benign file input, hostile outside-write/shell/read
+challenges, planted customization isolation, and cancellation after actual streamed
+output with group cleanup. Pass saved a four-field `_PROVEN` value. An earlier
+fresh-window status refusal and empty hostile response saved no proof; these
+attempts remain in the private evidence rather than being omitted.
+
+A real Plan My Idea run routed one writer through `seats.env` to Muse and two to
+OpenRouter. All three saved PRDs have the thirteen required sections and no nonce
+markers. The canary repository stayed unchanged. The approved worst-case quote was
+below the run's spending cap. Transcripts, costs, PRDs and the quota/API-billing/cap/
+savings TUI captures remain outside the repository. Quote savings are estimates;
+this smoke is not an A/B benchmark. Native macOS verification was not repeated.
 
 ## Regenerating the default-path golden fixtures
 

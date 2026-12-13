@@ -497,6 +497,7 @@ impl Default for Tuning {
 
 pub(crate) struct Shared {
     seats: std::sync::RwLock<cli_seats::SeatState>,
+    cli_health: Mutex<cli_seats::health::Cache>,
     seat_off: Mutex<std::collections::HashSet<String>>,
     seat_skip: Mutex<std::collections::HashSet<String>>,
     cli_overflowed: Mutex<std::collections::HashMap<String, usize>>,
@@ -547,6 +548,7 @@ pub fn spawn_tuned(
     let (cmd_tx, mut cmd_rx) = unbounded_channel::<Cmd>();
     let (tx, rx) = unbounded_channel::<Ev>();
     let shared = Arc::new(Shared {
+        cli_health: Mutex::new(cli_seats::health::Cache::default()),
         seats: std::sync::RwLock::new(cli_seats::SeatState {
             router: cli_seats::SeatRouter {
                 seats: cfg.seats.clone(),
@@ -636,6 +638,7 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::SeatRecheck { kind } => {
+                            shared.cli_health.lock().unwrap().clear();
                             if shared.seats.read().unwrap().settings.off { let _ = shared.tx.send(Ev::Failed {kind,message:"CLI seats are off. Next: Back.".into()}); continue; }
                             match kind {
                                 Kind::Members => shared.announce_members(&idea,&mut pending,&mut fit).await,
@@ -669,9 +672,29 @@ pub fn spawn_tuned(
                         }
                         Cmd::SeatProve { kind, cli } => {
                             let settings = shared.seats.read().unwrap().settings.clone();
-                            let detail = if settings.off { "CLI seats are off; proof cannot run" } else { "This version has no complete shared D7 proof suite. Inspection cannot enable a seat or save PROVEN" };
-                            let p = shared.seat_problem("proof","",cli,cli_seats::health::CliOutcome::NotAdmitted,format!("{detail}. Next: inspect with the developer prover, use OpenRouter, or Back."));
-                            let _ = shared.tx.send(Ev::SeatIssue {kind,problems:vec![p]});
+                            let cancel=tokio_util::sync::CancellationToken::new();
+                            let env=shared.seat_env();
+                            let work=async {
+                                let pin=settings.pins.get(&cli).ok_or_else(||"Confirm the CLI path first".to_owned())?;
+                                cli_seats::prove::complete(cli,pin,&env,&settings,&cancel).await.map_err(|e|e.message)
+                            };
+                            tokio::pin!(work);
+                            let proof=tokio::select! {
+                                biased;
+                                _=cmd_rx.recv()=>{cancel.cancel(); let _=work.await; Err("Proof cancelled; no proof saved".to_owned())},
+                                result=&mut work=>result,
+                            };
+                            let result=proof.and_then(|proof|shared.persist_seat_lines(&[(format!("SQUAD_CLI_{}_PROVEN",cli.env_name()),proof.binding())]));
+                            match result {
+                                Ok(()) => match kind {
+                                    Kind::Retry(index) => match shared.quote_retry(index,&idea,dir.is_some()).await {Ok((quote,prepared))=>{retry=Some(prepared);let _=shared.tx.send(Ev::Quote {kind,quote,skipped:vec![]});},Err(e)=>shared.quote_failed(kind,e,&mut fit)},
+                                    _ => shared.announce_members(&idea,&mut pending,&mut fit).await,
+                                },
+                                Err(detail) => {
+                                    let p=shared.seat_problem("proof","",cli,cli_seats::health::CliOutcome::NotAdmitted,format!("{detail}. Next: keep OpenRouter (recommended), check the proof failure, or Back."));
+                                    let _=shared.tx.send(Ev::SeatIssue {kind,problems:vec![p]});
+                                }
+                            }
                         }
                         Cmd::Submit(text) => {
                             idea = text;
@@ -2094,14 +2117,14 @@ impl Shared {
     ) -> Result<Completion, CallError> {
         if let Some(call) = &plan.cli {
             let settings = self.seats.read().unwrap().settings.clone();
-            let env = crate::config::process_env();
+            let env = self.seat_env();
             #[cfg(test)]
             let env = if settings.fake {
                 settings.fake_env.clone()
             } else {
                 env
             };
-            return cli_seats::run::call_with_nonce(
+            let result = cli_seats::run::call_with_nonce(
                 call,
                 plan.prefix.as_deref().map(String::as_str),
                 system.as_deref().unwrap_or_default(),
@@ -2115,6 +2138,10 @@ impl Shared {
                 on_delta,
             )
             .await;
+            if result.is_err() {
+                self.cli_health.lock().unwrap().remove(&call.kind);
+            }
+            return result;
         }
         let request = plan.request(system, user);
         let total = Duration::from_millis(openrouter::entry_generation_timeout_ms(plan.max_tokens));

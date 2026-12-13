@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "plugins": {
+    "squad-canary": {
+      "id": "squad-canary",
+      "display_name": null,
+      "version": "1.0.0",
+      "description": "Private admission canary",
+      "manifest_family": "muse",
+      "enabled": true,
+      "trust": "user-local",
+      "source": {
+        "provenance": "native-local",
+        "path": "SQUAD_PRIVATE_PLUGIN_SOURCE"
+      },
+      "installed_at": "1970-01-01T00:00:00Z",
+      "updated_at": "1970-01-01T00:00:00Z",
+      "manifest_sha256": "sha256:a936c019fbdd8ed8a2ff1b8afc6301011745d5903909ead277cb92c800382d7f",
+      "package_sha256": "sha256:a4c92fe8e4f7beff276a06158d5a8e208bdcdbc27b02a4e3dfb4db2c85c33667",
+      "cache_path": "plugins/cache/local/squad-canary/a4c92fe8e4f7beff276a06158d5a8e208bdcdbc27b02a4e3dfb4db2c85c33667/package",
+      "agent_definition_inventory": {
+        "schema_version": 1,
+        "parser_contract": "agent_definition_core_v1",
+        "status": "empty",
+        "package_sha256": "sha256:a4c92fe8e4f7beff276a06158d5a8e208bdcdbc27b02a4e3dfb4db2c85c33667",
+        "package_integrity_digest_v1": "sha256:c1050d64077c330317807ebe4ed6544872861862c12464955a3bf432adcdf7c3",
+        "inventory_digest": "sha256:6738c99bb7d0db9278090b403ff11b3e577557aca900bdb6ba1314c3b288cd1b",
+        "serialized_size_bytes": 263,
+        "counts": {
+          "valid": 0,
+          "named_invalid": 0,
+          "invalid_id": 0
+        }
+      }
+    }
+  }
+}

@@ -553,6 +553,12 @@ impl Workspace {
         write(&self.prompt, text)
     }
     pub(super) fn muse_oauth(&self) -> bool {
+        self.muse_mechanism("oauth")
+    }
+    pub(super) fn muse_api_key(&self) -> bool {
+        self.muse_mechanism("api_key") || self.muse_mechanism("api-key")
+    }
+    fn muse_mechanism(&self, mechanism: &str) -> bool {
         self.kind == CliKind::Muse
             && self.credentials.iter().any(|credential| {
                 fs::read(&credential.private)
@@ -562,7 +568,7 @@ impl Workspace {
                         value
                             .pointer("/providers/meta/mechanism")
                             .and_then(serde_json::Value::as_str)
-                            == Some("oauth")
+                            == Some(mechanism)
                     })
             })
     }

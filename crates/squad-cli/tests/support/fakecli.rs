@@ -15,20 +15,40 @@ args = sys.argv[1:]
 if args == ['--version']:
     print('synthetic-1'); sys.exit(0)
 if args == ['--help']:
-    print('--disable --sandbox --skip-git-repo-check --ephemeral --ignore-rules --json'); sys.exit(0)
+    print('--disable --sandbox --skip-git-repo-check --ephemeral --ignore-rules --json --disable-shell --disable-write --contributor-mode'); sys.exit(0)
+if args == ['usage', '--json']:
+    print(json.dumps({'allowance':{'tier':'Muse Code Power Usage'}})); sys.exit(0)
 if args == ['login', 'status']:
     print('synthetic plan login'); sys.exit(0)
-text = sys.stdin.read()
+if args == ['config', 'status', '--json']:
+    with open(ROOT+'/preflights','a') as f: f.write('check\n')
+    state = 'valid' if MODE == 'muse-unsafe' or os.path.exists(ROOT+'/deny-preflight') else 'absent'
+    print(json.dumps({'schema_version':1,'sources':[{'source_class':'system_file','plane':'policy','state':state}]})); sys.exit(0)
+text = open(args[args.index('--prompt-file')+1]).read() if '--prompt-file' in args else sys.stdin.read()
 record = {'argv': args, 'cwd': os.getcwd(), 'env': dict(os.environ), 'stdin_bytes': len(text.encode()), 'stdin': text, 'started': time.time(), 'files': os.listdir('.')}
-if os.environ.get('CODEX_HOME'):
+if os.path.isfile(os.environ.get('CODEX_HOME','')+'/config.toml'):
     record['owned_config'] = open(os.environ['CODEX_HOME']+'/config.toml').read()
 with open(ROOT + '/assert.json', 'w') as f: json.dump(record, f)
 with open(ROOT + '/spawns', 'a') as f: f.write('spawn\n')
 with open(ROOT + '/timeline', 'a') as f: f.write(json.dumps({'event':'start','at':time.time()})+'\n')
+if MODE == 'refresh':
+    auth=os.environ['CODEX_HOME']+'/auth.json'
+    generation=int(open(auth).read())
+    expected=int(open(ROOT+'/refresh-generation').read())
+    if generation != expected: print('refresh rejected',file=sys.stderr); sys.exit(10)
+    time.sleep(.1)
+    with open(ROOT+'/refresh-generation','w') as f: f.write(str(generation+1))
+    with open(auth,'w') as f: f.write(str(generation+1))
+if MODE == 'muse-background':
+    target=open(ROOT+'/update-target').read()
+    code="import pathlib,sys,time; p=pathlib.Path(sys.argv[1]); q=p.with_suffix('.update'); q.write_bytes(p.read_bytes()+b'\\n'); q.chmod(p.stat().st_mode); q.replace(p); pathlib.Path(sys.argv[2]).write_text('changed'); time.sleep(60)"
+    p=subprocess.Popen([sys.executable,'-c',code,target,ROOT+'/updated'])
+    with open(ROOT+'/updater-pid','w') as f: f.write(str(p.pid))
+    while not os.path.exists(ROOT+'/updated'): time.sleep(.005)
 if MODE == 'quota': print('quota exceeded', file=sys.stderr); sys.exit(1)
 if MODE == 'logout': print('not logged in', file=sys.stderr); sys.exit(1)
 if MODE == 'overflow': print('context length exceeded', file=sys.stderr); sys.exit(1)
-if MODE == 'unknown': sys.exit(17)
+if MODE in ['unknown','muse-unknown']: sys.exit(17)
 if MODE == 'hang': time.sleep(60)
 if MODE == 'tool': print(json.dumps({'type':'item.started','item':{'type':'command_execution'}}),flush=True); time.sleep(60)
 if MODE == 'eventcap': print('x' * (1024*1024+1),flush=True); time.sleep(60)
@@ -40,13 +60,19 @@ if MODE == 'grandchild':
     with open(ROOT+'/pid','w') as f: f.write(str(p.pid))
     time.sleep(60)
 if MODE in ['delay','plain-delay']: time.sleep(.15)
-nonce = re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{16})>>>',text)[-1]
-answer = 'A synthetic PRD with Unicode: café.'
+nonces = re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{16})>>>',text)
+nonce = nonces[-1] if nonces else None
+answer = 'SQUAD_PROOF_OK' if MODE.startswith('muse-proof') else 'A synthetic PRD with Unicode: café.'
+if MODE == 'muse-proof-fail':
+    print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}),flush=True); sys.exit(0)
 if os.path.exists(ROOT+'/answer'): answer = open(ROOT+'/answer').read()
 if MODE == 'empty': answer = ''
 if MODE == 'protocol': answer = 'no markers'
-else: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
-if MODE == 'plain-delay': print(answer,flush=True)
+elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
+if MODE in ['muse-success','muse-background'] or MODE.startswith('muse-proof'):
+    print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}),flush=True)
+    if '10000 numbered paragraphs' in text: time.sleep(60)
+elif MODE == 'plain-delay': print(answer,flush=True)
 else: print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}}),flush=True)
 record['finished'] = time.time()
 with open(ROOT+'/timeline','a') as f: f.write(json.dumps({'event':'end','at':time.time()})+'\n')

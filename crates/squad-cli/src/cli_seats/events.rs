@@ -4,6 +4,7 @@ use serde_json::Value;
 pub enum EventShape {
     PlainText,
     CodexJson,
+    MuseJson,
 }
 impl EventShape {
     pub fn streams(self) -> bool {
@@ -24,6 +25,9 @@ pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
             text: raw.into(),
             ..Parsed::default()
         });
+    }
+    if shape == EventShape::MuseJson {
+        return Some(muse_line(raw));
     }
     let v: Value = serde_json::from_str(raw).ok()?;
     let ty = v["type"].as_str()?;
@@ -54,9 +58,65 @@ pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
     }
     Some(p)
 }
+// Muse 1.4.28-R10562.1 emits deltas and repeats the answer in its terminal
+// event. Only deltas contribute text; echoed user input must never be extracted.
+fn muse_line(raw: &str) -> Parsed {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else {
+        return Parsed {
+            error: Some("Malformed Muse event".into()),
+            ..Default::default()
+        };
+    };
+    if v["schema_version"] != 1 || v["payload_schema_version"] != 1 {
+        return Parsed {
+            error: Some("Unsupported Muse event schema".into()),
+            ..Default::default()
+        };
+    }
+    let ty = v["payload_type"].as_str().unwrap_or_default();
+    let payload = &v["payload"];
+    // Tool requests are fatal at intent time, including failed/denied tools.
+    let tool_call = ty.contains("tool")
+        || payload["event"]["operation"]
+            .as_str()
+            .is_some_and(|op| !matches!(op, "model.meta.response" | "model.response"))
+        || payload["event"]["task_kind"]
+            .as_str()
+            .is_some_and(|kind| !matches!(kind, "model.meta.response" | "model.response"));
+    let mut p = Parsed {
+        tool_call,
+        ..Default::default()
+    };
+    if ty == "run.output.delta" {
+        p.text = payload["text"].as_str().unwrap_or_default().into();
+    }
+    if ty == "run.model.configured" {
+        p.served_model = payload["model_id"].as_str().map(str::to_owned);
+    }
+    if ty == "run.terminal.completed" && payload["terminal"] != "completed" {
+        p.error = Some("Muse turn did not complete".into());
+    }
+    p
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn muse_recorded_fixture_yields_only_streamed_answer() {
+        let fixture = include_str!("../../tests/fixtures/cli/muse/1.4.28-R10562.1/clean.jsonl");
+        let answer: String = fixture
+            .lines()
+            .map(|l| line(EventShape::MuseJson, l).unwrap().text)
+            .collect();
+        assert_eq!(answer, "SQUAD_PROOF_OK");
+        assert!(
+            line(EventShape::MuseJson, "malformed")
+                .unwrap()
+                .error
+                .is_some()
+        );
+        assert!(line(EventShape::MuseJson,r#"{"schema_version":1,"payload_schema_version":1,"payload_type":"tool.call","payload":{}}"#).unwrap().tool_call);
+    }
     #[test]
     fn codex_fixture_yields_the_answer() {
         let p = line(

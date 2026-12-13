@@ -96,7 +96,12 @@ impl Shared {
                 return state.settings.fake_env.clone();
             }
         }
-        crate::config::process_env()
+        let mut env = crate::config::process_env();
+        env.insert(
+            "SQUAD_DATA_DIR".into(),
+            self.cfg.data_dir.to_string_lossy().into_owned(),
+        );
+        env
     }
     pub(super) fn seat_kind(&self, seat: &str) -> Option<CliKind> {
         if self.mode() == Mode::Design || self.seat_off.lock().unwrap().contains(seat) {
@@ -143,7 +148,9 @@ impl Shared {
             cap_bytes: state.settings.max_prompt_bytes,
             est_tokens: pack
                 + money::input_tokens(system.chars().count() + user.chars().count())
-                + out,
+                // CLI argv has no OpenRouter max_tokens flag. Reserve the
+                // writer fit allowance, rather than the API's 64k hard ceiling.
+                + out.min(MEMBER_FIT_OUTPUT_TOKENS),
             limit_tokens: state
                 .settings
                 .token_limits
@@ -189,22 +196,13 @@ impl Shared {
             .await
             .is_none()
         {
+            self.cli_health.lock().unwrap().remove(&kind);
             return Err(problem(
                 CliOutcome::Unconfirmed,
                 "CLI pin changed; confirm again".into(),
             ));
         }
-        let proof = format!(
-            "{}:{}:{}:{}",
-            pin.version,
-            pin.sha256,
-            pin.runtime_sha256.as_deref().unwrap_or_default(),
-            pin.interp_sha256.as_deref().unwrap_or_default()
-        );
-        let proven = kind.admitted_versions().contains(&pin.version.as_str())
-            || settings.proven.get(&kind) == Some(&proof);
-        #[cfg(test)]
-        let proven = proven || settings.fake;
+        let proven = cli_seats::prove::version_is_proven(kind, pin, &settings);
         if !proven {
             return Err(problem(
                 CliOutcome::Unproven,
@@ -216,7 +214,18 @@ impl Shared {
         #[cfg(test)]
         let check_health = !settings.fake;
         if check_health {
-            let h = cli_seats::health::check(kind, pin, &self.seat_env(), &settings).await;
+            let cached = self.cli_health.lock().unwrap().get(kind, pin);
+            let h = match cached {
+                Some(h) => h,
+                None => {
+                    let h = cli_seats::health::check(kind, pin, &self.seat_env(), &settings).await;
+                    self.cli_health
+                        .lock()
+                        .unwrap()
+                        .insert(kind, pin.clone(), h.clone());
+                    h
+                }
+            };
             if let Some(outcome) = h.outcome {
                 return Err(problem(outcome, h.detail));
             }
@@ -304,6 +313,9 @@ impl Shared {
         }]);
     }
     pub(super) fn persist_pin(&self, cli: CliKind, pin: &cli_seats::Pin) -> Result<(), String> {
+        self.persist_seat_lines(&cli_seats::detect::pin_lines(cli, pin))
+    }
+    pub(super) fn persist_seat_lines(&self, lines: &[(String, String)]) -> Result<(), String> {
         let path = self
             .cfg
             .seats_file
@@ -314,8 +326,7 @@ impl Shared {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
             Err(e) => return Err(e.to_string()),
         };
-        crate::config::save_seat_lines(path, &cli_seats::detect::pin_lines(cli, pin))
-            .map_err(|e| e.to_string())?;
+        crate::config::save_seat_lines(path, lines).map_err(|e| e.to_string())?;
         let written = std::fs::read(path).map_err(|e| e.to_string())?;
         if let Err(error) = self.reload_seats() {
             if std::fs::read(path).ok().as_ref() != Some(&written) {
@@ -340,6 +351,7 @@ impl Shared {
         Ok(())
     }
     pub(super) fn reload_seats(&self) -> Result<(), String> {
+        self.cli_health.lock().unwrap().clear();
         if self.seats.read().unwrap().settings.off {
             return Err("CLI seats are off; no file was read or changed".into());
         }
@@ -362,6 +374,7 @@ impl Shared {
             let mut cfg = cfg;
             let current = self.seats.read().unwrap();
             cfg.cli.fake = current.settings.fake;
+            cfg.cli.fake_require_proof = current.settings.fake_require_proof;
             cfg.cli.fake_env = current.settings.fake_env.clone();
             cfg
         };
@@ -421,6 +434,260 @@ mod tests {
             .await
             .unwrap()
             .unwrap()
+    }
+    #[tokio::test]
+    async fn case_26c_engine_retry_rechecks_all_three_pins_and_muse_enterprise_inventory() {
+        for index in 0..4 {
+            let t = workspace::test_dir();
+            let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+            let mut cfg = config(t.path(), &server.base_url, "success");
+            let (c, mut settings, env, paths) =
+                cli_seats::run::writer_tests::three_pin_fixture(t.path(), "muse-unknown");
+            settings.fake_env = env;
+            settings.pins.insert(CliKind::Muse, c.pin);
+            cfg.cli = settings;
+            cfg.seats.insert("member:fake".into(), CliKind::Muse);
+            let (cmd, mut rx) = spawn_tuned(
+                cfg,
+                t.path().to_path_buf(),
+                Arc::new(Mutex::new(money::Ledger::in_memory())),
+                Tuning {
+                    retry_wait: Duration::from_millis(500),
+                },
+            )
+            .unwrap();
+            cmd.send(Cmd::Submit("a tracker".into())).unwrap();
+            loop {
+                match event(&mut rx).await {
+                    Ev::Quote { .. } => break,
+                    Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                    _ => {}
+                }
+            }
+            cmd.send(Cmd::Approve).unwrap();
+            loop {
+                if matches!(event(&mut rx).await, Ev::Member(0, MemberEv::Retrying(_))) {
+                    break;
+                }
+            }
+            if index < 3 {
+                use std::io::Write;
+                std::fs::OpenOptions::new()
+                    .append(true)
+                    .open(&paths[index])
+                    .unwrap()
+                    .write_all(b"\nchanged")
+                    .unwrap();
+            } else {
+                std::fs::write(t.path().join("fixture/deny-preflight"), "deny").unwrap();
+            }
+            loop {
+                match event(&mut rx).await {
+                    Ev::SeatIssue { problems, .. } => {
+                        assert_eq!(
+                            problems[0].outcome,
+                            if index < 3 {
+                                CliOutcome::Unconfirmed
+                            } else {
+                                CliOutcome::UnsafeRoot
+                            }
+                        );
+                        break;
+                    }
+                    Ev::Member(_, MemberEv::Done { .. }) => panic!("changed attempt must not run"),
+                    _ => {}
+                }
+            }
+            assert_eq!(
+                std::fs::read_to_string(t.path().join("fixture/spawns"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                1
+            );
+            assert_eq!(
+                std::fs::read_to_string(t.path().join("fixture/preflights"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                if index < 3 { 1 } else { 2 }
+            );
+            assert!(server.chat_bodies().is_empty());
+        }
+    }
+    #[tokio::test]
+    async fn case_26a_all_three_pins_swapped_after_quote_refuse_before_execution() {
+        for index in 0..3 {
+            let t = workspace::test_dir();
+            let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+            let mut cfg = config(t.path(), &server.base_url, "success");
+            let (c, mut settings, env, paths) =
+                cli_seats::run::writer_tests::three_pin_fixture(t.path(), "muse-success");
+            settings.fake_env = env;
+            settings.pins.insert(CliKind::Muse, c.pin);
+            cfg.cli = settings;
+            cfg.seats.insert("member:fake".into(), CliKind::Muse);
+            let (cmd, mut rx) = spawn_tuned(
+                cfg,
+                t.path().to_path_buf(),
+                Arc::new(Mutex::new(money::Ledger::in_memory())),
+                Tuning {
+                    retry_wait: Duration::ZERO,
+                },
+            )
+            .unwrap();
+            cmd.send(Cmd::Submit("a tracker".into())).unwrap();
+            loop {
+                match event(&mut rx).await {
+                    Ev::Quote { .. } => break,
+                    Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                    _ => {}
+                }
+            }
+            use std::io::Write;
+            std::fs::OpenOptions::new()
+                .append(true)
+                .open(&paths[index])
+                .unwrap()
+                .write_all(b"\nchanged")
+                .unwrap();
+            cmd.send(Cmd::Approve).unwrap();
+            loop {
+                match event(&mut rx).await {
+                    Ev::SeatIssue { problems, .. } => {
+                        assert_eq!(problems[0].outcome, CliOutcome::Unconfirmed);
+                        break;
+                    }
+                    Ev::Member(_, MemberEv::Done { .. }) => panic!("changed pin must never run"),
+                    _ => {}
+                }
+            }
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert!(server.chat_bodies().is_empty());
+        }
+    }
+    #[tokio::test]
+    async fn case_27_complete_reproof_updates_live_state_without_restart() {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "muse-proof");
+        let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+        cfg.cli.pins.insert(CliKind::Muse, pin.clone());
+        cfg.cli.fake_require_proof = true;
+        cfg.seats.insert("member:fake".into(), CliKind::Muse);
+        cfg.cli
+            .fake_env
+            .insert("SQUAD_SEAT_FAKE".into(), "muse".into());
+        let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+        std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+        std::fs::write(
+            home.join(".config/muse/auth.json"),
+            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+        )
+        .unwrap();
+        let seat_file = cfg.seats_file.clone().unwrap();
+        crate::config::save_seat_lines(
+            &seat_file,
+            &cli_seats::detect::pin_lines(CliKind::Muse, &pin),
+        )
+        .unwrap();
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().join("output"),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("a tracker".into())).unwrap();
+        loop {
+            if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                assert_eq!(problems[0].outcome, CliOutcome::Unproven);
+                break;
+            }
+        }
+        cmd.send(Cmd::SeatProve {
+            kind: Kind::Members,
+            cli: CliKind::Muse,
+        })
+        .unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Quote { .. } => break,
+                Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                Ev::Failed { message, .. } => panic!("{message}"),
+                _ => {}
+            }
+        }
+        assert!(
+            std::fs::read_to_string(&seat_file)
+                .unwrap()
+                .contains(&format!(
+                    "SQUAD_CLI_MUSE_PROVEN=\"{}\"",
+                    cli_seats::prove::binding(&pin)
+                ))
+        );
+        // The next generation executes on the newly proven live state.
+        std::fs::write(
+            t.path().join("fixture/answer"),
+            support::full_prd("Proven", 2600),
+        )
+        .unwrap();
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Member(0, MemberEv::Done { .. }) => break,
+                Ev::Member(0, MemberEv::Failed { reason, .. }) => panic!("{reason}"),
+                _ => {}
+            }
+        }
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            5
+        );
+        // Reconfirmation binds a new hash, so the old successful proof cannot
+        // authorize it. A subsequent failed smoke leaves the file unchanged.
+        use std::io::Write;
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&pin.bin)
+            .unwrap()
+            .write_all(b"\n# upgraded\n")
+            .unwrap();
+        cmd.send(Cmd::SeatPin {
+            kind: Kind::Retry(0),
+            cli: CliKind::Muse,
+            path: pin.bin.clone(),
+        })
+        .unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::SeatIssue { problems, .. } => {
+                    assert_eq!(problems[0].outcome, CliOutcome::Unproven);
+                    break;
+                }
+                Ev::Failed { message, .. } => panic!("{message}"),
+                _ => {}
+            }
+        }
+        let before_failed = std::fs::read(&seat_file).unwrap();
+        cmd.send(Cmd::SeatProve {
+            kind: Kind::Retry(0),
+            cli: CliKind::Muse,
+        })
+        .unwrap();
+        loop {
+            if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                assert!(problems[0].detail.contains("Proof stage 0 failed"));
+                break;
+            }
+        }
+        assert_eq!(before_failed, std::fs::read(&seat_file).unwrap());
+        assert!(server.chat_bodies().is_empty());
     }
     #[tokio::test]
     async fn fake_writer_streams_saves_and_never_uses_openrouter_for_generation() {
