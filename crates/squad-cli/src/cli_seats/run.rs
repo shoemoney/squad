@@ -114,7 +114,7 @@ async fn supervise(
         ));
     }
     ws.recheck()?;
-    if !integrity.unchanged() {
+    if !integrity.unchanged_async().await {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
             "CLI pin changed; confirm again",
@@ -182,7 +182,6 @@ async fn supervise(
     let work = async {
         let mut out = Vec::new();
         let mut err = Vec::new();
-        let status;
         {
             let streams = async {
                 tokio::try_join!(
@@ -192,19 +191,15 @@ async fn supervise(
             };
             tokio::pin!(streams);
             tokio::select! {
-                r = &mut streams => { r?; status = group.child.wait().await?; }
-                r = group.child.wait() => {
-                    status = r?;
+                r = &mut streams => { r?; leader_exited(group.pid).await?; }
+                r = leader_exited(group.pid) => {
+                    r?;
                     // A background helper may retain the pipes after its leader exits.
                     if let Ok(r) = tokio::time::timeout(Duration::from_millis(100), &mut streams).await { r?; }
                 }
             }
         }
-        Ok::<_, std::io::Error>(Output {
-            status,
-            stdout: out,
-            stderr: err,
-        })
+        Ok::<_, std::io::Error>((out, err))
     };
     let result = tokio::select! {
         _ = cancel.cancelled() => Err(workspace::Error::new(CliOutcome::Cancelled, "CLI probe cancelled")),
@@ -215,10 +210,20 @@ async fn supervise(
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
         }
     };
-    workspace::combine_finish(
-        result,
-        cleanup_group(&mut group, integrity, signal_group).await,
-    )
+    let cleanup = cleanup_group(&mut group, integrity, signal_group).await;
+    let (stdout, stderr) = workspace::combine_finish(result, cleanup)?;
+    // Successful cleanup reaped the leader; Tokio retains that status.
+    let status = group.child.wait().await.map_err(|e| {
+        workspace::Error::new(
+            CliOutcome::LocalFailure,
+            format!("Could not reap CLI process: {e}"),
+        )
+    })?;
+    Ok(Output {
+        status,
+        stdout,
+        stderr,
+    })
 }
 
 async fn cleanup_group(
@@ -228,7 +233,9 @@ async fn cleanup_group(
 ) -> Result<(), workspace::Error> {
     let mut cleanup = signal(group.pid, rustix::process::Signal::TERM);
     // Every stage runs even if signalling failed. The armed drop guard remains a final backstop.
-    let _ = tokio::time::timeout(Duration::from_secs(2), group.child.wait()).await;
+    let _ = tokio::time::timeout(Duration::from_secs(2), leader_exited(group.pid)).await;
+    // Give remaining helpers a bounded TERM grace even when the leader exited.
+    tokio::time::sleep(Duration::from_millis(100)).await;
     let kill = signal(group.pid, rustix::process::Signal::KILL);
     let killed = kill.is_ok();
     cleanup = workspace::combine_finish(cleanup, kill);
@@ -247,7 +254,7 @@ async fn cleanup_group(
         )),
     };
     cleanup = workspace::combine_finish(cleanup, reap);
-    let checked = if integrity.unchanged() {
+    let checked = if integrity.unchanged_async().await {
         Ok(())
     } else {
         Err(workspace::Error::new(
@@ -256,6 +263,37 @@ async fn cleanup_group(
         ))
     };
     workspace::combine_finish(cleanup, checked)
+}
+
+/// Observe exit without releasing the leader PID/process-group identity.
+async fn leader_exited(pid: u32) -> std::io::Result<()> {
+    use rustix::process::{Pid, WaitId, WaitIdOptions, waitid};
+    let pid =
+        Pid::from_raw(pid as i32).ok_or_else(|| std::io::Error::other("invalid leader PID"))?;
+    loop {
+        if waitid(
+            WaitId::Pid(pid),
+            WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT,
+        )?
+        .is_some()
+        {
+            return Ok(());
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
+fn signal_group(pid: u32, signal: rustix::process::Signal) -> Result<(), workspace::Error> {
+    let pid = rustix::process::Pid::from_raw(pid as i32).ok_or_else(|| {
+        workspace::Error::new(CliOutcome::LocalFailure, "Invalid CLI process group")
+    })?;
+    match rustix::process::kill_process_group(pid, signal) {
+        Ok(()) | Err(rustix::io::Errno::SRCH) => Ok(()),
+        Err(e) => Err(workspace::Error::new(
+            CliOutcome::LocalFailure,
+            format!("Could not signal CLI process group: {e}"),
+        )),
+    }
 }
 
 #[cfg(all(test, unix))]
@@ -327,6 +365,51 @@ mod tests {
             );
             assert!(!super::super::health::retryable(&err.outcome));
         }
+    }
+    #[tokio::test]
+    async fn exited_leader_remains_waitable_until_term_grace_kill_then_reap() {
+        use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, waitid};
+        let t = workspace::test_dir();
+        let bin = t.path().join("pin");
+        fs::write(&bin, "native").unwrap();
+        let integrity = detect::Integrity::check(super::super::CliKind::Codex, &pin(&bin))
+            .await
+            .unwrap();
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", "exit 7"])
+            .process_group(0)
+            .kill_on_drop(true);
+        let child = cmd.spawn().unwrap();
+        let pid = child.id().unwrap();
+        let mut group = Group {
+            child,
+            pid,
+            armed: true,
+        };
+        leader_exited(pid).await.unwrap();
+        let mut seen = Vec::new();
+        let started = std::time::Instant::now();
+        cleanup_group(&mut group, &integrity, |pid, signal| {
+            let status = waitid(
+                WaitId::Pid(Pid::from_raw(pid as i32).unwrap()),
+                WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT,
+            )
+            .unwrap();
+            assert!(
+                status.is_some(),
+                "leader must remain waitable at {signal:?}"
+            );
+            seen.push(signal);
+            if signal == Signal::KILL {
+                assert!(started.elapsed() >= Duration::from_millis(100));
+            }
+            signal_group(pid, signal)
+        })
+        .await
+        .unwrap();
+        assert_eq!(seen, [Signal::TERM, Signal::KILL]);
+        assert_eq!(group.child.wait().await.unwrap().code(), Some(7));
+        assert!(!group.armed);
     }
     #[tokio::test]
     async fn spawn_failure_is_local_and_names_the_program() {
@@ -652,18 +735,5 @@ mod cleanup_tests {
             assert!(!running(pid));
             assert!(!scratch.exists());
         }
-    }
-}
-
-fn signal_group(pid: u32, signal: rustix::process::Signal) -> Result<(), workspace::Error> {
-    let pid = rustix::process::Pid::from_raw(pid as i32).ok_or_else(|| {
-        workspace::Error::new(CliOutcome::LocalFailure, "Invalid CLI process group")
-    })?;
-    match rustix::process::kill_process_group(pid, signal) {
-        Ok(()) | Err(rustix::io::Errno::SRCH) => Ok(()),
-        Err(e) => Err(workspace::Error::new(
-            CliOutcome::LocalFailure,
-            format!("Could not signal CLI process group: {e}"),
-        )),
     }
 }

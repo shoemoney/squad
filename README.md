@@ -229,7 +229,7 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 
 ### Optional CLI seats (preview)
 
-Foundations, nothing enabled; OpenRouter stays the default. No CLI kind is admitted and no model call uses a CLI. Inspect the dark configuration with `squad doctor --seats`; each CLI seat has its own status and next step, followed by one shared command footer. Known launcher packages include runtime inventories; unproven layouts remain barred from admission. See [CLI seats](docs/cli-seats.md).
+Foundations, nothing enabled; OpenRouter stays the default. No CLI kind is admitted and no model call uses a CLI. Inspect the dark configuration with `squad doctor --seats`; each CLI seat has its own status and next step, followed by one shared command footer. Known launcher packages include bounded runtime inventories and internal package symlinks; native Codex installs remain native pins. Doctor explains gate and pin failures, names the configuration source to repair, shares hashes within a run and reads daily counts without writing. Unproven layouts remain barred from admission. See [CLI seats](docs/cli-seats.md).
 
 ## MCP server: every mode for coding agents
 

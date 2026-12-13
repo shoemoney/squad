@@ -1,5 +1,4 @@
 //! Read-only daily count for Phase 1 diagnostics. No spawn counter writer yet.
-use super::lock::Guard;
 use serde::Deserialize;
 use std::{
     fs,
@@ -36,12 +35,11 @@ impl CallCounter {
             }
             _ => {}
         }
-        let _guard = Guard::acquire(&self.path.with_extension("lock"), cancel)
-            .await
-            .map_err(|e| match e {
-                super::lock::LockError::Cancelled => CallRefusal::Cancelled,
-                _ => CallRefusal::Storage,
-            })?;
+        if cancel.is_cancelled() {
+            return Err(CallRefusal::Cancelled);
+        }
+        // Writers replace the complete record atomically. Reading that snapshot
+        // needs no lock and works in a read-only directory.
         let data = fs::read(&self.path).map_err(|_| CallRefusal::Storage)?;
         let r: Record = serde_json::from_slice(&data).map_err(|_| CallRefusal::Storage)?;
         if chrono::NaiveDate::parse_from_str(&r.day, "%Y-%m-%d").is_err() {
@@ -77,5 +75,17 @@ mod tests {
         )
         .unwrap();
         assert_eq!(counter.today(&c).await, Ok(17));
+        assert_eq!(fs::read_dir(t.path()).unwrap().count(), 1);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(t.path(), fs::Permissions::from_mode(0o500)).unwrap();
+            assert_eq!(counter.today(&c).await, Ok(17));
+            assert_eq!(fs::read_dir(t.path()).unwrap().count(), 1);
+            assert!(!t.path().join("cli-calls.lock").exists());
+            fs::set_permissions(t.path(), fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        c.cancel();
+        assert_eq!(counter.today(&c).await, Err(CallRefusal::Cancelled));
     }
 }

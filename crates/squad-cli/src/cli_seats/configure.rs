@@ -40,7 +40,10 @@ pub fn parse(
             if let Some(nick) = seat.strip_prefix("member:")
                 && !members.iter().any(|m| m.nick == nick)
             {
-                errors.push(ConfigError::BadSeat(key.clone()));
+                errors.push(ConfigError::BadSeat(
+                    key.clone(),
+                    members.iter().map(|m| m.nick.clone()).collect(),
+                ));
                 continue;
             }
             match value.trim() {

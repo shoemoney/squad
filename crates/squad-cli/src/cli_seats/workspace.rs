@@ -36,7 +36,9 @@ impl Error {
     pub fn io(cause: std::io::Error) -> Self {
         Self::new(
             CliOutcome::LocalFailure,
-            format!("Squad local CLI filesystem operation failed: {cause}."),
+            format!(
+                "Squad could not create a private workspace. Nothing was sent. Cause: {cause}. Next: check the path, permissions and available space, then try again."
+            ),
         )
     }
 }
@@ -347,7 +349,7 @@ impl Workspace {
         {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(temp.path(), fs::Permissions::from_mode(0o700))
-                .map_err(Error::io)?;
+                .map_err(|e| Error::io_at(temp.path(), e))?;
         }
         let dir = temp.path().to_owned();
         let home = dir.join("home");
@@ -454,7 +456,7 @@ impl Workspace {
                     CliOutcome::Cancelled,
                     "Waiting for another Squad using the CLI was cancelled; nothing was sent",
                 ),
-                _ => Error::io(std::io::Error::other("credential lock")),
+                super::lock::LockError::Storage(cause) => Error::io_at(&locks, cause),
             })?,
         );
         for (real, private) in paths {
@@ -573,7 +575,7 @@ fn write_bytes(p: &Path, bytes: &[u8]) -> Result<(), Error> {
     use std::io::Write;
     let dir = p
         .parent()
-        .ok_or_else(|| Error::io(std::io::Error::other("parent")))?;
+        .ok_or_else(|| Error::io_at(p, std::io::Error::other("path has no parent directory")))?;
     let mut f = tempfile::NamedTempFile::new_in(dir).map_err(|e| Error::io_at(dir, e))?;
     f.write_all(bytes).map_err(|e| Error::io_at(p, e))?;
     f.as_file().sync_all().map_err(|e| Error::io_at(p, e))?;
@@ -630,6 +632,47 @@ pub fn child_env(
         }
     }
     env
+}
+
+#[cfg(test)]
+static TEST_ROOTS: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
+/// Register a controlled ancestor-scan boundary for a fixture, including async rechecks.
+#[cfg(test)]
+pub(crate) fn test_dir() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    TEST_ROOTS
+        .lock()
+        .unwrap()
+        .push(fs::canonicalize(dir.path()).unwrap());
+    dir
+}
+#[cfg(test)]
+fn test_boundary(root: &Path) -> Option<PathBuf> {
+    let roots = TEST_ROOTS.lock().unwrap();
+    roots
+        .iter()
+        .filter(|p| root.starts_with(p))
+        .max_by_key(|p| p.components().count())
+        .cloned()
+}
+
+fn runtime_root(env: &BTreeMap<String, String>) -> PathBuf {
+    #[cfg(unix)]
+    let uid = rustix::process::getuid().as_raw();
+    #[cfg(not(unix))]
+    let uid = 0;
+    if cfg!(target_os = "macos") {
+        env.get("TMPDIR")
+            .filter(|p| !p.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir)
+            .join("squad-cli")
+    } else {
+        env.get("XDG_RUNTIME_DIR")
+            .filter(|p| !p.is_empty())
+            .map(|p| PathBuf::from(p).join("squad-cli"))
+            .unwrap_or_else(|| PathBuf::from(format!("/tmp/squad-cli-{uid}")))
+    }
 }
 
 #[cfg(all(test, unix))]
@@ -1333,46 +1376,5 @@ mod process_tests {
         );
         assert!(!e.message.contains("Remove the file"));
         assert!(e.message.contains("recommended") && e.message.contains("Back"));
-    }
-}
-
-#[cfg(test)]
-static TEST_ROOTS: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
-/// Register a controlled ancestor-scan boundary for a fixture, including async rechecks.
-#[cfg(test)]
-pub(crate) fn test_dir() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    TEST_ROOTS
-        .lock()
-        .unwrap()
-        .push(fs::canonicalize(dir.path()).unwrap());
-    dir
-}
-#[cfg(test)]
-fn test_boundary(root: &Path) -> Option<PathBuf> {
-    let roots = TEST_ROOTS.lock().unwrap();
-    roots
-        .iter()
-        .filter(|p| root.starts_with(p))
-        .max_by_key(|p| p.components().count())
-        .cloned()
-}
-
-fn runtime_root(env: &BTreeMap<String, String>) -> PathBuf {
-    #[cfg(unix)]
-    let uid = rustix::process::getuid().as_raw();
-    #[cfg(not(unix))]
-    let uid = 0;
-    if cfg!(target_os = "macos") {
-        env.get("TMPDIR")
-            .filter(|p| !p.is_empty())
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("squad-cli")
-    } else {
-        env.get("XDG_RUNTIME_DIR")
-            .filter(|p| !p.is_empty())
-            .map(|p| PathBuf::from(p).join("squad-cli"))
-            .unwrap_or_else(|| PathBuf::from(format!("/tmp/squad-cli-{uid}")))
     }
 }

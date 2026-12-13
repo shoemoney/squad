@@ -107,6 +107,24 @@ pub async fn check_with(
     settings: &CliSettings,
     cancel: &CancellationToken,
 ) -> Health {
+    check_cached(
+        kind,
+        pin,
+        env,
+        settings,
+        cancel,
+        &detect::HashCache::default(),
+    )
+    .await
+}
+pub(crate) async fn check_cached(
+    kind: CliKind,
+    pin: &Pin,
+    env: &BTreeMap<String, String>,
+    settings: &CliSettings,
+    cancel: &CancellationToken,
+    cache: &detect::HashCache,
+) -> Health {
     check_inner(
         kind,
         pin,
@@ -115,9 +133,11 @@ pub async fn check_with(
         || workspace::Workspace::create(kind, "health", env, settings, true, cancel),
         auth_from_status,
         kind.admitted(),
+        cache,
     )
     .await
 }
+#[allow(clippy::too_many_arguments)]
 async fn check_inner<F, Fut>(
     kind: CliKind,
     pin: &Pin,
@@ -126,6 +146,7 @@ async fn check_inner<F, Fut>(
     make_workspace: F,
     classify_auth: fn(CliKind, &str) -> Auth,
     admitted: bool,
+    cache: &detect::HashCache,
 ) -> Health
 where
     F: FnOnce() -> Fut,
@@ -144,9 +165,9 @@ where
         h.detail = "CLI seats are off; no probe was run".into();
         return h;
     }
-    let Some(integrity) = detect::Integrity::check(kind, pin).await else {
+    let Some(integrity) = detect::Integrity::check_cached(kind, pin, cache).await else {
         h.outcome = Some(CliOutcome::Unconfirmed);
-        h.detail = "Confirm the binary, version, runtime and interpreter again".into();
+        h.detail = "Unconfirmed: a binary, version, runtime or interpreter pin is missing, changed or unreadable. Next: repair the installation if needed and confirm again".into();
         return h;
     };
     if !admitted {
@@ -346,6 +367,7 @@ mod synthetic_tests {
                 }
             },
             true,
+            &detect::HashCache::default(),
         )
         .await
     }
@@ -400,7 +422,10 @@ mod synthetic_tests {
         )
         .await;
         assert_eq!(h.outcome, Some(CliOutcome::NotAdmitted));
-        detect::HASH_READS.lock().unwrap().insert(p.bin.clone(), 0);
+        detect::HASH_READS
+            .lock()
+            .unwrap()
+            .insert(fs::canonicalize(&p.bin).unwrap(), 0);
         synthetic_check(
             CliKind::Codex,
             &p,
@@ -409,11 +434,67 @@ mod synthetic_tests {
             &CancellationToken::new(),
         )
         .await;
-        assert_eq!(detect::HASH_READS.lock().unwrap()[&p.bin], 1);
+        assert_eq!(
+            detect::HASH_READS.lock().unwrap()[&fs::canonicalize(&p.bin).unwrap()],
+            1
+        );
         assert_eq!(
             fs::read_to_string(t.path().join("trace")).unwrap(),
             "--version\n--help\nlogin status\n"
         );
+    }
+    #[tokio::test]
+    async fn production_unadmitted_health_never_spawns_for_any_kind() {
+        for kind in CliKind::ALL {
+            let (t, pin, env) = fixture("echo unexpected");
+            let health = check(kind, &pin, &env, &CliSettings::default()).await;
+            assert_eq!(
+                health.outcome,
+                Some(CliOutcome::NotAdmitted),
+                "{kind:?}: {health:?}"
+            );
+            assert!(health.detail.contains("not admitted"));
+            assert!(!t.path().join("trace").exists());
+            assert!(
+                !t.path().join("squad-cli").exists(),
+                "no workspace or credential access"
+            );
+        }
+    }
+    #[tokio::test]
+    async fn production_auth_classifier_runs_through_probe_pipeline() {
+        // Synthetic status responses test production classification, without
+        // asserting these are captured vendor status formats or admission proof.
+        for (status, expected) in [
+            ("echo 'not logged in'", CliOutcome::LoggedOut),
+            ("echo 'API key'", CliOutcome::ApiBilling),
+            ("echo 'unknown account'", CliOutcome::AuthUnknown),
+            (
+                "echo '{\"synthetic\":true,\"auth\":\"plan\"}'",
+                CliOutcome::AuthUnknown,
+            ),
+        ] {
+            let (t, pin, env) = fixture(status);
+            let cancel = CancellationToken::new();
+            let health = check_inner(
+                CliKind::Codex,
+                &pin,
+                &CliSettings::default(),
+                &cancel,
+                || workspace::Workspace::synthetic(CliKind::Codex, &env, &cancel),
+                auth_from_status,
+                true,
+                &detect::HashCache::default(),
+            )
+            .await;
+            assert_eq!(health.outcome, Some(expected));
+            assert!(health.flags_ok);
+            assert_ne!(health.auth, Auth::Plan);
+            assert_eq!(
+                fs::read_to_string(t.path().join("trace")).unwrap(),
+                "--version\n--help\nlogin status\n"
+            );
+        }
     }
     #[tokio::test]
     async fn synthetic_health_checks_flags_auth_and_probe_argv() {
@@ -578,11 +659,15 @@ mod synthetic_tests {
             },
             auth_from_status,
             true,
+            &detect::HashCache::default(),
         )
         .await;
         assert_eq!(h.outcome, Some(CliOutcome::LocalFailure));
-        assert!(h.detail.contains("local CLI filesystem operation failed"));
+        assert!(h.detail.contains("could not create a private workspace"));
         assert!(h.detail.contains("prompt.md"));
+        assert!(
+            h.detail.contains("Nothing was sent.") && h.detail.contains("Next: check the path")
+        );
         assert!(
             h.detail.to_ascii_lowercase().contains("directory"),
             "{}",

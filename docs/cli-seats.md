@@ -130,9 +130,12 @@ Phase 1 is dark: every kind remains unadmitted. No live login, model, tool-denia
 refresh or system-isolation proof has been performed. Later phases own routing,
 consent pickers, counting spawns and admission.
 
+- Surface gating lives in `Backend::new` for MCP and `web::start` for local/remote
+  web, rather than `main.rs`. These entry points also protect embedded callers;
+  TUI preserves the loaded off switch and remote web/MCP force seats off.
 - `rustix` is an added dependency for the current uid used by owner checks and
-  in-process process-group TERM/KILL signals. This replaces the plan's system
-  `kill` program, avoiding an external executable and its PATH resolution. `sha2`
+  in-process process-group TERM/KILL signals and non-reaping leader-exit checks.
+  This replaces the plan's system `kill` program, avoiding an external executable and its PATH resolution. `sha2`
   hashes pins and credential-lock paths. Locks use Rust's file-lock API rather than
   a separate locking crate or the external `flock` utility.
 - Admission evidence is incomplete for every kind. Known Qwen `cli-entry.js`,
@@ -141,20 +144,32 @@ consent pickers, counting spawns and admission.
   requires the sibling `cli.js`. Known Codex standalone packages inventory their
   manifest, companion executables, resources and auxiliary PATH directory. The
   Muse launcher inventories `.muse-version` and adjacent versioned payloads.
-  Runtime hashes bind names and bytes; additions, removals, renames and writes
-  invalidate integrity. Earlier launcher-only runtime digests require confirmation
-  again. Linked, unreadable or oversized package inventories are
-  refused. Alternate layouts and transitive system dependencies remain unaudited;
+  Codex is treated as standalone only when its `codex-package.json` exists;
+  cargo, Homebrew and Nix native executables do not need that marker. Gemini's
+  own bounded, regular `package.json` must identify `@google/gemini-cli` and `bundle/gemini.js`
+  before package traversal begins. An incomplete or unidentified Gemini bundle
+  cannot be confirmed. Traversal never goes above that package root.
+  Internal package symlinks bind their link text and target bytes; escaping links,
+  unreadable and oversized inventories are refused. Directory-link cycles are
+  bounded. Runtime digest version 2 binds names, link text and file digests;
+  additions, removals, renames and writes invalidate integrity. Earlier runtime
+  digests require confirmation again. Alternate layouts and transitive system
+  dependencies remain unaudited;
   a generic JS/MJS/CJS launcher pin alone never proves a complete bundle. Claude
   native and opencode runtime dependencies remain unproven. Every kind stays
   unadmitted. No extra inherited environment variables are admitted; fixed HOME,
   PATH and other owned values always win over reviewed pass-through names.
 - The public `from_entries` signature remains compatible; `load` carries launch
   ceilings through an internal `from_entries_with_limits` entry point. The
-  read-only `CallCounter::today` API is async and returns `Result`, allowing
-  cancellable lock waits and refusing corrupt records instead of inventing zero.
+  read-only `CallCounter::today` API remains async and returns `Result`. It reads
+  an atomic record snapshot without creating a lock or directory, including on
+  read-only storage, and refuses corrupt records instead of inventing zero.
 - All plan-login status formats remain unproven. Production status parsing never
-  accepts synthetic plan JSON; tests inject a classifier and workspace factory.
+  accepts synthetic plan JSON. Tests cover the production classifier with fake
+  status responses and the production unadmitted path for every kind; admission
+  and workspace injection exercise probe flows. The supplied evidence directory
+  contains help captures and static surface audits, explicitly stating status was
+  not run; it contains no real status-response captures to turn into fixtures.
 - Confirmation and health APIs take injected settings/environment. Confirmation
   returns a draft without saving; later pickers own consent and persistence.
 - Parsing is syntax-only and never opens configured programs. `config::load`
@@ -170,17 +185,28 @@ consent pickers, counting spawns and admission.
   conservative VERIFY candidates, not a complete inventory. Their unknown system
   layers continue to bar admission. macOS Codex/Grok managed layers remain unproven.
 - Golden coverage includes member quotes/requests for idea, review and feature,
-  idea notes, the leader combine, debate and design. The added fixtures were
+  idea notes, the leader combine, debate and design, plus the rendered idea price
+  screen (including its options and total). The added fixtures were
   captured with test harness changes only against unmodified `origin/main`
   (`051b66ba1`), then reproduced byte for byte on this branch.
-- Probes drain pipes for 100 ms after the leader exits, then terminate its process
-  group so inherited pipes cannot consume the remaining ten-second probe budget.
+- Probes observe leader exit without reaping, drain pipes for at most 100 ms,
+  signal the group TERM, wait for leader exit with a two-second bound and give
+  helpers 100 ms grace, then KILL and reap. Inherited pipes cannot consume the
+  remaining ten-second probe budget. Leader PID/group identity remains reserved
+  until group cleanup has finished.
 - Local filesystem, spawn, signal and reap failures have a nonretryable
   `LocalFailure` outcome, separate from unknown CLI exits. Spawn errors name the
-  program. A TERM failure still proceeds through KILL, reap and integrity checks;
+  program. Filesystem errors say “Squad could not create a private workspace.
+  Nothing was sent.” and include the path, cause and repair step. A TERM failure
+  still proceeds through KILL, reap and integrity checks;
   awaited errors retain earlier cleanup failures in their detail.
 - Doctor labels each CLI seat separately from its OpenRouter member, gives that
-  seat its own next step, and prints one shared Next/Inspect/Exit footer.
+  seat its own next step, and prints one shared Next/Inspect/Exit footer. Repair
+  advice names the effective source: explicit env file, seats file or process
+  environment. Off gates and unconfirmed pins include their reason. Doctor uses
+  the production health check, which never spawns unadmitted kinds; it caches
+  shared kind results. File hashes are shared for one diagnostic/confirmation run
+  only, and all hash/inventory checks run on the blocking pool.
 - Phase 1 keeps shared workspace references through supervisor cleanup. A dropped
   caller has no receiver for cleanup errors; awaited health/confirmation paths
   always report cleanup errors, combined with any probe failure.
@@ -188,16 +214,17 @@ consent pickers, counting spawns and admission.
 ## Regenerating the default-path golden fixtures
 
 The capture baseline is unmodified main commit `051b66ba1`. The following exact
-sequence applies only this branch's offline test harness and fixture files to an
-archive of that commit, changes the harness assertions into capture writes, runs
-the five golden tests, and compares all seven resulting files. No production
+sequence applies only this branch's offline test harness and fixture files to a
+detached worktree of that commit, changes the harness assertions into capture
+writes, runs
+the six golden tests, and compares all eight resulting files. No production
 source, manifest or lockfile in the baseline is changed. Run from this branch's
 repository root on a build worker, after other builds have finished:
 
 ```bash
 repo=$PWD
 capture=$(mktemp -d /tmp/squad-golden-main.XXXXXX)
-git archive 051b66ba1 | tar -x -C "$capture"
+git worktree add --detach "$capture" 051b66ba1
 git diff 051b66ba1 -- crates/squad-cli/tests > "$capture/harness.patch"
 (cd "$capture" && git apply harness.patch)
 python3 - "$capture" <<'PY'
@@ -220,12 +247,19 @@ s = p.read_text().replace(
     'std::fs::write(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))'
     '.join("tests/fixtures/golden/idea.json"), actual).unwrap();')
 p.write_text(s)
+p = root / "screens.rs"
+s = p.read_text().replace(
+    'assert_eq!(actual, include_str!("fixtures/golden/idea-quote-screen.txt"));',
+    'std::fs::write(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))'
+    '.join("tests/fixtures/golden/idea-quote-screen.txt"), actual).unwrap();')
+p.write_text(s)
 PY
-(cd "$capture" && CARGO_TARGET_DIR="$capture/target" CARGO_BUILD_JOBS=12 nice -n 10 cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8)
+(cd "$capture" && CARGO_TARGET_DIR=/data/cache/targets/cli-seats-p1 CARGO_BUILD_JOBS=12 nice -n 10 cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8)
 diff -ru "$repo/crates/squad-cli/tests/fixtures/golden" "$capture/crates/squad-cli/tests/fixtures/golden"
-git -C "$repo" diff --exit-code -- crates/squad-cli/tests/fixtures/golden
+git -C "$capture" diff --exit-code -- crates/squad-cli/src crates/squad-ui/src Cargo.toml Cargo.lock crates/squad-cli/Cargo.toml
+git worktree remove --force "$capture"
 ```
 
-A successful capture runs five tests and `diff` prints nothing. The temporary
-archive can then be deleted. Identical source answers keep the anonymizing
+A successful capture runs six tests and `diff` prints nothing. The temporary
+worktree is removed by the final command. Identical source answers keep the anonymizing
 shuffle stable; only the temporary repository path in review/feature is normalized.

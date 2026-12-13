@@ -1,0 +1,30 @@
+┌ Squad · Before anything is spent ────────────────────────────────────────────────────────────────┐
+│ Six PRDs                                                                                         │
+│ Worst case: the prompt plus every allowed output token at the listed prices. You are usually     │
+│ charged far less.                                                                                │
+│                                                                                                  │
+│ gemini    up to $1.50  ~v/gemini-latest                                                          │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│ Worst-case total, retries included  up to $1.50                                                  │
+│ After you approve: writers usually finish in 1-4 min; then you can combine them.                 │
+│ ▸ [Enter] Approve this price and start (recommended)                                             │
+│   [Esc]   Cancel; nothing is sent                                                                │
+│                                                                                                  │
+│ Enter Approve and start · Esc Cancel                                                             │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘

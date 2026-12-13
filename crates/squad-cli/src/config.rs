@@ -99,11 +99,32 @@ pub enum ConfigError {
     NoDataDir,
     InsecureBaseUrl,
     UnknownCli(String),
-    BadSeat(String),
+    BadSeat(String, Vec<String>),
+    SeatSource(Box<ConfigError>, String),
     CliBin(String),
     CliModel(String),
     CliSetting(String),
     UnknownCliKey(String, String),
+}
+impl ConfigError {
+    pub(crate) fn seat_key(&self) -> Option<&str> {
+        match self {
+            Self::UnknownCli(k)
+            | Self::BadSeat(k, _)
+            | Self::CliBin(k)
+            | Self::CliModel(k)
+            | Self::CliSetting(k)
+            | Self::UnknownCliKey(k, _) => Some(k),
+            Self::SeatSource(e, _) => e.seat_key(),
+            _ => None,
+        }
+    }
+    pub(crate) fn seat_source(&self) -> Option<&str> {
+        match self {
+            Self::SeatSource(_, source) => Some(source),
+            _ => None,
+        }
+    }
 }
 fn cli_setting_help(key: &str) -> &'static str {
     if key == "SQUAD_CLI_ENV_PASS" {
@@ -127,7 +148,8 @@ impl fmt::Display for ConfigError {
         match self {
             Self::UnknownCliKey(k, suggested) => write!(f, "{k}: unknown CLI configuration key; did you mean {suggested}?"),
             Self::UnknownCli(k) => write!(f, "{k}: unknown CLI kind; choose codex, claude, gemini, qwen, grok, muse, kimi, opencode or openrouter."),
-            Self::BadSeat(k) => write!(f, "{k}: seat name does not match a configured member."),
+            Self::BadSeat(k, members) => write!(f, "{k}: seat name does not match a configured member; valid member names: {}. Next: use SQUAD_SEAT_<NAME> with one of these members.", members.join(", ")),
+            Self::SeatSource(error, source) => write!(f, "{error} Source: {source}."),
             Self::CliBin(k) => write!(f, "{k}: use an absolute binary or interpreter path."),
             Self::CliModel(k) => write!(f, "{k}: CLI model must not start with a dash or contain whitespace/control characters."),
             Self::CliSetting(k) => write!(f, "{k}: invalid CLI setting; {}.", cli_setting_help(k)),
@@ -545,6 +567,17 @@ pub fn load(
         }
     }
     let mut entries = trusted_entries(entries, trust);
+    let mut sources: BTreeMap<String, String> = entries
+        .iter()
+        .map(|(k, _)| {
+            (
+                k.clone(),
+                selected
+                    .as_ref()
+                    .map_or_else(|| "process environment".into(), |p| p.display().to_string()),
+            )
+        })
+        .collect();
     if let Some(path) = seats_file(env) {
         match std::fs::read_to_string(&path) {
             Ok(text) => {
@@ -577,6 +610,7 @@ pub fn load(
                             path.display()
                         ));
                     }
+                    sources.insert(k.clone(), path.display().to_string());
                     entries.push((k, v));
                 }
             }
@@ -587,7 +621,21 @@ pub fn load(
     let selected_path = selected
         .as_ref()
         .map_or(String::new(), |p| p.display().to_string());
-    let mut cfg = from_entries_with_limits(&entries, env, selected, launch)?;
+    for key in env.keys() {
+        sources.insert(key.clone(), "process environment".into());
+    }
+    let mut cfg = from_entries_with_limits(&entries, env, selected, launch).map_err(|errors| {
+        errors
+            .into_iter()
+            .map(|error| {
+                if let Some(source) = error.seat_key().and_then(|key| sources.get(key)).cloned() {
+                    ConfigError::SeatSource(Box::new(error), source)
+                } else {
+                    error
+                }
+            })
+            .collect::<Vec<_>>()
+    })?;
     if let Some(cap) = launch.cap {
         notes.push(format!("SQUAD_CLI_DAILY_MAX_CALLS: effective cap {}; launch-file cap {cap} from {selected_path} can only lower the configured allowance", cfg.cli.daily_max_calls));
     }
@@ -1416,7 +1464,7 @@ mod seat_tests {
             let err = from_entries(&[(k.into(), v.into())], &env(t.path()), None).unwrap_err();
             assert!(err.iter().any(|e| match variant {
                 0 => matches!(e, ConfigError::UnknownCli(_)),
-                1 => matches!(e, ConfigError::BadSeat(_)),
+                1 => matches!(e, ConfigError::BadSeat(..)),
                 2 => matches!(e, ConfigError::CliBin(_)),
                 3 => matches!(e, ConfigError::CliModel(_)),
                 _ => matches!(e, ConfigError::CliSetting(_)),
@@ -1492,8 +1540,16 @@ mod seat_tests {
         ] {
             let c = from_entries(&[(key.into(), "1".into())], &env(t.path()), None);
             // Look-alikes may be rejected as unknown seat keys, but cannot turn seats off.
-            if let Ok(c) = c {
-                assert!(!c.cli.off, "{key}");
+            match c {
+                Ok(c) => assert!(!c.cli.off, "{key}"),
+                Err(errors) => {
+                    assert_eq!(key, "SQUAD_SEAT_OFF");
+                    assert!(
+                        errors
+                            .iter()
+                            .any(|e| matches!(e, ConfigError::BadSeat(k, _) if k == key))
+                    );
+                }
             }
             assert!(!load_fixture(&format!("{key}=1\n"), "", &[], false).cli.off);
         }
@@ -1632,13 +1688,13 @@ mod seat_tests {
     fn known_runtime_layout_pin_completeness_is_syntax_only() {
         use crate::cli_seats::CliKind;
         let t = tempfile::tempdir().unwrap();
-        for (kind, name, script) in [
-            (CliKind::Codex, "bin/codex", false),
-            (CliKind::Muse, "muse", false),
-            (CliKind::Qwen, "cli-entry.js", true),
-            (CliKind::Gemini, "bundle/gemini.js", true),
-            (CliKind::Kimi, "dist/main.mjs", true),
-            (CliKind::Codex, "launcher.cjs", true),
+        for (kind, name, script, runtime_required) in [
+            (CliKind::Codex, "bin/codex", false, false),
+            (CliKind::Muse, "muse", false, true),
+            (CliKind::Qwen, "cli-entry.js", true, true),
+            (CliKind::Gemini, "bundle/gemini.js", true, true),
+            (CliKind::Kimi, "dist/main.mjs", true, true),
+            (CliKind::Codex, "launcher.cjs", true, true),
         ] {
             // Nothing exists at this path. Completeness cannot depend on disk state.
             let prefix = format!("SQUAD_CLI_{}_", kind.env_name());
@@ -1658,13 +1714,29 @@ mod seat_tests {
                 );
                 values.insert(format!("{prefix}INTERP_SHA256"), "b".repeat(64));
             }
-            assert!(
+            assert_eq!(
                 configure::parse(&values, &[], Default::default())
                     .unwrap()
                     .1
                     .pins
-                    .is_empty()
+                    .contains_key(&kind),
+                !runtime_required,
+                "{kind:?}: {name}"
             );
+            if name == "bin/codex" {
+                // The parser must not inspect a standalone marker. Use-time
+                // integrity enforces that inventory when the marker exists.
+                let marker = t.path().join("codex-package.json");
+                std::fs::write(&marker, "{}").unwrap();
+                assert!(
+                    configure::parse(&values, &[], Default::default())
+                        .unwrap()
+                        .1
+                        .pins
+                        .contains_key(&kind)
+                );
+                std::fs::remove_file(marker).unwrap();
+            }
             values.insert(format!("{prefix}RUNTIME_SHA256"), "c".repeat(64));
             assert!(
                 configure::parse(&values, &[], Default::default())

@@ -14,6 +14,10 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- CLI-seat confirmation accepts internal Qwen package symlinks, recognizes native Codex installs without a standalone marker, and identifies Gemini by its own package manifest before bounded traversal. Version 2 runtime pins bind link text and file digests; earlier runtime pins need confirmation again. Refused interpreter PATH candidates no longer hide later safe entries.
+- CLI-seat hashing and inventory rechecks run on the blocking pool and share file digests within a run. Doctor uses production health results, explains gate/pin reasons, names the actual configuration source to repair and reads daily counts without creating locks, including on read-only storage. Filesystem failures include the private-workspace message, path, cause and next step.
+- Probe cleanup retains the exited leader until group TERM, grace and KILL complete, then reaps it. An idea-mode rendered price-screen golden from unmodified main now protects the user-visible quote text and options.
+
 - CLI-seat integrity checks now cover known package chunks, dependencies and native payloads. Local process failures do not retry as CLI exits; TERM failures still run KILL, reap and integrity checks. Fixed child HOME/PATH values take precedence over pass-through values.
 - Doctor uses one shared seat footer and explains truthy off switches accurately. Pin replacement recognizes tabbed and spaced `export` lines.
 - CLI seat pins now replace earlier launcher/interpreter pins completely, and diagnostics honor seat-off settings. Probe timeouts clean up their process groups and report workspace failures with the affected path.

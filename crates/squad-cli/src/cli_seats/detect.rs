@@ -22,28 +22,39 @@ pub struct Candidate {
 }
 pub fn check_path(bin: &Path, launch: &Path) -> Result<PathBuf, String> {
     if !bin.is_absolute() {
-        return Err("CLI path must be absolute".into());
+        return Err(
+            "CLI path must be absolute; next: enter an absolute path outside the project".into(),
+        );
     }
-    let path = fs::canonicalize(bin).map_err(|_| "CLI path cannot be resolved")?;
-    let m = fs::metadata(&path).map_err(|_| "CLI path cannot be inspected")?;
+    let path = fs::canonicalize(bin)
+        .map_err(|_| "CLI path cannot be resolved; next: check the path or reinstall the CLI")?;
+    let m = fs::metadata(&path)
+        .map_err(|_| "CLI path cannot be inspected; next: check file permissions")?;
     if !m.is_file() {
-        return Err("CLI path must be a regular executable file".into());
+        return Err(
+            "CLI path must be a regular executable file; next: select the installed CLI executable"
+                .into(),
+        );
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         if m.permissions().mode() & 0o111 == 0 {
-            return Err("CLI path is not executable".into());
+            return Err(
+                "CLI path is not executable; next: select an executable installed CLI".into(),
+            );
         }
     }
-    let launch = fs::canonicalize(launch).map_err(|_| "Launch directory cannot be resolved")?;
+    let launch = fs::canonicalize(launch).map_err(
+        |_| "Launch directory cannot be resolved; next: run Squad from an existing directory",
+    )?;
     let repo = launch
         .ancestors()
         .find(|p| p.join(".git").exists())
         .unwrap_or(&launch);
     if path.starts_with(&launch) || path.starts_with(repo) {
         return Err(
-            "CLI binaries and interpreters must be outside the launch folder and its git root"
+            "CLI binaries and interpreters must be outside the launch folder and its git root; next: select a CLI installed outside the project"
                 .into(),
         );
     }
@@ -87,17 +98,17 @@ pub fn candidates(kind: CliKind, env: &BTreeMap<String, String>, launch: &Path) 
 /// Streaming synchronous helper; async callers use the blocking pool.
 pub fn hash(path: &Path) -> Option<String> {
     let mut h = Sha256::new();
-    stream_hash(path, &mut h, None)?;
+    stream_hash(path, &mut h)?;
     Some(format!("{:x}", h.finalize()))
 }
-fn stream_hash(path: &Path, h: &mut Sha256, mut runtime: Option<&mut Sha256>) -> Option<()> {
+fn stream_hash(path: &Path, h: &mut Sha256) -> Option<()> {
     use std::io::Read;
     #[cfg(test)]
     {
         *HASH_READS
             .lock()
             .unwrap()
-            .entry(path.to_owned())
+            .entry(fs::canonicalize(path).unwrap_or_else(|_| path.to_owned()))
             .or_default() += 1;
     }
     let mut options = fs::OpenOptions::new();
@@ -118,23 +129,54 @@ fn stream_hash(path: &Path, h: &mut Sha256, mut runtime: Option<&mut Sha256>) ->
             return Some(());
         }
         h.update(&block[..n]);
-        if let Some(r) = runtime.as_mut() {
-            r.update(&block[..n]);
-        }
     }
 }
-pub(crate) fn runtime_hash(kind: CliKind, bin: &Path) -> Option<String> {
-    let files = kind.runtime_files(bin);
+type CachedHashes = BTreeMap<PathBuf, (FileStamp, String)>;
+#[derive(Clone, Default)]
+pub(crate) struct HashCache(std::sync::Arc<std::sync::Mutex<CachedHashes>>);
+impl HashCache {
+    fn hash(&self, path: &Path) -> Option<String> {
+        let target = fs::canonicalize(path).ok()?;
+        let before = stamp(&target)?;
+        let mut cache = self.0.lock().ok()?;
+        if let Some((previous, hash)) = cache.get(&target)
+            && previous == &before
+        {
+            return Some(hash.clone());
+        }
+        let digest = hash(&target)?;
+        if stamp(&target)? != before {
+            return None;
+        }
+        cache.insert(target, (before, digest.clone()));
+        Some(digest)
+    }
+}
+fn runtime_digest(bin: &Path, files: &[PathBuf], cache: &HashCache) -> Option<String> {
     if files.is_empty() {
         return None;
     }
     let mut h = Sha256::new();
+    h.update(b"squad-runtime-v2");
     for file in files {
-        hash_runtime_name(&mut h, bin, &file);
-        h.update(fs::metadata(&file).ok()?.len().to_le_bytes());
-        stream_hash(&file, &mut h, None)?;
+        hash_runtime_name(&mut h, bin, file);
+        if fs::symlink_metadata(file).ok()?.file_type().is_symlink() {
+            h.update(b"link");
+            let link = fs::read_link(file).ok()?;
+            h.update((link.as_os_str().as_encoded_bytes().len() as u64).to_le_bytes());
+            h.update(link.as_os_str().as_encoded_bytes());
+            if fs::metadata(file).ok()?.is_dir() {
+                h.update(b"directory");
+                continue;
+            }
+        }
+        h.update(cache.hash(file)?);
     }
     Some(format!("{:x}", h.finalize()))
+}
+#[cfg(test)]
+pub(crate) fn runtime_hash(kind: CliKind, bin: &Path) -> Option<String> {
+    runtime_digest(bin, &kind.runtime_files(bin), &HashCache::default())
 }
 fn hash_runtime_name(digest: &mut Sha256, bin: &Path, file: &Path) {
     let name = file
@@ -159,15 +201,21 @@ struct FileStamp {
     modified: std::time::SystemTime,
     #[cfg(unix)]
     identity: (u64, u64, i64, i64),
+    link: Option<PathBuf>,
 }
 fn stamp(path: &Path) -> Option<FileStamp> {
     let m = fs::symlink_metadata(path).ok()?;
-    if !m.is_file() {
+    if !m.is_file() && !m.file_type().is_symlink() {
         return None;
     }
     #[cfg(unix)]
     use std::os::unix::fs::MetadataExt;
     Some(FileStamp {
+        link: if m.file_type().is_symlink() {
+            Some(fs::read_link(path).ok()?)
+        } else {
+            None
+        },
         len: m.len(),
         modified: m.modified().ok()?,
         #[cfg(unix)]
@@ -176,8 +224,19 @@ fn stamp(path: &Path) -> Option<FileStamp> {
 }
 impl Integrity {
     pub(crate) async fn check(kind: CliKind, pin: &Pin) -> Option<Self> {
+        Self::check_cached(kind, pin, &HashCache::default()).await
+    }
+    pub(crate) async fn check_cached(kind: CliKind, pin: &Pin, cache: &HashCache) -> Option<Self> {
+        let cache = cache.clone();
         let pin = pin.clone();
         tokio::task::spawn_blocking(move || {
+            // Confirm canonicalizes executables. Only inventoried package links
+            // may be followed; arbitrary executable/interpreter links are refused.
+            for path in std::iter::once(&pin.bin).chain(pin.interp.iter()) {
+                if !fs::symlink_metadata(path).ok()?.is_file() {
+                    return None;
+                }
+            }
             let mut paths = kind.runtime_files(&pin.bin);
             paths.push(pin.bin.clone());
             paths.extend(pin.interp.iter().cloned());
@@ -186,21 +245,19 @@ impl Integrity {
                 .map(|p| Some((p.clone(), stamp(p)?)))
                 .collect::<Option<_>>()?;
             let runtime_files = kind.runtime_files(&pin.bin);
-            let mut runtime = Sha256::new();
-            let mut hashes = BTreeMap::new();
-            for path in &runtime_files {
-                hash_runtime_name(&mut runtime, &pin.bin, path);
-                runtime.update(before.get(path)?.len.to_le_bytes());
-                let mut digest = Sha256::new();
-                stream_hash(path, &mut digest, Some(&mut runtime))?;
-                hashes.insert(path.clone(), format!("{:x}", digest.finalize()));
+            let runtime_hash = runtime_digest(&pin.bin, &runtime_files, &cache);
+            // A known but incomplete inventory must fail, never become a native pin.
+            if !runtime_files.is_empty() && runtime_hash.is_none() {
+                return None;
             }
-            let runtime_hash =
-                (!runtime_files.is_empty()).then(|| format!("{:x}", runtime.finalize()));
+            let mut hashes = BTreeMap::new();
             for path in before.keys() {
-                if !hashes.contains_key(path) {
-                    hashes.insert(path.clone(), hash(path)?);
+                if fs::symlink_metadata(path).ok()?.file_type().is_symlink()
+                    && fs::metadata(path).ok()?.is_dir()
+                {
+                    continue;
                 }
+                hashes.insert(path.clone(), cache.hash(path)?);
             }
             if pin.version.is_empty()
                 || hashes.get(&pin.bin) != Some(&pin.sha256)
@@ -227,6 +284,12 @@ impl Integrity {
         .await
         .ok()
         .flatten()
+    }
+    pub(crate) async fn unchanged_async(&self) -> bool {
+        let this = self.clone();
+        tokio::task::spawn_blocking(move || this.unchanged())
+            .await
+            .unwrap_or(false)
     }
     pub(crate) fn unchanged(&self) -> bool {
         self.kind.runtime_files(&self.bin) == self.runtime_files
@@ -284,7 +347,7 @@ pub fn interpreter(
     }
     let parts: Vec<_> = line.split_whitespace().collect();
     if parts.is_empty() {
-        return Err("Empty shebang".into());
+        return Err("Empty shebang; next: enter an explicit interpreter path".into());
     }
     if Path::new(parts[0]).file_name().is_some_and(|n| n == "env") {
         if parts.len() != 2 || parts[1].starts_with('-') || parts[1].contains('/') {
@@ -294,14 +357,14 @@ pub fn interpreter(
             .filter(|p| p.is_absolute())
         {
             let p = dir.join(parts[1]);
-            if p.exists() {
-                return check_path(&p, launch).map(Some);
+            if let Ok(path) = check_path(&p, launch) {
+                return Ok(Some(path));
             }
         }
         Err("Interpreter not found in absolute PATH entries; enter its absolute path".into())
     } else {
         if parts.len() != 1 {
-            return Err("Shebang interpreter arguments are not supported".into());
+            return Err("Shebang interpreter arguments are not supported; next: select a launcher without interpreter arguments".into());
         }
         check_path(Path::new(parts[0]), launch).map(Some)
     }
@@ -342,24 +405,33 @@ pub async fn confirm_with(
 ) -> Result<Pin, String> {
     let ProbeControl { cancel, budget } = control;
     if settings.off {
-        return Err("CLI seats are off; no probe was run".into());
+        return Err("CLI seats are off; no probe was run; next: keep OpenRouter or unset SQUAD_SEATS_OFF before confirming".into());
     }
     let bin = check_path(bin, launch)?;
     let interp = interpreter(&bin, launch, env, replacement)?;
     let hash_bin = bin.clone();
     let hash_interp = interp.clone();
-    let (sha256, interp_sha256, runtime_sha256) = tokio::task::spawn_blocking(move || {
+    let (sha256, interp_sha256, runtime_sha256, cache) = tokio::task::spawn_blocking(move || {
+        let cache = HashCache::default();
+        let files = kind.runtime_files(&hash_bin);
+        let runtime = runtime_digest(&hash_bin, &files, &cache);
+        if !files.is_empty() && runtime.is_none() {
+            return (None, None, None, cache);
+        }
         (
-            hash(&hash_bin),
-            hash_interp.as_deref().and_then(hash),
-            runtime_hash(kind, &hash_bin),
+            cache.hash(&hash_bin),
+            hash_interp.as_deref().and_then(|p| cache.hash(p)),
+            runtime,
+            cache,
         )
     })
     .await
-    .map_err(|_| "CLI hashing task failed")?;
-    let sha256 = sha256.ok_or("Cannot hash CLI binary")?;
+    .map_err(|_| "CLI hashing task failed; next: retry confirmation")?;
+    let sha256 = sha256.ok_or("Cannot hash CLI binary or its complete package; next: repair the installation and confirm again")?;
     if interp.is_some() && interp_sha256.is_none() {
-        return Err("Cannot hash interpreter".into());
+        return Err(
+            "Cannot hash interpreter; next: check its permissions and confirm again".into(),
+        );
     }
     let mut pin = Pin {
         runtime_sha256,
@@ -373,15 +445,36 @@ pub async fn confirm_with(
         .await
         .map_err(|e| e.message)?;
     let ws = std::sync::Arc::new(ws);
-    let result = run::probe(&pin, &["--version"], &ws, settings, cancel, budget).await;
+    let integrity = Integrity::check_cached(kind, &pin, &cache).await;
+    let result = match integrity {
+        Some(integrity) => {
+            run::probe_checked(
+                &pin,
+                &["--version"],
+                &ws,
+                settings,
+                cancel,
+                budget,
+                integrity,
+            )
+            .await
+        }
+        None => Err(workspace::Error::new(
+            super::health::CliOutcome::Unconfirmed,
+            "CLI pin changed; next: repair the installation and confirm again",
+        )),
+    };
     let clean = workspace::Workspace::finish_shared(ws);
     let out = workspace::combine_finish(result, clean).map_err(|e| e.message)?;
     if !out.status.success() {
-        return Err("CLI --version failed; nothing was pinned".into());
+        return Err("CLI --version failed; nothing was pinned; next: repair the installation and confirm again".into());
     }
     pin.version = String::from_utf8_lossy(&out.stdout).trim().to_owned();
     if pin.version.is_empty() || pin.version.len() > 1024 || pin.version.contains(['\n', '\r']) {
-        return Err("CLI --version did not return one version line".into());
+        return Err(
+            "CLI --version did not return one version line; next: select a supported CLI version"
+                .into(),
+        );
     }
     Ok(pin)
 }
@@ -411,6 +504,10 @@ pub fn pin_lines(kind: CliKind, pin: &Pin) -> Vec<(String, String)> {
     }
     lines
 }
+
+#[cfg(test)]
+pub(crate) static HASH_READS: std::sync::Mutex<BTreeMap<PathBuf, usize>> =
+    std::sync::Mutex::new(BTreeMap::new());
 
 #[cfg(all(test, unix))]
 mod tests {
@@ -510,7 +607,15 @@ mod tests {
             for name in std::iter::once(launcher).chain(names.iter().copied()) {
                 let path = t.path().join(name);
                 fs::create_dir_all(path.parent().unwrap()).unwrap();
-                fs::write(path, name).unwrap();
+                fs::write(
+                    path,
+                    if name == "package.json" && kind == CliKind::Gemini {
+                        r#"{"name":"@google/gemini-cli","bin":{"gemini":"bundle/gemini.js"}}"#
+                    } else {
+                        name
+                    },
+                )
+                .unwrap();
             }
             let pin = Pin {
                 sha256: hash(&bin).unwrap(),
@@ -541,11 +646,56 @@ mod tests {
                 fs::write(&target, &before).unwrap();
                 fs::remove_file(&path).unwrap();
                 std::os::unix::fs::symlink(&target, &path).unwrap();
+                assert!(
+                    runtime_hash(kind, &pin.bin).is_none(),
+                    "{kind:?}: external links cannot be confirmed initially either"
+                );
                 assert!(Integrity::check(kind, &pin).await.is_none());
                 fs::remove_file(&path).unwrap();
                 fs::remove_file(target).unwrap();
                 fs::write(&path, &before).unwrap();
             }
+        }
+    }
+    #[tokio::test]
+    async fn native_package_internal_companion_links_pin_target_writes() {
+        for (kind, launcher, linked, required) in [
+            (CliKind::Muse, "muse", "muse-bin-1", vec![".muse-version"]),
+            (
+                CliKind::Codex,
+                "bin/codex",
+                "bin/codex-exec-server",
+                vec![
+                    "codex-package.json",
+                    "bin/codex-code-mode-host",
+                    "codex-resources/bwrap",
+                    "codex-path/rg",
+                ],
+            ),
+        ] {
+            let t = workspace::test_dir();
+            for name in std::iter::once(launcher).chain(required.into_iter()) {
+                let path = t.path().join(name);
+                fs::create_dir_all(path.parent().unwrap()).unwrap();
+                fs::write(path, name).unwrap();
+            }
+            let target = t.path().join("internal-payload");
+            fs::write(&target, "original").unwrap();
+            std::os::unix::fs::symlink(&target, t.path().join(linked)).unwrap();
+            let bin = t.path().join(launcher);
+            let pin = Pin {
+                bin: bin.clone(),
+                sha256: hash(&bin).unwrap(),
+                version: "1".into(),
+                runtime_sha256: runtime_hash(kind, &bin),
+                interp: None,
+                interp_sha256: None,
+            };
+            assert!(pin.runtime_sha256.is_some());
+            let integrity = Integrity::check(kind, &pin).await.unwrap();
+            fs::write(&target, "rewritten").unwrap();
+            assert!(!integrity.unchanged_async().await, "{kind:?}");
+            assert!(Integrity::check(kind, &pin).await.is_none());
         }
     }
     #[tokio::test]
@@ -564,18 +714,27 @@ mod tests {
             interp: Some(interp.clone()),
         };
         for path in [&bin, &interp] {
-            HASH_READS.lock().unwrap().insert(path.clone(), 0);
+            HASH_READS
+                .lock()
+                .unwrap()
+                .insert(fs::canonicalize(path).unwrap(), 0);
         }
         let integrity = Integrity::check(CliKind::Codex, &pin).await.unwrap();
         for _ in 0..7 {
             assert!(integrity.unchanged());
         }
         for path in [&bin, &interp] {
-            assert_eq!(HASH_READS.lock().unwrap()[path], 1);
+            assert_eq!(
+                HASH_READS.lock().unwrap()[&fs::canonicalize(path).unwrap()],
+                1
+            );
         }
         assert!(Integrity::check(CliKind::Codex, &pin).await.is_some());
         for path in [&bin, &interp] {
-            assert_eq!(HASH_READS.lock().unwrap()[path], 2);
+            assert_eq!(
+                HASH_READS.lock().unwrap()[&fs::canonicalize(path).unwrap()],
+                2
+            );
         }
     }
     #[tokio::test]
@@ -599,6 +758,256 @@ mod tests {
         fs::remove_file(&bin).unwrap();
         fs::write(&bin, b"native one").unwrap();
         assert!(!integrity.unchanged());
+    }
+    #[tokio::test]
+    async fn qwen_internal_links_confirm_and_bind_link_and_target() {
+        let t = workspace::test_dir();
+        let root = t.path().join("lib/node_modules/@qwen-code/qwen-code");
+        fs::create_dir_all(root.join("node_modules/.bin")).unwrap();
+        fs::create_dir_all(root.join("node_modules/semver/bin")).unwrap();
+        fs::write(root.join("package.json"), "{}").unwrap();
+        let bin = root.join("cli-entry.js");
+        fs::write(&bin, "#!/bin/sh\necho fake-1\n").unwrap();
+        fs::set_permissions(&bin, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::write(root.join("cli.js"), "runtime").unwrap();
+        let target = root.join("node_modules/semver/bin/semver.js");
+        fs::write(&target, "semver").unwrap();
+        let link = root.join("node_modules/.bin/semver");
+        std::os::unix::fs::symlink("../semver/bin/semver.js", &link).unwrap();
+        std::os::unix::fs::symlink("semver", root.join("node_modules/semver-alias")).unwrap();
+        std::os::unix::fs::symlink("..", root.join("node_modules/semver/cycle")).unwrap();
+        let launch = t.path().join("project");
+        fs::create_dir(&launch).unwrap();
+        let hashed = [&bin, &target];
+        for path in hashed {
+            HASH_READS
+                .lock()
+                .unwrap()
+                .insert(fs::canonicalize(path).unwrap(), 0);
+        }
+        let pin = confirm(
+            CliKind::Qwen,
+            &bin,
+            &launch,
+            &CliSettings::default(),
+            &env(&t),
+        )
+        .await
+        .unwrap();
+        for path in hashed {
+            assert_eq!(
+                HASH_READS.lock().unwrap()[&fs::canonicalize(path).unwrap()],
+                1
+            );
+        }
+        assert!(pin_matches_async(CliKind::Qwen, &pin).await);
+        let integrity = Integrity::check(CliKind::Qwen, &pin).await.unwrap();
+        fs::write(&target, "rewritten").unwrap();
+        assert!(!integrity.unchanged_async().await);
+        assert!(!pin_matches_async(CliKind::Qwen, &pin).await);
+        fs::write(&target, "semver").unwrap();
+        fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        assert!(
+            !pin_matches_async(CliKind::Qwen, &pin).await,
+            "link text is pinned too"
+        );
+        fs::remove_file(&link).unwrap();
+        let outside = t.path().join("outside");
+        fs::write(&outside, "semver").unwrap();
+        std::os::unix::fs::symlink(outside, &link).unwrap();
+        assert!(runtime_hash(CliKind::Qwen, &bin).is_none());
+        assert!(
+            confirm(
+                CliKind::Qwen,
+                &bin,
+                &launch,
+                &CliSettings::default(),
+                &env(&t)
+            )
+            .await
+            .is_err()
+        );
+        fs::remove_file(&link).unwrap();
+        let external_dir = t.path().join("external-dependency");
+        fs::create_dir(&external_dir).unwrap();
+        std::os::unix::fs::symlink(external_dir, root.join("node_modules/external")).unwrap();
+        assert!(
+            runtime_hash(CliKind::Qwen, &bin).is_none(),
+            "directory links cannot escape either"
+        );
+    }
+    #[tokio::test]
+    async fn incomplete_package_cannot_confirm_or_spawn() {
+        for (kind, launcher) in [
+            (CliKind::Qwen, "cli-entry.js"),
+            (CliKind::Gemini, "bundle/gemini.js"),
+        ] {
+            let t = workspace::test_dir();
+            let marker = t.path().join("ran");
+            let bin = t.path().join(launcher);
+            fs::create_dir_all(bin.parent().unwrap()).unwrap();
+            fs::write(
+                &bin,
+                format!("#!/bin/sh\ntouch '{}'\necho fake\n", marker.display()),
+            )
+            .unwrap();
+            fs::set_permissions(&bin, fs::Permissions::from_mode(0o700)).unwrap();
+            let launch = t.path().join("repo");
+            fs::create_dir(&launch).unwrap();
+            for manifest in [false, true] {
+                if manifest {
+                    fs::write(t.path().join("package.json"), "{}").unwrap();
+                }
+                let error = confirm(kind, &bin, &launch, &CliSettings::default(), &env(&t))
+                    .await
+                    .unwrap_err();
+                assert!(error.contains("complete package"), "{kind:?}: {error}");
+                assert!(!marker.exists());
+            }
+        }
+    }
+    #[tokio::test]
+    async fn codex_native_bin_layouts_do_not_require_standalone_marker() {
+        for layout in [
+            "cargo/bin/codex",
+            "homebrew/Cellar/codex/1/bin/codex",
+            "nix/store/codex/bin/codex",
+        ] {
+            let t = workspace::test_dir();
+            let bin = t.path().join(layout);
+            fs::create_dir_all(bin.parent().unwrap()).unwrap();
+            fs::write(&bin, "native").unwrap();
+            assert!(CliKind::Codex.runtime_files(&bin).is_empty());
+            assert!(!CliKind::Codex.requires_runtime_pin(&bin));
+            let pin = Pin {
+                bin: bin.clone(),
+                sha256: hash(&bin).unwrap(),
+                version: "1".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            };
+            assert!(pin_matches_async(CliKind::Codex, &pin).await);
+            fs::write(
+                bin.parent()
+                    .unwrap()
+                    .parent()
+                    .unwrap()
+                    .join("codex-package.json"),
+                "{}",
+            )
+            .unwrap();
+            assert!(
+                !pin_matches_async(CliKind::Codex, &pin).await,
+                "incomplete standalone package"
+            );
+        }
+    }
+    #[tokio::test]
+    async fn gemini_inventory_stays_inside_identified_package_root() {
+        let t = workspace::test_dir();
+        let root = t.path().join("lib/node_modules/@google/gemini-cli");
+        fs::create_dir_all(root.join("bundle")).unwrap();
+        let bin = root.join("bundle/gemini.js");
+        fs::write(&bin, "launcher").unwrap();
+        let outside = t.path().join("unrelated");
+        fs::write(&outside, "outside").unwrap();
+        for manifest in [
+            None,
+            Some(r#"{"name":"unrelated","bin":{"gemini":"bundle/gemini.js"}}"#),
+            Some(r#"{"name":"@google/gemini-cli","bin":{"gemini":"bundle/gemini.js"}}"#),
+        ] {
+            if let Some(text) = manifest {
+                fs::write(root.join("package.json"), text).unwrap();
+            }
+            let files = CliKind::Gemini.runtime_files(&bin);
+            assert!(files.iter().all(|p| p.starts_with(&root)));
+            if manifest.is_some_and(|m| m.contains("@google")) {
+                assert!(files.contains(&root.join("package.json")));
+                let digest = runtime_hash(CliKind::Gemini, &bin).unwrap();
+                fs::write(&outside, format!("outside {manifest:?}")).unwrap();
+                assert_eq!(runtime_hash(CliKind::Gemini, &bin).as_ref(), Some(&digest));
+            } else {
+                assert_eq!(files, vec![bin.clone(), root.join("bundle")]);
+                assert!(runtime_hash(CliKind::Gemini, &bin).is_none());
+            }
+        }
+        fs::remove_file(root.join("package.json")).unwrap();
+        assert!(
+            std::process::Command::new("mkfifo")
+                .arg(root.join("package.json"))
+                .status()
+                .unwrap()
+                .success()
+        );
+        let started = std::time::Instant::now();
+        assert_eq!(
+            CliKind::Gemini.runtime_files(&bin),
+            vec![bin.clone(), root.join("bundle")]
+        );
+        assert!(started.elapsed() < Duration::from_millis(500));
+        let unrelated = root.join("bundle/other.js");
+        fs::write(&unrelated, "other").unwrap();
+        assert_eq!(CliKind::Gemini.runtime_files(&unrelated), vec![unrelated]);
+    }
+    #[test]
+    fn env_interpreter_skips_refused_candidates_and_uses_later_absolute_entry() {
+        let t = workspace::test_dir();
+        let launch = t.path().join("repo");
+        fs::create_dir(&launch).unwrap();
+        fs::write(launch.join("node"), "repo-local").unwrap();
+        fs::set_permissions(launch.join("node"), fs::Permissions::from_mode(0o700)).unwrap();
+        let safe = t.path().join("safe");
+        fs::create_dir(&safe).unwrap();
+        fs::copy("/bin/sh", safe.join("node")).unwrap();
+        let bin = binary(&t, "#!/usr/bin/env node\n");
+        let env = [(
+            "PATH".into(),
+            std::env::join_paths([launch.clone(), safe.clone()])
+                .unwrap()
+                .into_string()
+                .unwrap(),
+        )]
+        .into();
+        assert_eq!(
+            interpreter(&bin, &launch, &env, None).unwrap(),
+            Some(fs::canonicalize(safe.join("node")).unwrap())
+        );
+    }
+    #[tokio::test]
+    async fn shared_cache_hashes_overlapping_pins_once_per_run() {
+        let t = workspace::test_dir();
+        let bin = binary(&t, "native");
+        let pin = Pin {
+            bin: bin.clone(),
+            sha256: hash(&bin).unwrap(),
+            version: "1".into(),
+            runtime_sha256: None,
+            interp: None,
+            interp_sha256: None,
+        };
+        let cache = HashCache::default();
+        HASH_READS
+            .lock()
+            .unwrap()
+            .insert(fs::canonicalize(&bin).unwrap(), 0);
+        for _ in 0..3 {
+            assert!(
+                Integrity::check_cached(CliKind::Codex, &pin, &cache)
+                    .await
+                    .is_some()
+            );
+        }
+        assert_eq!(
+            HASH_READS.lock().unwrap()[&fs::canonicalize(&bin).unwrap()],
+            1
+        );
+        assert!(Integrity::check(CliKind::Codex, &pin).await.is_some());
+        assert_eq!(
+            HASH_READS.lock().unwrap()[&fs::canonicalize(&bin).unwrap()],
+            2
+        );
     }
     #[test]
     fn listing_executes_nothing() {
@@ -834,7 +1243,3 @@ mod tests {
         }
     }
 }
-
-#[cfg(test)]
-pub(crate) static HASH_READS: std::sync::Mutex<BTreeMap<PathBuf, usize>> =
-    std::sync::Mutex::new(BTreeMap::new());
