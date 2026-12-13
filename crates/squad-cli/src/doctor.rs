@@ -317,7 +317,9 @@ async fn seat_checks(
         } else if ready
             && seat == "leader"
             && !{
-                let sample = "x".repeat(crate::money::TYPICAL_WRITER_OUT as usize * 4);
+                let sample = "x".repeat(crate::cli_seats::plan::expected_writer_chars(
+                    crate::modes::Mode::Plan,
+                ));
                 let plans = vec![sample.as_str(); cfg.members.len()];
                 let system = crate::prompts::system_message_for(crate::modes::Mode::Plan);
                 let user = crate::prompts::leader_user_message_for(
@@ -340,7 +342,7 @@ async fn seat_checks(
                 )
             }
         {
-            "Warning: this Squad Leader cap cannot fit an expected default combine. 1. Route the Squad Leader and ruling to OpenRouter (recommended; price before approval); 2. Use fewer writers; 3. Lower the roster in settings".into()
+            "Warning: this Squad Leader cap cannot fit an expected default combine for an idea. 1. Route the Squad Leader and ruling to OpenRouter (recommended; price before approval); 2. Use fewer writers; 3. Lower the roster in settings".into()
         } else if ready {
             "No action needed; keep this plan seat, or remove the seat line to use OpenRouter"
                 .into()

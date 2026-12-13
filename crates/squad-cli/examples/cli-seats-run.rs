@@ -335,7 +335,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         save(f, &stages);
     }
     let total: u64 = stages.iter().map(|s| s.micros).sum();
-    let summary = serde_json::json!({"rosterOption":args[7],"roster":roster,"routing":if mixed {"mixed"} else {args[3].as_str()},"arm":args[3],"success":success,"reason":reason,"actualMicros":total,"maxUsd":max_usd,"folder":folder,"events":log,"startedAt":started_at,"endedAt":chrono::Utc::now().to_rfc3339()});
+    let summary = serde_json::json!({"rosterOption":args[7],"roster":roster,"routing":if mixed {"mixed"} else {args[3].as_str()},"arm":if mixed {"mixed"} else {args[3].as_str()},"success":success,"reason":reason,"actualMicros":total,"maxUsd":max_usd,"folder":folder,"events":log,"startedAt":started_at,"endedAt":chrono::Utc::now().to_rfc3339()});
     config::write_private(
         &root.join("summary.json"),
         &serde_json::to_string_pretty(&summary)?,

@@ -86,6 +86,25 @@ class MeasurementGate(unittest.TestCase):
             receipt.write_text(json.dumps({'costMicros': 5}))
             self.assertEqual(ab.paid(root), 25)
 
+    def test_fresh_repair_keeps_failed_attempt_costs_and_first_start(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary)
+            measure=root/'measure';measure.write_text('#!/bin/sh\nprintf \'[]\\n\'\n');measure.chmod(0o700)
+            exporter.MEASURE=measure
+            summaries=[]
+            for index,micros in enumerate([17,23]):
+                folder=root/str(index);folder.mkdir();(folder/'idea.txt').write_text('same task')
+                (folder/'run.json').write_text(json.dumps({'stages':[{'stage':'writer:0','micros':micros}], 'turns':[{'model':'synthetic/model','dispatched':True,'endedAt':f'2026-12-13T1{index}:01:00Z','outcome':'complete' if index else 'answer format not recognized'}]}))
+                summaries.append({'folder':str(folder),'success':bool(index),'actualMicros':micros,'maxUsd':8,'startedAt':f'2026-12-13T1{index}:00:00Z','endedAt':f'2026-12-13T1{index}:01:00Z','routing':'mixed' if index else 'routed'})
+            got=exporter.arm_record(11,'B','plan',{'summary':summaries[1],'startedAt':summaries[1]['startedAt'],'priorAttempts':[summaries[0]]})
+            self.assertEqual(got['actualMicros'],40)
+            self.assertEqual(got['stageMicros'],{'writers':40})
+            self.assertEqual(got['startedAt'],summaries[0]['startedAt'])
+            self.assertEqual(len(got['turns']),2)
+            self.assertEqual(got['distinctAttempts'],2)
+            self.assertFalse(got['attempts'][0]['pipelineComplete'])
+            self.assertTrue(got['label'].startswith('mixed'))
+
 
 class QualityGate(unittest.TestCase):
     def test_separate_calls_use_the_pairs_own_task_and_only_one_artifact_type(self):

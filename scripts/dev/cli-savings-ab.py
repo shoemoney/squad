@@ -69,6 +69,8 @@ def main():
     p.add_argument('--muse', type=Path, required=True)
     p.add_argument('--paid-cap', type=float, default=15)
     p.add_argument('--turn-cap', type=int, default=60)
+    p.add_argument('--pairs', nargs='+', type=int)
+    p.add_argument('--repair-pair', type=int)
     args = p.parse_args()
     root = args.root.resolve()
     if root.is_relative_to(Path(__file__).resolve().parents[2]):
@@ -79,11 +81,18 @@ def main():
     while True:
         pending = False
         for pair in state:
+            if args.pairs and pair['pair'] not in args.pairs:
+                continue
             for arm in [pair['firstArm'], 'B' if pair['firstArm'] == 'A' else 'A']:
-                if arm in pair['arms']:
+                previous = pair['arms'].get(arm)
+                repair = bool(previous and args.repair_pair == pair['pair'] and previous.get('summary') and not previous['summary']['success'])
+                if previous and not repair:
+                    if previous.get('summary') and not previous['summary']['success']:
+                        raise SystemExit(f"Pair {pair['pair']} {arm} stopped. Next: inspect its summary (recommended), rerun with --repair-pair {pair['pair']} to retain it and start a fresh attempt, or exit.")
                     continue
                 pending = True
-                ok, _ = ready(pair, arm, dt.datetime.now(dt.timezone.utc))
+                candidate = {**pair, 'arms': {a:v for a,v in pair['arms'].items() if a != arm}} if repair else pair
+                ok, _ = ready(candidate, arm, dt.datetime.now(dt.timezone.utc))
                 if not ok:
                     continue
                 # Require $4 headroom plus $1 for judging; bound the run by the remaining round budget.
@@ -100,24 +109,26 @@ def main():
                     weekly = re.search(r'Weekly:\s*(\d+)%', usage.stdout)
                     if usage.returncode or not weekly or int(weekly[1]) > 85:
                         raise SystemExit('Weekly guard refused new pair; inspect usage or exit.')
-                dest = root / f"pair-{pair['pair']}-{arm}"
+                prior = previous.get('priorAttempts', []) + [previous['summary']] if repair else []
+                suffix = f'-attempt-{len(prior)+1}' if prior else ''
+                dest = root / f"pair-{pair['pair']}-{arm}{suffix}"
                 dest.mkdir()
                 env = os.environ.copy()
                 env.update(SQUAD_DATA_DIR=str(root / 'round-data'), SQUAD_CLI_DAILY_MAX_CALLS=str(args.turn_cap), SQUAD_BENCH_MODE=pair['mode'], SQUAD_BENCH_MAX_USD=str(min(8, args.paid_cap - paid(root) / 1e6 - 1)))
-                pair['arms'][arm] = {'startedAt': dt.datetime.now(dt.timezone.utc).isoformat()}
+                pair['arms'][arm] = {'startedAt': dt.datetime.now(dt.timezone.utc).isoformat(), 'priorAttempts': prior}
                 save(root / 'benchmark-state.json', state)
                 with (root / f"pair-{pair['pair']}-{arm}.log").open('w') as log:
                     subprocess.run([str(args.binary), 'env', str(dest), 'baseline' if arm == 'A' else 'routed', str(args.muse), str(root / f"task-{pair['pair']}/idea.txt"), str(root / f"task-{pair['pair']}/repo"), pair['rosterOption']], env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
                 summary = read(dest / 'summary.json')
                 pair['arms'][arm]['summary'] = summary
                 save(root / 'benchmark-state.json', state)
-                print(json.dumps({'pair': pair['pair'], 'arm': arm, 'success': summary['success'], 'paidMicros': paid(root)}), flush=True)
+                print(json.dumps({'pair': pair['pair'], 'arm': arm, 'success': summary['success'], 'routing': summary.get('routing'), 'paidMicros': paid(root)}), flush=True)
                 if not summary['success']:
                     raise SystemExit('Pipeline stopped; retain attempt and inspect summary before repair.')
         if not pending:
             break
         time.sleep(5)
-    save(root / 'benchmark-finished.json', {'paidMicros': paid(root), 'museTurns': read(root / 'round-data/cli-calls.json')['calls']})
+    save(root / 'benchmark-finished.json', {'paidMicros': paid(root), 'museTurns': read(root / 'round-data/cli-calls.json')['calls'], 'selectedPairs': args.pairs, 'allPairsComplete': all(all(p['arms'].get(a,{}).get('summary',{}).get('success') for a in ['A','B']) for p in state)})
     print('Complete. Next: export records (recommended), judge saved PRDs, or exit.')
 
 

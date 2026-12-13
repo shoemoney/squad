@@ -558,8 +558,10 @@ explicitly. Each task and
 source pack comes from that pair's saved input. Credentials enter only through
 the environment. Raw evidence belongs outside the repository.
 
-Before starting writers, Squad estimates their combined typical output and a
-Squad Leader answer against the CLI cap. If it will not fit, the typed capacity
+Before starting writers, Squad sizes idea PRDs with the 16,000-token writer fit
+allowance; the measured five-writer idea bundle exceeded the earlier typical
+assumption. Code modes use their 4,600-token typical writer allowance. Doctor
+and the engine share these sizes and the combine-capacity function. If it will not fit, the typed capacity
 issue offers the Squad Leader and ruling on OpenRouter (recommended, priced),
 fewer writers (or Back to edit the cap at the two-writer minimum), and Cancel.
 The numbered explanation uses the same options as the menu. Actual output is

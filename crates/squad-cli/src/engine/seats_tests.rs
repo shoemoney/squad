@@ -3223,7 +3223,7 @@ async fn phase3_fewer_writers_reprices_without_starting_any_writer() {
         cfg.seats
             .insert(cli_seats::member_seat(nick), CliKind::Codex);
     }
-    cfg.cli.token_limits.insert(CliKind::Codex, 40_000);
+    cfg.cli.token_limits.insert(CliKind::Codex, 60_000);
     let (cmd, mut rx) = spawn(
         cfg,
         t.path().into(),
@@ -3383,5 +3383,41 @@ async fn case_22b_writer_overflow_refuses_next_stage_attack_without_spawn() {
         std::fs::read_to_string(t.path().join("fixture/spawns")).unwrap(),
         before
     );
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn phase3_default_idea_capacity_routes_before_any_writer() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    for nick in ["third", "fourth", "fifth"] {
+        cfg.members.push(Member {
+            nick: nick.into(),
+            model: "vendor/own".into(),
+        });
+        cfg.seats
+            .insert(cli_seats::member_seat(nick), CliKind::Codex);
+    }
+    cfg.cli.token_limits.insert(CliKind::Codex, 60_000);
+    let (s, _) = shared_fixture(cfg, t.path());
+    let error = s.quote_members("idea").await.err().unwrap();
+    let QuoteErr::Seat(problems) = error else {
+        panic!("expected capacity choice");
+    };
+    assert_eq!(problems[0].leader_capacity_writers, Some(5));
+    for (index, option) in problems[0]
+        .stage_options(Kind::Members, false)
+        .iter()
+        .enumerate()
+    {
+        assert!(
+            problems[0]
+                .detail
+                .contains(&format!("{}. {option}", index + 1))
+        );
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
     assert!(server.chat_bodies().is_empty());
 }

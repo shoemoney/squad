@@ -212,7 +212,7 @@ pub(crate) struct CodeCtx {
 /// Tokens a combine or Blow it up call must keep free for its answer.
 const FIT_OUTPUT_TOKENS: u64 = 32_000;
 /// Tokens a writer call must keep free for its answer (a PRD is far shorter than a combine).
-const MEMBER_FIT_OUTPUT_TOKENS: u64 = 16_000;
+pub(crate) const MEMBER_FIT_OUTPUT_TOKENS: u64 = 16_000;
 
 /// The answer room a call to `info` must keep free: the stage's minimum, or the model's own
 /// completion limit when that is lower, so a smaller-output model still qualifies.
@@ -1818,7 +1818,7 @@ impl Shared {
                         .contains(&cli_seats::member_seat(&m.nick))
                 })
                 .count();
-            let sample = "x".repeat(money::TYPICAL_WRITER_OUT as usize * PRD_CHARS_PER_TOKEN);
+            let sample = "x".repeat(cli_seats::plan::expected_writer_chars(self.mode()));
             let plans = vec![sample.as_str(); count];
             let user = self.leader_user(idea, &plans);
             let size = self.seat_size(kind, &system, &user, COMBINE_MAX_OUTPUT_TOKENS);

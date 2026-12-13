@@ -75,6 +75,18 @@ impl SeatQuote {
         notes
     }
 }
+/// Idea PRDs have thirteen sections and the measured default bundle exceeded
+/// the typical-output assumption. Reserve the writer fit allowance for ideas;
+/// code modes retain their measured typical size and recheck actual outputs.
+pub fn expected_writer_chars(mode: crate::modes::Mode) -> usize {
+    let tokens = if mode == crate::modes::Mode::Plan {
+        crate::engine::MEMBER_FIT_OUTPUT_TOKENS
+    } else {
+        crate::money::TYPICAL_WRITER_OUT
+    };
+    tokens as usize * 4
+}
+
 /// The same full-combine capacity decision is used by doctor and preflight.
 /// `input_tokens` includes the pack and the complete rendered combine prompt.
 pub fn combine_fits(input_tokens: u64, bytes: usize, token_limit: u64, byte_limit: usize) -> bool {
