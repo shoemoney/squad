@@ -50,8 +50,19 @@ pub(crate) fn version_is_proven(kind: CliKind, pin: &Pin, settings: &CliSettings
     version_is_proven_on(kind, pin, settings, std::env::consts::OS)
 }
 fn version_is_proven_on(kind: CliKind, pin: &Pin, settings: &CliSettings, os: &str) -> bool {
+    let native_pin_matches = kind != CliKind::Claude || {
+        let record: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/admission.json"
+        ))
+        .expect("shipped Claude admission record");
+        record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
+            && pin.runtime_sha256.is_none()
+            && pin.interp.is_none()
+            && pin.interp_sha256.is_none()
+    };
     (kind.admission_platforms().contains(&os)
-        && kind.admitted_versions().contains(&pin.version.as_str()))
+        && kind.admitted_versions().contains(&pin.version.as_str())
+        && native_pin_matches)
         || settings.proven.get(&kind) == Some(&binding(pin))
 }
 pub const MUSE_CONSENT: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts.";
@@ -1847,7 +1858,7 @@ mod local_admission_tests {
         .unwrap();
         let pin = Pin {
             bin: "/never-run-claude".into(),
-            sha256: "fixture-binary".into(),
+            sha256: record["binary_sha256"].as_str().unwrap().into(),
             version: record["version"].as_str().unwrap().into(),
             runtime_sha256: None,
             interp: None,
@@ -1866,6 +1877,16 @@ mod local_admission_tests {
         assert_eq!(kind.admission_platforms(), &["linux"]);
         assert!(version_is_proven_on(kind, &pin, &settings, "linux"));
         assert!(!version_is_proven_on(kind, &pin, &settings, "macos"));
+        for changed_field in 0..4 {
+            let mut changed = pin.clone();
+            match changed_field {
+                0 => changed.sha256 = "same-version-different-binary".into(),
+                1 => changed.runtime_sha256 = Some("unexpected-delegate".into()),
+                2 => changed.interp = Some("/bin/sh".into()),
+                _ => changed.interp_sha256 = Some("unexpected-interpreter".into()),
+            }
+            assert!(!version_is_proven_on(kind, &changed, &settings, "linux"));
+        }
         let t = workspace::test_dir();
         let env = BTreeMap::from([
             ("HOME".into(), t.path().join("home").display().to_string()),

@@ -34,6 +34,8 @@ Paths below are relative to `/data/cache/cli-seats/evidence-p4/`.
 | 5. Squad cancellation / writes | PASS: actual native process cancelled through shared TERM/grace/KILL/reap; group and all 17 traced thread IDs absent; no write syscalls outside private config apart from evidence output | `r3/native-cancellation.json`, `.log`, `.strace`; `r3/filesystem-audit.json`; `r3/survivors-audit.json` |
 | 6. Native system smoke / case 39 | PASS: managed hook executes in a throwaway Linux mount namespace; Squad refuses that native policy root before any native spawn, login copy or counter | `r3/native-system-positive.jsonl`, `r3/native-system-positive.json`, `r3/native-system-guard.json`, `r3/native-system-guard.log`, `r3/native-driver.py` |
 
+The release proof also binds the exact native binary checksum above; a different binary with the same version banner, a runtime delegate or an interpreter does not reuse that proof.
+
 No host system config was altered. macOS qualification is not claimed;
 `r3/macos-inventory.txt` records the missing exact executable on wick.
 

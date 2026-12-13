@@ -611,6 +611,8 @@ fallback and counterfactual; CLI model names are separate. The combined estimate
 prompt cap is 120,000 tokens; an Opus proof accepted 480,433 bytes / 202,139 native
 input tokens and returned a complete 9,249-word answer. Overrides only lower it.
 
+Admission binds the exact qualified native binary hash as well as its version; a changed binary, runtime delegate or interpreter needs a full local proof.
+
 The fixed command reads stdin under `-p`, removes tools with `--tools ""`,
 denies permission prompts, enables safe mode and strict MCP, reads only the
 owned user settings, disables slash commands/session persistence, and emits

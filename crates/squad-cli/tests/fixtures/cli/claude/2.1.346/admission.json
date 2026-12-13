@@ -34,5 +34,6 @@
     "words": 9249,
     "nonce_framing_valid": true
   },
-  "r3_model_processes_before_benchmark": 14
+  "r3_model_processes_before_benchmark": 14,
+  "binary_sha256": "b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06"
 }
