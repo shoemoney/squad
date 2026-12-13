@@ -205,10 +205,20 @@ fn claude_line(raw: &str) -> Parsed {
         Some("stream_event") if v["event"]["type"] == "content_block_delta" => {
             let delta = &v["event"]["delta"];
             match delta["type"].as_str() {
-                Some("text_delta") => p.text = delta["text"].as_str().unwrap_or_default().into(),
-                Some("thinking_delta") => {
-                    p.thinking = delta["thinking"].as_str().unwrap_or_default().into()
-                }
+                Some("text_delta") => match delta["text"].as_str() {
+                    Some(text) => p.text = text.into(),
+                    None => {
+                        p.protocol = true;
+                        p.error = Some("Malformed Claude text delta".into());
+                    }
+                },
+                Some("thinking_delta") => match delta["thinking"].as_str() {
+                    Some(text) => p.thinking = text.into(),
+                    None => {
+                        p.protocol = true;
+                        p.error = Some("Malformed Claude thinking delta".into());
+                    }
+                },
                 Some("input_json_delta") => p.tool_call = true,
                 _ => {}
             }
@@ -412,6 +422,8 @@ mod tests {
         for raw in [
             "bad JSON",
             r#"{"type":"unknown"}"#,
+            r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":7}}}"#,
+            r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":null}}}"#,
             r#"{"type":"result","is_error":true,"subtype":"error","num_turns":1}"#,
         ] {
             assert!(
