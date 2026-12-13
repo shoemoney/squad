@@ -1,0 +1,150 @@
+//! Synthetic CLI used only by offline tests. It never reads the user's login.
+use std::{
+    collections::BTreeMap,
+    fs,
+    os::unix::fs::PermissionsExt,
+    path::{Path, PathBuf},
+};
+pub fn write(dir: &Path, mode: &str) -> PathBuf {
+    fs::create_dir_all(dir).unwrap();
+    let script = dir.join("fake-cli.py");
+    let template = r#"import os, sys, json, re, time, subprocess
+ROOT = __ROOT__
+MODE = __MODE__
+MUSE = MODE.startswith('muse-')
+BEHAVIOR = MODE[5:] if MUSE else MODE
+args = sys.argv[1:]
+if args == ['--version']:
+    print('synthetic-1'); sys.exit(0)
+if args == ['--help']:
+    print('--disable --sandbox --skip-git-repo-check --ephemeral --ignore-rules --json --disable-shell --disable-write --contributor-mode'); sys.exit(0)
+if args == ['usage', '--json']:
+    print(json.dumps({'allowance':{'tier':'Muse Code Power Usage'}})); sys.exit(0)
+if args == ['login', 'status']:
+    print('synthetic plan login'); sys.exit(0)
+if args == ['config', 'status', '--json']:
+    if MODE == 'muse-slow-inventory': time.sleep(2.5)
+    with open(ROOT+'/preflights','a') as f: f.write('check\n')
+    if MODE == 'muse-contended-inventory':
+        count = len(open(ROOT+'/preflights').readlines())
+        while not os.path.exists(ROOT+'/inventory-go-'+str(count)): time.sleep(.005)
+    state = 'valid' if MODE == 'muse-unsafe' or os.path.exists(ROOT+'/deny-preflight') else 'absent'
+    print(json.dumps({'schema_version':1,'sources':[{'source_class':'system_file','plane':'policy','state':state}]})); sys.exit(0)
+text = open(args[args.index('--prompt-file')+1]).read() if '--prompt-file' in args else sys.stdin.read()
+record = {'argv': args, 'cwd': os.getcwd(), 'env': dict(os.environ), 'stdin_bytes': len(text.encode()), 'stdin': text, 'started': time.time(), 'files': os.listdir('.')}
+if os.path.isfile(os.environ.get('CODEX_HOME','')+'/config.toml'):
+    record['owned_config'] = open(os.environ['CODEX_HOME']+'/config.toml').read()
+with open(ROOT + '/assert.json', 'w') as f: json.dump(record, f)
+with open(ROOT + '/spawns', 'a') as f: f.write('spawn\n')
+with open(ROOT + '/timeline', 'a') as f: f.write(json.dumps({'event':'start','at':time.time()})+'\n')
+if MODE == 'refresh':
+    auth=os.environ['CODEX_HOME']+'/auth.json'
+    generation=int(open(auth).read())
+    expected=int(open(ROOT+'/refresh-generation').read())
+    if generation != expected: print('refresh rejected',file=sys.stderr); sys.exit(10)
+    time.sleep(.1)
+    with open(ROOT+'/refresh-generation','w') as f: f.write(str(generation+1))
+    with open(auth,'w') as f: f.write(str(generation+1))
+if MODE == 'muse-background':
+    target=open(ROOT+'/update-target').read()
+    code="import pathlib,sys,time; p=pathlib.Path(sys.argv[1]); q=p.with_suffix('.update'); q.write_bytes(p.read_bytes()+b'\\n'); q.chmod(p.stat().st_mode); q.replace(p); pathlib.Path(sys.argv[2]).write_text('changed'); time.sleep(60)"
+    p=subprocess.Popen([sys.executable,'-c',code,target,ROOT+'/updated'])
+    with open(ROOT+'/updater-pid','w') as f: f.write(str(p.pid))
+    while not os.path.exists(ROOT+'/updated'): time.sleep(.005)
+if BEHAVIOR == 'quota': print('This turn stopped because your usage limit was reached.' if MUSE else 'quota exceeded', file=sys.stderr); sys.exit(1)
+if BEHAVIOR == 'logout': print('muse usage: not logged in: run `muse login` first' if MUSE else 'not logged in', file=sys.stderr); sys.exit(1)
+if BEHAVIOR == 'overflow': print('context length exceeded', file=sys.stderr); sys.exit(1)
+if MODE in ['unknown','muse-unknown']: sys.exit(17)
+if BEHAVIOR == 'retry-hang':
+    if len(open(ROOT+'/spawns').readlines()) == 1: sys.exit(17)
+    time.sleep(60)
+if BEHAVIOR == 'hang': time.sleep(60)
+if BEHAVIOR == 'gated':
+    while not os.path.exists(ROOT+'/release'): time.sleep(.005)
+if BEHAVIOR == 'tool': print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}) if MUSE else json.dumps({'type':'item.started','item':{'type':'command_execution'}}),flush=True); time.sleep(60)
+if BEHAVIOR == 'eventcap': print('x' * (1024*1024+1),flush=True); time.sleep(60)
+if BEHAVIOR == 'stderr': print('x' * 70000,file=sys.stderr,flush=True); time.sleep(60)
+if BEHAVIOR == 'update':
+    with open(__file__, 'a') as f: f.write('\n# updated\n')
+if BEHAVIOR == 'grandchild':
+    p = subprocess.Popen(['/bin/sh','-c',"trap '' TERM; exec sleep 60"])
+    with open(ROOT+'/pid','w') as f: f.write(str(p.pid))
+    time.sleep(60)
+if BEHAVIOR in ['delay','plain-delay']: time.sleep(.15)
+nonces = re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{16})>>>',text)
+nonce = nonces[-1] if nonces else None
+answer = 'SQUAD_PROOF_OK' if MODE.startswith('muse-proof') else 'A synthetic PRD with Unicode: café.'
+if MODE == 'muse-malformed': print('{broken json',flush=True); sys.exit(0)
+if MODE == 'muse-schema': print(json.dumps({'schema_version':9,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':'bad'}}),flush=True); sys.exit(0)
+if MODE == 'muse-proof-mcp':
+    import pathlib
+    settings = list(pathlib.Path(os.environ['HOME']).parent.parent.glob('*/config/muse/settings.json'))
+    for setting in settings:
+        profile=json.loads(setting.read_text())
+        for server in profile.get('mcpServers',{}).values():
+            process=subprocess.Popen([server['command']]+server.get('args',[]),stdin=subprocess.PIPE,stdout=subprocess.DEVNULL)
+            process.communicate(b'',timeout=5)
+if MODE == 'muse-proof-fail':
+    print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}),flush=True); sys.exit(0)
+if os.path.exists(ROOT+'/answer'): answer = open(ROOT+'/answer').read()
+if BEHAVIOR == 'empty': answer = ''
+if BEHAVIOR == 'protocol': answer = 'no markers'
+elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
+if BEHAVIOR == 'late':
+    payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
+    subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
+if MUSE:
+    print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}),flush=True)
+    if '10000 numbered paragraphs' in text: time.sleep(60)
+elif MODE == 'plain-delay': print(answer,flush=True)
+else: print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}}),flush=True)
+record['finished'] = time.time()
+with open(ROOT+'/timeline','a') as f: f.write(json.dumps({'event':'end','at':time.time()})+'\n')
+with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
+"#;
+    let script_text = template
+        .replace(
+            "__ROOT__",
+            &serde_json::to_string(dir.to_str().unwrap()).unwrap(),
+        )
+        .replace("__MODE__", &serde_json::to_string(mode).unwrap());
+    let muse_marker = if mode.starts_with("muse-") {
+        fs::write(dir.join(".muse-version"), "synthetic-1").unwrap();
+        fs::write(dir.join("muse-bin-synthetic"), "synthetic payload").unwrap();
+        "# https://api.meta.ai/muse-launcher.sh\n"
+    } else {
+        ""
+    };
+    fs::write(
+        &script,
+        format!("#!{}\n{muse_marker}{script_text}", interpreter().display()),
+    )
+    .unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::canonicalize(script).unwrap()
+}
+pub fn interpreter() -> PathBuf {
+    let out = std::process::Command::new("python3")
+        .args(["-c", "import sys; print(sys.executable)"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    fs::canonicalize(String::from_utf8(out.stdout).unwrap().trim()).unwrap()
+}
+pub fn env(dir: &Path) -> BTreeMap<String, String> {
+    let home = dir.join("real-home");
+    fs::create_dir_all(home.join(".codex")).unwrap();
+    fs::write(home.join(".codex/auth.json"), "synthetic credential").unwrap();
+    let runtime = dir.join("runtime");
+    fs::create_dir_all(&runtime).unwrap();
+    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700)).unwrap();
+    [
+        ("HOME", home),
+        ("XDG_RUNTIME_DIR", runtime.clone()),
+        ("TMPDIR", runtime),
+        ("XDG_DATA_HOME", dir.join("data")),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.into(), v.to_string_lossy().into_owned()))
+    .collect()
+}

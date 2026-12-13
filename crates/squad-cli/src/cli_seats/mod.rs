@@ -1,10 +1,14 @@
-//! Dark foundations for optional plan-backed CLI seats. No kind is admitted yet.
+//! Optional plan-backed CLI seats. Muse is admitted for writer routing.
 pub mod calls;
 pub mod configure;
 pub mod detect;
+pub mod events;
+pub mod extract;
 pub mod health;
 pub mod kinds;
 pub mod lock;
+pub mod plan;
+pub mod prove;
 pub mod run;
 pub mod workspace;
 
@@ -49,6 +53,16 @@ pub struct CliSettings {
     pub env_pass: Vec<String>,
     pub keep_workspace: bool,
     pub off: bool,
+    #[cfg(test)]
+    pub fake: bool,
+    #[cfg(test)]
+    pub fake_require_proof: bool,
+    #[cfg(test)]
+    pub fake_env: BTreeMap<String, String>,
+    #[cfg(test)]
+    pub fake_shape: Option<events::EventShape>,
+    #[cfg(test)]
+    pub fake_idle: Option<Duration>,
 }
 impl Default for CliSettings {
     fn default() -> Self {
@@ -65,6 +79,16 @@ impl Default for CliSettings {
             env_pass: Vec::new(),
             keep_workspace: false,
             off: false,
+            #[cfg(test)]
+            fake: false,
+            #[cfg(test)]
+            fake_require_proof: false,
+            #[cfg(test)]
+            fake_env: BTreeMap::new(),
+            #[cfg(test)]
+            fake_shape: None,
+            #[cfg(test)]
+            fake_idle: None,
         }
     }
 }
@@ -123,3 +147,16 @@ mod tests {
         }
     }
 }
+
+/// Production admission always comes from the kind. Synthetic admission is compiled only in unit tests.
+pub(crate) fn admitted(kind: CliKind, settings: &CliSettings) -> bool {
+    #[cfg(test)]
+    if settings.fake {
+        return true;
+    }
+    let _ = settings;
+    kind.admitted()
+}
+#[cfg(all(test, unix))]
+#[path = "../../tests/support/fakecli.rs"]
+pub(crate) mod fakecli;

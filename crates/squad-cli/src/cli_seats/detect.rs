@@ -16,9 +16,9 @@ pub enum Source {
 }
 #[derive(Clone, Debug)]
 pub struct Candidate {
-    pub kind: CliKind,
     pub bin: PathBuf,
-    pub source: Source,
+    #[cfg(test)]
+    source: Source,
 }
 pub fn check_path(bin: &Path, launch: &Path) -> Result<PathBuf, String> {
     if !bin.is_absolute() {
@@ -87,11 +87,15 @@ pub fn candidates(kind: CliKind, env: &BTreeMap<String, String>, launch: &Path) 
     let mut seen = BTreeSet::new();
     inputs
         .into_iter()
-        .filter_map(|(p, source)| {
+        .filter_map(|(p, _source)| {
             check_path(&p, launch)
                 .ok()
                 .filter(|p| seen.insert(p.clone()))
-                .map(|bin| Candidate { kind, bin, source })
+                .map(|bin| Candidate {
+                    bin,
+                    #[cfg(test)]
+                    source: _source,
+                })
         })
         .collect()
 }
@@ -247,7 +251,7 @@ impl Integrity {
             let runtime_files = kind.runtime_files(&pin.bin);
             let runtime_hash = runtime_digest(&pin.bin, &runtime_files, &cache);
             // A known but incomplete inventory must fail, never become a native pin.
-            if !runtime_files.is_empty() && runtime_hash.is_none() {
+            if (kind == CliKind::Muse || !runtime_files.is_empty()) && runtime_hash.is_none() {
                 return None;
             }
             let mut hashes = BTreeMap::new();
@@ -299,7 +303,8 @@ impl Integrity {
                 .all(|(p, before)| stamp(p).as_ref() == Some(before))
     }
 }
-pub async fn pin_matches_async(kind: CliKind, pin: &Pin) -> bool {
+#[cfg(test)]
+async fn pin_matches_async(kind: CliKind, pin: &Pin) -> bool {
     Integrity::check(kind, pin).await.is_some()
 }
 pub(crate) fn shebang(bin: &Path) -> Option<String> {
@@ -436,7 +441,7 @@ pub async fn confirm_with(
         let cache = HashCache::default();
         let files = kind.runtime_files(&hash_bin);
         let runtime = runtime_digest(&hash_bin, &files, &cache);
-        if !files.is_empty() && runtime.is_none() {
+        if (kind == CliKind::Muse || !files.is_empty()) && runtime.is_none() {
             return (None, None, None, cache);
         }
         (
@@ -448,7 +453,7 @@ pub async fn confirm_with(
     })
     .await
     .map_err(|_| "CLI hashing task failed; next: retry confirmation")?;
-    let sha256 = sha256.ok_or("Cannot hash CLI binary or its complete package; next: repair the installation and confirm again")?;
+    let sha256 = sha256.ok_or("Cannot hash CLI binary or its complete package/runtime inventory; Muse requires a recognized Meta launcher and adjacent payloads. Next: repair the installation and confirm again")?;
     if interp.is_some() && interp_sha256.is_none() {
         return Err(
             "Cannot hash interpreter; next: check its permissions and confirm again".into(),
@@ -656,7 +661,9 @@ mod tests {
                 fs::create_dir_all(path.parent().unwrap()).unwrap();
                 fs::write(
                     path,
-                    if name == "package.json" {
+                    if kind == CliKind::Muse && name == launcher {
+                        "https://api.meta.ai/muse-launcher.sh"
+                    } else if name == "package.json" {
                         super::super::kinds::test_manifest(kind)
                     } else {
                         name
@@ -724,7 +731,15 @@ mod tests {
             for name in std::iter::once(launcher).chain(required.into_iter()) {
                 let path = t.path().join(name);
                 fs::create_dir_all(path.parent().unwrap()).unwrap();
-                fs::write(path, name).unwrap();
+                fs::write(
+                    path,
+                    if kind == CliKind::Muse && name == launcher {
+                        "https://api.meta.ai/muse-launcher.sh"
+                    } else {
+                        name
+                    },
+                )
+                .unwrap();
             }
             let target = t.path().join("internal-payload");
             fs::write(&target, "original").unwrap();
@@ -887,6 +902,70 @@ mod tests {
             runtime_hash(CliKind::Qwen, &bin).is_none(),
             "directory links cannot escape either"
         );
+    }
+    #[tokio::test]
+    async fn muse_renamed_launcher_binds_runtime_and_unknown_delegate_never_runs() {
+        let t = workspace::test_dir();
+        let bin = t.path().join("muse-wrapper.sh");
+        let launch = t.path().join("repo");
+        fs::create_dir(&launch).unwrap();
+        fs::write(
+            &bin,
+            "#!/bin/sh\n# https://api.meta.ai/muse-launcher.sh\necho synthetic-1\n",
+        )
+        .unwrap();
+        fs::set_permissions(&bin, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::write(t.path().join(".muse-version"), "synthetic-1").unwrap();
+        let payload = t.path().join("muse-bin-synthetic");
+        fs::write(&payload, "payload").unwrap();
+        let pin = confirm(
+            CliKind::Muse,
+            &bin,
+            &launch,
+            &CliSettings::default(),
+            &env(&t),
+        )
+        .await
+        .unwrap();
+        assert!(pin.runtime_sha256.is_some());
+        assert!(Integrity::check(CliKind::Muse, &pin).await.is_some());
+        let mut missing = pin.clone();
+        missing.runtime_sha256 = None;
+        assert!(Integrity::check(CliKind::Muse, &missing).await.is_none());
+        fs::write(&payload, "changed external code").unwrap();
+        assert!(Integrity::check(CliKind::Muse, &pin).await.is_none());
+        // Even a correctly named unknown shell delegate must never be probed.
+        for name in ["muse", "unknown-wrapper.sh"] {
+            let delegate = t.path().join(name);
+            let marker = t.path().join("spawned");
+            fs::write(
+                &delegate,
+                format!(
+                    "#!/bin/sh\necho ran > '{}'\nexec /external/muse-payload \"$@\"\n",
+                    marker.display()
+                ),
+            )
+            .unwrap();
+            fs::set_permissions(&delegate, fs::Permissions::from_mode(0o700)).unwrap();
+            let error = confirm(
+                CliKind::Muse,
+                &delegate,
+                &launch,
+                &CliSettings::default(),
+                &env(&t),
+            )
+            .await
+            .unwrap_err();
+            assert!(error.contains("recognized Meta launcher"), "{error}");
+            assert!(!marker.exists());
+            let unbound = Pin {
+                bin: delegate.clone(),
+                sha256: hash(&delegate).unwrap(),
+                runtime_sha256: None,
+                ..pin.clone()
+            };
+            assert!(Integrity::check(CliKind::Muse, &unbound).await.is_none());
+        }
     }
     #[tokio::test]
     async fn incomplete_package_cannot_confirm_or_spawn() {

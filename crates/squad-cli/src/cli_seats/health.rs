@@ -32,6 +32,32 @@ pub enum CliOutcome {
     LocalFailure,
     Failed(i32),
 }
+impl CliOutcome {
+    pub fn label(&self) -> &'static str {
+        match self {
+            Self::Missing => "CLI not found",
+            Self::NotAdmitted => "not admitted",
+            Self::Unconfirmed => "binary needs confirmation",
+            Self::Unproven => "version needs proof",
+            Self::BadFlags => "required flags changed",
+            Self::LoggedOut => "not signed in",
+            Self::UnsafeRoot => "private workspace refused",
+            Self::AuthUnknown => "login type unknown",
+            Self::ApiBilling => "API billing detected",
+            Self::Quota => "plan quota unavailable",
+            Self::Overflow => "prompt refused as too large",
+            Self::TooBig => "prompt exceeds CLI limits",
+            Self::CallCap => "daily CLI call cap reached",
+            Self::Timeout => "CLI timed out",
+            Self::Cancelled => "cancelled",
+            Self::Protocol => "answer format not recognized",
+            Self::Safety => "tool event detected; answer discarded",
+            Self::NoText => "empty answer",
+            Self::LocalFailure => "local operation failed",
+            Self::Failed(_) => "CLI exited unsuccessfully",
+        }
+    }
+}
 #[derive(Clone, Debug)]
 pub struct Health {
     pub version: String,
@@ -40,6 +66,32 @@ pub struct Health {
     pub auth: Auth,
     pub detail: String,
     pub outcome: Option<CliOutcome>,
+}
+/// Process-local quota-free health cache. Integrity and workspace checks still
+/// run at use time; configuration reload, recheck and call failure clear entries.
+#[derive(Default)]
+pub(crate) struct Cache(BTreeMap<CliKind, (Pin, std::time::Instant, Health)>);
+impl Cache {
+    pub(crate) fn get(&self, kind: CliKind, pin: &Pin) -> Option<Health> {
+        self.get_at(kind, pin, std::time::Instant::now())
+    }
+    fn get_at(&self, kind: CliKind, pin: &Pin, now: std::time::Instant) -> Option<Health> {
+        self.0
+            .get(&kind)
+            .filter(|(p, at, _)| {
+                p == pin && now.saturating_duration_since(*at) < Duration::from_secs(300)
+            })
+            .map(|(_, _, h)| h.clone())
+    }
+    pub(crate) fn insert(&mut self, kind: CliKind, pin: Pin, h: Health) {
+        self.0.insert(kind, (pin, std::time::Instant::now(), h));
+    }
+    pub(crate) fn clear(&mut self) {
+        self.0.clear();
+    }
+    pub(crate) fn remove(&mut self, kind: &CliKind) {
+        self.0.remove(kind);
+    }
 }
 pub fn retryable(o: &CliOutcome) -> bool {
     matches!(o, CliOutcome::Timeout | CliOutcome::Failed(_))
@@ -76,9 +128,43 @@ pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
     if s.contains("api key") || s.contains("api_key") {
         return Auth::ApiKey;
     }
-    // No plan-login status shape is admitted yet.
+    // Other kinds have no admitted plan-login status shape.
     let _ = kind;
     Auth::Unknown
+}
+
+/// Usage alone does not prove billing: bind it to the private OAuth copy.
+pub(super) fn muse_auth(stdout: &[u8], oauth: bool) -> Auth {
+    let plan=oauth && serde_json::from_slice::<serde_json::Value>(stdout).ok().is_some_and(|v| {
+        v.pointer("/allowance/tier").and_then(serde_json::Value::as_str)==Some("Muse Code Power Usage")
+        // The authenticated subscription endpoint reports an empty allowance
+        // before first use in a fresh window. This exact recorded response is
+        // distinct from an absent/failed/unknown subscription response.
+        || (v["schemaVersion"]==1 && v.get("allowance").is_some_and(serde_json::Value::is_null) && v["reason"]=="server_sent_no_usage")
+    });
+    if plan { Auth::Plan } else { Auth::Unknown }
+}
+
+#[cfg(test)]
+mod admitted_outcome_fixtures {
+    use super::*;
+    #[test]
+    fn muse_logged_out_and_quota_fixtures_are_terminal() {
+        for (text, outcome) in [
+            (
+                include_str!("../../tests/fixtures/cli/muse/1.4.28-R10562.1/logged-out.txt"),
+                CliOutcome::LoggedOut,
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/muse/1.4.28-R10562.1/quota-synthetic.txt"),
+                CliOutcome::Quota,
+            ),
+        ] {
+            let got = classify(CliKind::Muse, Some(1), text);
+            assert_eq!(got, outcome);
+            assert!(!retryable(&got));
+        }
+    }
 }
 
 pub fn flag_contract(kind: CliKind, help: &str) -> Vec<String> {
@@ -239,7 +325,13 @@ where
                         "CLI login-status probe failed",
                     ));
                 }
-                h.auth = classify_auth(kind, &String::from_utf8_lossy(&status.stdout));
+                h.auth = if kind == CliKind::Muse && ws.muse_api_key() {
+                    Auth::ApiKey
+                } else if kind == CliKind::Muse {
+                    muse_auth(&status.stdout, ws.muse_oauth())
+                } else {
+                    classify_auth(kind, &String::from_utf8_lossy(&status.stdout))
+                };
             }
             Ok::<_, workspace::Error>(())
         }
@@ -256,6 +348,9 @@ where
             (Auth::Unknown, true) => Some(CliOutcome::AuthUnknown),
         };
     }
+    if h.outcome == Some(CliOutcome::ApiBilling) {
+        h.detail = "The CLI login uses API-key billing rather than your plan subscription. Squad refuses per-token CLI billing; sign in with your plan or choose OpenRouter.".into();
+    }
     if let Err(e) = result {
         h.outcome = Some(if e.outcome == CliOutcome::Timeout {
             CliOutcome::AuthUnknown
@@ -268,6 +363,82 @@ where
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn muse_recorded_fresh_window_requires_oauth_and_exact_subscription_response() {
+        let fixture =
+            include_bytes!("../../tests/fixtures/cli/muse/1.4.28-R10562.1/fresh-window.json");
+        assert_eq!(muse_auth(fixture, true), Auth::Plan);
+        assert_eq!(muse_auth(fixture, false), Auth::Unknown);
+        let mut value: serde_json::Value = serde_json::from_slice(fixture).unwrap();
+        value["reason"] = serde_json::json!("unknown_subscription");
+        assert_eq!(muse_auth(value.to_string().as_bytes(), true), Auth::Unknown);
+        value["reason"] = serde_json::json!("server_sent_no_usage");
+        value["schemaVersion"] = serde_json::json!(2);
+        assert_eq!(muse_auth(value.to_string().as_bytes(), true), Auth::Unknown);
+        assert_eq!(muse_auth(b"{}", true), Auth::Unknown);
+    }
+    #[test]
+    fn health_cache_expires_at_five_minutes_and_binds_all_pin_fields() {
+        let pin = Pin {
+            bin: "/synthetic/cli".into(),
+            sha256: "bin".into(),
+            version: "v1".into(),
+            runtime_sha256: Some("runtime".into()),
+            interp: Some("/synthetic/interp".into()),
+            interp_sha256: Some("interp".into()),
+        };
+        let h = Health {
+            version: "v1".into(),
+            flags_ok: true,
+            missing_flags: vec![],
+            auth: Auth::Plan,
+            detail: "cached".into(),
+            outcome: None,
+        };
+        let mut cache = Cache::default();
+        cache.insert(CliKind::Muse, pin.clone(), h);
+        let at = cache.0[&CliKind::Muse].1;
+        assert!(
+            cache
+                .get_at(CliKind::Muse, &pin, at + Duration::from_secs(299))
+                .is_some()
+        );
+        assert!(
+            cache
+                .get_at(CliKind::Muse, &pin, at + Duration::from_secs(300))
+                .is_none()
+        );
+        for field in 0..4 {
+            let mut changed = pin.clone();
+            match field {
+                0 => changed.version = "v2".into(),
+                1 => changed.sha256 = "changed".into(),
+                2 => changed.runtime_sha256 = Some("changed".into()),
+                _ => changed.interp_sha256 = Some("changed".into()),
+            };
+            assert!(cache.get(CliKind::Muse, &changed).is_none());
+        }
+        cache.clear();
+        assert!(cache.get(CliKind::Muse, &pin).is_none());
+    }
+    #[test]
+    fn codex_recorded_wording_classifies_auth_and_synthetic_quota() {
+        let logged_out = include_str!("../../tests/fixtures/cli/codex/0.177.3/logged-out.txt");
+        assert_eq!(
+            super::auth_from_status(super::CliKind::Codex, logged_out),
+            super::Auth::LoggedOut
+        );
+        assert_eq!(
+            super::classify(super::CliKind::Codex, Some(1), logged_out),
+            super::CliOutcome::LoggedOut
+        );
+        let text = include_str!("../../tests/fixtures/cli/codex/0.177.3/quota.synthetic.txt");
+        assert_eq!(
+            super::classify(super::CliKind::Codex, Some(1), text),
+            super::CliOutcome::Quota
+        );
+    }
+
     use super::*;
     #[test]
     fn only_timeout_and_unknown_exit_retry() {
@@ -444,8 +615,8 @@ mod synthetic_tests {
         );
     }
     #[tokio::test]
-    async fn production_unadmitted_health_never_spawns_for_any_kind() {
-        for kind in CliKind::ALL {
+    async fn production_unadmitted_health_never_spawns_for_any_held_kind() {
+        for kind in CliKind::ALL.into_iter().filter(|kind| !kind.admitted()) {
             let (t, pin, env) = fixture("echo unexpected");
             let health = check(kind, &pin, &env, &CliSettings::default()).await;
             assert_eq!(
@@ -487,6 +658,13 @@ mod synthetic_tests {
                 &detect::HashCache::default(),
             )
             .await;
+            if expected == CliOutcome::ApiBilling {
+                assert!(
+                    health
+                        .detail
+                        .contains("API-key billing rather than your plan subscription")
+                );
+            }
             assert_eq!(health.outcome, Some(expected));
             assert!(health.flags_ok);
             assert_ne!(health.auth, Auth::Plan);

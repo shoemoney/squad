@@ -443,6 +443,7 @@ struct Inner {
     cmd: UnboundedSender<Cmd>,
     requests: VecDeque<(String, Value)>,
     notes_pending: Vec<String>,
+    seat_problems: Vec<(Kind, crate::engine::SeatProblem)>,
     // YOLO bookkeeping, as in the terminal app.
     yolo_combine_sent: bool,
     yolo_blow_sent: bool,
@@ -553,6 +554,7 @@ impl WebHub {
                 cmd,
                 requests: VecDeque::new(),
                 notes_pending: Vec::new(),
+                seat_problems: Vec::new(),
                 yolo_combine_sent: false,
                 yolo_blow_sent: false,
                 yolo_last_fit: None,
@@ -1297,6 +1299,7 @@ impl Inner {
         self.repo = None;
         self.skip_pending = false;
         self.yolo_last_fit = None;
+        self.seat_problems.clear();
         self.notes_pending.clear();
         self.progress = Progress {
             writers: vec![false; cfg.members.len()],
@@ -1578,6 +1581,10 @@ impl Inner {
     fn apply(&mut self, cfg: &HubConfig, ev: Ev) {
         match ev {
             Ev::Pricing(kind) => {
+                self.notes_pending.clear();
+                if kind == Kind::Members {
+                    self.seat_problems.clear();
+                }
                 let (name, _) = kind_name(kind);
                 self.state.pricing = Some(name);
                 match kind {
@@ -1591,7 +1598,10 @@ impl Inner {
                 kind,
                 quote,
                 skipped,
-            } => self.quote(kind, quote, skipped),
+            } => {
+                self.seat_problems.retain(|(phase, _)| *phase != kind);
+                self.quote(kind, quote, skipped);
+            }
             Ev::Failed { kind, message } => self.failed(cfg, kind, message),
             Ev::Started { folder } => {
                 self.state.folder = Some(path_text(&folder));
@@ -1621,7 +1631,36 @@ impl Inner {
             Ev::Rule(ev) => self.rule_ev(ev),
             Ev::Debate(ev) => self.debate_ev(ev),
             Ev::Pack(info) => self.pack(info),
-            Ev::QuoteNote(lines) => self.notes_pending = lines,
+            Ev::Seats(seats) => self.notes_pending.extend(seats.notes()),
+            Ev::SeatIssue { kind, problems } => {
+                for problem in problems {
+                    self.seat_problems.retain(|(_, p)| p.seat != problem.seat);
+                    self.seat_problems.push((kind, problem));
+                }
+                let message = self
+                    .seat_problems
+                    .iter()
+                    .map(|(phase, p)| {
+                        format!(
+                            "{} on {}: {}. {} Next: use the terminal app. {}",
+                            p.who,
+                            p.kind.bin_name(),
+                            if p.proof
+                                && p.outcome != crate::cli_seats::health::CliOutcome::Cancelled
+                            {
+                                "proof did not pass"
+                            } else {
+                                p.outcome.label()
+                            },
+                            p.detail,
+                            p.options(*phase == Kind::Members).join(" / ")
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                self.failed(cfg, kind, message);
+            }
+            Ev::QuoteNote(lines) => self.notes_pending.extend(lines),
             Ev::Fit(report) => self.fit(report),
             Ev::Estimate { .. } => {}
         }
@@ -2201,5 +2240,104 @@ impl StageEv {
             },
             TurnEv::Failed { reason, cost, .. } => Self::Failed { reason, cost },
         }
+    }
+}
+
+#[cfg(test)]
+mod seat_review_tests {
+    use super::*;
+    use crate::{
+        cli_seats::{
+            CliKind,
+            health::CliOutcome,
+            plan::{CliLine, Savings, SeatQuote},
+        },
+        engine::SeatProblem,
+        money::Ledger,
+    };
+    #[tokio::test]
+    async fn web_keeps_note_batches_and_reports_every_seat_in_plain_words() {
+        let t = tempfile::tempdir().unwrap();
+        let cfg = HubConfig {
+            members: vec![],
+            base: t.path().into(),
+            cap_usd: 3.0,
+            yolo_file: None,
+            env_file: None,
+            allow: vec![],
+        };
+        let (cmd, _) = tokio::sync::mpsc::unbounded_channel();
+        let (_, events) = tokio::sync::mpsc::unbounded_channel();
+        let hub = WebHub::start(
+            cfg,
+            cmd,
+            events,
+            Arc::new(Mutex::new(Ledger::in_memory())),
+            false,
+            false,
+        );
+        hub.apply(Ev::QuoteNote(vec!["pack note".into()]));
+        hub.apply(Ev::Seats(SeatQuote {
+            cli: vec![CliLine {
+                who: "muse".into(),
+                kind: CliKind::Muse,
+                model: "default".into(),
+                version: "fixture".into(),
+            }],
+            savings: Savings {
+                baseline_typical: Some(37_300),
+                openrouter_typical: 23_700,
+                cli_typical: Some(13_600),
+                ..Default::default()
+            },
+        }));
+        hub.apply(Ev::QuoteNote(vec!["2 calls left".into()]));
+        hub.apply(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+        });
+        let snapshot = hub.snapshot().to_string();
+        for expected in [
+            "pack note",
+            "2 calls left",
+            "1 seat on your plans",
+            "about $0.0136 typical",
+        ] {
+            assert!(snapshot.contains(expected), "{snapshot}");
+        }
+        assert!(!snapshot.contains("about $0.0373 typical"));
+        hub.apply(Ev::QuoteNote(vec!["fresh quote".into()]));
+        hub.apply(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+        });
+        assert!(!hub.snapshot().to_string().contains("pack note"));
+        hub.apply(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: ["one", "two", "three"]
+                .into_iter()
+                .map(|who| SeatProblem {
+                    proof: false,
+                    seat: format!("member:{who}"),
+                    who: who.into(),
+                    kind: CliKind::Muse,
+                    outcome: CliOutcome::Unproven,
+                    detail: "complete proof required".into(),
+                    candidate: None,
+                    openrouter_model: "vendor/own".into(),
+                })
+                .collect(),
+        });
+        let snapshot = hub.snapshot().to_string();
+        for who in ["one", "two", "three"] {
+            assert!(
+                snapshot.contains(&format!("{who} on muse: version needs proof")),
+                "{snapshot}"
+            );
+        }
+        assert!(snapshot.contains("terminal app"));
+        assert!(!snapshot.contains("Unproven"));
     }
 }

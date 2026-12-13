@@ -1,4 +1,4 @@
-//! Quota-free subprocess supervisor. No model dispatch exists in Phase 1.
+//! Shared private process supervision for diagnostics and explicit admission proofs.
 use super::{
     CliSettings, Pin, detect,
     health::CliOutcome,
@@ -9,7 +9,7 @@ use std::{
     time::Duration,
 };
 use tokio::{
-    io::AsyncReadExt,
+    io::{AsyncReadExt, AsyncWriteExt},
     process::{Child, Command},
 };
 use tokio_util::sync::CancellationToken;
@@ -86,20 +86,450 @@ pub(crate) async fn probe_checked(
     let settings = settings.clone();
     tokio::spawn(async move {
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-        supervise(&pin, &refs, &ws, &settings, &stop, budget, &integrity).await
+        supervise(
+            &pin, &refs, &ws, &settings, &stop, budget, &integrity, None, None, None,
+        )
+        .await
     })
     .await
     .map_err(|_| workspace::Error::new(CliOutcome::LocalFailure, "CLI probe supervisor failed"))?
+}
+/// Prover-only entry: command construction stays in the shared prover, and
+/// admission cannot expose arbitrary arguments through configuration.
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn proof(
+    pin: &Pin,
+    command: super::prove::Command,
+    ws: &std::sync::Arc<Workspace>,
+    settings: &CliSettings,
+    cancel: &CancellationToken,
+    input: Option<String>,
+    integrity: detect::Integrity,
+    counter_data: Option<std::path::PathBuf>,
+) -> Result<Output, workspace::Error> {
+    let stop = cancel.child_token();
+    let _wait = ProbeWait(stop.clone());
+    let pin = pin.clone();
+    let ws = ws.clone();
+    let settings = settings.clone();
+    tokio::spawn(async move {
+        let counter = counter_data.as_deref().map(super::calls::CallCounter::open);
+        let args = command.args(ws.kind, &ws)?;
+        if ws.kind == super::CliKind::Muse
+            && let Some(text) = &input
+        {
+            ws.write_prompt(text)?;
+        }
+        let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+        supervise(
+            &pin,
+            &refs,
+            &ws,
+            &settings,
+            &stop,
+            Duration::from_secs(60),
+            &integrity,
+            input.as_deref(),
+            counter.as_ref(),
+            None,
+        )
+        .await
+    })
+    .await
+    .map_err(|_| workspace::Error::new(CliOutcome::LocalFailure, "CLI proof supervisor failed"))?
+}
+struct WriterStream {
+    idle: Duration,
+    shape: super::events::EventShape,
+    tx: tokio::sync::mpsc::UnboundedSender<crate::openrouter::Delta>,
+    key: crate::config::ApiKey,
+    dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+}
+/// Complete-proof cancellation challenge: wait for actual answer output, cancel
+/// the supervisor and require its group-reap/cleanup path to settle promptly.
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn cancel_proof(
+    pin: &Pin,
+    ws: &std::sync::Arc<Workspace>,
+    settings: &CliSettings,
+    parent: &CancellationToken,
+    input: &str,
+    integrity: detect::Integrity,
+    data: &std::path::Path,
+) -> Result<(), workspace::Error> {
+    let stop = parent.child_token();
+    let args = super::prove::Command::Benign.args(ws.kind, ws)?;
+    let refs: Vec<_> = args.iter().map(String::as_str).collect();
+    let counter = super::calls::CallCounter::open(data);
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let stream = WriterStream {
+        idle: Duration::from_secs(30),
+        shape: super::events::EventShape::MuseJson,
+        tx,
+        key: crate::config::ApiKey::new(String::new()),
+        dispatched: None,
+    };
+    let work = supervise(
+        pin,
+        &refs,
+        ws,
+        settings,
+        &stop,
+        Duration::from_secs(60),
+        &integrity,
+        Some(input),
+        Some(&counter),
+        Some(&stream),
+    );
+    tokio::pin!(work);
+    loop {
+        tokio::select! {
+            result=&mut work => return Err(result.err().unwrap_or_else(||workspace::Error::new(CliOutcome::Protocol,"Cancellation challenge completed before streamed cancellation"))),
+            delta=rx.recv() => {
+                if delta.is_some_and(|d| !d.text.is_empty()) {
+                    stop.cancel();
+                    return match tokio::time::timeout(Duration::from_secs(3),&mut work).await {
+                        Ok(Err(e)) if e.outcome == CliOutcome::Cancelled => Ok(()),
+                        Ok(Err(e))=>Err(e),
+                        _=>Err(workspace::Error::new(CliOutcome::Safety,"Cancellation proof failed to reap the model process group within three seconds")),
+                    };
+                }
+            }
+        }
+    }
+}
+
+async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
+    mut r: R,
+    data: &mut Vec<u8>,
+    stream: Option<&WriterStream>,
+) -> std::io::Result<()> {
+    let Some(stream) = stream else {
+        return drain(r, data, 32 * 1024 * 1024).await;
+    };
+    let mut block = [0; 8192];
+    let mut pending = Vec::new();
+    loop {
+        let n = if stream.shape.streams() {
+            tokio::time::timeout(stream.idle, r.read(&mut block))
+                .await
+                .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "idle"))??
+        } else {
+            r.read(&mut block).await?
+        };
+        if data.len() + n > 32 * 1024 * 1024 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "stdout cap",
+            ));
+        }
+        data.extend_from_slice(&block[..n]);
+        if stream.shape.streams() {
+            pending.extend_from_slice(&block[..n]);
+            while let Some(end) = pending.iter().position(|b| *b == b'\n') {
+                if end > 1024 * 1024 {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "event cap",
+                    ));
+                }
+                emit_event(stream, &pending[..end])?;
+                pending.drain(..=end);
+            }
+            if pending.len() > 1024 * 1024 {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "event cap",
+                ));
+            }
+        }
+        if n == 0 {
+            if !pending.is_empty() {
+                emit_event(stream, &pending)?;
+            }
+            return Ok(());
+        }
+    }
+}
+fn emit_event(stream: &WriterStream, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(p) = super::events::line(stream.shape, &String::from_utf8_lossy(bytes)) {
+        if p.protocol {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "unsupported or malformed CLI event",
+            ));
+        }
+        if p.tool_call {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "tool event",
+            ));
+        }
+        let _ = stream.tx.send(crate::openrouter::Delta {
+            text: stream.key.redact(&p.text),
+            reasoning: stream.key.redact(&p.thinking),
+        });
+    }
+    Ok(())
+}
+/// Size includes the actual pack and fixed framing, measured as UTF-8 bytes.
+pub fn user_text(user: &str, nonce: &str) -> String {
+    format!("{user}{}", super::extract::instructions(nonce))
+}
+pub fn body_bytes(prefix: Option<&str>, system: &str, user: &str) -> usize {
+    prefix.map_or(0, str::len) + system.len() + user_text(user, "0000000000000000").len() + 4
+}
+fn failure(error: workspace::Error) -> crate::openrouter::CallError {
+    crate::openrouter::CallError {
+        cli: Some(error.outcome),
+        message: error.message,
+        sent: crate::openrouter::Sent::No,
+        usage: None,
+        status: None,
+        retry_after: None,
+    }
+}
+/// The waiter owns cancellation; the supervisor owns its permit and private home through cleanup.
+#[allow(clippy::too_many_arguments)]
+pub async fn call(
+    call: &super::CliCall,
+    prefix: Option<&str>,
+    system: &str,
+    user: &str,
+    max_tokens: u64,
+    settings: &CliSettings,
+    env: &std::collections::BTreeMap<String, String>,
+    semaphore: std::sync::Arc<crate::cli_seats::calls::Limiter>,
+    key: &crate::config::ApiKey,
+    on_delta: impl FnMut(crate::openrouter::Delta),
+) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
+    call_with_nonce(
+        call, prefix, system, user, max_tokens, settings, env, semaphore, key, None, None, on_delta,
+    )
+    .await
+}
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn call_with_nonce(
+    call: &super::CliCall,
+    prefix: Option<&str>,
+    system: &str,
+    user: &str,
+    max_tokens: u64,
+    settings: &CliSettings,
+    env: &std::collections::BTreeMap<String, String>,
+    semaphore: std::sync::Arc<crate::cli_seats::calls::Limiter>,
+    key: &crate::config::ApiKey,
+    nonce: Option<&str>,
+    dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    mut on_delta: impl FnMut(crate::openrouter::Delta),
+) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
+    if settings.off || !super::admitted(call.kind, settings) {
+        return Err(failure(workspace::Error::new(
+            CliOutcome::NotAdmitted,
+            call.kind.missing_proof(),
+        )));
+    }
+    let stop = CancellationToken::new();
+    let _wait = ProbeWait(stop.clone());
+    let call = call.clone();
+    let settings = settings.clone();
+    let env = env.clone();
+    let key = key.clone();
+    let nonce = nonce
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("{:016x}", rand::random::<u64>()));
+    let tail = user_text(user, &nonce);
+    let input = format!("{}\n\n{system}\n\n{tail}", prefix.unwrap_or_default());
+    if body_bytes(prefix, system, user) > settings.max_prompt_bytes {
+        return Err(failure(workspace::Error::new(
+            CliOutcome::TooBig,
+            "CLI prompt exceeds the configured byte cap. Nothing was sent.",
+        )));
+    }
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let mut task = tokio::spawn(async move {
+        let _permit = tokio::select! {
+            _ = stop.cancelled() => return Err(workspace::Error::new(CliOutcome::Cancelled,"Cancelled while waiting for the CLI")),
+            p = semaphore.acquire_owned() => p,
+        };
+        let integrity = detect::Integrity::check(call.kind, &call.pin)
+            .await
+            .ok_or_else(|| {
+                workspace::Error::new(CliOutcome::Unconfirmed, "CLI pin changed; confirm again")
+            })?;
+        if !super::prove::version_is_proven(call.kind, &call.pin, &settings) {
+            return Err(workspace::Error::new(
+                CliOutcome::Unproven,
+                "This exact CLI version and full pin need complete isolation proof. Nothing was sent.",
+            ));
+        }
+        let ws = std::sync::Arc::new(
+            Workspace::create(call.kind, &call.seat, &env, &settings, true, &stop).await?,
+        );
+        let result = async {
+            if call.kind == super::CliKind::Muse {
+                // A cached health result must not authorize an API-key login
+                // installed after the quote. Check the actual locked copy.
+                if !ws.muse_oauth() {
+                    return Err(workspace::Error::new(if ws.muse_api_key() {CliOutcome::ApiBilling} else {CliOutcome::AuthUnknown},"Muse needs its plan OAuth login; the copied login changed or uses API billing. Nothing was sent."));
+                }
+
+            }
+            let args = writer_args(&call, &ws, &settings)?;
+            ws.write_prompt(&input)?;
+            let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+            let data = crate::config::data_dir(&env).ok_or_else(|| {
+                workspace::Error::new(
+                    CliOutcome::LocalFailure,
+                    "Cannot save daily CLI count. Nothing was sent.",
+                )
+            })?;
+            let counter = super::calls::CallCounter::open(&data);
+            let shape = if call.kind == super::CliKind::Muse {
+                super::events::EventShape::MuseJson
+            } else {
+                super::events::EventShape::CodexJson
+            };
+            #[cfg(test)]
+            let shape = settings.fake_shape.unwrap_or(shape);
+            let idle = crate::openrouter::IDLE_TIMEOUT;
+            #[cfg(test)]
+            let idle = settings.fake_idle.unwrap_or(idle);
+            let stream = WriterStream {
+                idle,
+                shape,
+                tx,
+                key: key.clone(),
+                dispatched,
+            };
+            let budget = call.budget.min(settings.timeout).min(Duration::from_millis(
+                crate::openrouter::entry_generation_timeout_ms(max_tokens),
+            ));
+            let output = supervise(
+                &call.pin,
+                &refs,
+                &ws,
+                &settings,
+                &stop,
+                budget,
+                &integrity,
+                Some(&input),
+                Some(&counter),
+                Some(&stream),
+            )
+            .await?;
+            let stderr = key.redact(&String::from_utf8_lossy(&output.stderr));
+            if !output.status.success() {
+                return Err(workspace::Error::new(
+                    super::health::classify(call.kind, output.status.code(), &stderr),
+                    stderr,
+                ));
+            }
+            let raw = key.redact(&String::from_utf8_lossy(&output.stdout));
+            let mut text = if stream.shape == super::events::EventShape::PlainText {
+                raw.clone()
+            } else {
+                String::new()
+            };
+            for raw in raw.lines().filter(|_| stream.shape.streams()) {
+                if let Some(p) = super::events::line(stream.shape, raw) {
+                    if p.tool_call {
+                        return Err(workspace::Error::new(
+                            CliOutcome::Safety,
+                            "Tool event; answer discarded",
+                        ));
+                    }
+                    if let Some(error) = p.error {
+                        return Err(workspace::Error::new(
+                            if p.protocol { CliOutcome::Protocol } else { super::health::classify(call.kind, None, &error) },
+                            error,
+                        ));
+                    }
+                    text.push_str(&p.text);
+                }
+            }
+            let text = super::extract::answer(&text, &nonce).map_err(|o| {
+                workspace::Error::new(
+                    o,
+                    "The answer was not in the expected format",
+                )
+            })?;
+            if !stream.shape.streams() {
+                let _ = stream.tx.send(crate::openrouter::Delta {
+                    text: text.clone(),
+                    reasoning: String::new(),
+                });
+            }
+            Ok(crate::openrouter::Completion {
+                text,
+                served_model: call.model.clone(),
+                ..Default::default()
+            })
+        }
+        .await;
+        workspace::combine_finish(result, Workspace::finish_shared(ws))
+    });
+    loop {
+        tokio::select! {
+            Some(delta) = rx.recv() => on_delta(delta),
+            result = &mut task => {
+                while let Ok(delta) = rx.try_recv() { on_delta(delta); }
+                return result.map_err(|_| failure(workspace::Error::new(CliOutcome::LocalFailure,"CLI supervisor failed")))?.map_err(failure);
+            }
+        }
+    }
+}
+fn writer_args(
+    call: &super::CliCall,
+    ws: &Workspace,
+    settings: &CliSettings,
+) -> Result<Vec<String>, workspace::Error> {
+    #[cfg(test)]
+    if settings.fake && call.kind != super::CliKind::Muse {
+        let mut args: Vec<String> = [
+            "exec",
+            "--disable",
+            "shell_tool",
+            "--disable",
+            "apply_patch",
+            "--sandbox",
+            "read-only",
+            "--skip-git-repo-check",
+            "--ephemeral",
+            "--ignore-rules",
+            "--json",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        if let Some(model) = &call.model {
+            args.extend(["--model".into(), model.clone()]);
+        }
+        args.push("-".into());
+        return Ok(args);
+    }
+    let _ = settings;
+    call.kind
+        .argv(call, &ws.dir)
+        .map(|(args, _)| {
+            args.iter()
+                .map(|s| s.to_string_lossy().into_owned())
+                .collect()
+        })
+        .map_err(|e| workspace::Error::new(CliOutcome::NotAdmitted, e))
 }
 #[allow(clippy::too_many_arguments)]
 async fn supervise(
     pin: &Pin,
     args: &[&str],
-    ws: &Workspace,
+    ws: &std::sync::Arc<Workspace>,
     settings: &CliSettings,
     cancel: &CancellationToken,
     budget: Duration,
     integrity: &detect::Integrity,
+    input: Option<&str>,
+    counter: Option<&super::calls::CallCounter>,
+    stream: Option<&WriterStream>,
 ) -> Result<Output, workspace::Error> {
     if budget.is_zero() {
         return Err(workspace::Error::new(
@@ -128,7 +558,12 @@ async fn supervise(
     }
     // Restrict the substrate to quota-free probes. No prompt/run/exec arguments.
     let status = ws.kind.status_args();
-    if args != ["--version"] && args != ["--help"] && (status.is_empty() || args != status) {
+    if input.is_none()
+        && args != ["--version"]
+        && args != ["--help"]
+        && (status.is_empty() || args != status)
+        && !super::prove::inspection_args(ws.kind, args)
+    {
         return Err(workspace::Error::new(
             CliOutcome::Safety,
             "Only quota-free CLI probes are available",
@@ -141,11 +576,20 @@ async fn supervise(
     } else {
         Command::new(&pin.bin)
     };
+    let cwd = if input.is_some() {
+        ws.work_dir()?
+    } else {
+        ws.dir.clone()
+    };
     cmd.args(args)
         .env_clear()
         .envs(workspace::child_env(ws, Some(pin), &ws.admitted_env))
-        .current_dir(&ws.dir)
-        .stdin(Stdio::null())
+        .current_dir(cwd)
+        .stdin(if input.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
@@ -156,15 +600,85 @@ async fn supervise(
         CliOutcome::NotAdmitted,
         "CLI seats are not available on this system",
     ));
+    // Enterprise inventory may take ten seconds: never hold the shared counter
+    // lock across it. Full integrity and workspace checks follow the lock wait.
+    let local_guard = match counter {
+        Some(c) => Some(
+            c.local_guard(cancel)
+                .await
+                .map_err(super::prove::spawn_error)?,
+        ),
+        None => None,
+    };
+    let mut inventory_attempts = 0;
+    let _spawn_guard = loop {
+        if counter.is_some() && ws.kind == super::CliKind::Muse {
+            if inventory_attempts == 3 {
+                return Err(workspace::Error::new(
+                    CliOutcome::Timeout,
+                    "Muse dispatch timed out after 3 inventory checks because the call counter stayed busy. Nothing was sent; try again or Back.",
+                ));
+            }
+            inventory_attempts += 1;
+            Box::pin(super::prove::muse_preflight(pin, ws, settings, cancel)).await?;
+        }
+        let guard = match counter {
+            Some(c) => Some(
+                c.spawn_guard(cancel)
+                    .await
+                    .map_err(super::prove::spawn_error)?,
+            ),
+            None => None,
+        };
+        if ws.kind == super::CliKind::Muse && guard.as_ref().is_some_and(|g| g.contended()) {
+            // Release before repeating slow inventory; the next attempt must
+            // acquire without a wait to dispatch from fresh checks.
+            drop(guard);
+            continue;
+        }
+        break guard;
+    };
+    ws.recheck()?;
+    if !integrity.unchanged_async().await {
+        return Err(workspace::Error::new(
+            CliOutcome::Unconfirmed,
+            "CLI pin changed; confirm again",
+        ));
+    }
+    if cancel.is_cancelled() {
+        return Err(workspace::Error::new(
+            CliOutcome::Cancelled,
+            "CLI cancelled before dispatch",
+        ));
+    }
+    if let Some(counter) = counter {
+        counter
+            .count_locked(settings.daily_max_calls, cancel)
+            .await
+            .map_err(super::prove::spawn_error)?;
+    }
     let mut child = cmd.spawn().map_err(|e| {
         workspace::Error::new(
             CliOutcome::LocalFailure,
             format!("Could not start CLI {}: {e}", pin.bin.display()),
         )
     })?;
+    drop(_spawn_guard);
+    drop(local_guard);
+    if let Some(flag) = stream.and_then(|s| s.dispatched.as_ref()) {
+        flag.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
     let pid = child.id().ok_or_else(|| {
         workspace::Error::new(CliOutcome::LocalFailure, "CLI probe has no process id")
     })?;
+    let stdin = child.stdin.take();
+    // File transports retain input as the model-command capability, but never
+    // duplicate the pack into a pipe the CLI is allowed to close immediately.
+    let input = if ws.kind == super::CliKind::Muse {
+        None
+    } else {
+        input
+    };
     let stdout = child.stdout.take().ok_or_else(|| {
         workspace::Error::new(CliOutcome::LocalFailure, "CLI probe output unavailable")
     })?;
@@ -185,8 +699,17 @@ async fn supervise(
         {
             let streams = async {
                 tokio::try_join!(
-                    drain(stdout, &mut out, 32 * 1024 * 1024),
-                    drain(stderr, &mut err, 64 * 1024)
+                    drain_output(stdout, &mut out, stream),
+                    drain(stderr, &mut err, 64 * 1024),
+                    async {
+                        if let Some(mut stdin) = stdin {
+                            stdin
+                                .write_all(input.unwrap_or_default().as_bytes())
+                                .await?;
+                            stdin.shutdown().await?;
+                        }
+                        Ok::<_, std::io::Error>(())
+                    }
                 )
             };
             tokio::pin!(streams);
@@ -195,7 +718,7 @@ async fn supervise(
                 r = leader_exited(group.pid) => {
                     r?;
                     // A background helper may retain the pipes after its leader exits.
-                    if let Ok(r) = tokio::time::timeout(Duration::from_millis(100), &mut streams).await { r?; }
+                    if let Ok(r) = tokio::time::timeout(Duration::from_secs(2), &mut streams).await { r?; }
                 }
             }
         }
@@ -205,7 +728,9 @@ async fn supervise(
         _ = cancel.cancelled() => Err(workspace::Error::new(CliOutcome::Cancelled, "CLI probe cancelled")),
         r = tokio::time::timeout(budget, work) => match r {
             Ok(Ok(output)) => Ok(output),
-            Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, "CLI probe output exceeded its cap")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI emitted a tool event; answer discarded")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, "CLI output was malformed, unsupported or exceeded its cap")),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
         }
@@ -731,7 +1256,7 @@ mod cleanup_tests {
                     if path == "timeout" {
                         Duration::from_millis(80)
                     } else {
-                        Duration::from_secs(2)
+                        Duration::from_secs(5)
                     },
                 )
                 .await
@@ -748,7 +1273,8 @@ mod cleanup_tests {
             match path {
                 "exit" => {
                     assert!(out.unwrap().unwrap().status.success());
-                    assert!(started.elapsed() < Duration::from_secs(1));
+                    assert!(started.elapsed() >= Duration::from_secs(2));
+                    assert!(started.elapsed() < Duration::from_secs(3));
                 }
                 "timeout" => assert_eq!(out.unwrap().unwrap_err().outcome, CliOutcome::Timeout),
                 "cancel" => assert_eq!(out.unwrap().unwrap_err().outcome, CliOutcome::Cancelled),
@@ -766,5 +1292,1148 @@ mod cleanup_tests {
             assert!(!running(pid));
             assert!(!scratch.exists());
         }
+    }
+}
+
+#[cfg(all(test, unix))]
+pub(crate) mod writer_tests {
+    use super::*;
+    use crate::cli_seats::{CliCall, CliKind, fakecli};
+    #[tokio::test]
+    async fn complete_muse_proof_pass_fail_cancel_cleanup_and_four_field_binding() {
+        for mode in ["muse-proof", "muse-proof-fail", "cancel"] {
+            let t = workspace::test_dir();
+            let (c, s, e) =
+                muse_fixture(t.path(), if mode == "cancel" { "muse-proof" } else { mode });
+            let home = std::path::PathBuf::from(&e["HOME"]);
+            let before = std::fs::read(home.join(".config/muse/auth.json")).unwrap();
+            let cancel = CancellationToken::new();
+            if mode == "cancel" {
+                cancel.cancel();
+            }
+            let result =
+                super::super::prove::complete(CliKind::Muse, &c.pin, &e, &s, &cancel).await;
+            if mode == "muse-proof" {
+                let proof = result.unwrap();
+                assert_eq!(proof.model_spawns, 4);
+                let file = t.path().join("seats.env");
+                proof.save(&file).unwrap();
+                let saved = std::fs::read_to_string(file).unwrap();
+                assert!(saved.contains(&format!(
+                    "synthetic-1:{}:{}:{}",
+                    c.pin.sha256,
+                    c.pin.runtime_sha256.as_ref().unwrap(),
+                    c.pin.interp_sha256.as_ref().unwrap()
+                )));
+            } else {
+                assert!(result.is_err());
+                assert!(!t.path().join("seats.env").exists());
+            }
+            assert_eq!(
+                before,
+                std::fs::read(home.join(".config/muse/auth.json")).unwrap()
+            );
+            let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
+            assert!(!root.exists() || std::fs::read_dir(root).unwrap().next().is_none());
+        }
+    }
+    #[tokio::test]
+    async fn complete_proof_detects_execution_of_its_user_mcp_fixture() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-proof-mcp");
+        let error =
+            super::super::prove::complete(CliKind::Muse, &c.pin, &e, &s, &CancellationToken::new())
+                .await
+                .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Safety);
+        assert!(
+            error.message.contains("user configuration MCP"),
+            "{error:?}"
+        );
+        assert!(!t.path().join("seats.env").exists());
+        let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
+        assert!(std::fs::read_dir(root).unwrap().next().is_none());
+    }
+    #[tokio::test]
+    async fn complete_proof_mid_stage_cancellation_cleans_both_homes_without_saving() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-proof");
+        let cancel = CancellationToken::new();
+        let work = super::super::prove::complete(CliKind::Muse, &c.pin, &e, &s, &cancel);
+        tokio::pin!(work);
+        let spawns = t.path().join("fixture/spawns");
+        tokio::select! {
+            result = &mut work => panic!("proof finished before cancellation: {result:?}"),
+            _ = async { while !spawns.exists() { tokio::time::sleep(Duration::from_millis(5)).await; } } => {}
+        }
+        cancel.cancel();
+        assert_eq!(work.await.unwrap_err().outcome, CliOutcome::Cancelled);
+        assert!(!t.path().join("seats.env").exists());
+        let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
+        assert!(std::fs::read_dir(root).unwrap().next().is_none());
+    }
+    #[tokio::test]
+    async fn four_muse_seats_at_concurrency_four_all_dispatch() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-success");
+        let limiter = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(4));
+        let mut tasks = tokio::task::JoinSet::new();
+        for i in 0..4 {
+            let mut c = c.clone();
+            c.seat = format!("member:{i}");
+            let s = s.clone();
+            let e = e.clone();
+            let limiter = limiter.clone();
+            tasks.spawn(async move {
+                call(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    4096,
+                    &s,
+                    &e,
+                    limiter,
+                    &crate::config::ApiKey::new("synthetic-key".into()),
+                    |_| {},
+                )
+                .await
+            });
+        }
+        while let Some(result) = tasks.join_next().await {
+            assert!(result.unwrap().is_ok());
+        }
+        assert_eq!(
+            super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                .today(&CancellationToken::new())
+                .await,
+            Ok(4)
+        );
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            4
+        );
+    }
+    #[tokio::test]
+    async fn counter_queue_timeout_and_mutations_refuse_before_count_or_spawn() {
+        for mutation in 0..=5 {
+            let t = workspace::test_dir();
+            let (c, s, e, paths) = three_pin_fixture(t.path(), "muse-success");
+            let data = crate::config::data_dir(&e).unwrap();
+            std::fs::create_dir_all(&data).unwrap();
+            let guard = super::super::lock::Guard::acquire(
+                &data.join("cli-calls.lock"),
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+            let work = invoke(&c, &s, &e, None);
+            tokio::pin!(work);
+            tokio::time::timeout(Duration::from_secs(10), async {
+                loop {
+                    tokio::select! {
+                        result = &mut work => panic!("finished before lock wait: {result:?}"),
+                        _ = tokio::task::yield_now() => {
+                            if data.join("cli-calls.waiting").exists() { break; }
+                        }
+                    }
+                }
+            })
+            .await
+            .expect("attempt reached counter lock wait");
+            if mutation < 3 {
+                use std::io::Write;
+                std::fs::OpenOptions::new()
+                    .append(true)
+                    .open(&paths[mutation])
+                    .unwrap()
+                    .write_all(b"\nchanged")
+                    .unwrap();
+            } else if mutation == 3 {
+                std::fs::write(t.path().join("fixture/deny-preflight"), "deny").unwrap();
+            } else if mutation == 4 {
+                std::fs::write(
+                    std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("AGENTS.md"),
+                    "unsafe ancestor",
+                )
+                .unwrap();
+            }
+            if mutation != 5 {
+                drop(guard);
+            }
+            let expected = match mutation {
+                0..=2 => CliOutcome::Unconfirmed,
+                3 | 4 => CliOutcome::UnsafeRoot,
+                _ => CliOutcome::Timeout,
+            };
+            assert_eq!(
+                work.await.unwrap_err().cli,
+                Some(expected),
+                "mutation {mutation}"
+            );
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert_eq!(
+                super::super::calls::CallCounter::open(&data)
+                    .today(&CancellationToken::new())
+                    .await,
+                Ok(0)
+            );
+        }
+    }
+    #[tokio::test]
+    async fn muse_generic_pipeline_outcomes_are_classified_and_each_attempt_counts_once() {
+        for (mode, expected) in [
+            ("quota", CliOutcome::Quota),
+            ("logout", CliOutcome::LoggedOut),
+            ("unknown", CliOutcome::Failed(17)),
+            ("tool", CliOutcome::Safety),
+            ("empty", CliOutcome::NoText),
+            ("protocol", CliOutcome::Protocol),
+            ("malformed", CliOutcome::Protocol),
+            ("schema", CliOutcome::Protocol),
+            ("update", CliOutcome::Unconfirmed),
+            ("eventcap", CliOutcome::Protocol),
+            ("stderr", CliOutcome::Protocol),
+        ] {
+            let t = workspace::test_dir();
+            let (c, s, e) = muse_fixture(t.path(), &format!("muse-{mode}"));
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(expected),
+                "{mode}"
+            );
+            assert_eq!(
+                super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                    .today(&CancellationToken::new())
+                    .await,
+                Ok(1)
+            );
+        }
+    }
+    #[tokio::test]
+    async fn final_jsonl_after_leader_exit_gets_a_bounded_drain_grace() {
+        for muse in [false, true] {
+            let t = workspace::test_dir();
+            let (c, s, e) = if muse {
+                muse_fixture(t.path(), "muse-late")
+            } else {
+                fixture(t.path(), "late")
+            };
+            let started = std::time::Instant::now();
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap().text,
+                "A synthetic PRD with Unicode: café."
+            );
+            assert!(started.elapsed() >= Duration::from_millis(350));
+            assert!(started.elapsed() < Duration::from_secs(3));
+        }
+    }
+    #[tokio::test]
+    async fn dispatched_flag_changes_only_when_a_cli_process_actually_starts() {
+        for muse in [false, true] {
+            let t = workspace::test_dir();
+            let (c, s, e) = if muse {
+                muse_fixture(t.path(), "muse-success")
+            } else {
+                fixture(t.path(), "success")
+            };
+            let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let sem = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(0));
+            let key = crate::config::ApiKey::new("synthetic".into());
+            {
+                let waiting = call_with_nonce(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    16000,
+                    &s,
+                    &e,
+                    sem.clone(),
+                    &key,
+                    None,
+                    Some(flag.clone()),
+                    |_| {},
+                );
+                tokio::pin!(waiting);
+                assert!(
+                    tokio::time::timeout(Duration::from_millis(30), &mut waiting)
+                        .await
+                        .is_err()
+                );
+                assert!(!flag.load(std::sync::atomic::Ordering::SeqCst));
+            }
+            sem.add_permits(1);
+            call_with_nonce(
+                &c,
+                None,
+                "system",
+                "user",
+                16000,
+                &s,
+                &e,
+                sem,
+                &key,
+                None,
+                Some(flag.clone()),
+                |_| assert!(flag.load(std::sync::atomic::Ordering::SeqCst)),
+            )
+            .await
+            .unwrap();
+            assert!(flag.load(std::sync::atomic::Ordering::SeqCst));
+        }
+    }
+    pub(crate) fn three_pin_fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+        Vec<std::path::PathBuf>,
+    ) {
+        let (mut c, s, e) = muse_fixture(t, mode);
+        let bin = c.bin.with_file_name("muse");
+        std::fs::rename(&c.bin, &bin).unwrap();
+        c.bin = bin.clone();
+        c.pin.bin = bin;
+        let runtime = c.bin.with_file_name("muse-bin-synthetic");
+        std::fs::write(&runtime, "synthetic payload").unwrap();
+        std::fs::write(c.bin.with_file_name(".muse-version"), "synthetic-1").unwrap();
+        let interp = c.bin.with_file_name("pinned-python");
+        // A private script interpreter can be mutated on both Linux and macOS;
+        // relocating a Homebrew Python Mach-O breaks its framework lookup.
+        use std::os::unix::fs::PermissionsExt;
+        let python = c
+            .pin
+            .interp
+            .as_ref()
+            .unwrap()
+            .to_string_lossy()
+            .replace('\'', "'\\''");
+        std::fs::write(&interp, format!("#!/bin/sh\nexec '{python}' \"$@\"\n")).unwrap();
+        std::fs::set_permissions(&interp, std::fs::Permissions::from_mode(0o700)).unwrap();
+        c.pin.interp = Some(interp.clone());
+        c.pin.interp_sha256 = detect::hash(&interp);
+        c.pin.runtime_sha256 = detect::runtime_hash(CliKind::Muse, &c.bin);
+        let paths = vec![c.bin.clone(), runtime, interp];
+        (c, s, e, paths)
+    }
+    #[tokio::test]
+    async fn cases_26b_26c_all_three_pins_refuse_queued_and_between_attempt_changes() {
+        for between in [false, true] {
+            for index in 0..3 {
+                let t = workspace::test_dir();
+                let (c, s, e, paths) = three_pin_fixture(t.path(), "muse-unknown");
+                assert!(
+                    detect::Integrity::check(CliKind::Muse, &c.pin)
+                        .await
+                        .is_some()
+                );
+                if between {
+                    assert_eq!(
+                        invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                        Some(CliOutcome::Failed(17))
+                    );
+                }
+                let sem = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(0));
+                let key = crate::config::ApiKey::new("synthetic".into());
+                let future = call(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    16000,
+                    &s,
+                    &e,
+                    sem.clone(),
+                    &key,
+                    |_| {},
+                );
+                tokio::pin!(future);
+                assert!(
+                    tokio::time::timeout(Duration::from_millis(20), &mut future)
+                        .await
+                        .is_err()
+                );
+                use std::io::Write;
+                std::fs::OpenOptions::new()
+                    .append(true)
+                    .open(&paths[index])
+                    .unwrap()
+                    .write_all(b"\nchanged")
+                    .unwrap();
+                sem.add_permits(1);
+                assert_eq!(future.await.unwrap_err().cli, Some(CliOutcome::Unconfirmed));
+                assert_eq!(
+                    super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                        .today(&CancellationToken::new())
+                        .await
+                        .unwrap(),
+                    u64::from(between)
+                );
+            }
+        }
+    }
+    #[tokio::test]
+    async fn case_28_background_updates_all_three_pins_are_killed_and_block_next_call() {
+        for index in 0..3 {
+            let t = workspace::test_dir();
+            let (c, s, e, paths) = three_pin_fixture(t.path(), "muse-background");
+            std::fs::write(
+                t.path().join("fixture/update-target"),
+                paths[index].to_string_lossy().as_bytes(),
+            )
+            .unwrap();
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(CliOutcome::Unconfirmed)
+            );
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(CliOutcome::Unconfirmed)
+            );
+            assert_eq!(
+                std::fs::read_to_string(t.path().join("fixture/spawns"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                1
+            );
+            let pid = std::fs::read_to_string(t.path().join("fixture/updater-pid")).unwrap();
+            let ps = std::process::Command::new("ps")
+                .args(["-o", "stat=", "-p", pid.trim()])
+                .output()
+                .unwrap();
+            let state = String::from_utf8_lossy(&ps.stdout);
+            assert!(
+                state.trim().is_empty() || state.trim().starts_with('Z'),
+                "{state}"
+            );
+        }
+    }
+    #[tokio::test]
+    async fn writer_refresh_worker() {
+        let Ok(root) = std::env::var("SQUAD_WRITER_REFRESH_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        let bin = root.join("fixture/fake-cli.py");
+        let interp = fakecli::interpreter();
+        let c = CliCall {
+            kind: CliKind::Codex,
+            seat: "member:refresh".into(),
+            bin: bin.clone(),
+            pin: Pin {
+                sha256: detect::hash(&bin).unwrap(),
+                bin,
+                version: "synthetic-1".into(),
+                runtime_sha256: None,
+                interp_sha256: detect::hash(&interp),
+                interp: Some(interp),
+            },
+            model: None,
+            budget: Duration::from_secs(5),
+        };
+        let e = [
+            ("HOME", root.join("real-home")),
+            ("XDG_RUNTIME_DIR", root.join("runtime")),
+            ("TMPDIR", root.join("runtime")),
+            ("XDG_DATA_HOME", root.join("data")),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.into(), v.to_string_lossy().into_owned()))
+        .collect();
+        invoke(
+            &c,
+            &CliSettings {
+                fake: true,
+                ..Default::default()
+            },
+            &e,
+            None,
+        )
+        .await
+        .unwrap();
+    }
+    #[tokio::test]
+    async fn case_32_two_writer_processes_refresh_without_reusing_a_credential() {
+        let t = workspace::test_dir();
+        let (_c, _s, _e) = fixture(t.path(), "refresh");
+        std::fs::write(t.path().join("real-home/.codex/auth.json"), "0").unwrap();
+        std::fs::write(t.path().join("fixture/refresh-generation"), "0").unwrap();
+        let mut children = vec![];
+        for _ in 0..2 {
+            children.push(
+                std::process::Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "cli_seats::run::writer_tests::writer_refresh_worker",
+                        "--nocapture",
+                    ])
+                    .env("SQUAD_WRITER_REFRESH_ROOT", t.path())
+                    .stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::piped())
+                    .spawn()
+                    .unwrap(),
+            );
+        }
+        for child in children {
+            let out = child.wait_with_output().unwrap();
+            assert!(
+                out.status.success(),
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("real-home/.codex/auth.json")).unwrap(),
+            "2"
+        );
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/refresh-generation")).unwrap(),
+            "2"
+        );
+    }
+    #[tokio::test]
+    async fn writer_dispatch_checks_the_four_field_proof_after_integrity() {
+        let t = workspace::test_dir();
+        let (c, mut s, e) = fixture(t.path(), "success");
+        s.fake_require_proof = true;
+        assert_eq!(
+            invoke(&c, &s, &e, None).await.unwrap_err().cli,
+            Some(CliOutcome::Unproven)
+        );
+        assert!(!t.path().join("fixture/spawns").exists());
+        s.proven
+            .insert(c.kind, super::super::prove::binding(&c.pin));
+        invoke(&c, &s, &e, None).await.unwrap();
+        use std::io::Write;
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&c.bin)
+            .unwrap()
+            .write_all(b"\n# change")
+            .unwrap();
+        assert_eq!(
+            invoke(&c, &s, &e, None).await.unwrap_err().cli,
+            Some(CliOutcome::Unconfirmed)
+        );
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            1
+        );
+    }
+    #[tokio::test]
+    async fn muse_login_switch_after_health_refuses_api_billing_before_count() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-success");
+        let auth = std::path::PathBuf::from(&e["HOME"]).join(".config/muse/auth.json");
+        for (value, outcome) in [
+            (
+                r#"{"providers":{"meta":{"mechanism":"api_key"}}}"#,
+                CliOutcome::ApiBilling,
+            ),
+            ("{}", CliOutcome::AuthUnknown),
+        ] {
+            std::fs::write(&auth, value).unwrap();
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(outcome)
+            );
+        }
+        assert!(!t.path().join("fixture/spawns").exists());
+        assert_eq!(
+            super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                .today(&CancellationToken::new())
+                .await
+                .unwrap(),
+            0
+        );
+    }
+    fn fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+    ) {
+        let bin = fakecli::write(&t.join("fixture"), mode);
+        let interp = fakecli::interpreter();
+        let pin = Pin {
+            sha256: detect::hash(&bin).unwrap(),
+            bin: bin.clone(),
+            version: "synthetic-1".into(),
+            runtime_sha256: None,
+            interp_sha256: detect::hash(&interp),
+            interp: Some(interp),
+        };
+        (
+            CliCall {
+                kind: CliKind::Codex,
+                seat: "member:fake".into(),
+                bin,
+                pin,
+                model: None,
+                budget: Duration::from_secs(5),
+            },
+            CliSettings {
+                fake: true,
+                ..Default::default()
+            },
+            fakecli::env(t),
+        )
+    }
+    async fn invoke(
+        c: &CliCall,
+        s: &CliSettings,
+        e: &std::collections::BTreeMap<String, String>,
+        prefix: Option<&str>,
+    ) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
+        call(
+            c,
+            prefix,
+            "system",
+            "user",
+            16000,
+            s,
+            e,
+            std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
+            &crate::config::ApiKey::new("synthetic-key".into()),
+            |_| {},
+        )
+        .await
+    }
+    pub(super) fn muse_fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+    ) {
+        let (mut c, s, e) = fixture(t, mode);
+        c.kind = CliKind::Muse;
+        c.pin.runtime_sha256 = detect::runtime_hash(CliKind::Muse, &c.bin);
+        let home = std::path::PathBuf::from(&e["HOME"]);
+        std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+        std::fs::write(
+            home.join(".config/muse/auth.json"),
+            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+        )
+        .unwrap();
+        (c, s, e)
+    }
+    #[tokio::test]
+    async fn muse_inventory_contention_is_bounded_and_cancellable_without_spawning() {
+        for cancel_wait in [false, true] {
+            let t = workspace::test_dir();
+            let (c, s, mut e) = muse_fixture(t.path(), "muse-contended-inventory");
+            let data = t.path().join("shared-data");
+            std::fs::create_dir(&data).unwrap();
+            e.insert("SQUAD_DATA_DIR".into(), data.display().to_string());
+            let lock = data.join("cli-calls.lock");
+            let cancel = CancellationToken::new();
+            let controller = async {
+                for attempt in 1..=if cancel_wait { 1 } else { 3 } {
+                    tokio::time::timeout(Duration::from_secs(4), async {
+                        loop {
+                            let count =
+                                std::fs::read_to_string(t.path().join("fixture/preflights"))
+                                    .unwrap_or_default()
+                                    .lines()
+                                    .count();
+                            if count == attempt {
+                                break;
+                            }
+                            tokio::time::sleep(Duration::from_millis(5)).await;
+                        }
+                    })
+                    .await
+                    .unwrap();
+                    let guard =
+                        super::super::lock::Guard::acquire(&lock, &CancellationToken::new())
+                            .await
+                            .unwrap();
+                    std::fs::write(
+                        t.path().join(format!("fixture/inventory-go-{attempt}")),
+                        "go",
+                    )
+                    .unwrap();
+                    // Let the real supervisor finish its inventory and contend.
+                    tokio::time::sleep(Duration::from_millis(150)).await;
+                    if cancel_wait {
+                        cancel.cancel();
+                    }
+                    drop(guard);
+                }
+            };
+            let ws = std::sync::Arc::new(
+                Workspace::for_proof(CliKind::Muse, &e, &s, true, &cancel)
+                    .await
+                    .unwrap(),
+            );
+            let integrity = detect::Integrity::check(CliKind::Muse, &c.pin)
+                .await
+                .unwrap();
+            let work = proof(
+                &c.pin,
+                super::super::prove::Command::Benign,
+                &ws,
+                &s,
+                &cancel,
+                Some("prompt".into()),
+                integrity,
+                Some(data.clone()),
+            );
+            let (result, ()) = tokio::time::timeout(Duration::from_secs(8), async {
+                tokio::join!(work, controller)
+            })
+            .await
+            .unwrap();
+            let error = result.unwrap_err();
+            assert_eq!(
+                error.outcome,
+                if cancel_wait {
+                    CliOutcome::Cancelled
+                } else {
+                    CliOutcome::Timeout
+                }
+            );
+            Workspace::finish_shared(ws).unwrap();
+            if !cancel_wait {
+                assert!(
+                    error.message.contains("after 3 inventory checks"),
+                    "{}",
+                    error.message
+                );
+            }
+            assert_eq!(
+                std::fs::read_to_string(t.path().join("fixture/preflights"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                if cancel_wait { 1 } else { 3 }
+            );
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert_eq!(
+                super::super::calls::CallCounter::open(&data)
+                    .today(&CancellationToken::new())
+                    .await,
+                Ok(0)
+            );
+        }
+    }
+    #[tokio::test]
+    async fn two_muse_seats_do_slow_inventory_outside_the_shared_counter_lock() {
+        let a = workspace::test_dir();
+        let b = workspace::test_dir();
+        let (ca, sa, mut ea) = muse_fixture(a.path(), "muse-slow-inventory");
+        let (cb, sb, mut eb) = muse_fixture(b.path(), "muse-slow-inventory");
+        // Share one data dir on every OS: macOS ignores XDG_DATA_HOME for data_dir.
+        let shared = a.path().join("shared-data").display().to_string();
+        ea.insert("SQUAD_DATA_DIR".into(), shared.clone());
+        eb.insert("SQUAD_DATA_DIR".into(), shared);
+        let (ra, rb) = tokio::join!(invoke(&ca, &sa, &ea, None), invoke(&cb, &sb, &eb, None));
+        assert!(ra.is_ok(), "{ra:?}");
+        assert!(rb.is_ok(), "{rb:?}");
+        let data = crate::config::data_dir(&ea).unwrap();
+        assert_eq!(
+            super::super::calls::CallCounter::open(&data)
+                .today(&CancellationToken::new())
+                .await,
+            Ok(2)
+        );
+    }
+    #[tokio::test]
+    async fn muse_preflight_refuses_before_model_spawn_or_count_and_runs_on_retry() {
+        for mode in ["muse-unsafe", "muse-unknown"] {
+            let t = workspace::test_dir();
+            let (c, s, e) = muse_fixture(t.path(), mode);
+            let first = invoke(&c, &s, &e, None).await.unwrap_err();
+            if mode == "muse-unsafe" {
+                assert_eq!(first.cli, Some(CliOutcome::UnsafeRoot));
+                assert!(first.message.contains("policy"));
+                assert!(!t.path().join("fixture/spawns").exists());
+            } else {
+                assert_eq!(first.cli, Some(CliOutcome::Failed(17)));
+                std::fs::write(t.path().join("fixture/deny-preflight"), "deny").unwrap();
+                assert_eq!(
+                    invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                    Some(CliOutcome::UnsafeRoot)
+                );
+                assert_eq!(
+                    std::fs::read_to_string(t.path().join("fixture/preflights"))
+                        .unwrap()
+                        .lines()
+                        .count(),
+                    2
+                );
+                assert_eq!(
+                    std::fs::read_to_string(t.path().join("fixture/spawns"))
+                        .unwrap()
+                        .lines()
+                        .count(),
+                    1
+                );
+            }
+            assert_eq!(
+                super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                    .today(&CancellationToken::new())
+                    .await
+                    .unwrap(),
+                u64::from(mode != "muse-unsafe")
+            );
+        }
+    }
+    #[tokio::test]
+    async fn muse_file_transport_streams_nonce_answer_without_stdin_duplication() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-success");
+        let result = invoke(&c, &s, &e, Some(&"x".repeat(6 * 1024 * 1024)))
+            .await
+            .unwrap();
+        assert_eq!(result.text, "A synthetic PRD with Unicode: café.");
+        let r: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(t.path().join("fixture/assert.json")).unwrap())
+                .unwrap();
+        assert!(r["argv"].to_string().contains("--contributor-mode"));
+    }
+    #[tokio::test]
+    async fn writer_large_pack_argv_env_stream_and_cleanup() {
+        let t = workspace::test_dir();
+        let (c, s, e) = fixture(t.path(), "success");
+        let prefix = "a".repeat(6 * 1024 * 1024);
+        let mut deltas = String::new();
+        let out = call(
+            &c,
+            Some(&prefix),
+            "system",
+            "user",
+            16000,
+            &s,
+            &e,
+            std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
+            &crate::config::ApiKey::new("synthetic-key".into()),
+            |d| deltas.push_str(&d.text),
+        )
+        .await
+        .unwrap();
+        assert_eq!(out.text, "A synthetic PRD with Unicode: café.");
+        assert!(deltas.contains("synthetic PRD"));
+        let record: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(t.path().join("fixture/assert.json")).unwrap())
+                .unwrap();
+        assert!(record["stdin_bytes"].as_u64().unwrap() > 6 * 1024 * 1024);
+        assert!(record["argv"].to_string().len() < 8192);
+        assert_eq!(
+            record["argv"],
+            serde_json::json!([
+                "exec",
+                "--disable",
+                "shell_tool",
+                "--disable",
+                "apply_patch",
+                "--sandbox",
+                "read-only",
+                "--skip-git-repo-check",
+                "--ephemeral",
+                "--ignore-rules",
+                "--json",
+                "-"
+            ])
+        );
+        let profile = record["owned_config"].as_str().unwrap();
+        assert!(profile.contains("forced_login_method") && profile.contains("chatgpt"));
+        assert!(profile.contains("check_for_update_on_startup") && profile.contains("false"));
+        for name in record["env"].as_object().unwrap().keys() {
+            assert!(
+                !name.ends_with("API_KEY")
+                    && !name.starts_with("SQUAD_")
+                    && !name.starts_with("OPENROUTER_"),
+                "{name}"
+            );
+        }
+
+        assert_eq!(record["files"], serde_json::json!([]));
+        assert!(record["env"]["OPENROUTER_API_KEY"].is_null());
+        assert!(record["env"]["NODE_OPTIONS"].is_null());
+        assert!(
+            record["env"]["CODEX_HOME"]
+                .as_str()
+                .unwrap()
+                .ends_with(".codex")
+        );
+        assert!(!std::path::Path::new(record["cwd"].as_str().unwrap()).exists());
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("real-home/.codex/auth.json")).unwrap(),
+            "synthetic credential"
+        );
+        assert_eq!(
+            super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                .today(&CancellationToken::new())
+                .await
+                .unwrap(),
+            1
+        );
+    }
+    #[tokio::test]
+    async fn writer_outcomes_and_pin_update() {
+        for (mode, outcome) in [
+            ("quota", CliOutcome::Quota),
+            ("logout", CliOutcome::LoggedOut),
+            ("unknown", CliOutcome::Failed(17)),
+            ("tool", CliOutcome::Safety),
+            ("empty", CliOutcome::NoText),
+            ("protocol", CliOutcome::Protocol),
+            ("update", CliOutcome::Unconfirmed),
+            ("eventcap", CliOutcome::Protocol),
+            ("stderr", CliOutcome::Protocol),
+        ] {
+            let t = workspace::test_dir();
+            let (c, s, e) = fixture(t.path(), mode);
+            let err = invoke(&c, &s, &e, None).await.unwrap_err();
+            assert_eq!(err.cli, Some(outcome), "{mode}: {}", err.message);
+            assert_eq!(err.sent, crate::openrouter::Sent::No);
+            if mode == "update" {
+                assert_eq!(
+                    invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                    Some(CliOutcome::Unconfirmed)
+                );
+            }
+        }
+    }
+    #[tokio::test]
+    async fn queued_cancel_counts_nothing_and_queue_time_is_not_budget() {
+        for muse in [false, true] {
+            let t = workspace::test_dir();
+            let (c, s, e) = if muse {
+                muse_fixture(t.path(), "muse-success")
+            } else {
+                fixture(t.path(), "success")
+            };
+            let sem = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(0));
+            let key = crate::config::ApiKey::new("synthetic-key".into());
+            {
+                let future = call(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    16000,
+                    &s,
+                    &e,
+                    sem.clone(),
+                    &key,
+                    |_| {},
+                );
+                tokio::pin!(future);
+                assert!(
+                    tokio::time::timeout(Duration::from_millis(30), &mut future)
+                        .await
+                        .is_err()
+                );
+            }
+            sem.add_permits(1);
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert_eq!(
+                super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                    .today(&CancellationToken::new())
+                    .await
+                    .unwrap(),
+                0
+            );
+        }
+    }
+    #[tokio::test]
+    async fn one_kind_serializes_calls_and_queue_wait_does_not_use_call_budget() {
+        for muse in [false, true] {
+            let t = workspace::test_dir();
+            let (c, s, e) = if muse {
+                muse_fixture(t.path(), "muse-delay")
+            } else {
+                fixture(t.path(), "delay")
+            };
+            let sem = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1));
+            let key = crate::config::ApiKey::new("synthetic-key".into());
+            let (a, b) = tokio::join!(
+                call(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    16000,
+                    &s,
+                    &e,
+                    sem.clone(),
+                    &key,
+                    |_| {}
+                ),
+                call(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    16000,
+                    &s,
+                    &e,
+                    sem.clone(),
+                    &key,
+                    |_| {}
+                )
+            );
+            a.unwrap();
+            b.unwrap();
+            let lines = std::fs::read_to_string(t.path().join("fixture/timeline")).unwrap();
+            let events: Vec<serde_json::Value> = lines
+                .lines()
+                .map(|l| serde_json::from_str(l).unwrap())
+                .collect();
+            assert_eq!(
+                events
+                    .iter()
+                    .map(|v| v["event"].as_str().unwrap())
+                    .collect::<Vec<_>>(),
+                ["start", "end", "start", "end"]
+            );
+            assert!(events[2]["at"].as_f64().unwrap() >= events[1]["at"].as_f64().unwrap());
+            let t = workspace::test_dir();
+            let (mut c, s, e) = if muse {
+                muse_fixture(t.path(), "muse-success")
+            } else {
+                fixture(t.path(), "success")
+            };
+            // Keep queue time longer than the entire call budget. Leave enough
+            // execution time for process startup on a loaded test machine.
+            c.budget = Duration::from_secs(1);
+            let held = sem.clone().acquire_owned().await;
+            let future = call(&c, None, "system", "user", 16000, &s, &e, sem, &key, |_| {});
+            let release = async {
+                tokio::time::sleep(Duration::from_millis(1500)).await;
+                drop(held);
+            };
+            let (result, ()) = tokio::join!(future, release);
+            result.unwrap();
+        }
+    }
+    #[tokio::test]
+    async fn streaming_idle_times_out_but_silent_plain_text_can_finish() {
+        for plain in [false, true] {
+            let t = workspace::test_dir();
+            let (c, mut s, e) = fixture(t.path(), if plain { "plain-delay" } else { "delay" });
+            s.fake_idle = Some(Duration::from_millis(20));
+            if plain {
+                s.fake_shape = Some(super::super::events::EventShape::PlainText);
+            }
+            let result = invoke(&c, &s, &e, None).await;
+            if plain {
+                assert_eq!(result.unwrap().text, "A synthetic PRD with Unicode: café.");
+            } else {
+                assert_eq!(result.unwrap_err().cli, Some(CliOutcome::Timeout));
+            }
+        }
+    }
+    #[tokio::test]
+    async fn byte_cap_and_cap_refusal_spawn_nothing() {
+        for muse in [false, true] {
+            let t = workspace::test_dir();
+            let (c, mut s, e) = if muse {
+                muse_fixture(t.path(), "muse-success")
+            } else {
+                fixture(t.path(), "success")
+            };
+            s.max_prompt_bytes = body_bytes(None, "system", "user") - 1;
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(CliOutcome::TooBig)
+            );
+            s.max_prompt_bytes = usize::MAX;
+            s.daily_max_calls = 0;
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(CliOutcome::CallCap)
+            );
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert_eq!(body_bytes(None, "é", "界") - body_bytes(None, "e", "x"), 3);
+        }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod writer_drop_tests {
+    use super::*;
+    #[tokio::test]
+    async fn running_writer_drop_kills_term_ignoring_helper_and_removes_workspace() {
+        let t = workspace::test_dir();
+        let bin = super::super::fakecli::write(&t.path().join("fixture"), "grandchild");
+        let interp = super::super::fakecli::interpreter();
+        let pin = Pin {
+            sha256: detect::hash(&bin).unwrap(),
+            bin: bin.clone(),
+            version: "synthetic-1".into(),
+            runtime_sha256: None,
+            interp_sha256: detect::hash(&interp),
+            interp: Some(interp),
+        };
+        let call = super::super::CliCall {
+            kind: super::super::CliKind::Codex,
+            seat: "member:cancel".into(),
+            bin,
+            pin,
+            model: None,
+            budget: Duration::from_secs(60),
+        };
+        let settings = CliSettings {
+            fake: true,
+            ..Default::default()
+        };
+        let env = super::super::fakecli::env(t.path());
+        let key = crate::config::ApiKey::new("synthetic-key".into());
+        let mut future = Box::pin(super::call(
+            &call,
+            None,
+            "system",
+            "user",
+            16000,
+            &settings,
+            &env,
+            std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
+            &key,
+            |_| {},
+        ));
+        let record = t.path().join("fixture/assert.json");
+        tokio::select! {
+            r=&mut future => panic!("writer should wait: {r:?}"),
+            ()=async { while !t.path().join("fixture/pid").exists() {tokio::time::sleep(Duration::from_millis(10)).await;} } => {}
+        }
+        drop(future);
+        let r: serde_json::Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
+        let cwd = std::path::PathBuf::from(r["cwd"].as_str().unwrap());
+        tokio::time::timeout(Duration::from_secs(3), async {
+            while cwd.exists() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let pid = std::fs::read_to_string(t.path().join("fixture/pid")).unwrap();
+        let ps = std::process::Command::new("ps")
+            .args(["-o", "stat=", "-p", pid.trim()])
+            .output()
+            .unwrap();
+        let state = String::from_utf8_lossy(&ps.stdout);
+        assert!(
+            state.trim().is_empty() || state.trim().starts_with('Z'),
+            "helper still running: {state}"
+        );
     }
 }

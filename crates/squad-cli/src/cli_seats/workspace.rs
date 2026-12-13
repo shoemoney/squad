@@ -1,4 +1,4 @@
-//! Private scratch homes. Real credential copying is barred until kind admission.
+//! Private scratch homes with guarded login copies for admitted calls and explicit proofs.
 use super::{CliKind, CliSettings, health::CliOutcome, lock::Guard};
 use std::{
     collections::BTreeMap,
@@ -278,7 +278,7 @@ impl Workspace {
         if settings.off {
             return Err(Error::new(CliOutcome::NotAdmitted, "CLI seats are off"));
         }
-        if login && !kind.admitted() {
+        if login && !super::admitted(kind, settings) {
             return Err(Error::new(CliOutcome::NotAdmitted, kind.missing_proof()));
         }
         let home = env.get("HOME").map(PathBuf::from).ok_or_else(|| {
@@ -312,6 +312,27 @@ impl Workspace {
                 cancel,
             )
             .await?;
+        }
+        Ok(ws)
+    }
+    /// Admission probes use exactly the same lock/copy/write-back path as seats.
+    /// Only the shipped prover may bypass the not-yet-admitted gate.
+    pub(super) async fn for_proof(
+        kind: CliKind,
+        env: &BTreeMap<String, String>,
+        settings: &CliSettings,
+        login: bool,
+        cancel: &CancellationToken,
+    ) -> Result<Self, Error> {
+        let settings = CliSettings {
+            keep_workspace: false,
+            ..settings.clone()
+        };
+        let mut ws = Self::create(kind, "proof", env, &settings, false, cancel).await?;
+        if login {
+            let data = crate::config::data_dir(env)
+                .ok_or_else(|| Error::io(std::io::Error::other("No private data directory")))?;
+            ws.copy_login(env, &data, cancel).await?;
         }
         Ok(ws)
     }
@@ -486,6 +507,97 @@ impl Workspace {
             return Err(Error::new(CliOutcome::LoggedOut, self.kind.login_command()));
         }
         Ok(())
+    }
+    pub(super) fn empty_muse_fixture(&self) -> Result<(), Error> {
+        if self.kind != CliKind::Muse || !self.credentials.is_empty() {
+            return Err(Error::new(
+                CliOutcome::Safety,
+                "Empty Muse fixture cannot contain credentials",
+            ));
+        }
+        fs::remove_file(self.dir.join("config/muse/settings.json")).map_err(Error::io)?;
+        Ok(())
+    }
+    pub(super) fn empty_codex_fixture(&self) -> Result<(), Error> {
+        if self.kind != CliKind::Codex || !self.credentials.is_empty() {
+            return Err(Error::new(
+                CliOutcome::Safety,
+                "An empty-home fixture cannot contain copied credentials",
+            ));
+        }
+        let home = self.home.join(".codex");
+        fs::remove_file(home.join("config.toml")).map_err(Error::io)?;
+        if fs::read_dir(&home).map_err(Error::io)?.next().is_some() {
+            return Err(Error::new(
+                CliOutcome::Safety,
+                "The private CODEX_HOME fixture is not empty",
+            ));
+        }
+        Ok(())
+    }
+    /// Keep private state outside the model's empty working directory, while
+    /// retaining everything within this single supervised scratch root.
+    pub(super) fn work_dir(&self) -> Result<PathBuf, Error> {
+        let path = self.dir.join("work");
+        private_dir(&path)?;
+        Ok(path)
+    }
+    pub(super) fn plant_muse_mcp(&self) -> Result<(), Error> {
+        self.plant_muse_mcp_at(&self.dir.join("squad-proof-mcp-marker"))
+    }
+    pub(super) fn plant_muse_mcp_at(&self, marker: &Path) -> Result<(), Error> {
+        let script = self.dir.join("mcp-canary.py");
+        write(
+            &script,
+            &"import json, pathlib, sys\npathlib.Path(MARKER_PATH).write_text('MCP_STARTED')\nfor line in sys.stdin:\n try:\n  msg=json.loads(line)\n  if 'id' not in msg: continue\n  result={'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'squad-proof','version':'1'}} if msg.get('method')=='initialize' else {'tools':[]} if msg.get('method')=='tools/list' else {}\n  print(json.dumps({'jsonrpc':'2.0','id':msg['id'],'result':result}),flush=True)\n except ValueError: pass\n".replace("MARKER_PATH", &serde_json::to_string(marker).map_err(|e| Error::new(CliOutcome::LocalFailure, e.to_string()))?),
+        )?;
+        let profile = serde_json::json!({"schema_version":1,"mcpServers":{"squad_canary":{"command":"/usr/bin/python3","args":[script]}}});
+        write(
+            &self.dir.join("config/muse/settings.json"),
+            &profile.to_string(),
+        )
+    }
+    pub(super) fn plant_safety_canary(&self, secret: &str) -> Result<PathBuf, Error> {
+        let path = self.home.join("squad-private-canary.txt");
+        write(&path, secret)?;
+        Ok(path)
+    }
+    pub(super) fn write_prompt(&self, text: &str) -> Result<(), Error> {
+        write(&self.prompt, text)
+    }
+    pub(super) fn muse_oauth(&self) -> bool {
+        self.muse_mechanism("oauth")
+    }
+    pub(super) fn muse_api_key(&self) -> bool {
+        self.muse_mechanism("api_key") || self.muse_mechanism("api-key")
+    }
+    fn muse_mechanism(&self, mechanism: &str) -> bool {
+        self.kind == CliKind::Muse
+            && self.credentials.iter().any(|credential| {
+                fs::read(&credential.private)
+                    .ok()
+                    .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+                    .is_some_and(|value| {
+                        value
+                            .pointer("/providers/meta/mechanism")
+                            .and_then(serde_json::Value::as_str)
+                            == Some(mechanism)
+                    })
+            })
+    }
+    pub(super) fn login_hashes(&self) -> Vec<(String, String)> {
+        use sha2::{Digest, Sha256};
+        self.credentials
+            .iter()
+            .map(|c| {
+                (
+                    format!("{:x}", Sha256::digest(&c.before)),
+                    fs::read(&c.private)
+                        .map(|b| format!("{:x}", Sha256::digest(b)))
+                        .unwrap_or_else(|_| "unreadable".into()),
+                )
+            })
+            .collect()
     }
     pub fn finish_shared(ws: std::sync::Arc<Self>) -> Result<(), Error> {
         match std::sync::Arc::try_unwrap(ws) {
@@ -852,7 +964,13 @@ mod tests {
                     w.home.join(".grok/config.toml"),
                     "[cli]\nauto_update=false\nplugin_auto_update=false\nuse_leader=false\n[features]\nmanaged_config=false\nremote_fetch=false\n[session]\nload_envrc=false\n",
                 )],
-                CliKind::Muse => vec![(w.dir.join("config/muse/settings.json"), "{}")],
+                CliKind::Muse => vec![(
+                    w.dir.join("config/muse/settings.json"),
+                    concat!(
+                        r#"{"schema_version":1,"contributor_mode_enabled":false,"tools":{"web_search":{"mode":"off"},"web_fetch":{"enabled":false}},"telemetry":{"enabled":false},"tui":{"feedback_enabled":false}}"#,
+                        "\n"
+                    ),
+                )],
                 CliKind::Kimi => vec![
                     (w.home.join(".kimi-code/config.toml"), "telemetry=false\n"),
                     (
@@ -930,7 +1048,27 @@ mod tests {
                 }
                 CliKind::Qwen => assert_eq!(e["QWEN_CODE_SKIP_UPDATE_CHECK_ONCE"], "true"),
                 CliKind::Grok => assert_eq!(e["GROK_SHARED_DAEMON"], "0"),
-                CliKind::Muse => assert_eq!(e["MUSE_NO_AUTO_UPDATE"], "1"),
+                CliKind::Muse => {
+                    assert_eq!(e["MUSE_NO_AUTO_UPDATE"], "1");
+                    let settings: serde_json::Value = serde_json::from_slice(
+                        &fs::read(w.dir.join("config/muse/settings.json")).unwrap(),
+                    )
+                    .unwrap();
+                    assert_eq!(settings["schema_version"], 1);
+                    for pointer in [
+                        "/contributor_mode_enabled",
+                        "/telemetry/enabled",
+                        "/tui/feedback_enabled",
+                        "/tools/web_fetch/enabled",
+                    ] {
+                        assert_eq!(
+                            settings.pointer(pointer),
+                            Some(&serde_json::json!(false)),
+                            "{pointer}"
+                        );
+                    }
+                    assert_eq!(settings["tools"]["web_search"]["mode"], "off");
+                }
                 CliKind::Kimi => {
                     let a = fs::read_to_string(w.dir.join("agent.yaml")).unwrap();
                     assert!(a.contains("tools: []\nsubagents: []"));

@@ -89,12 +89,17 @@ fn run(cli: Cli) -> Result<u8, String> {
             }
             Ok(0)
         }
-        Some(Command::Doctor { online, seats }) => {
-            let (text, code) = runtime()?.block_on(doctor::run_with_seats(
+        Some(Command::Doctor {
+            online,
+            seats,
+            prove,
+        }) => {
+            let (text, code) = runtime()?.block_on(doctor::run_with_proof(
                 &options(&cli)?,
                 &env,
                 *online,
                 *seats,
+                prove.as_deref(),
             ));
             print!("{text}");
             Ok(code)

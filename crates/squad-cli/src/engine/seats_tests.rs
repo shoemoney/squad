@@ -1,0 +1,2049 @@
+use super::*;
+use crate::cli_seats::{FailurePolicy, Pin, fakecli, workspace};
+fn config(t: &std::path::Path, base: &str, mode: &str) -> Config {
+    let bin = fakecli::write(&t.join("fixture"), mode);
+    let interp = fakecli::interpreter();
+    let env = fakecli::env(t);
+    let mut config_env = env.clone();
+    config_env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
+    let mut cfg = crate::config::from_entries(&[], &config_env, None).unwrap();
+    cfg.base_url = base.into();
+    cfg.members = vec![Member {
+        nick: "fake".into(),
+        model: "vendor/own".into(),
+    }];
+    cfg.format_model = "vendor/repair".into();
+    cfg.fallback_models = vec!["vendor/fallback".into()];
+    cfg.seats.insert("member:fake".into(), CliKind::Codex);
+    cfg.cli.fake = true;
+    config_env.insert("SQUAD_MODEL_FAKE".into(), "vendor/own".into());
+    config_env.insert("SQUAD_FORMAT_MODEL".into(), "vendor/repair".into());
+    cfg.cli.fake_env = config_env;
+    cfg.cli.token_limits.insert(CliKind::Codex, 1_000_000);
+    cfg.cli.pins.insert(
+        CliKind::Codex,
+        Pin {
+            bin: bin.clone(),
+            sha256: cli_seats::detect::hash(&bin).unwrap(),
+            version: "synthetic-1".into(),
+            runtime_sha256: cli_seats::detect::runtime_hash(CliKind::Muse, &bin),
+            interp_sha256: cli_seats::detect::hash(&interp),
+            interp: Some(interp),
+        },
+    );
+    cfg
+}
+async fn event(rx: &mut UnboundedReceiver<Ev>) -> Ev {
+    tokio::time::timeout(Duration::from_secs(15), rx.recv())
+        .await
+        .unwrap()
+        .unwrap()
+}
+fn shared_fixture(cfg: Config, root: &std::path::Path) -> (Arc<Shared>, UnboundedReceiver<Ev>) {
+    let (tx, rx) = unbounded_channel();
+    (
+        make_shared(
+            cfg,
+            root.into(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+            tx,
+        )
+        .unwrap(),
+        rx,
+    )
+}
+#[tokio::test]
+async fn proof_failure_and_cancel_keep_the_member_and_queue_other_commands() {
+    for cancel_midway in [false, true] {
+        let t = workspace::test_dir();
+        let mut cfg = config(
+            t.path(),
+            "http://localhost/",
+            if cancel_midway {
+                "muse-proof"
+            } else {
+                "muse-proof-fail"
+            },
+        );
+        let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+        cfg.cli.pins.insert(CliKind::Muse, pin);
+        cfg.seats.insert("member:fake".into(), CliKind::Muse);
+        let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+        std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+        std::fs::write(
+            home.join(".config/muse/auth.json"),
+            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+        )
+        .unwrap();
+        let (s, mut events) = shared_fixture(cfg, t.path());
+        let (tx, mut commands) = unbounded_channel();
+        tx.send(Cmd::Seat(crate::engine::SeatCommand::Recheck {
+            kind: Kind::Members,
+        }))
+        .unwrap();
+        let spawns = t.path().join("fixture/spawns");
+        let cancel_task = tokio::spawn(async move {
+            if cancel_midway {
+                while !spawns.exists() {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+                tx.send(Cmd::Cancel).unwrap();
+            } else {
+                tokio::time::sleep(Duration::from_secs(5)).await;
+            }
+        });
+        let (mut pending, mut retry, mut fit) = (None, None, None);
+        let mut queue = std::collections::VecDeque::new();
+        s.handle_seat_command(
+            crate::engine::SeatCommand::Prove {
+                kind: Kind::Retry(0),
+                cli: CliKind::Muse,
+                seat: "member:fake".into(),
+            },
+            "idea",
+            true,
+            &mut pending,
+            &mut retry,
+            &mut fit,
+            &mut commands,
+            &mut queue,
+        )
+        .await;
+        cancel_task.abort();
+        let Ev::SeatIssue { kind, problems } = events.try_recv().unwrap() else {
+            panic!("expected proof issue")
+        };
+        assert_eq!(kind, Kind::Retry(0));
+        let p = &problems[0];
+        assert!(p.proof);
+        assert_eq!(p.who, "fake");
+        assert_eq!(p.seat, "member:fake");
+        assert_eq!(p.kind, CliKind::Muse);
+        assert_eq!(p.openrouter_model, "vendor/own");
+        assert!(p.options(false)[0].starts_with(if cancel_midway {
+            "Back (recommended)"
+        } else {
+            "Retry the proof"
+        }));
+        assert!(matches!(
+            queue.pop_front(),
+            Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { .. }))
+        ));
+        assert!(queue.is_empty());
+        assert!(!s.cfg.seats_file.as_ref().unwrap().exists());
+        let root = PathBuf::from(&s.seat_env()["XDG_RUNTIME_DIR"]).join("squad-cli");
+        assert!(std::fs::read_dir(root).unwrap().next().is_none());
+    }
+}
+#[tokio::test]
+async fn admitted_kind_terminal_outcomes_never_automatically_retry() {
+    for mode in ["muse-quota", "muse-logout", "muse-malformed", "muse-schema"] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, mode);
+        let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+        cfg.cli.pins.insert(CliKind::Muse, pin);
+        cfg.seats.insert("member:fake".into(), CliKind::Muse);
+        let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+        std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+        std::fs::write(
+            home.join(".config/muse/auth.json"),
+            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+        )
+        .unwrap();
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        while !matches!(event(&mut rx).await, Ev::Quote { .. }) {}
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Member(_, MemberEv::Retrying(_)) => {
+                    panic!("terminal outcome retried: {mode}")
+                }
+                Ev::SeatIssue { problems, .. } => {
+                    assert!(!cli_seats::health::retryable(&problems[0].outcome));
+                    assert!(
+                        !problems[0].detail.contains("cli:muse attempt"),
+                        "{}",
+                        problems[0].detail
+                    );
+                    break;
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            1
+        );
+        assert!(server.chat_bodies().is_empty());
+    }
+}
+#[tokio::test]
+async fn case_13_design_ignores_seats_and_preserves_image_pricing() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut entry = support::price_entry("vendor/own", "0.000001", "0.000004");
+    entry["pricing"]["image"] = serde_json::json!("0.01");
+    entry["architecture"] = serde_json::json!({"input_modalities":["text","image"]});
+    server.set_listing(serde_json::json!({"data":[entry,support::price_entry("vendor/repair","0.000001","0.000004")]}));
+    let cfg = config(t.path(), &server.base_url, "success");
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let pack = Arc::new(codepack::Pack::from_saved(
+        "design",
+        t.path(),
+        "image evidence".into(),
+    ));
+    *s.code.lock().unwrap() = Some(Arc::new(CodeCtx {
+        job: CodeJob {
+            mode: Mode::Design,
+            repo: t.path().into(),
+            opts: Default::default(),
+            feature: "https://example.test".into(),
+            context: None,
+        },
+        text: pack.text.clone(),
+        tokens: pack.tokens,
+        est_tokens: pack.est_tokens,
+        chars: pack.chars(),
+        pack,
+        idea: "design".into(),
+        evidence: None,
+        images: Arc::new(vec![
+            "data:image/png;base64,AA==".into(),
+            "data:image/png;base64,AQ==".into(),
+        ]),
+    }));
+    let (quote, _, pending) = s.quote_members("design").await.unwrap();
+    assert_eq!(quote.lines.len(), 1);
+    let plan = &pending.runs[0].plan;
+    assert!(plan.cli.is_none());
+    assert_eq!(plan.images.as_ref().unwrap().len(), 2);
+    assert!(plan.max_micros >= 20_000);
+    assert_eq!(plan.image_price, 0.01);
+    while let Ok(ev) = rx.try_recv() {
+        assert!(!matches!(ev, Ev::Seats(_) | Ev::SeatIssue { .. }));
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+#[tokio::test]
+async fn new_run_forgets_every_seat_choice_and_overflow() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    server.behave(
+        "vendor/own",
+        support::Reply::Text(support::full_prd("Fallback choice", 2600)),
+        0,
+        Some(0.001),
+    );
+    let cfg = config(t.path(), &server.base_url, "overflow");
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+            break;
+        }
+    }
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+            assert_eq!(problems[0].outcome, CliOutcome::Overflow);
+            break;
+        }
+    }
+    cmd.send(Cmd::Seat(SeatCommand::Recheck {
+        kind: Kind::Retry(0),
+    }))
+    .unwrap();
+    loop {
+        if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+            assert_eq!(problems[0].outcome, CliOutcome::TooBig);
+            break;
+        }
+    }
+    cmd.send(Cmd::Seat(SeatCommand::UseOpenRouter {
+        kind: Kind::Retry(0),
+        seat: "member:fake".into(),
+    }))
+    .unwrap();
+    loop {
+        if let Ev::Quote { quote, .. } = event(&mut rx).await {
+            assert_eq!(quote.lines[0].model, "vendor/own");
+            break;
+        }
+    }
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Saved { .. }) {
+            break;
+        }
+    }
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    let mut routed = false;
+    loop {
+        match event(&mut rx).await {
+            Ev::Seats(_) => routed = true,
+            Ev::Quote { quote, skipped, .. } => {
+                assert!(routed);
+                assert!(quote.lines.is_empty());
+                assert!(skipped.is_empty());
+                break;
+            }
+            Ev::SeatIssue { problems, .. } => panic!("stale overflow: {problems:?}"),
+            _ => {}
+        }
+    }
+}
+#[tokio::test]
+async fn reload_and_saved_pin_or_proof_rebuild_changed_concurrency() {
+    let t = workspace::test_dir();
+    let cfg = config(t.path(), "http://localhost/", "success");
+    let pin = cfg.cli.pins[&CliKind::Codex].clone();
+    let (s, _) = shared_fixture(cfg, t.path());
+    for n in [2, 3, 1] {
+        s.seats
+            .write()
+            .unwrap()
+            .settings
+            .fake_env
+            .insert("SQUAD_CLI_MUSE_CONCURRENCY".into(), n.to_string());
+        match n {
+            2 => s.reload_seats().unwrap(),
+            3 => s.persist_pin(CliKind::Muse, &pin).unwrap(),
+            _ => s
+                .persist_seat_lines(&[(
+                    "SQUAD_CLI_MUSE_PROVEN".into(),
+                    cli_seats::prove::binding(&pin),
+                )])
+                .unwrap(),
+        }
+        assert_eq!(
+            s.cli_permits.lock().unwrap()[&CliKind::Muse].available_permits(),
+            n
+        );
+    }
+}
+#[tokio::test]
+async fn case_34_engine_seat_skip_accepts_only_a_member_before_start() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    server.behave(
+        "vendor/own",
+        support::Reply::Text(support::full_prd("Other", 2600)),
+        0,
+        Some(0.001),
+    );
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    cfg.members.push(Member {
+        nick: "other".into(),
+        model: "vendor/own".into(),
+    });
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+            break;
+        }
+    }
+    for (kind, seat) in [
+        (Kind::Members, "leader"),
+        (Kind::Retry(0), "member:fake"),
+        (Kind::Combine, "member:fake"),
+    ] {
+        cmd.send(Cmd::Seat(SeatCommand::Skip {
+            kind,
+            seat: seat.into(),
+        }))
+        .unwrap();
+        assert!(matches!(event(&mut rx).await, Ev::Failed { .. }));
+    }
+    cmd.send(Cmd::Seat(SeatCommand::Skip {
+        kind: Kind::Members,
+        seat: "member:fake".into(),
+    }))
+    .unwrap();
+    loop {
+        if let Ev::Quote { quote, skipped, .. } = event(&mut rx).await {
+            assert_eq!(quote.lines.len(), 1);
+            assert_eq!(quote.lines[0].label, "other");
+            assert_eq!(skipped[0].0, "fake");
+            break;
+        }
+    }
+    assert!(server.chat_bodies().is_empty());
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Saved { .. }) {
+            break;
+        }
+    }
+    cmd.send(Cmd::Seat(SeatCommand::Skip {
+        kind: Kind::Members,
+        seat: "member:fake".into(),
+    }))
+    .unwrap();
+    loop {
+        if let Ev::Failed { message, .. } = event(&mut rx).await {
+            assert!(message.contains("before writers start"));
+            break;
+        }
+    }
+}
+#[tokio::test]
+async fn case_8_mixed_quote_and_ledger_hold_only_openrouter_and_repairs() {
+    for muse in [false, true] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/paid", "vendor/repair"]).await;
+        let mut cfg = config(
+            t.path(),
+            &server.base_url,
+            if muse { "muse-success" } else { "success" },
+        );
+        if muse {
+            cfg.seats.insert("member:fake".into(), CliKind::Muse);
+            let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+            cfg.cli.pins.insert(CliKind::Muse, pin);
+        }
+        cfg.members.push(Member {
+            nick: "paid".into(),
+            model: "vendor/paid".into(),
+        });
+        cfg.fallback_models.clear();
+        let (s, _) = shared_fixture(cfg, t.path());
+        let (quote, _, pending) = s.quote_members("idea").await.unwrap();
+        assert_eq!(quote.lines.len(), 1);
+        assert_eq!(quote.lines[0].label, "paid");
+        assert_eq!(quote.contingent.len(), 2);
+        let base = quote
+            .lines
+            .iter()
+            .chain(&quote.contingent)
+            .map(|l| l.micros)
+            .sum::<u64>();
+        assert_eq!(base, pending.total);
+        let extra = quote.extra.as_ref().map_or(0, |l| l.micros);
+        assert_eq!(quote.total(), base + extra);
+        let mut ledger = s.ledger.lock().unwrap();
+        ledger.reserve(pending.total, s.cap()).unwrap();
+        assert_eq!(ledger.held(), base);
+        assert_eq!(ledger.spent(), base);
+        ledger.settle(base, 123);
+        assert_eq!(ledger.held(), 0);
+        assert_eq!(ledger.spent(), 123);
+    }
+}
+#[tokio::test]
+async fn case_12_quote_at_198_calls_warns_three_seats_have_two_left() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let cfg = config(t.path(), &server.base_url, "success");
+    std::fs::create_dir_all(&cfg.data_dir).unwrap();
+    std::fs::write(
+        cfg.data_dir.join("cli-calls.json"),
+        format!(
+            r#"{{"day":"{}","calls":198}}"#,
+            chrono::Local::now().format("%Y-%m-%d")
+        ),
+    )
+    .unwrap();
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let _ = s.quote_members("idea").await.unwrap();
+    let mut seat_quote = None;
+    while let Ok(ev) = rx.try_recv() {
+        if let Ev::Seats(q) = ev {
+            seat_quote = Some(q);
+        }
+    }
+    let mut lines = seat_quote.unwrap().cli;
+    lines.extend([lines[0].clone(), lines[0].clone()]);
+    s.baseline_notes(lines, Some(1), 0, Some(1)).await;
+    let mut found = false;
+    while let Ok(ev) = rx.try_recv() {
+        if let Ev::QuoteNote(notes) = ev {
+            assert!(notes[0].contains("198 of 200"));
+            assert!(notes[0].contains("2 left"));
+            assert!(notes[0].contains("Warning"));
+            found = true;
+        }
+    }
+    assert!(found);
+}
+#[tokio::test]
+async fn skipping_a_running_cli_writer_reports_only_a_skip() {
+    for (muse, skip_at) in [
+        (false, 0),
+        (true, 0),
+        (false, 1),
+        (true, 1),
+        (false, 2),
+        (true, 2),
+    ] {
+        let after_retry = skip_at > 0;
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(
+            t.path(),
+            &server.base_url,
+            match (muse, after_retry) {
+                (true, true) => "muse-retry-hang",
+                (true, false) => "muse-hang",
+                (false, true) => "retry-hang",
+                _ => "hang",
+            },
+        );
+        if muse {
+            cfg.seats.insert("member:fake".into(), CliKind::Muse);
+            let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+            cfg.cli.pins.insert(CliKind::Muse, pin);
+            let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+            std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+            std::fs::write(
+                home.join(".config/muse/auth.json"),
+                r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+            )
+            .unwrap();
+        }
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: if skip_at == 2 {
+                    Duration::from_secs(2)
+                } else {
+                    Duration::ZERO
+                },
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        while !matches!(event(&mut rx).await, Ev::Quote { .. }) {}
+        cmd.send(Cmd::Approve).unwrap();
+        if skip_at == 2 {
+            while !matches!(event(&mut rx).await, Ev::Member(0, MemberEv::Retrying(_))) {}
+        } else {
+            tokio::time::timeout(Duration::from_secs(5), async {
+                while std::fs::read_to_string(t.path().join("fixture/spawns"))
+                    .unwrap_or_default()
+                    .lines()
+                    .count()
+                    < if after_retry { 2 } else { 1 }
+                {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .unwrap();
+        }
+        cmd.send(Cmd::SkipMember(0)).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::SeatIssue { .. } => panic!("skip is not a CLI failure"),
+                Ev::Member(0, MemberEv::Failed { reason, cost }) => {
+                    assert_eq!(reason, SKIPPED);
+                    assert_eq!(cost.micros, 0);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        // The engine has emitted all synchronous notifications before handling this reprice.
+        cmd.send(Cmd::Seat(crate::engine::SeatCommand::Recheck {
+            kind: Kind::Members,
+        }))
+        .unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::SeatIssue { .. } => panic!("skip emitted a failure screen"),
+                Ev::Quote { .. } => break,
+                _ => {}
+            }
+        }
+        assert!(server.chat_bodies().is_empty());
+    }
+}
+#[tokio::test]
+async fn case_26c_engine_retry_rechecks_all_three_pins_and_muse_enterprise_inventory() {
+    for index in 0..4 {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        let (c, mut settings, env, paths) =
+            cli_seats::run::writer_tests::three_pin_fixture(t.path(), "muse-unknown");
+        settings.fake_env = env;
+        settings.pins.insert(CliKind::Muse, c.pin);
+        cfg.cli = settings;
+        cfg.seats.insert("member:fake".into(), CliKind::Muse);
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::from_millis(500),
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("a tracker".into())).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Quote { .. } => break,
+                Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                _ => {}
+            }
+        }
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            if matches!(event(&mut rx).await, Ev::Member(0, MemberEv::Retrying(_))) {
+                break;
+            }
+        }
+        if index < 3 {
+            use std::io::Write;
+            std::fs::OpenOptions::new()
+                .append(true)
+                .open(&paths[index])
+                .unwrap()
+                .write_all(b"\nchanged")
+                .unwrap();
+        } else {
+            std::fs::write(t.path().join("fixture/deny-preflight"), "deny").unwrap();
+        }
+        loop {
+            match event(&mut rx).await {
+                Ev::SeatIssue { problems, .. } => {
+                    assert_eq!(
+                        problems[0].outcome,
+                        if index < 3 {
+                            CliOutcome::Unconfirmed
+                        } else {
+                            CliOutcome::UnsafeRoot
+                        }
+                    );
+                    break;
+                }
+                Ev::Member(_, MemberEv::Done { .. }) => panic!("changed attempt must not run"),
+                _ => {}
+            }
+        }
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            1
+        );
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/preflights"))
+                .unwrap()
+                .lines()
+                .count(),
+            if index < 3 { 1 } else { 2 }
+        );
+        assert!(server.chat_bodies().is_empty());
+    }
+}
+#[tokio::test]
+async fn case_26a_all_three_pins_swapped_after_quote_refuse_before_execution() {
+    for index in 0..3 {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        let (c, mut settings, env, paths) =
+            cli_seats::run::writer_tests::three_pin_fixture(t.path(), "muse-success");
+        settings.fake_env = env;
+        settings.pins.insert(CliKind::Muse, c.pin);
+        cfg.cli = settings;
+        cfg.seats.insert("member:fake".into(), CliKind::Muse);
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("a tracker".into())).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Quote { .. } => break,
+                Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                _ => {}
+            }
+        }
+        use std::io::Write;
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&paths[index])
+            .unwrap()
+            .write_all(b"\nchanged")
+            .unwrap();
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::SeatIssue { problems, .. } => {
+                    assert_eq!(problems[0].outcome, CliOutcome::Unconfirmed);
+                    break;
+                }
+                Ev::Member(_, MemberEv::Done { .. }) => panic!("changed pin must never run"),
+                _ => {}
+            }
+        }
+        assert!(!t.path().join("fixture/spawns").exists());
+        assert!(server.chat_bodies().is_empty());
+    }
+}
+#[tokio::test]
+async fn case_27_complete_reproof_updates_live_state_without_restart() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "muse-proof");
+    let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    cfg.cli.pins.insert(CliKind::Muse, pin.clone());
+    cfg.cli.fake_require_proof = true;
+    cfg.seats.insert("member:fake".into(), CliKind::Muse);
+    cfg.cli
+        .fake_env
+        .insert("SQUAD_SEAT_FAKE".into(), "muse".into());
+    let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+    std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+    std::fs::write(
+        home.join(".config/muse/auth.json"),
+        r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+    )
+    .unwrap();
+    let seat_file = cfg.seats_file.clone().unwrap();
+    crate::config::save_seat_lines(
+        &seat_file,
+        &cli_seats::detect::pin_lines(CliKind::Muse, &pin),
+    )
+    .unwrap();
+    let (cmd, mut rx) = spawn_tuned(
+        cfg,
+        t.path().join("output"),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+        Tuning {
+            retry_wait: Duration::ZERO,
+        },
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("a tracker".into())).unwrap();
+    loop {
+        if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+            assert_eq!(problems[0].outcome, CliOutcome::Unproven);
+            break;
+        }
+    }
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Prove {
+        seat: "member:fake".into(),
+        kind: Kind::Members,
+        cli: CliKind::Muse,
+    }))
+    .unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::Quote { .. } => break,
+            Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+            Ev::Failed { message, .. } => panic!("{message}"),
+            _ => {}
+        }
+    }
+    assert!(
+        std::fs::read_to_string(&seat_file)
+            .unwrap()
+            .contains(&format!(
+                "SQUAD_CLI_MUSE_PROVEN=\"{}\"",
+                cli_seats::prove::binding(&pin)
+            ))
+    );
+    // The next generation executes on the newly proven live state.
+    std::fs::write(
+        t.path().join("fixture/answer"),
+        support::full_prd("Proven", 2600),
+    )
+    .unwrap();
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::Member(0, MemberEv::Done { .. }) => break,
+            Ev::Member(0, MemberEv::Failed { reason, .. }) => panic!("{reason}"),
+            _ => {}
+        }
+    }
+    assert_eq!(
+        std::fs::read_to_string(t.path().join("fixture/spawns"))
+            .unwrap()
+            .lines()
+            .count(),
+        5
+    );
+    // Reconfirmation binds a new hash, so the old successful proof cannot
+    // authorize it. A subsequent failed smoke leaves the file unchanged.
+    use std::io::Write;
+    std::fs::OpenOptions::new()
+        .append(true)
+        .open(&pin.bin)
+        .unwrap()
+        .write_all(b"\n# upgraded\n")
+        .unwrap();
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Pin {
+        kind: Kind::Retry(0),
+        cli: CliKind::Muse,
+        path: pin.bin.clone(),
+    }))
+    .unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::SeatIssue { problems, .. } => {
+                assert_eq!(problems[0].outcome, CliOutcome::Unproven);
+                break;
+            }
+            Ev::Failed { message, .. } => panic!("{message}"),
+            _ => {}
+        }
+    }
+    let before_failed = std::fs::read(&seat_file).unwrap();
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Prove {
+        seat: "member:fake".into(),
+        kind: Kind::Retry(0),
+        cli: CliKind::Muse,
+    }))
+    .unwrap();
+    loop {
+        if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+            assert!(problems[0].detail.contains("Proof stage 0 failed"));
+            break;
+        }
+    }
+    assert_eq!(before_failed, std::fs::read(&seat_file).unwrap());
+    assert!(server.chat_bodies().is_empty());
+}
+#[tokio::test]
+async fn fake_writer_streams_saves_and_never_uses_openrouter_for_generation() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/repair", "vendor/fallback"]).await;
+    let cfg = config(t.path(), &server.base_url, "success");
+    std::fs::write(
+        t.path().join("fixture/answer"),
+        support::full_prd("Synthetic", 2600),
+    )
+    .unwrap();
+    let (cmd, mut rx) = spawn_tuned(
+        cfg,
+        t.path().join("output"),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+        Tuning {
+            retry_wait: Duration::ZERO,
+        },
+    )
+    .unwrap();
+    std::fs::create_dir_all(t.path().join("output")).unwrap();
+    cmd.send(Cmd::Submit("build a tracker".into())).unwrap();
+    let mut baseline = false;
+    loop {
+        match event(&mut rx).await {
+            Ev::Seats(q) => {
+                assert!(q.savings.baseline_typical.unwrap() > 0);
+                baseline = true;
+            }
+            Ev::Quote { quote, .. } => {
+                assert!(quote.lines.is_empty());
+                break;
+            }
+            Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+            _ => {}
+        }
+    }
+    assert!(baseline);
+    cmd.send(Cmd::Approve).unwrap();
+    let mut transcript = None;
+    let mut streamed = false;
+    let mut saved = None;
+    loop {
+        match event(&mut rx).await {
+            Ev::Member(0, MemberEv::Text(t)) => {
+                streamed |= t.contains("Synthetic");
+            }
+            Ev::Saved { path, .. } => saved = Some(path),
+            Ev::Member(0, MemberEv::Prompt { user, .. }) => transcript = Some(user),
+            Ev::Member(0, MemberEv::Failed { reason, .. }) => panic!("{reason}"),
+            Ev::Member(0, MemberEv::Done { .. }) => break,
+            _ => {}
+        }
+    }
+    assert!(streamed);
+    let record: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(t.path().join("fixture/assert.json")).unwrap())
+            .unwrap();
+    assert!(
+        record["stdin"]
+            .as_str()
+            .unwrap()
+            .ends_with(&transcript.unwrap())
+    );
+    assert!(
+        std::fs::read_to_string(saved.unwrap())
+            .unwrap()
+            .contains("Synthetic")
+    );
+    assert!(server.chat_bodies().is_empty());
+}
+#[tokio::test]
+async fn ask_and_fail_quota_pause_without_a_paid_chain() {
+    for (policy, mode, expected, count) in [
+        (FailurePolicy::Ask, "quota", CliOutcome::Quota, 1),
+        (FailurePolicy::Fail, "quota", CliOutcome::Quota, 1),
+        (FailurePolicy::Ask, "unknown", CliOutcome::Failed(17), 3),
+        (FailurePolicy::Ask, "empty", CliOutcome::NoText, 1),
+        (FailurePolicy::Ask, "logout", CliOutcome::LoggedOut, 1),
+        (FailurePolicy::Ask, "protocol", CliOutcome::Protocol, 1),
+    ] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/repair", "vendor/fallback"])
+                .await;
+        let mut cfg = config(t.path(), &server.base_url, mode);
+        cfg.cli.on_failure = policy;
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        loop {
+            if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+                break;
+            }
+        }
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            if let Ev::SeatIssue { kind, problems } = event(&mut rx).await {
+                assert_eq!(kind, Kind::Retry(0));
+                assert_eq!(problems[0].outcome, expected);
+                break;
+            }
+        }
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            count
+        );
+        assert!(server.chat_bodies().is_empty());
+    }
+}
+#[tokio::test]
+async fn routed_quote_ignores_catalogue_window_and_unknown_baseline() {
+    for unlisted in [true, false] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/repair"]).await;
+        if !unlisted {
+            let mut entry = support::price_entry("vendor/own", "0.000001", "0.000004");
+            entry["context_length"] = serde_json::json!(1);
+            server.set_listing(serde_json::json!({"data":[entry,support::price_entry("vendor/repair","0.000001","0.000004")]}));
+        }
+        let cfg = config(t.path(), &server.base_url, "success");
+        let (cmd, mut rx) = spawn(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        let mut seen = false;
+        loop {
+            match event(&mut rx).await {
+                Ev::Seats(q) => {
+                    seen = true;
+                    assert!(
+                        q.savings.baseline_typical.is_none(),
+                        "An unlisted or too-small counterfactual cannot be priced as a usable OpenRouter call"
+                    );
+                }
+                Ev::Quote { quote, .. } => {
+                    assert!(quote.lines.is_empty());
+                    break;
+                }
+                Ev::Fit(_) => panic!("CLI baseline cannot force an OpenRouter fit"),
+                Ev::Failed { message, .. } => panic!("{message}"),
+                _ => {}
+            }
+        }
+        assert!(seen);
+        assert!(!t.path().join("fixture/spawns").exists());
+    }
+}
+#[tokio::test]
+async fn muse_proven_token_cap_accepts_small_prompts_and_refuses_large_ones() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://localhost/", "muse-success");
+    let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    pin.version = CliKind::Muse.admitted_versions()[0].into();
+    cfg.cli.fake_require_proof = true;
+    if !cfg!(target_os = "linux") {
+        cfg.cli
+            .proven
+            .insert(CliKind::Muse, cli_seats::prove::binding(&pin));
+    }
+    cfg.cli.pins.insert(CliKind::Muse, pin);
+    cfg.seats.insert("member:fake".into(), CliKind::Muse);
+    let (shared, _) = shared_fixture(cfg, t.path());
+    let size = shared.seat_size(
+        CliKind::Muse,
+        "system",
+        "user",
+        openrouter::MAX_OUTPUT_TOKENS,
+    );
+    assert_eq!(size.limit_tokens, 8192);
+    assert!(size.est_tokens > 4096 && size.est_tokens < 8192);
+    assert!(
+        shared
+            .plan_seat("member:fake", "vendor/own", None, "system", "user")
+            .await
+            .is_ok()
+    );
+    match shared
+        .plan_seat(
+            "member:fake",
+            "vendor/own",
+            None,
+            "system",
+            &"x".repeat(40000),
+        )
+        .await
+    {
+        Err(QuoteErr::Seat(problems)) => assert_eq!(problems[0].outcome, CliOutcome::TooBig),
+        _ => panic!("large prompt must be refused"),
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+#[tokio::test]
+async fn byte_and_token_limits_refuse_before_spawning() {
+    for bytes in [true, false] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        if bytes {
+            cfg.cli.max_prompt_bytes = 1;
+        } else {
+            cfg.cli.token_limits.insert(CliKind::Codex, 1);
+        }
+        let (cmd, mut rx) = spawn(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("Unicode 界".into())).unwrap();
+        loop {
+            if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                assert_eq!(problems[0].outcome, CliOutcome::TooBig);
+                let detail = &problems[0].detail;
+                assert!(
+                    detail.starts_with("CLI prompt: ") && !detail.starts_with("CLI prompt: 0 ")
+                );
+                assert!(
+                    detail.contains(" tokens including answer (limit ")
+                        && !detail.contains("about 0 tokens")
+                );
+                break;
+            }
+        }
+        assert!(!t.path().join("fixture/spawns").exists());
+        assert!(server.chat_bodies().is_empty());
+    }
+}
+#[tokio::test]
+async fn reload_changes_the_next_quote_without_restarting() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let cfg = config(t.path(), &server.base_url, "success");
+    let seat_file = cfg.seats_file.clone().unwrap();
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().to_path_buf(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    loop {
+        if let Ev::Quote { quote, .. } = event(&mut rx).await {
+            assert!(quote.lines.is_empty());
+            break;
+        }
+    }
+    crate::config::save_seat_lines(
+        &seat_file,
+        &[("SQUAD_SEAT_FAKE".into(), "openrouter".into())],
+    )
+    .unwrap();
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Reload))
+        .unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::Quote { quote, .. } => {
+                assert_eq!(quote.lines.len(), 1);
+                assert_eq!(quote.lines[0].model, "vendor/own");
+                break;
+            }
+            Ev::Failed { message, .. } => panic!("{message}"),
+            _ => {}
+        }
+    }
+    assert!(server.chat_bodies().is_empty());
+}
+#[tokio::test]
+async fn seat_pin_persists_full_pin_and_reprices_live_state() {
+    let t = workspace::test_dir();
+    let launch = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    let file = cfg.seats_file.clone().unwrap();
+    crate::config::save_seat_lines(
+        &file,
+        &[
+            ("SQUAD_SEAT_FAKE".into(), "codex".into()),
+            ("SQUAD_CLI_CODEX_MAX_PROMPT_TOKENS".into(), "1000000".into()),
+        ],
+    )
+    .unwrap();
+    let path = cfg.cli.pins[&CliKind::Codex].bin.clone();
+    cfg.cli.pins.clear();
+    let (cmd, mut rx) = spawn(
+        cfg,
+        launch.path().to_path_buf(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    loop {
+        if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+            assert_eq!(problems[0].outcome, CliOutcome::Unconfirmed);
+            break;
+        }
+    }
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Pin {
+        kind: Kind::Members,
+        cli: CliKind::Codex,
+        path,
+    }))
+    .unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::Quote { quote, .. } => {
+                assert!(quote.lines.is_empty());
+                break;
+            }
+            Ev::Failed { message, .. } => panic!("{message}"),
+            Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+            _ => {}
+        }
+    }
+    let text = std::fs::read_to_string(file).unwrap();
+    for key in ["BIN", "SHA256", "VERSION", "INTERP", "INTERP_SHA256"] {
+        assert!(text.contains(&format!("SQUAD_CLI_CODEX_{key}=")));
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+#[tokio::test]
+async fn seats_off_refuses_pin_recheck_and_prove_without_a_write() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    cfg.cli.off = true;
+    let file = cfg.seats_file.clone().unwrap();
+    let path = cfg.cli.pins[&CliKind::Codex].bin.clone();
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().to_path_buf(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Pin {
+        kind: Kind::Members,
+        cli: CliKind::Codex,
+        path,
+    }))
+    .unwrap();
+    assert!(matches!(event(&mut rx).await, Ev::Failed { .. }));
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Recheck {
+        kind: Kind::Members,
+    }))
+    .unwrap();
+    assert!(matches!(event(&mut rx).await, Ev::Failed { .. }));
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Prove {
+        seat: "member:fake".into(),
+        kind: Kind::Members,
+        cli: CliKind::Codex,
+    }))
+    .unwrap();
+    assert!(matches!(event(&mut rx).await, Ev::SeatIssue { .. }));
+    assert!(!file.exists());
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+#[tokio::test]
+async fn choosing_openrouter_for_retry_prices_one_member_in_the_same_folder() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/repair", "vendor/fallback"]).await;
+    server.behave(
+        "vendor/own",
+        support::Reply::Text(support::full_prd("Paid choice", 2600)),
+        0,
+        Some(0.001),
+    );
+    let cfg = config(t.path(), &server.base_url, "quota");
+    let (cmd, mut rx) = spawn_tuned(
+        cfg,
+        t.path().to_path_buf(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+        Tuning {
+            retry_wait: Duration::ZERO,
+        },
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+            break;
+        }
+    }
+    cmd.send(Cmd::Approve).unwrap();
+    let mut folder = None;
+    loop {
+        match event(&mut rx).await {
+            Ev::Started { folder: f } => folder = Some(f),
+            Ev::SeatIssue { .. } => break,
+            _ => {}
+        }
+    }
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {
+        kind: Kind::Retry(0),
+        seat: "member:fake".into(),
+    }))
+    .unwrap();
+    loop {
+        if let Ev::Quote { kind, quote, .. } = event(&mut rx).await {
+            assert_eq!(kind, Kind::Retry(0));
+            assert_eq!(quote.lines.len(), 1);
+            assert_eq!(quote.lines[0].model, "vendor/own");
+            break;
+        }
+    }
+    assert!(server.chat_bodies().is_empty());
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::Saved { path, .. } => {
+                assert_eq!(path.parent(), folder.as_deref());
+                break;
+            }
+            Ev::Member(_, MemberEv::Failed { reason, .. }) => panic!("{reason}"),
+            _ => {}
+        }
+    }
+    assert_eq!(server.chat_requests("vendor/own"), 1);
+    assert_eq!(server.chat_requests("vendor/fallback"), 0);
+    assert_eq!(
+        std::fs::read_to_string(t.path().join("fixture/spawns"))
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+}
+#[tokio::test]
+async fn overflow_is_remembered_at_the_same_size_without_another_spawn() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let cfg = config(t.path(), &server.base_url, "overflow");
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().to_path_buf(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+            break;
+        }
+    }
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+            assert_eq!(problems[0].outcome, CliOutcome::Overflow);
+            break;
+        }
+    }
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Recheck {
+        kind: Kind::Retry(0),
+    }))
+    .unwrap();
+    loop {
+        if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+            assert_eq!(problems[0].outcome, CliOutcome::TooBig);
+            break;
+        }
+    }
+    assert_eq!(
+        std::fs::read_to_string(t.path().join("fixture/spawns"))
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+    assert!(server.chat_bodies().is_empty());
+}
+#[tokio::test]
+async fn a_failed_pin_reload_restores_the_file_and_keeps_live_state() {
+    let t = workspace::test_dir();
+    let launch = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    let file = cfg.seats_file.clone().unwrap();
+    crate::config::save_seat_lines(&file, &[("SQUAD_SEAT_FAKE".into(), "codex".into())]).unwrap();
+    let before = std::fs::read(&file).unwrap();
+    let path = cfg.cli.pins[&CliKind::Codex].bin.clone();
+    cfg.cli
+        .fake_env
+        .insert("SQUAD_CLI_TIMEOUT_SECS".into(), "invalid".into());
+    let (cmd, mut rx) = spawn(
+        cfg,
+        launch.path().to_path_buf(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Pin {
+        kind: Kind::Members,
+        cli: CliKind::Codex,
+        path,
+    }))
+    .unwrap();
+    match event(&mut rx).await {
+        Ev::Failed { message, .. } => assert!(message.contains("restored"), "{message}"),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(std::fs::read(file).unwrap(), before);
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::Quote { quote, .. } => {
+                assert!(quote.lines.is_empty());
+                break;
+            }
+            Ev::Failed { message, .. } => panic!("{message}"),
+            _ => {}
+        }
+    }
+}
+#[test]
+fn leaders_never_offer_skip_and_api_billing_names_plan_login() {
+    let p = SeatProblem {
+        proof: false,
+        seat: "leader".into(),
+        who: "leader".into(),
+        kind: CliKind::Codex,
+        outcome: CliOutcome::ApiBilling,
+        detail: "API key".into(),
+        candidate: None,
+        openrouter_model: "v/m".into(),
+    };
+    assert!(p.options(false)[0].contains("Sign in with your plan"));
+    assert!(
+        !p.options(false)
+            .iter()
+            .any(|s| s.contains("Leave this seat out"))
+    );
+    assert!(p.options(false).last().unwrap().starts_with("Back"));
+}
+
+fn screen_text(app: &mut crate::app::App) -> String {
+    let area = ratatui::layout::Rect::new(0, 0, 160, 50);
+    let mut buf = ratatui::buffer::Buffer::empty(area);
+    app.render(area, &mut buf);
+    (0..area.height)
+        .map(|y| {
+            (0..area.width)
+                .map(|x| buf[(x, y)].symbol())
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[tokio::test]
+async fn real_engine_retains_all_quote_and_concurrent_writer_problems_in_both_uis() {
+    use crate::app::{App, Look, Msg};
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    for quote_time in [true, false] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "muse-quota");
+        let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+        cfg.cli.pins.insert(CliKind::Muse, pin);
+        cfg.cli.concurrency.insert(CliKind::Muse, 2);
+        let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+        std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+        std::fs::write(
+            home.join(".config/muse/auth.json"),
+            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+        )
+        .unwrap();
+        cfg.members[0].nick = "alpha".into();
+        cfg.members.push(Member {
+            nick: "bravo".into(),
+            model: "vendor/own".into(),
+        });
+        cfg.seats.clear();
+        for nick in ["alpha", "bravo"] {
+            cfg.seats
+                .insert(cli_seats::member_seat(nick), CliKind::Muse);
+        }
+        if quote_time {
+            cfg.cli.pins.clear();
+        }
+        let members = cfg.members.clone();
+        let ledger = Arc::new(Mutex::new(money::Ledger::in_memory()));
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().into(),
+            ledger.clone(),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        let mut app = App::new(Look::plain(), members.clone(), cmd.clone());
+        let (_, hub_rx) = unbounded_channel();
+        let hub = crate::web::state::WebHub::start(
+            crate::web::state::HubConfig {
+                members,
+                base: t.path().into(),
+                cap_usd: 3.,
+                yolo_file: None,
+                env_file: None,
+                allow: vec![],
+            },
+            cmd.clone(),
+            hub_rx,
+            ledger,
+            false,
+            false,
+        );
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        let mut found = std::collections::BTreeSet::new();
+        while found.len() < 2 {
+            let ev = event(&mut rx).await;
+            if matches!(ev, Ev::Quote { .. }) {
+                assert!(!quote_time);
+                cmd.send(Cmd::Approve).unwrap();
+            }
+            if let Ev::SeatIssue { kind, problems } = &ev {
+                if quote_time {
+                    assert_eq!(problems.len(), 2);
+                } else {
+                    assert!(matches!(kind, Kind::Retry(_)));
+                    assert_eq!(problems.len(), 1);
+                }
+                found.extend(problems.iter().map(|p| p.seat.clone()));
+            }
+            hub.apply(ev.clone());
+            app.update(Msg::Engine(ev));
+        }
+        let first = screen_text(&mut app);
+        assert!(first.contains("Seat 1 of 2"), "{first}");
+        let first_who = if first.contains("alpha on muse") {
+            "alpha"
+        } else {
+            "bravo"
+        };
+        assert!(first.contains(&format!("{first_who} on muse")), "{first}");
+        app.update(Msg::Key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE)));
+        let second = screen_text(&mut app);
+        let second_who = if first_who == "alpha" {
+            "bravo"
+        } else {
+            "alpha"
+        };
+        assert!(
+            second.contains(&format!("{second_who} on muse")),
+            "{second}"
+        );
+        let web = hub.snapshot().to_string();
+        for nick in ["alpha", "bravo"] {
+            assert!(web.contains(&format!("{nick} on muse")), "{web}");
+        }
+        assert!(!web.contains("retry the proof"));
+        assert!(server.chat_bodies().is_empty());
+        if !quote_time {
+            assert_eq!(
+                std::fs::read_to_string(t.path().join("fixture/spawns"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                2
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn real_submit_approve_then_new_idea_or_code_can_skip_and_resets_choices() {
+    for code in [false, true] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        server.behave(
+            "vendor/own",
+            support::Reply::Text(support::full_prd("Paid", 2600)),
+            0,
+            Some(0.001),
+        );
+        let mut cfg = config(t.path(), &server.base_url, "quota");
+        cfg.members.push(Member {
+            nick: "paid".into(),
+            model: "vendor/own".into(),
+        });
+        cfg.fallback_models.clear();
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("first".into())).unwrap();
+        loop {
+            if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+                break;
+            }
+        }
+        cmd.send(Cmd::Approve).unwrap();
+        let (mut failed, mut saved) = (false, false);
+        while !failed || !saved {
+            match event(&mut rx).await {
+                Ev::SeatIssue { .. } => failed = true,
+                Ev::Saved { .. } => saved = true,
+                _ => {}
+            }
+        }
+        let repo = t.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        std::fs::write(repo.join("README.md"), "A small repository").unwrap();
+        let submit = || {
+            if code {
+                Cmd::SubmitCode(CodeJob {
+                    mode: Mode::Feature,
+                    repo: repo.clone(),
+                    opts: PackOptions {
+                        include_tests: true,
+                        only: vec![],
+                    },
+                    feature: "second".into(),
+                    context: None,
+                })
+            } else {
+                Cmd::Submit("second".into())
+            }
+        };
+        cmd.send(submit()).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Quote { .. } => break,
+                Ev::Failed { message, .. } => panic!("{message}"),
+                _ => {}
+            }
+        }
+        cmd.send(Cmd::Seat(SeatCommand::Skip {
+            kind: Kind::Members,
+            seat: "member:fake".into(),
+        }))
+        .unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Quote { quote, skipped, .. } => {
+                    assert_eq!(quote.lines.len(), 1);
+                    assert_eq!(skipped[0].0, "fake");
+                    break;
+                }
+                Ev::Failed { message, .. } => panic!("{message}"),
+                _ => {}
+            }
+        }
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            if matches!(event(&mut rx).await, Ev::Saved { .. }) {
+                break;
+            }
+        }
+        // A third real Submit must restore the CLI route and clear the skip.
+        cmd.send(submit()).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Seats(seats) => {
+                    assert_eq!(seats.cli.len(), 1);
+                    break;
+                }
+                Ev::Failed { message, .. } => panic!("{message}"),
+                _ => {}
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn real_quote_savings_are_net_when_two_nicknames_share_a_cached_model() {
+    for routed_first in [false, true] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut listing = support::price_entry("vendor/own", "0.000002", "0.000004");
+        listing["pricing"]["input_cache_read"] = serde_json::json!("0.0000002");
+        server.set_listing(serde_json::json!({"data":[listing,support::price_entry("vendor/repair","0.000002","0.000004")]}));
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        cfg.members.push(Member {
+            nick: "paid".into(),
+            model: "vendor/own".into(),
+        });
+        if !routed_first {
+            cfg.members.swap(0, 1);
+        }
+        let repo = t.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        std::fs::write(repo.join("README.md"), "pack material\n".repeat(2000)).unwrap();
+        let (cmd, mut rx) = spawn(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        cmd.send(Cmd::SubmitCode(CodeJob {
+            mode: Mode::Feature,
+            repo,
+            opts: PackOptions {
+                include_tests: true,
+                only: vec![],
+            },
+            feature: "cache case".into(),
+            context: None,
+        }))
+        .unwrap();
+        loop {
+            if let Ev::Seats(seats) = event(&mut rx).await {
+                let s = &seats.savings;
+                let baseline = s.baseline_typical.unwrap();
+                let net = baseline - s.openrouter_typical;
+                assert_eq!(s.pct, Some(((net * 100 + baseline / 2) / baseline) as u8));
+                assert!(seats.notes()[2].contains(&money::fmt_usd(net)));
+                if routed_first {
+                    assert!(
+                        net < s.cli_typical.unwrap(),
+                        "cache price was not exercised: {s:?}"
+                    );
+                } else {
+                    assert_eq!(net, s.cli_typical.unwrap());
+                }
+                break;
+            }
+        }
+        assert!(server.chat_bodies().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn lowering_live_concurrency_retains_inflight_accounting_on_reload() {
+    let t = workspace::test_dir();
+    let cfg = config(t.path(), "http://localhost/", "success");
+    let (s, _) = shared_fixture(cfg, t.path());
+    let limit = s.cli_permits.lock().unwrap()[&CliKind::Muse].clone();
+    limit.resize(2);
+    s.seats
+        .write()
+        .unwrap()
+        .settings
+        .concurrency
+        .insert(CliKind::Muse, 2);
+    let first = limit.clone().acquire_owned().await;
+    let second = limit.clone().acquire_owned().await;
+    s.seats
+        .write()
+        .unwrap()
+        .settings
+        .fake_env
+        .insert("SQUAD_CLI_MUSE_CONCURRENCY".into(), "1".into());
+    s.reload_seats().unwrap();
+    let current = s.cli_permits.lock().unwrap()[&CliKind::Muse].clone();
+    assert!(Arc::ptr_eq(&limit, &current));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(30), current.clone().acquire_owned())
+            .await
+            .is_err()
+    );
+    drop(first);
+    assert!(
+        tokio::time::timeout(Duration::from_millis(30), current.clone().acquire_owned())
+            .await
+            .is_err()
+    );
+    drop(second);
+    let _third = tokio::time::timeout(Duration::from_millis(100), current.acquire_owned())
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn real_approved_cli_run_records_seats_and_old_folders_still_open() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    cfg.members.push(Member {
+        nick: "other".into(),
+        model: "vendor/own".into(),
+    });
+    cfg.seats.insert("member:other".into(), CliKind::Codex);
+    cfg.cli
+        .models
+        .insert(CliKind::Codex, "fixture-model".into());
+    std::fs::write(
+        t.path().join("fixture/answer"),
+        support::full_prd("Recorded", 2600),
+    )
+    .unwrap();
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("record this".into())).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+            break;
+        }
+    }
+    cmd.send(Cmd::Approve).unwrap();
+    let mut folder = None;
+    let mut saved = 0;
+    while saved < 2 {
+        match event(&mut rx).await {
+            Ev::Started { folder: f } => folder = Some(f),
+            Ev::Saved { .. } => saved += 1,
+            Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+            _ => {}
+        }
+    }
+    let folder = folder.unwrap();
+    let records: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(folder.join("cli-seats.json")).unwrap()).unwrap();
+    assert_eq!(records.as_array().unwrap().len(), 2);
+    for (index, seat) in ["member:fake", "member:other"].iter().enumerate() {
+        assert_eq!(
+            records[index],
+            serde_json::json!({"seat":seat,"kind":"codex","version":"synthetic-1","model":"fixture-model","flags_ok":true,"auth":"plan"})
+        );
+    }
+    let nicks = vec!["fake".into(), "other".into()];
+    assert!(crate::files::load_run(&folder, &nicks, None).is_ok());
+    std::fs::remove_file(folder.join("cli-seats.json")).unwrap();
+    assert!(crate::files::load_run(&folder, &nicks, None).is_ok());
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn real_unproven_seat_proof_ui_spends_notice_and_cancel_are_specific() {
+    use crate::app::{App, Look, Msg};
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "muse-proof");
+    let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    pin.version = "unadmitted-test-version".into();
+    cfg.cli.pins.insert(CliKind::Muse, pin);
+    cfg.cli.fake_require_proof = true;
+    cfg.seats.insert("member:fake".into(), CliKind::Muse);
+    let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+    std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+    std::fs::write(
+        home.join(".config/muse/auth.json"),
+        r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+    )
+    .unwrap();
+    let seat_file = cfg.seats_file.clone().unwrap();
+    let members = cfg.members.clone();
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    let mut app = App::new(Look::plain(), members, cmd.clone());
+    cmd.send(Cmd::Submit("first local use".into())).unwrap();
+    loop {
+        let ev = event(&mut rx).await;
+        let issue = matches!(ev, Ev::SeatIssue { .. });
+        if let Ev::SeatIssue { problems, .. } = &ev {
+            assert_eq!(problems[0].outcome, CliOutcome::Unproven);
+        }
+        app.update(Msg::Engine(ev));
+        if issue {
+            break;
+        }
+    }
+    let notice = screen_text(&mut app);
+    assert!(notice.contains("spends about 4 plan model turns"));
+    assert!(notice.contains("Contributor mode") && notice.contains("Meta may train"));
+    assert!(notice.contains("--contributor-mode off"));
+    app.update(Msg::Key(KeyEvent::new(
+        KeyCode::Char('2'),
+        KeyModifiers::NONE,
+    )));
+    let running = screen_text(&mut app);
+    assert!(running.contains("Proving muse"), "{running}");
+    assert!(running.contains("about 4 plan model turns"), "{running}");
+    assert!(running.contains("Esc"), "{running}");
+    assert!(!running.contains("Checking prices"));
+    app.update(Msg::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)));
+    loop {
+        let ev = event(&mut rx).await;
+        let issue = matches!(ev, Ev::SeatIssue { .. });
+        if let Ev::SeatIssue { problems, .. } = &ev {
+            assert!(problems[0].proof);
+            assert_eq!(problems[0].outcome, CliOutcome::Cancelled);
+        }
+        app.update(Msg::Engine(ev));
+        if issue {
+            break;
+        }
+    }
+    let cancelled = screen_text(&mut app);
+    assert!(
+        cancelled.contains("Proof cancelled; nothing saved"),
+        "{cancelled}"
+    );
+    assert_eq!(
+        cancelled.matches("Proof cancelled; nothing saved").count(),
+        1
+    );
+    assert!(cancelled.contains("▶ 1. Back (recommended)"), "{cancelled}");
+    assert!(cancelled.contains("Prove again"), "{cancelled}");
+    assert!(
+        cancelled.contains("Use this seat's OpenRouter model"),
+        "{cancelled}"
+    );
+    assert!(!cancelled.contains("did not pass"), "{cancelled}");
+    assert!(!seat_file.exists());
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn real_engine_reload_lower_limit_keeps_new_writers_out_while_old_call_runs() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "muse-gated");
+    let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    cfg.cli.pins.insert(CliKind::Muse, pin.clone());
+    cfg.cli.concurrency.insert(CliKind::Muse, 2);
+    cfg.seats.insert("member:fake".into(), CliKind::Muse);
+    let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+    std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+    std::fs::write(
+        home.join(".config/muse/auth.json"),
+        r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        t.path().join("fixture/answer"),
+        support::full_prd("Limited", 2600),
+    )
+    .unwrap();
+    let mut lines = cli_seats::detect::pin_lines(CliKind::Muse, &pin);
+    lines.extend([
+        ("SQUAD_SEAT_FAKE".into(), "muse".into()),
+        ("SQUAD_CLI_MUSE_CONCURRENCY".into(), "1".into()),
+    ]);
+    crate::config::save_seat_lines(cfg.seats_file.as_ref().unwrap(), &lines).unwrap();
+    let runtime = PathBuf::from(&cfg.cli.fake_env["XDG_RUNTIME_DIR"]).join("squad-cli");
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("old call".into())).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+            break;
+        }
+    }
+    cmd.send(Cmd::Approve).unwrap();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while !t.path().join("fixture/spawns").exists() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    // This is an actual in-flight supervisor, not an injected permit.
+    cmd.send(Cmd::Seat(SeatCommand::Reload)).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+            break;
+        }
+    }
+    cmd.send(Cmd::Submit("new call".into())).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+            break;
+        }
+    }
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Member(_, MemberEv::Running)) {
+            break;
+        }
+    }
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    // Workspace allocation follows permit acquisition, before the credential
+    // lock. A swapped semaphore would create a second workspace here even
+    // though the old call is still running under the newly lowered limit.
+    let active = std::fs::read_dir(&runtime)
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("cli-memberfake-")
+        })
+        .count();
+    assert_eq!(active, 1);
+    std::fs::write(t.path().join("fixture/release"), "continue").unwrap();
+    let mut saved = 0;
+    while saved < 2 {
+        match event(&mut rx).await {
+            Ev::Saved { .. } => saved += 1,
+            Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+            _ => {}
+        }
+    }
+    assert_eq!(
+        std::fs::read_to_string(t.path().join("fixture/spawns"))
+            .unwrap()
+            .lines()
+            .count(),
+        2
+    );
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn held_kind_and_another_bad_seat_are_both_reported_before_catalog() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://127.0.0.1:1/", "success");
+    cfg.cli.fake = false;
+    cfg.members.push(Member {
+        nick: "other".into(),
+        model: "vendor/other".into(),
+    });
+    cfg.seats.insert("member:other".into(), CliKind::Muse);
+    let (s, _) = shared_fixture(cfg, t.path());
+    let error = s
+        .quote_members("all problems")
+        .await
+        .err()
+        .expect("seat failure");
+    let QuoteErr::Seat(problems) = error else {
+        panic!("expected every seat problem");
+    };
+    assert_eq!(problems.len(), 2);
+    assert_eq!(problems[0].seat, "member:fake");
+    assert_eq!(problems[0].outcome, CliOutcome::NotAdmitted);
+    assert_eq!(problems[1].seat, "member:other");
+    assert_eq!(problems[1].outcome, CliOutcome::Unconfirmed);
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+
+#[tokio::test]
+async fn muse_cap_screen_names_count_and_reset_once_without_internal_attempt_prefix() {
+    use crate::app::{App, Look, Msg};
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "muse-success");
+    let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    cfg.cli.pins.insert(CliKind::Muse, pin);
+    cfg.seats.insert("member:fake".into(), CliKind::Muse);
+    cfg.cli.daily_max_calls = 0;
+    let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+    std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+    std::fs::write(
+        home.join(".config/muse/auth.json"),
+        r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+    )
+    .unwrap();
+    let members = cfg.members.clone();
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    let mut app = App::new(Look::plain(), members, cmd.clone());
+    cmd.send(Cmd::Submit("cap".into())).unwrap();
+    loop {
+        let ev = event(&mut rx).await;
+        let quoted = matches!(ev, Ev::Quote { .. });
+        app.update(Msg::Engine(ev));
+        if quoted {
+            break;
+        }
+    }
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        let ev = event(&mut rx).await;
+        let issue = matches!(ev, Ev::SeatIssue { .. });
+        app.update(Msg::Engine(ev));
+        if issue {
+            break;
+        }
+    }
+    let text = screen_text(&mut app);
+    assert_eq!(text.matches("CLI calls turned off").count(), 1, "{text}");
+    assert!(
+        text.contains("CLI calls are turned off (SQUAD_CLI_DAILY_MAX_CALLS=0)"),
+        "{text}"
+    );
+    assert!(!text.contains("cli:muse attempt"), "{text}");
+    assert!(!t.path().join("fixture/spawns").exists());
+    assert!(server.chat_bodies().is_empty());
+}

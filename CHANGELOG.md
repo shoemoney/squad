@@ -6,13 +6,29 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Fix CLI-seat proof scope by OS, local dispatch queuing, 80×24 recovery menus,
+  Muse's proven token cap, and actionable doctor/proof/call-cap messages.
+
+- Optional CLI writers gain a fake-only harness, supervised streaming, nonce answer extraction, zero-dollar plans, live seat state, backend-first quotes and TUI failure choices. Muse 1.4.28 is admitted; other kinds remain held. Re-proof commands refuse incomplete inspection evidence; automatic paid fallback remains deferred.
+
 ### Added
 
-- Optional CLI seats: foundations, nothing enabled; OpenRouter stays the default. Adds configuration/trust, private probe and pin foundations, and `squad doctor --seats`; every CLI kind remains unadmitted.
+- CLI-seat admission work adds an explicit private-home prover example and atomic daily spawn counting. Codex 0.177.3 fails patch-tool removal; Muse Code 1.4.28 uses a schema-versioned owned profile and has passed complete admission proofs. Inspection alone never admits a kind.
+
+- **Optional CLI seats (preview):** Muse Code 1.4.28 (1.4.28-R10562.1) is the first admitted writer backend. Adds real Muse event streaming, per-attempt enterprise preflight, complete local re-proof, five-minute health caching, live pin/proof reload, separate quota and savings lines, and explicit priced OpenRouter choices. All other CLI kinds remain unadmitted; default OpenRouter behavior is unchanged.
 
 - **`squad_plan_feature` takes `focus`**, like `squad_code_review`: repo-relative files or folders, and only those are read. A repo too big for every model's window can now be planned against the parts that matter instead of copied into a smaller folder first. The same rules apply: no `..`, no absolute paths, at most 200 entries. For both tools `.` now means the whole repository and `src/./lib.rs` reads as `src/lib.rs` (before, either matched nothing).
 
 ### Fixed
+
+- CLI seats now fail closed on unknown Muse launchers or missing runtime pins. Doctor shares local-proof readiness with dispatch and reports held writer kinds as blocked. Recovery keeps active input, cancelled proofs recommend Back, and inventory contention has a cancellable three-check limit. Quotes and proof notices disclose Muse Contributor defaults and the forced per-call opt-out.
+
+- CLI writer recovery retains every concurrent failure and every quote-time seat problem. Leaving a member out works on later ideas and code jobs in the same session.
+- Muse uses the shipped version’s Linux admission proof; macOS and other versions require a complete local proof. Proof screens show quota use and distinguish cancellation from failure; local web recovery text follows the actual problem.
+- Slow Muse inventory checks no longer hold the daily counter lock. Lowering concurrency preserves in-flight accounting. Savings now reflect net shared-model cache effects, and terminal, web and estimate retain all quote notes.
+- Approved CLI writer runs save secret-free per-seat kind/version/model/flags/auth records in `cli-seats.json`; older folders remain readable. Validation docs record the real missing-marker answer and explicit retry.
+
+- CLI writers now distinguish skipped work and proof failures, retain every seat problem, recheck integrity after bounded counter waits, and show the CLI seats’ gross OpenRouter counterfactual separately from net estimated OpenRouter savings, including shared-model cache effects. Muse logged-out, quota and malformed-event outcomes stop without automatic retries.
 
 - CLI-seat confirmation accepts internal Qwen package symlinks, recognizes native Codex installs without a standalone marker, and identifies Gemini by its own package manifest before bounded traversal. Version 2 runtime pins bind link text and file digests; earlier runtime pins need confirmation again. Refused interpreter PATH candidates no longer hide later safe entries.
 - CLI-seat hashing and inventory rechecks run on the blocking pool and share file digests within a run. Doctor uses production health results, explains gate/pin reasons, names the actual configuration source to repair and reads daily counts without creating locks, including on read-only storage. Filesystem failures include the private-workspace message, path, cause and next step; confirmation timeout and spawn errors also give a next step.
