@@ -205,11 +205,12 @@ pub async fn confirm_with(
         interp_sha256,
     };
     let settings = CliSettings::default();
-    let mut ws = workspace::Workspace::create(kind, "confirm", env, &settings, false, cancel)
+    let ws = workspace::Workspace::create(kind, "confirm", env, &settings, false, cancel)
         .await
         .map_err(|e| e.message)?;
+    let ws = std::sync::Arc::new(ws);
     let result = run::probe(&pin, &["--version"], &ws, &settings, cancel, budget).await;
-    let clean = ws.finish().map_err(|e| e.message);
+    let clean = workspace::Workspace::finish_shared(ws).map_err(|e| e.message);
     let out = result.map_err(|e| e.message)?;
     clean?;
     if !out.status.success() {

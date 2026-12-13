@@ -353,6 +353,15 @@ impl Workspace {
         }
         Ok(())
     }
+    pub fn finish_shared(ws: std::sync::Arc<Self>) -> Result<(), Error> {
+        match std::sync::Arc::try_unwrap(ws) {
+            Ok(mut ws) => ws.finish(),
+            Err(_) => Err(Error::new(
+                CliOutcome::Failed(-1),
+                "CLI workspace is still in use",
+            )),
+        }
+    }
     pub fn finish(&mut self) -> Result<(), Error> {
         let mut result = Ok(());
         for c in &self.credentials {
@@ -374,7 +383,6 @@ impl Workspace {
             let _ = fs::remove_file(&c.private);
         }
         self.credentials.clear();
-        self.guard.take();
         if let Some(t) = self.temp.take() {
             if self.keep {
                 let _ = t.keep();
@@ -382,6 +390,7 @@ impl Workspace {
                 t.close().map_err(Error::io)?;
             }
         }
+        self.guard.take();
         result
     }
     fn owned_profiles(&self) -> Result<(), Error> {
@@ -405,14 +414,10 @@ impl Workspace {
 }
 impl Drop for Workspace {
     fn drop(&mut self) {
-        // On cancellation remove login copies before any retained scratch.
-        for c in &self.credentials {
-            let _ = fs::remove_file(&c.private);
-        }
-        self.credentials.clear();
-        self.guard.take();
+        let _ = self.finish();
     }
 }
+
 fn write_bytes(p: &Path, bytes: &[u8]) -> Result<(), Error> {
     use std::io::Write;
     let dir = p
@@ -685,5 +690,67 @@ mod tests {
         fs::write(real.join(".codex/auth.json"), "other").unwrap();
         assert_eq!(w.finish().unwrap_err().outcome, CliOutcome::Unconfirmed);
         assert_eq!(fs::read(real.join(".codex/auth.json")).unwrap(), b"other");
+    }
+}
+
+#[cfg(all(test, unix))]
+mod process_tests {
+    use super::*;
+    use std::io::Write;
+    #[tokio::test]
+    async fn credential_process_worker() {
+        let Some(root) = std::env::var_os("SQUAD_TEST_CREDENTIAL_ROOT") else {
+            return;
+        };
+        let root = PathBuf::from(root);
+        let home = root.join("fake-home");
+        let mut w =
+            Workspace::scratch(CliKind::Kimi, "process", &root.join("root"), &home, false).unwrap();
+        w.copy_login(&home, &root.join("data"), &CancellationToken::new())
+            .await
+            .unwrap();
+        let before = fs::read_to_string(&w.credentials[0].private).unwrap();
+        let mut log = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(root.join("sequence"))
+            .unwrap();
+        writeln!(log, "{before}").unwrap();
+        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        let n = before.parse::<u32>().unwrap();
+        fs::write(&w.credentials[0].private, (n + 1).to_string()).unwrap();
+        w.finish().unwrap();
+    }
+    #[tokio::test]
+    async fn two_credential_processes_refresh_in_sequence() {
+        let t = tempfile::tempdir().unwrap();
+        let cred = t
+            .path()
+            .join("fake-home/.kimi-code/credentials/kimi-code.json");
+        fs::create_dir_all(cred.parent().unwrap()).unwrap();
+        fs::write(&cred, "0").unwrap();
+        let launch = || {
+            let mut c = tokio::process::Command::new(std::env::current_exe().unwrap());
+            c.args([
+                "--exact",
+                "cli_seats::workspace::process_tests::credential_process_worker",
+                "--nocapture",
+            ])
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("SQUAD_TEST_CREDENTIAL_ROOT", t.path())
+            .kill_on_drop(true);
+            c.spawn().unwrap()
+        };
+        let mut a = launch();
+        let mut b = launch();
+        assert!(a.wait().await.unwrap().success());
+        assert!(b.wait().await.unwrap().success());
+        assert_eq!(
+            fs::read_to_string(t.path().join("sequence")).unwrap(),
+            "0\n1\n"
+        );
+        assert_eq!(fs::read(cred).unwrap(), b"2");
+        assert_eq!(fs::read_dir(t.path().join("root")).unwrap().count(), 0);
     }
 }

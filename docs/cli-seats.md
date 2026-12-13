@@ -22,7 +22,7 @@ config-folder file. `seats.env` beside the config-folder `.env` is always read, 
 when a launch-folder file was selected. Only seat/CLI keys are read from `seats.env`.
 Precedence: process environment, then seats.env, then the selected file.
 Doctor names ignored launch keys and selected-file keys shadowed by seats.env.
-No file is written by loading configuration or inspecting seats.
+Loading and inspecting seats never writes configuration or call records; reading an existing call record may create its advisory lock file.
 
 Member keys are `SQUAD_SEAT_<NICK>`. Role keys are `SQUAD_LEADER_SEAT`,
 `SQUAD_DEBATE_SEAT_A`, `SQUAD_DEBATE_SEAT_B`, `SQUAD_DEBATE_SEAT_JUDGE`.

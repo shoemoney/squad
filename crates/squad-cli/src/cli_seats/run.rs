@@ -47,7 +47,35 @@ async fn drain<R: tokio::io::AsyncRead + Unpin>(mut r: R, cap: usize) -> std::io
         data.extend_from_slice(&block[..n]);
     }
 }
+struct ProbeWait(CancellationToken);
+impl Drop for ProbeWait {
+    fn drop(&mut self) {
+        self.0.cancel();
+    }
+}
+/// The task owns a scratch-home reference through reaping and credential cleanup.
 pub async fn probe(
+    pin: &Pin,
+    args: &[&str],
+    ws: &std::sync::Arc<Workspace>,
+    settings: &CliSettings,
+    cancel: &CancellationToken,
+    budget: Duration,
+) -> Result<Output, workspace::Error> {
+    let stop = cancel.child_token();
+    let _wait = ProbeWait(stop.clone());
+    let pin = pin.clone();
+    let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+    let ws = ws.clone();
+    let settings = settings.clone();
+    tokio::spawn(async move {
+        let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+        supervise(&pin, &refs, &ws, &settings, &stop, budget).await
+    })
+    .await
+    .map_err(|_| workspace::Error::new(CliOutcome::Failed(-1), "CLI probe supervisor failed"))?
+}
+async fn supervise(
     pin: &Pin,
     args: &[&str],
     ws: &Workspace,
@@ -55,6 +83,12 @@ pub async fn probe(
     cancel: &CancellationToken,
     budget: Duration,
 ) -> Result<Output, workspace::Error> {
+    if budget.is_zero() {
+        return Err(workspace::Error::new(
+            CliOutcome::Timeout,
+            "CLI probe timed out",
+        ));
+    }
     if settings.off {
         return Err(workspace::Error::new(
             CliOutcome::NotAdmitted,
@@ -188,6 +222,7 @@ mod tests {
             false,
         )
         .unwrap();
+        let w = std::sync::Arc::new(w);
         let p = pin(Path::new("/bin/echo"));
         let o = probe(
             &p,
@@ -233,6 +268,7 @@ mod tests {
             false,
         )
         .unwrap();
+        let w = std::sync::Arc::new(w);
         let script = t.path().join("env-cli");
         fs::write(&script,"#!/usr/bin/env node\nprintf '%s\\n' \"${NODE_OPTIONS-unset}:${LD_PRELOAD-unset}:$PATH\"\n").unwrap();
         fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
@@ -252,5 +288,108 @@ mod tests {
         let out = String::from_utf8(o.stdout).unwrap();
         assert!(out.starts_with("unset:unset:"));
         assert!(out.ends_with("/usr/bin:/bin\n"));
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod cleanup_tests {
+    use super::*;
+    use std::{fs, os::unix::fs::PermissionsExt, sync::Arc};
+    fn running(pid: u32) -> bool {
+        fs::read_to_string(format!("/proc/{pid}/stat"))
+            .ok()
+            .and_then(|s| {
+                s.rsplit_once(") ")
+                    .map(|(_, state)| !state.starts_with('Z'))
+            })
+            .unwrap_or(false)
+    }
+    async fn wait_file(p: &std::path::Path) {
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !p.exists() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+    #[tokio::test]
+    async fn exit_timeout_cancel_and_drop_kill_grandchildren() {
+        for path in ["exit", "timeout", "cancel", "drop"] {
+            let t = tempfile::tempdir().unwrap();
+            let child_pid = t.path().join("pid");
+            let script = t.path().join("fake-cli");
+            let tail = if path == "exit" { "exit 0" } else { "wait" };
+            fs::write(&script,format!("#!/bin/sh\nsh -c 'trap \"\" TERM; exec sleep 60' >/dev/null 2>&1 &\necho $! > '{}'\n{tail}\n",child_pid.display())).unwrap();
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+            let interp = fs::canonicalize("/bin/sh").unwrap();
+            let pin = Pin {
+                sha256: detect::hash(&script).unwrap(),
+                bin: script,
+                version: "1".into(),
+                runtime_sha256: None,
+                interp_sha256: detect::hash(&interp),
+                interp: Some(interp),
+            };
+            let w = Arc::new(
+                Workspace::scratch(
+                    super::super::CliKind::Codex,
+                    "cleanup",
+                    &t.path().join("root"),
+                    &t.path().join("home"),
+                    false,
+                )
+                .unwrap(),
+            );
+            let scratch = w.dir.clone();
+            let cancel = CancellationToken::new();
+            let c = cancel.clone();
+            let wc = w.clone();
+            let task = tokio::spawn(async move {
+                probe(
+                    &pin,
+                    &["--version"],
+                    &wc,
+                    &CliSettings::default(),
+                    &c,
+                    if path == "timeout" {
+                        Duration::from_millis(80)
+                    } else {
+                        Duration::from_secs(2)
+                    },
+                )
+                .await
+            });
+            wait_file(&child_pid).await;
+            let pid = fs::read_to_string(&child_pid)
+                .unwrap()
+                .trim()
+                .parse::<u32>()
+                .unwrap();
+            if path == "cancel" {
+                cancel.cancel();
+            }
+            if path == "drop" {
+                task.abort();
+            }
+            let out = task.await;
+            match path {
+                "exit" => assert!(out.unwrap().unwrap().status.success()),
+                "timeout" => assert_eq!(out.unwrap().unwrap_err().outcome, CliOutcome::Timeout),
+                "cancel" => assert_eq!(out.unwrap().unwrap_err().outcome, CliOutcome::Cancelled),
+                "drop" => assert!(out.unwrap_err().is_cancelled()),
+                _ => unreachable!(),
+            }
+            drop(w);
+            tokio::time::timeout(Duration::from_secs(2), async {
+                while running(pid) || scratch.exists() {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            })
+            .await
+            .unwrap();
+            assert!(!running(pid));
+            assert!(!scratch.exists());
+        }
     }
 }

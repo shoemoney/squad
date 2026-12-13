@@ -86,7 +86,11 @@ pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
 pub fn flag_contract(kind: CliKind, help: &str) -> Vec<String> {
     kind.required_flags()
         .iter()
-        .filter(|f| !help.contains(**f))
+        .filter(|f| {
+            !help
+                .split(|c: char| c.is_whitespace() || matches!(c, ',' | '[' | ']' | '=' | '<'))
+                .any(|word| word == **f)
+        })
         .map(|f| f.to_string())
         .collect()
 }
@@ -142,31 +146,38 @@ async fn check_inner(
     }
     let result = async {
         #[cfg(test)]
-        let mut ws = if synthetic {
+        let ws = if synthetic {
             workspace::Workspace::synthetic(kind, env, cancel).await?
         } else {
             workspace::Workspace::create(kind, "health", env, settings, true, cancel).await?
         };
         #[cfg(not(test))]
-        let mut ws =
-            workspace::Workspace::create(kind, "health", env, settings, true, cancel).await?;
+        let ws = workspace::Workspace::create(kind, "health", env, settings, true, cancel).await?;
+        let ws = std::sync::Arc::new(ws);
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
         let version = run::probe(
             pin,
             &["--version"],
             &ws,
             settings,
             cancel,
-            Duration::from_secs(10),
+            deadline.saturating_duration_since(tokio::time::Instant::now()),
         )
         .await?;
         h.version = String::from_utf8_lossy(&version.stdout).trim().to_string();
+        if !version.status.success() || h.version != pin.version {
+            return Err(workspace::Error::new(
+                CliOutcome::Unconfirmed,
+                "CLI version changed; confirm again",
+            ));
+        }
         let help = run::probe(
             pin,
             &["--help"],
             &ws,
             settings,
             cancel,
-            Duration::from_secs(10),
+            deadline.saturating_duration_since(tokio::time::Instant::now()),
         )
         .await?;
         h.missing_flags = flag_contract(kind, &String::from_utf8_lossy(&help.stdout));
@@ -178,12 +189,12 @@ async fn check_inner(
                 &ws,
                 settings,
                 cancel,
-                Duration::from_secs(10),
+                deadline.saturating_duration_since(tokio::time::Instant::now()),
             )
             .await?;
             h.auth = auth_from_status(kind, &String::from_utf8_lossy(&status.stdout));
         }
-        ws.finish()?;
+        workspace::Workspace::finish_shared(ws)?;
         Ok::<_, workspace::Error>(())
     }
     .await;
@@ -197,7 +208,11 @@ async fn check_inner(
         };
     }
     if let Err(e) = result {
-        h.outcome = Some(e.outcome);
+        h.outcome = Some(if e.outcome == CliOutcome::Timeout {
+            CliOutcome::AuthUnknown
+        } else {
+            e.outcome
+        });
         h.detail = e.message;
     }
     h
@@ -274,5 +289,137 @@ mod tests {
             classify(CliKind::Qwen, Some(55), "quota"),
             CliOutcome::Protocol
         );
+    }
+}
+
+#[cfg(all(test, unix))]
+mod synthetic_tests {
+    use super::*;
+    use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf};
+    fn fixture(status: &str) -> (tempfile::TempDir, Pin, BTreeMap<String, String>) {
+        let t = tempfile::tempdir().unwrap();
+        let bin = t.path().join("fake-cli");
+        let trace = t.path().join("trace");
+        let help = CliKind::Codex.required_flags().join(" ");
+        fs::write(&bin,format!("#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\ncase \"$1\" in\n--version) echo fake-1;;\n--help) echo '{}';;\nlogin) {};;\nesac\n",trace.display(),help,status)).unwrap();
+        fs::set_permissions(&bin, fs::Permissions::from_mode(0o700)).unwrap();
+        let interp = fs::canonicalize("/bin/sh").unwrap();
+        let p = Pin {
+            sha256: detect::hash(&bin).unwrap(),
+            bin,
+            version: "fake-1".into(),
+            runtime_sha256: None,
+            interp_sha256: detect::hash(&interp),
+            interp: Some(interp),
+        };
+        let home = t.path().join("home");
+        fs::create_dir_all(home.join(".codex")).unwrap();
+        fs::write(home.join(".codex/auth.json"), "synthetic-login").unwrap();
+        let e = [
+            ("HOME".into(), home.display().to_string()),
+            ("XDG_RUNTIME_DIR".into(), t.path().display().to_string()),
+            (
+                "SQUAD_DATA_DIR".into(),
+                t.path().join("data").display().to_string(),
+            ),
+        ]
+        .into();
+        (t, p, e)
+    }
+    #[tokio::test]
+    async fn synthetic_health_checks_flags_auth_and_probe_argv() {
+        for (status, want) in [
+            ("echo 'not logged in'", Some(CliOutcome::LoggedOut)),
+            ("echo 'api key'", Some(CliOutcome::ApiBilling)),
+            ("echo 'unknown account'", Some(CliOutcome::AuthUnknown)),
+            ("echo '{\"synthetic\":true,\"auth\":\"plan\"}'", None),
+        ] {
+            let (t, p, e) = fixture(status);
+            let h = check_inner(
+                CliKind::Codex,
+                &p,
+                &e,
+                &CliSettings::default(),
+                &CancellationToken::new(),
+                true,
+            )
+            .await;
+            assert_eq!(h.outcome, want, "{h:?}");
+            assert!(h.flags_ok);
+            let trace = fs::read_to_string(t.path().join("trace")).unwrap();
+            assert_eq!(trace, "--version\n--help\nlogin status\n");
+            assert_eq!(
+                fs::read(t.path().join("home/.codex/auth.json")).unwrap(),
+                b"synthetic-login"
+            );
+        }
+    }
+    #[tokio::test]
+    async fn missing_login_and_unsafe_root_have_distinct_outcomes() {
+        let (t, p, e) = fixture("echo unknown");
+        fs::remove_file(t.path().join("home/.codex/auth.json")).unwrap();
+        let h = check_inner(
+            CliKind::Codex,
+            &p,
+            &e,
+            &CliSettings::default(),
+            &CancellationToken::new(),
+            true,
+        )
+        .await;
+        assert_eq!(h.outcome, Some(CliOutcome::LoggedOut));
+        assert!(h.detail.contains("codex login"));
+        assert!(!h.detail.contains("workspace"));
+        assert!(!t.path().join("trace").exists());
+        fs::write(t.path().join("AGENTS.md"), "marker").unwrap();
+        let h = check_inner(
+            CliKind::Codex,
+            &p,
+            &e,
+            &CliSettings::default(),
+            &CancellationToken::new(),
+            true,
+        )
+        .await;
+        assert_eq!(h.outcome, Some(CliOutcome::UnsafeRoot));
+        assert!(h.detail.contains("AGENTS.md"));
+    }
+    #[tokio::test]
+    async fn a_hanging_probe_times_out() {
+        let (t, p, e) = fixture("sleep 60");
+        let start = std::time::Instant::now();
+        let h = check_inner(
+            CliKind::Codex,
+            &p,
+            &e,
+            &CliSettings::default(),
+            &CancellationToken::new(),
+            true,
+        )
+        .await;
+        assert_eq!(h.outcome, Some(CliOutcome::AuthUnknown));
+        assert!(start.elapsed() < Duration::from_secs(11));
+        assert_eq!(fs::read_dir(t.path().join("squad-cli")).unwrap().count(), 0);
+    }
+    #[tokio::test]
+    async fn missing_pin_fields_are_unconfirmed() {
+        let (_t, p, e) = fixture("echo unknown");
+        for which in 0..3 {
+            let mut p = p.clone();
+            match which {
+                0 => p.version.clear(),
+                1 => p.interp = None,
+                _ => p.interp_sha256 = None,
+            }
+            let h = check(CliKind::Codex, &p, &e).await;
+            assert_eq!(h.outcome, Some(CliOutcome::Unconfirmed));
+        }
+    }
+    #[test]
+    fn io_error_has_workspace_message_only() {
+        let e = workspace::Error::io(std::io::Error::other("synthetic"));
+        assert!(e.message.contains("could not create a private workspace"));
+        assert_ne!(e.outcome, CliOutcome::UnsafeRoot);
+        let _: PathBuf = "/tmp".into();
     }
 }
