@@ -321,6 +321,29 @@ pub(crate) async fn call_with_nonce(
     key: &crate::config::ApiKey,
     nonce: Option<&str>,
     dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    on_delta: impl FnMut(crate::openrouter::Delta),
+) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
+    call_tracked(
+        call, prefix, system, user, max_tokens, settings, env, semaphore, key, nonce, dispatched,
+        None, None, on_delta,
+    )
+    .await
+}
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn call_tracked(
+    call: &super::CliCall,
+    prefix: Option<&str>,
+    system: &str,
+    user: &str,
+    max_tokens: u64,
+    settings: &CliSettings,
+    env: &std::collections::BTreeMap<String, String>,
+    semaphore: std::sync::Arc<crate::cli_seats::calls::Limiter>,
+    key: &crate::config::ApiKey,
+    nonce: Option<&str>,
+    dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    framing: Option<std::sync::Arc<std::sync::atomic::AtomicU8>>,
+    mut turn: Option<super::record::Turn>,
     mut on_delta: impl FnMut(crate::openrouter::Delta),
 ) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
     if settings.off || !super::admitted(call.kind, settings) {
@@ -348,6 +371,7 @@ pub(crate) async fn call_with_nonce(
     }
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let mut task = tokio::spawn(async move {
+        let result = async {
         let _permit = tokio::select! {
             _ = stop.cancelled() => return Err(workspace::Error::new(CliOutcome::Cancelled,"Cancelled while waiting for the CLI")),
             p = semaphore.acquire_owned() => p,
@@ -448,7 +472,9 @@ pub(crate) async fn call_with_nonce(
                     text.push_str(&p.text);
                 }
             }
-            let text = super::extract::answer(&text, &nonce).map_err(|o| {
+            let extracted = super::extract::answer(&text, &nonce);
+            if let Some(framing) = &framing { framing.store(if extracted.is_ok() { 1 } else { 2 }, std::sync::atomic::Ordering::SeqCst); }
+            let text = extracted.map_err(|o| {
                 workspace::Error::new(
                     o,
                     "The answer was not in the expected format",
@@ -468,13 +494,18 @@ pub(crate) async fn call_with_nonce(
         }
         .await;
         workspace::combine_finish(result, Workspace::finish_shared(ws))
+        }.await.map_err(failure);
+        if let Some(turn) = &mut turn {
+            turn.finish(&result);
+        }
+        result
     });
     loop {
         tokio::select! {
             Some(delta) = rx.recv() => on_delta(delta),
             result = &mut task => {
                 while let Ok(delta) = rx.try_recv() { on_delta(delta); }
-                return result.map_err(|_| failure(workspace::Error::new(CliOutcome::LocalFailure,"CLI supervisor failed")))?.map_err(failure);
+                return result.map_err(|_| failure(workspace::Error::new(CliOutcome::LocalFailure,"CLI supervisor failed")))?;
             }
         }
     }
@@ -1375,7 +1406,7 @@ pub(crate) mod writer_tests {
     #[tokio::test]
     async fn four_muse_seats_at_concurrency_four_all_dispatch() {
         let t = workspace::test_dir();
-        let (c, s, e) = muse_fixture(t.path(), "muse-success");
+        let (c, s, e) = muse_fixture(t.path(), "muse-slow-inventory");
         let limiter = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(4));
         let mut tasks = tokio::task::JoinSet::new();
         for i in 0..4 {
@@ -1403,6 +1434,15 @@ pub(crate) mod writer_tests {
         while let Some(result) = tasks.join_next().await {
             assert!(result.unwrap().is_ok());
         }
+        let timeline =
+            std::fs::read_to_string(t.path().join("fixture/inventory-timeline")).unwrap();
+        assert_eq!(
+            timeline.lines().collect::<Vec<_>>(),
+            [
+                "start", "end", "start", "end", "start", "end", "start", "end"
+            ],
+            "same-process inventory must queue before the counter lock"
+        );
         assert_eq!(
             super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
                 .today(&CancellationToken::new())
@@ -1724,6 +1764,8 @@ pub(crate) mod writer_tests {
         let bin = root.join("fixture/fake-cli.py");
         let interp = fakecli::interpreter();
         let c = CliCall {
+            on_failure: crate::cli_seats::FailurePolicy::Ask,
+            openrouter_model: "vendor/own".into(),
             kind: CliKind::Codex,
             seat: "member:refresh".into(),
             bin: bin.clone(),
@@ -1878,6 +1920,8 @@ pub(crate) mod writer_tests {
         };
         (
             CliCall {
+                on_failure: crate::cli_seats::FailurePolicy::Ask,
+                openrouter_model: "vendor/own".into(),
                 kind: CliKind::Codex,
                 seat: "member:fake".into(),
                 bin,
@@ -2360,7 +2404,7 @@ pub(crate) mod writer_tests {
             s.daily_max_calls = 0;
             assert_eq!(
                 invoke(&c, &s, &e, None).await.unwrap_err().cli,
-                Some(CliOutcome::CallCap)
+                Some(CliOutcome::CallsOff)
             );
             assert!(!t.path().join("fixture/spawns").exists());
             assert_eq!(body_bytes(None, "é", "界") - body_bytes(None, "e", "x"), 3);
@@ -2385,6 +2429,8 @@ mod writer_drop_tests {
             interp: Some(interp),
         };
         let call = super::super::CliCall {
+            on_failure: crate::cli_seats::FailurePolicy::Ask,
+            openrouter_model: "vendor/own".into(),
             kind: super::super::CliKind::Codex,
             seat: "member:cancel".into(),
             bin,

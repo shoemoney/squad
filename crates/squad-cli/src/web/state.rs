@@ -1524,6 +1524,7 @@ impl Inner {
             add("blow".into(), &self.state.blow.rule);
         }
         RunCosts {
+            cli: None,
             stages,
             total_micros: self.state.earlier_micros + self.spent(),
             blow: self.state.blow.tally,
@@ -1653,7 +1654,7 @@ impl Inner {
                                 p.outcome.label()
                             },
                             p.detail,
-                            p.options(*phase == Kind::Members).join(" / ")
+                            p.stage_options(*phase, *phase == Kind::Members).join(" / ")
                         )
                     })
                     .collect::<Vec<_>>()

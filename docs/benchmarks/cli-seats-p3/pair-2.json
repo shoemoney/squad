@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "pair": 2,
+  "firstArm": "B",
+  "roster": "Squad defaults; B routes all fitting members and leader to Muse",
+  "arms": {
+    "B": {
+      "complete": false,
+      "actualMicros": 0,
+      "maxUsd": 5,
+      "startedAt": null,
+      "endedAt": "2026-12-13T13:00:58.753424394+00:00",
+      "lastPackCallEndedAt": "2026-12-13T12:58:52.651920715+00:00",
+      "stopReason": "CLI prompt limit",
+      "cliCalls": 5,
+      "seatFallbacks": 0,
+      "turns": [
+        {
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "completionTokens": null,
+          "costMicros": null,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:53:38.824796619+00:00",
+          "framing": "valid",
+          "model": "cli:muse",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": null,
+          "seat": "member:kimi"
+        },
+        {
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "completionTokens": null,
+          "costMicros": null,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:54:58.491956052+00:00",
+          "framing": "valid",
+          "model": "cli:muse",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": null,
+          "seat": "member:gpt"
+        },
+        {
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "completionTokens": null,
+          "costMicros": null,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:56:17.669949860+00:00",
+          "framing": "valid",
+          "model": "cli:muse",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": null,
+          "seat": "member:haiku"
+        },
+        {
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "completionTokens": null,
+          "costMicros": null,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:57:35.805417469+00:00",
+          "framing": "valid",
+          "model": "cli:muse",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": null,
+          "seat": "member:gemini"
+        },
+        {
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "completionTokens": null,
+          "costMicros": null,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:58:52.651920715+00:00",
+          "framing": "valid",
+          "model": "cli:muse",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": null,
+          "seat": "member:grok"
+        }
+      ],
+      "quality": null,
+      "sectionCompleteness": {
+        "writerComplete": 5,
+        "writerTotal": 5,
+        "ultimate": null
+      },
+      "wordCounts": {
+        "writers": [
+          4071,
+          4788,
+          3590,
+          4375,
+          5104
+        ],
+        "writerTotal": 21928,
+        "ultimate": null
+      },
+      "prdMetrics": [
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 4071
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 4788
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-grok.prd.md",
+          "missingSections": [],
+          "words": 3590
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-haiku.prd.md",
+          "missingSections": [],
+          "words": 4375
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-kimi.prd.md",
+          "missingSections": [],
+          "words": 5104
+        }
+      ],
+      "packSha256": "6fccb7541f640eddaddb3b3b5754227359ddc3bbffabeba370b5c11f3b9764e2"
+    }
+  },
+  "comparableCompleteRun": false
+}

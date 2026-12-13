@@ -24,6 +24,36 @@ pub struct SeatProblem {
     pub openrouter_model: String,
 }
 impl SeatProblem {
+    pub fn stage_options(&self, stage: Kind, can_skip: bool) -> Vec<String> {
+        let mut options = self.options(can_skip);
+        if self.seat == "leader"
+            && !self.proof
+            && matches!(
+                self.outcome,
+                CliOutcome::Quota
+                    | CliOutcome::Timeout
+                    | CliOutcome::Protocol
+                    | CliOutcome::NoText
+                    | CliOutcome::Failed(_)
+                    | CliOutcome::CallCap
+                    | CliOutcome::CallsOff
+            )
+        {
+            options.retain(|s| s != "Leave it failed");
+            if stage == Kind::Blow {
+                options[0] = "Run Blow it up again with the leader on OpenRouter (the attacks run again; price shown next) (recommended)".into();
+                if let Some(retry) = options
+                    .iter_mut()
+                    .find(|s| s.starts_with("Try the CLI again"))
+                {
+                    *retry = "Run it again on the CLI".into();
+                }
+            } else {
+                options[0] = "Combine on OpenRouter (price shown next) (recommended)".into();
+            }
+        }
+        options
+    }
     pub fn options(&self, can_skip: bool) -> Vec<String> {
         if self.proof && self.outcome == CliOutcome::Cancelled {
             return vec![
@@ -115,6 +145,7 @@ impl SeatProblem {
             && !matches!(
                 self.outcome,
                 CliOutcome::CallCap
+                    | CliOutcome::CallsOff
                     | CliOutcome::Unconfirmed
                     | CliOutcome::TooBig
                     | CliOutcome::UnsafeRoot
@@ -310,6 +341,8 @@ impl Shared {
             return Err(QuoteErr::Seat(vec![p]));
         }
         let call = CliCall {
+            on_failure: settings.on_failure,
+            openrouter_model: model.into(),
             kind,
             seat: seat.into(),
             bin: pin.bin.clone(),
@@ -348,6 +381,13 @@ impl Shared {
             .filter(|n| *n > 0)
             .zip(saving)
             .map(|(n, share)| (share.saturating_mul(100).saturating_add(n / 2) / n).min(100) as u8);
+        *self.seat_baseline.lock().unwrap() = Some((typical, pct));
+        if let Some(folder) = self.run_folder.lock().unwrap().as_ref() {
+            crate::files::update_cli_record(folder, |r| {
+                r.counterfactual_typical_micros = typical;
+                r.estimated_saving_pct = pct;
+            });
+        }
         let cli_count = cli.len();
         let _ = self.tx.send(Ev::Seats(SeatQuote {
             cli,
@@ -366,6 +406,238 @@ impl Shared {
             Ok(used) => format!("CLI calls: about {} for this step · {} of {} used today · {} left (SQUAD_CLI_DAILY_MAX_CALLS){}",cli_count,used,cap,cap.saturating_sub(used),if cli_count as u64 > cap.saturating_sub(used) {" · Warning: this step may exceed the cap"} else {""}),
             Err(e) => format!("CLI daily count unavailable: {e}"),
         }]);
+    }
+    /// Price the paid policy before approval, using the same steps execution will walk.
+    pub(super) fn seat_paid_steps(
+        &self,
+        catalog: &Catalog,
+        plan: &CallPlan,
+        own: &str,
+        chars: usize,
+    ) -> Result<Vec<Step>, String> {
+        use cli_seats::FailurePolicy;
+        let policy = plan
+            .cli
+            .as_ref()
+            .map_or(cli_seats::FailurePolicy::Ask, |c| c.on_failure);
+        if plan.cli.is_none() || matches!(policy, FailurePolicy::Ask | FailurePolicy::Fail) {
+            return Ok(Vec::new());
+        }
+        let leader = plan.cli.as_ref().is_some_and(|c| c.seat == "leader");
+        let models = std::iter::once(own.to_owned()).chain(
+            self.cfg
+                .fallback_models
+                .iter()
+                .filter(|_| !leader && policy == FailurePolicy::Fallbacks)
+                .cloned(),
+        );
+        let mut steps = Vec::new();
+        for model in models {
+            if steps.iter().any(|s: &Step| s.model == model) {
+                continue;
+            }
+            let info = catalog.priced(&model).map_err(|_| {
+                "The OpenRouter fallback you asked for cannot be priced, so nothing was sent."
+                    .to_owned()
+            })?;
+            if !self.fits(
+                info,
+                chars,
+                if leader {
+                    FIT_OUTPUT_TOKENS
+                } else {
+                    MEMBER_FIT_OUTPUT_TOKENS
+                },
+            ) {
+                return Err(format!(
+                    "The OpenRouter fallback {model} cannot hold this prompt. Nothing was sent. Next: use ask policy or choose a larger fallback."
+                ));
+            }
+            let paid = self.plan_with(
+                info,
+                chars,
+                plan.max_tokens,
+                if leader {
+                    money::LEADER_EFFORT
+                } else {
+                    money::MEMBER_EFFORT
+                },
+            )?;
+            steps.push(Step { model, plan: paid });
+        }
+        Ok(steps)
+    }
+    pub(super) fn add_seat_fallback(
+        &self,
+        quote: &mut Quote,
+        catalog: &Catalog,
+        plan: &CallPlan,
+        own: &str,
+        chars: usize,
+    ) -> Result<(), QuoteErr> {
+        let steps = self.seat_paid_steps(catalog, plan, own, chars)?;
+        if steps.is_empty() {
+            return Ok(());
+        }
+        let bound: Micros = steps
+            .iter()
+            .map(|s| s.plan.max_micros * ATTEMPTS as u64)
+            .sum();
+        let extra = quote.extra.get_or_insert_with(|| QuoteLine {
+            label: String::new(),
+            model: String::new(),
+            micros: 0,
+        });
+        extra.micros += bound;
+        extra
+            .label
+            .push_str("; if a plan CLI fails: this seat's OpenRouter model, up to 3 tries");
+        Ok(())
+    }
+    pub(super) fn own_seat_model(&self, seat: &str) -> String {
+        if seat == "leader" {
+            return self.leader_model();
+        }
+        self.cfg
+            .members
+            .iter()
+            .find(|m| cli_seats::member_seat(&m.nick) == seat)
+            .map(|m| self.swapped(&m.model))
+            .unwrap_or_default()
+    }
+    pub(super) fn failed_seat(
+        &self,
+        plan: &CallPlan,
+        stage: Kind,
+        outcome: Option<CliOutcome>,
+        detail: &str,
+    ) {
+        if let Some(call) = &plan.cli {
+            let _ = self.tx.send(Ev::SeatIssue {
+                kind: stage,
+                problems: vec![self.seat_problem(
+                    &call.seat,
+                    &self.own_seat_model(&call.seat),
+                    call.kind,
+                    outcome.unwrap_or(CliOutcome::Failed(-1)),
+                    detail,
+                )],
+            });
+        }
+    }
+    pub(super) async fn stage_baseline(
+        &self,
+        catalog: &Catalog,
+        entries: &[(&str, &str, &CallPlan, u64)],
+        chars: usize,
+    ) {
+        let mut cli = Vec::new();
+        let mut baseline = Some(0u64);
+        let mut gross = Some(0u64);
+        let mut actual = 0;
+        for (seat, model, plan, out) in entries {
+            let typical = catalog.priced(model).ok().and_then(|info| {
+                let worst = self
+                    .plan_with(info, chars, plan.max_tokens, money::LEADER_EFFORT)
+                    .ok()?
+                    .max_micros;
+                let hot = self
+                    .warm
+                    .lock()
+                    .unwrap()
+                    .get(*model)
+                    .is_some_and(|t| t.elapsed() < info.cache_lifetime());
+                Some(
+                    money::usd_up(money::typical_call_usd(
+                        info,
+                        money::input_tokens(chars),
+                        self.ctx().map_or(0, |c| c.tokens),
+                        hot,
+                        *out,
+                    ))
+                    .min(worst),
+                )
+            });
+            baseline = baseline.zip(typical).map(|(a, b)| a + b);
+            if let Some(call) = &plan.cli {
+                gross = gross.zip(typical).map(|(a, b)| a + b);
+                cli.push(CliLine {
+                    who: seat.strip_prefix("member:").unwrap_or(seat).to_string(),
+                    kind: call.kind,
+                    model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
+                    version: call.pin.version.clone(),
+                });
+            } else {
+                actual += typical.unwrap_or(plan.max_micros);
+            }
+        }
+        self.baseline_notes(cli, baseline, actual, gross).await;
+    }
+    pub(super) async fn baseline_later(&self, blow: bool) -> Option<Micros> {
+        self.later_cost(blow, true).await
+    }
+    pub(super) async fn later_cost(&self, blow: bool, counterfactual: bool) -> Option<Micros> {
+        let catalog = self.catalog().await.ok()?;
+        let pack = self.ctx().map_or(0, |c| c.tokens);
+        let n = self.cfg.members.len() as u64;
+        let model = self.leader_model();
+        let leader_cli = self.seat_kind("leader").is_some();
+        let warm = self.warm.lock().unwrap().clone();
+        let hot = |info: &ModelInfo| {
+            warm.get(&info.id)
+                .is_some_and(|t| t.elapsed() < info.cache_lifetime())
+        };
+        let members: Vec<_> = self
+            .cfg
+            .members
+            .iter()
+            .map(|m| {
+                (
+                    self.swapped(&m.model),
+                    self.seat_kind(&cli_seats::member_seat(&m.nick)).is_some(),
+                )
+            })
+            .collect();
+        let mut usd = 0.;
+        let prompt = money::TYPICAL_PROMPT_TOKENS;
+        if leader_cli == counterfactual {
+            let info = catalog.priced(&model).ok()?;
+            let writer_hot = members
+                .iter()
+                .any(|(m, cli)| m == &model && (counterfactual || !cli));
+            usd += money::typical_call_usd(
+                info,
+                prompt + n * money::TYPICAL_PRD_TOKENS,
+                pack,
+                hot(info) || writer_hot,
+                money::TYPICAL_COMBINE_OUT,
+            );
+        }
+        if blow {
+            for (model, cli) in &members {
+                if *cli == counterfactual {
+                    let info = catalog.priced(model).ok()?;
+                    usd += money::typical_call_usd(
+                        info,
+                        prompt + money::TYPICAL_ULTIMATE_TOKENS,
+                        pack,
+                        true,
+                        money::TYPICAL_ATTACK_OUT,
+                    );
+                }
+            }
+            if leader_cli == counterfactual {
+                let info = catalog.priced(&model).ok()?;
+                usd += money::typical_call_usd(
+                    info,
+                    prompt + money::TYPICAL_ULTIMATE_TOKENS + n * money::TYPICAL_ATTACK_OUT,
+                    pack,
+                    true,
+                    money::TYPICAL_RULING_OUT,
+                );
+            }
+        }
+        Some(money::usd_up(usd))
     }
     pub(super) fn persist_pin(&self, cli: CliKind, pin: &cli_seats::Pin) -> Result<(), String> {
         self.persist_seat_lines(&cli_seats::detect::pin_lines(cli, pin))

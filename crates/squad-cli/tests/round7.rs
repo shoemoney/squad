@@ -655,6 +655,7 @@ fn r8_a_reopened_finale_reads_stored_times_and_counts_or_says_earlier_session() 
     run.v2 = Some(saved("# V2\n\nrevised", "a-ultimate-v2.prd.md"));
     run.findings = Some(saved("# F", "a-blow-it-up.md"));
     run.costs = Some(RunCosts {
+        cli: None,
         code: None,
         stages: ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
             .iter()
@@ -689,6 +690,7 @@ fn r8_a_reopened_finale_reads_stored_times_and_counts_or_says_earlier_session() 
     assert!(!text.contains("under a minute"), "{text}");
     // An old folder: no times, no counts.
     run.costs = Some(RunCosts {
+        cli: None,
         code: None,
         stages: vec![],
         total_micros: 185_100,
@@ -809,6 +811,7 @@ fn r8b_a_retry_after_reopen_keeps_the_other_stage_times_and_times_only_its_write
     let mut run = run_on_disk(185_100);
     run.dir.path = dir.path().to_path_buf();
     run.costs = Some(RunCosts {
+        cli: None,
         code: None,
         stages: nicks
             .iter()

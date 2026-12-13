@@ -450,7 +450,13 @@ pub fn per_million(per_token: f64) -> f64 {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+pub struct CacheTokens {
+    pub read: Option<u64>,
+    pub write: Option<u64>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Usage {
+    pub cache: Option<Box<CacheTokens>>,
     pub prompt_tokens: Option<u64>,
     pub completion_tokens: Option<u64>,
     /// Dollars billed, as reported by OpenRouter.
@@ -841,6 +847,12 @@ pub async fn stream_chat_flagged(
             if value["usage"].is_object() {
                 let usage = &value["usage"];
                 completion.usage = Some(Usage {
+                    cache: usage["prompt_tokens_details"].is_object().then(|| {
+                        Box::new(CacheTokens {
+                            read: usage["prompt_tokens_details"]["cached_tokens"].as_u64(),
+                            write: usage["prompt_tokens_details"]["cache_write_tokens"].as_u64(),
+                        })
+                    }),
                     prompt_tokens: usage["prompt_tokens"].as_u64(),
                     completion_tokens: usage["completion_tokens"].as_u64(),
                     cost: usage["cost"]

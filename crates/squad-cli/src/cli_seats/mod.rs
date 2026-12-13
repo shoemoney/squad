@@ -94,6 +94,8 @@ impl Default for CliSettings {
 }
 #[derive(Clone, Debug)]
 pub struct CliCall {
+    pub on_failure: FailurePolicy,
+    pub openrouter_model: String,
     pub kind: CliKind,
     pub seat: String,
     pub bin: PathBuf,
@@ -160,3 +162,5 @@ pub(crate) fn admitted(kind: CliKind, settings: &CliSettings) -> bool {
 #[cfg(all(test, unix))]
 #[path = "../../tests/support/fakecli.rs"]
 pub(crate) mod fakecli;
+
+pub mod record;

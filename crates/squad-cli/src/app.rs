@@ -946,6 +946,7 @@ impl App {
             add("blow".into(), cost);
         }
         crate::files::RunCosts {
+            cli: None,
             stages,
             total_micros: self.spent(),
             blow: self.rule_stats.map(|st| crate::files::BlowTally {
@@ -3776,7 +3777,8 @@ impl App {
         self.seat_issue
             .as_ref()
             .map(|(kind, p)| {
-                let mut options = p.options(
+                let mut options = p.stage_options(
+                    *kind,
                     *kind == Kind::Members
                         && self.folder.is_none()
                         && p.seat.starts_with("member:"),
@@ -3879,6 +3881,8 @@ impl App {
                 };
                 let option = &options[self.seat_selected];
                 let cmd = if option.starts_with("Use this seat")
+                    || option.starts_with("Combine on OpenRouter")
+                    || option.starts_with("Run Blow it up again with the leader on OpenRouter")
                     || option.starts_with("Keep this seat on OpenRouter")
                 {
                     Some(Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {
@@ -3901,6 +3905,7 @@ impl App {
                     }))
                 } else if option.starts_with("Check again")
                     || option.starts_with("Try the CLI again")
+                    || option.starts_with("Run it again on the CLI")
                 {
                     Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { kind }))
                 } else if option.starts_with("Prove this version")
@@ -3997,7 +4002,9 @@ impl App {
         );
         let mut lines = Vec::new();
         if let Some(path) = &self.seat_path {
-            lines.push(Line::raw("Confirm the exact program path. Enter runs its --version in a private home; Esc returns without a write."));
+            lines.push(Line::raw(
+                "Confirm the exact program path. Squad checks its version in a private home.",
+            ));
             lines.push(Line::raw(format!("> {path}")));
             lines.push(Line::raw("Tab: complete · Enter: confirm · Esc: back"));
             for candidate in seat_path_completions(path).into_iter().take(6) {
@@ -4025,18 +4032,7 @@ impl App {
                 } else if p.proof {
                     format!("Proof for {} on {} did not pass", p.who, p.kind.bin_name())
                 } else {
-                    format!(
-                        "{} on {}: {}",
-                        p.who,
-                        p.kind.bin_name(),
-                        if p.outcome == crate::cli_seats::health::CliOutcome::CallCap
-                            && p.detail.contains("SQUAD_CLI_DAILY_MAX_CALLS=0")
-                        {
-                            "CLI calls turned off"
-                        } else {
-                            p.outcome.label()
-                        }
-                    )
+                    format!("{} on {}: {}", p.who, p.kind.bin_name(), p.outcome.label())
                 },
             ));
             if !(p.proof && p.outcome == crate::cli_seats::health::CliOutcome::Cancelled) {
@@ -7466,6 +7462,32 @@ mod seat_tests {
                 assert_eq!(app.seat_issue.as_ref().unwrap().1.who, "new");
             }
         }
+    }
+    #[test]
+    fn phase3_leader_recovery_has_priced_stage_actions_and_pauses_yolo() {
+        use crate::cli_seats::health::CliOutcome;
+        for kind in [Kind::Combine, Kind::Blow] {
+            for outcome in [CliOutcome::Quota, CliOutcome::CallsOff, CliOutcome::CallCap] {
+                let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+                let mut app = App::new(Look::plain(), vec![], tx);
+                let mut p = problem("leader");
+                p.seat = "leader".into();
+                p.outcome = outcome.clone();
+                p.detail = "arbitrary text; the typed outcome selects the header".into();
+                app.yolo_run = true;
+                app.engine(Ev::SeatIssue { kind, problems: vec![p] });
+                assert!(!app.yolo_run && app.yolo_paused);
+                let options = app.seat_options();
+                assert!(options[0].contains("OpenRouter") && options[0].contains("price shown next"));
+                assert!(!options.iter().any(|s| s.contains("Leave")));
+                if outcome != CliOutcome::Quota { assert_eq!(options.len(), 2); }
+                if kind == Kind::Blow { assert!(options[0].contains("attacks run again")); }
+                app.key_seat(KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE));
+                assert!(matches!(rx.try_recv().unwrap(), Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter { kind: phase, seat }) if phase == kind && seat == "leader"));
+            }
+        }
+        assert_eq!(CliOutcome::CallsOff.label(), "CLI calls turned off");
+        assert_eq!(CliOutcome::CallCap.label(), "daily CLI call cap reached");
     }
     #[test]
     fn plan_recovery_rows_name_paths_and_keep_back_separate() {

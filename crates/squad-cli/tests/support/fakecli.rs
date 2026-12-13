@@ -23,7 +23,10 @@ if args == ['usage', '--json']:
 if args == ['login', 'status']:
     print('synthetic plan login'); sys.exit(0)
 if args == ['config', 'status', '--json']:
-    if MODE == 'muse-slow-inventory': time.sleep(2.5)
+    if MODE == 'muse-slow-inventory':
+        with open(ROOT+'/inventory-timeline','a') as f: f.write('start\n')
+        time.sleep(2.5)
+        with open(ROOT+'/inventory-timeline','a') as f: f.write('end\n')
     with open(ROOT+'/preflights','a') as f: f.write('check\n')
     if MODE == 'muse-contended-inventory':
         count = len(open(ROOT+'/preflights').readlines())
@@ -87,6 +90,7 @@ if MODE == 'muse-proof-mcp':
 if MODE == 'muse-proof-fail':
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}),flush=True); sys.exit(0)
 if os.path.exists(ROOT+'/answer'): answer = open(ROOT+'/answer').read()
+if os.path.exists(ROOT+'/attack-answer'): answer = open(ROOT+('/ruling-answer' if '=== DEFECTS ===' in text else '/attack-answer')).read()
 if BEHAVIOR == 'empty': answer = ''
 if BEHAVIOR == 'protocol': answer = 'no markers'
 elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'

@@ -2,12 +2,12 @@
 
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
-format repairs, Squad Leader, Design Review and debate stay on OpenRouter.
+format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
 Every other CLI kind remains unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
-flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine both require the matching full local `_PROVEN` record even for the shipped Muse version. When needed, run `squad doctor --seats --prove muse`; it spends up to four plan model turns.
+flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine share the OS-scoped admission rule below. When needed, run `squad doctor --seats --prove muse`; it spends up to four plan model turns.
 No seats configured is PASS. Unprobed flags and unknown auth are explicit: they are
 not a claim that a plan login works. Doctor never executes an unadmitted binary.
 
@@ -42,7 +42,7 @@ admission proof. macOS requires a matching local four-field proof until macOS
 admission is recorded. Every version outside `admitted_versions` always requires
 that local proof. Engine and doctor share this predicate; integrity, plan health
 and runtime inventory checks still apply to every call. Muse's proven prompt
-cap is 8192 tokens, including input and requested output.
+cap is 8192 tokens, including input and the reserved answer allowance. `SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS` may lower that cap; values above 8192 are capped at 8192. Local version re-proof does not raise the admission limit.
 
 
 ### Muse consent before use
@@ -280,7 +280,7 @@ unavailable, not zero. OpenRouter remains required for catalogue, format repair
 and explicitly priced choices. Failed CLI calls settle at zero OpenRouter dollars;
 the CLI count is never refunded. Only timeout and unknown exit are retried.
 `ask` and `fail` never continue into a paid generation chain. Configured automatic
-paid fallback policies remain deferred to Phase 3.
+paid fallback policies are described below.
 
 The engine holds live seat state and supports choosing OpenRouter, member-only
 Skip before writers, Check again, pin confirmation and reload. Health is cached
@@ -318,8 +318,7 @@ admission; macOS currently requires local proof. See Admission proof scope above
 - Call-cap refusal offers priced OpenRouter and Back, without a CLI retry.
 - Seat lines identify the kind, version and model and say plan quota is consumed.
 
-Complete setup/overlay path and model pickers, leader/debate routing, persisted
-run savings, automatic paid fallback policies and measured savings are later work.
+Complete setup/overlay path and model pickers and debate routing remain later work. Phase 3 adds member attacks, leader routing, persisted measurements and priced paid failure policies.
 Web and MCP remain gated as documented above. No measured savings claim is made.
 
 ## Rollback and retained data
@@ -337,9 +336,7 @@ workspaces may contain repository context; login copies must always be removed.
 
 - **Enterprise inventory timing:** Muse inventory runs before the counter lock and is re-run after any contended interprocess wait. Pins, runtime files, workspace/system paths and ancestors are rechecked after the lock, immediately before count/spawn. Local dispatches queue on an async mutex, so only cross-process contention consumes the three-check budget.
 
-Muse is admitted; all other kinds are held. Automatic paid fallback policies,
-leader/attack/debate routing, the full setup/seat overlay, persisted savings and
-A/B measurement remain later-phase work. A quote is an estimate, not measured
+Muse is admitted; all other kinds are held. Debate routing and the full setup/seat overlay remain later-phase work. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
 savings. No default-path golden was regenerated for this phase.
 
 Process groups use in-process rustix TERM/KILL and non-reaping exit checks rather
@@ -481,3 +478,71 @@ turned off; a reached positive limit shows used N of N and the local midnight re
 
 At 80×24 the recovery menu reserves its own space. PgUp/PgDn scroll the full
 proof disclosure, refusal detail and notices while every menu option stays visible.
+
+
+### Leader, attacks and failure policies (Phase 3)
+
+Set `SQUAD_LEADER_SEAT=muse` alongside member routes. The combine uses the
+existing analysis/master-PRD/audit parser. Member routes also apply to attacks;
+a member explicitly switched to OpenRouter stays there for its later attack.
+Failed attackers are unanswered and do not interrupt peers. Rulings keep the
+existing quote checks, section splicing and shortening guard: an invalid or
+shortened revision keeps v1 and saves the findings.
+
+Leader recovery offers a priced OpenRouter combine or another CLI attempt,
+plus Back. Ruling recovery says that Blow it up runs again, including attacks.
+Neither offers leaving the leader out. Reaching the call cap offers priced
+OpenRouter and Back; a zero cap says CLI calls are turned off.
+
+`SQUAD_CLI_ON_FAILURE` defaults to `ask`. `ask` and `fail` stop the failed seat's
+chain without a paid generation request. `openrouter` permits up to three tries
+on that seat's own OpenRouter model. `fallbacks` also permits member fallback
+models; the leader still uses only its own model. Those policies add the full
+paid bound to the quote's extra allowance, once per routed seat. Unpriceable or
+unfit requested paid fallbacks refuse the quote. Every paid attempt still takes
+its own dollar hold. Policy and own-model selection are frozen in the approved
+call plan; reloading settings cannot add paid permission to an in-flight quote.
+Format repair remains on OpenRouter under every policy.
+
+Each same-process Muse dispatch queues its inventory check before the shared
+counter lock. Checks run one at a time, even with concurrency four: the fourth
+seat can wait about 30 seconds for three ten-second inventory probes, plus pin
+checks. Queue time does not consume the model call budget. Other Squad processes
+still have the bounded, cancellable interprocess wait.
+
+Prompt limits apply to every stage. A combine checks the complete source PRDs.
+Before attacks, a ruling checks the known idea/Ultimate input; the findings do
+not exist yet. Immediately before a ruling is dispatched, Squad checks its
+complete actual prompt, including findings. Oversized findings refuse the CLI
+call before count/spawn and offer the priced rerun. This avoids treating the
+40,000-character allowance for every possible attack as actual CLI input.
+Upper-bound estimates can still refuse when hypothetical maximum-size PRDs
+would exceed the CLI limit; they name the seat and direct you to its choices.
+No prompt is silently shortened to fit.
+
+### Run measurements and A/B evidence
+
+Routed `run.json` records add `seats`, `openrouterMicros`,
+`counterfactualTypicalMicros`, `estimatedSavingPct`, `cliCalls`, `seatFallbacks`
+and `turns`. Each turn records dispatch, end time, outcome, token/cost usage
+when reported, and cache-read/write tokens. Missing cache information remains
+null. CLI framing is `valid`, `invalid` or `not_checked`; the latter includes
+failures before answer extraction. `cliCalls` counts actual model spawns;
+`seatFallbacks` counts paid policy transitions. `cli-seats.json` retains the
+per-seat kind/version/model/flags/auth summary, including the leader when used.
+Neither record contains prompts, credentials, stderr dumps or machine paths.
+Existing folders and OpenRouter-only records retain their previous shape.
+
+The later-stage estimate separates OpenRouter typical/worst spend from the
+routed stages' typical OpenRouter counterfactual. A fully routed stage may cost
+$0 OpenRouter while its counterfactual is positive; an unknown baseline is
+unavailable rather than zero. All savings on price screens remain estimates.
+
+[Phase 3 measurement records](benchmarks/cli-seats-p3/README.md) retain every
+attempt, including stopped runs. The opt-in `cli-seats-run` example uses the
+default roster and a $5 ceiling per run. `scripts/dev/cli-savings-ab.sh` exports
+secret-free pair records and checks alternating A/B order and a strict
+one-hour washout after the first arm's last pack call. The separate quality
+helper blinds completed writer bundles and caps the outside-model request below
+$0.10 per pair. Compare word counts, required sections and quality together;
+shorter PRDs alone do not establish equivalent quality or complete-run savings.

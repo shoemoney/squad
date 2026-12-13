@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "pair": 1,
+  "firstArm": "A",
+  "roster": "Squad defaults; B routes all fitting members and leader to Muse",
+  "arms": {
+    "A": {
+      "complete": false,
+      "actualMicros": 833135,
+      "maxUsd": 5,
+      "startedAt": null,
+      "endedAt": "2026-12-13T12:53:09.660935503+00:00",
+      "lastPackCallEndedAt": "2026-12-13T12:53:09.643139084+00:00",
+      "stopReason": "run stopped; see private evidence",
+      "cliCalls": 0,
+      "seatFallbacks": 0,
+      "turns": [
+        {
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "completionTokens": 9420,
+          "costMicros": 4913,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:50:01.048760276+00:00",
+          "model": "~anthropic/claude-haiku-latest",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": 2030
+        },
+        {
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 1422,
+          "completionTokens": 4472,
+          "costMicros": 48281,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:50:10.270329173+00:00",
+          "model": "~openai/gpt-sol-latest",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": 1425
+        },
+        {
+          "cacheReadTokens": 64,
+          "cacheWriteTokens": 0,
+          "completionTokens": 9389,
+          "costMicros": 76431,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:50:11.014722027+00:00",
+          "model": "~moonshotai/kimi-pro-latest",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": 1522
+        },
+        {
+          "cacheReadTokens": 1152,
+          "cacheWriteTokens": 0,
+          "completionTokens": 6553,
+          "costMicros": 42916,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:50:21.717635775+00:00",
+          "model": "~x-ai/grok-latest",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": 2663
+        },
+        {
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "completionTokens": 8360,
+          "costMicros": 129966,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:50:42.832295581+00:00",
+          "model": "~google/gemini-neon-latest",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": 1522
+        },
+        {
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "completionTokens": 17563,
+          "costMicros": 530628,
+          "dispatched": true,
+          "endedAt": "2026-12-13T12:53:09.643139084+00:00",
+          "model": "~anthropic/claude-opus-latest",
+          "outcome": "complete",
+          "pack": true,
+          "promptTokens": 44842
+        }
+      ],
+      "quality": null,
+      "sectionCompleteness": {
+        "writerComplete": 5,
+        "writerTotal": 5,
+        "ultimate": true
+      },
+      "wordCounts": {
+        "writers": [
+          3003,
+          2687,
+          3114,
+          2816,
+          4231
+        ],
+        "writerTotal": 15851,
+        "ultimate": 4631
+      },
+      "prdMetrics": [
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 3003
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 2687
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-grok.prd.md",
+          "missingSections": [],
+          "words": 3114
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-haiku.prd.md",
+          "missingSections": [],
+          "words": 2816
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-kimi.prd.md",
+          "missingSections": [],
+          "words": 4231
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-ultimate.prd.md",
+          "missingSections": [],
+          "words": 4631
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature.prd.md",
+          "missingSections": [],
+          "words": 4631
+        }
+      ],
+      "packSha256": "6fccb7541f640eddaddb3b3b5754227359ddc3bbffabeba370b5c11f3b9764e2"
+    }
+  },
+  "comparableCompleteRun": false
+}

@@ -504,6 +504,7 @@ pub(super) fn spawn_error(error: CallRefusal) -> workspace::Error {
         CallRefusal::Timeout => CliOutcome::Timeout,
         CallRefusal::Cancelled => CliOutcome::Cancelled,
         CallRefusal::Storage => CliOutcome::LocalFailure,
+        CallRefusal::Cap { cap: 0, .. } => CliOutcome::CallsOff,
         CallRefusal::Cap { .. } => CliOutcome::CallCap,
     };
     workspace::Error::new(outcome, error.to_string())

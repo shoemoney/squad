@@ -216,7 +216,7 @@ async fn seat_checks(
     line(
         "CLI seats",
         None,
-        "optional writer seats; OpenRouter stays the default".into(),
+        "optional member and leader seats; OpenRouter stays the default".into(),
     );
     if cfg.cli.off {
         line("Seat gate", None, "off because SQUAD_SEATS_OFF is effective; no probe or write allowed; next: unset the switch to inspect seats, or keep OpenRouter".into());
@@ -226,7 +226,7 @@ async fn seat_checks(
     let cancel = tokio_util::sync::CancellationToken::new();
     let mut health_by_kind = BTreeMap::new();
     for (seat, kind) in &cfg.seats {
-        if !cfg.cli.off && seat.starts_with("member:") && !kind.admitted() {
+        if !cfg.cli.off && (seat.starts_with("member:") || seat == "leader") && !kind.admitted() {
             next_step = Some("Remove the unadmitted seat line to use OpenRouter (recommended), or wait for admission".into());
         }
         let (pin, version, checks) = match cfg.cli.pins.get(kind) {
@@ -301,13 +301,33 @@ async fn seat_checks(
                 "Sign in yourself: {} (recommended), then run doctor again; or remove the seat line to use OpenRouter",
                 kind.login_command()
             )
+        } else if let Some(h) = health_by_kind.get(kind)
+            && matches!(
+                h.outcome,
+                Some(health::CliOutcome::UnsafeRoot | health::CliOutcome::BadFlags)
+            )
+        {
+            match h.outcome {
+                Some(health::CliOutcome::UnsafeRoot) => "Remove the file or fix the unsafe workspace named above (recommended), then run doctor again; or remove the seat line to use OpenRouter".into(),
+                _ => format!(
+                    "Confirm another {} binary with the required safety flags (recommended), then run doctor again; or remove the seat line to use OpenRouter",
+                    kind.bin_name()
+                ),
+            }
+        } else if ready {
+            "No action needed; keep this plan seat, or remove the seat line to use OpenRouter"
+                .into()
         } else {
             format!(
                 "squad doctor --seats --prove {} (recommended; spends about 4 plan model turns); repair any pin/login failure first, or remove the seat line to use OpenRouter",
                 kind.bin_name()
             )
         };
-        if !cfg.cli.off && seat.starts_with("member:") && kind.admitted() && !ready {
+        if !cfg.cli.off
+            && (seat.starts_with("member:") || seat == "leader")
+            && kind.admitted()
+            && !ready
+        {
             next_step = Some(recovery.clone());
         }
         line(
@@ -323,18 +343,25 @@ async fn seat_checks(
                         _ => seat.clone(),
                     })
             ),
-            if !cfg.cli.off && seat.starts_with("member:") && (!kind.admitted() || !ready) {
+            if !cfg.cli.off
+                && (seat.starts_with("member:") || seat == "leader")
+                && (!kind.admitted() || !ready)
+            {
                 Some(false)
             } else {
                 None
             },
-            if !cfg.cli.off && seat.starts_with("member:") && !kind.admitted() {
+            if !cfg.cli.off && (seat.starts_with("member:") || seat == "leader") && !kind.admitted()
+            {
                 format!(
                     "{} (configured); effective backend blocked; nothing sent\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: not admitted: {}\n    Seat next step: remove the seat line to use OpenRouter (recommended), or wait for admission; exit",
                     kind.bin_name(),
                     kind.missing_proof()
                 )
-            } else if kind.admitted() && !cfg.cli.off && seat.starts_with("member:") {
+            } else if kind.admitted()
+                && !cfg.cli.off
+                && (seat.starts_with("member:") || seat == "leader")
+            {
                 format!(
                     "{} (configured); effective backend {}\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: admitted kind; {}\n    Seat next step: {}",
                     kind.bin_name(),

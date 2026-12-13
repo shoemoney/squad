@@ -817,6 +817,8 @@ mod tests {
                 interp_sha256: None,
             };
             let call = CliCall {
+                on_failure: crate::cli_seats::FailurePolicy::Ask,
+                openrouter_model: "vendor/own".into(),
                 kind: k,
                 seat: "member:gpt".into(),
                 bin: pin.bin.clone(),
@@ -889,6 +891,8 @@ mod tests {
             return;
         }
         let mut call = CliCall {
+            on_failure: crate::cli_seats::FailurePolicy::Ask,
+            openrouter_model: "vendor/own".into(),
             kind: CliKind::Muse,
             seat: "member:gpt".into(),
             bin: "/absolute/muse".into(),

@@ -954,6 +954,7 @@ impl Backend {
                     blow,
                     typical,
                     swapped,
+                    ..
                 } => break (combine, blow, typical, swapped),
                 Ev::Failed { message, .. } => {
                     return Err(McpError::new(

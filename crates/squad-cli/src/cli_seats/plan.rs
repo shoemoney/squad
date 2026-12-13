@@ -184,6 +184,8 @@ mod tests {
         };
         let plan = cli_plan(
             CliCall {
+                on_failure: crate::cli_seats::FailurePolicy::Ask,
+                openrouter_model: "vendor/own".into(),
                 kind: CliKind::Codex,
                 seat: "member:fake".into(),
                 bin: pin.bin.clone(),

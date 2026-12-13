@@ -132,6 +132,8 @@ pub struct CodeInfo {
 /// The costs of a run, per stage plus the total, so a reopened run shows real money.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RunCosts {
+    #[serde(default, skip_serializing_if = "Option::is_none", flatten)]
+    pub cli: Option<crate::cli_seats::record::RunRecord>,
     pub stages: Vec<StageCost>,
     pub total_micros: u64,
     /// The Blow it up tally; absent until a ruling landed, and in old folders.
@@ -178,13 +180,47 @@ impl OutputDir {
 }
 /// Write `run.json` into an existing run folder. Errors are ignored: the cost file is a
 /// convenience and must never stop a run.
+static COST_WRITES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub fn write_costs(folder: &Path, costs: &RunCosts) {
-    if folder.is_dir()
-        && let Ok(text) = serde_json::to_string_pretty(costs)
+    let _guard = COST_WRITES.lock().unwrap();
+    let mut costs = costs.clone();
+    if costs.cli.is_none() {
+        costs.cli = read_costs(folder).cli;
+    }
+    write_costs_locked(folder, &costs);
+}
+fn read_costs(folder: &Path) -> RunCosts {
+    std::fs::read(folder.join("run.json"))
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
+}
+pub(crate) fn update_cli_record(
+    folder: &Path,
+    update: impl FnOnce(&mut crate::cli_seats::record::RunRecord),
+) {
+    let _guard = COST_WRITES.lock().unwrap();
+    let mut costs = read_costs(folder);
+    let record = costs.cli.get_or_insert_with(Default::default);
+    update(record);
+    record.openrouter_micros = costs.total_micros;
+    if !record.seats.is_empty()
+        && let Ok(text) = serde_json::to_string_pretty(&record.seats)
     {
-        // Temp file then rename: a crash mid-write never leaves a truncated run.json.
+        let _ = crate::config::write_private(&folder.join("cli-seats.json"), &text);
+    }
+    write_costs_locked(folder, &costs);
+}
+fn write_costs_locked(folder: &Path, costs: &RunCosts) {
+    let mut costs = costs.clone();
+    if let Some(record) = &mut costs.cli {
+        record.openrouter_micros = costs.total_micros;
+    }
+    if folder.is_dir()
+        && let Ok(text) = serde_json::to_string_pretty(&costs)
+    {
         let tmp = folder.join(".run.json.tmp");
-        if std::fs::write(&tmp, text + "\n").is_ok()
+        if crate::config::write_private(&tmp, &(text + "\n")).is_ok()
             && std::fs::rename(&tmp, folder.join("run.json")).is_err()
         {
             let _ = std::fs::remove_file(&tmp);
