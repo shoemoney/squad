@@ -14,6 +14,13 @@ use std::{
 };
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct StageEstimate {
+    pub stage: String,
+    pub counterfactual: Option<u64>,
+    pub openrouter_typical: u64,
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RunRecord {
     pub seats: Vec<serde_json::Value>,
     pub openrouter_micros: u64,
@@ -22,6 +29,33 @@ pub struct RunRecord {
     pub cli_calls: u64,
     pub seat_fallbacks: u64,
     pub turns: Vec<serde_json::Value>,
+    #[serde(default)]
+    pub stage_estimates: Vec<StageEstimate>,
+}
+impl RunRecord {
+    pub fn approve_estimate(&mut self, estimate: StageEstimate) {
+        self.stage_estimates.push(estimate);
+        self.counterfactual_typical_micros =
+            self.stage_estimates.iter().try_fold(0u64, |total, e| {
+                Some(total.saturating_add(e.counterfactual?))
+            });
+        let actual: u64 = self
+            .stage_estimates
+            .iter()
+            .map(|e| e.openrouter_typical)
+            .sum();
+        self.estimated_saving_pct =
+            self.counterfactual_typical_micros
+                .filter(|n| *n > 0)
+                .map(|baseline| {
+                    ((baseline
+                        .saturating_sub(actual)
+                        .saturating_mul(100)
+                        .saturating_add(baseline / 2))
+                        / baseline)
+                        .min(100) as u8
+                });
+    }
 }
 pub(crate) struct Turn {
     folder: Option<PathBuf>,
@@ -58,7 +92,7 @@ impl Turn {
             ),
         };
         self.result = Some(
-            serde_json::json!({"outcome":outcome,"costMicros":crate::money::actual_micros(usage),"promptTokens":usage.and_then(|u| u.prompt_tokens),"completionTokens":usage.and_then(|u| u.completion_tokens),"cacheReadTokens":usage.and_then(|u| u.cache.as_ref()).and_then(|c| c.read),"cacheWriteTokens":usage.and_then(|u| u.cache.as_ref()).and_then(|c| c.write)}),
+            serde_json::json!({"outcome":outcome,"servedModel":result.as_ref().ok().and_then(|c| c.served_model.clone()),"costMicros":if self.plan.cli.is_some() { Some(0) } else { crate::money::actual_micros(usage) },"promptTokens":usage.and_then(|u| u.prompt_tokens),"completionTokens":usage.and_then(|u| u.completion_tokens),"cacheReadTokens":usage.and_then(|u| u.cache.as_ref()).and_then(|c| c.read),"cacheWriteTokens":usage.and_then(|u| u.cache.as_ref()).and_then(|c| c.write)}),
         );
     }
 }

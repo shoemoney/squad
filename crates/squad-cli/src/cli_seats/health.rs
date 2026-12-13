@@ -458,6 +458,7 @@ mod tests {
             CliOutcome::Overflow,
             CliOutcome::TooBig,
             CliOutcome::CallCap,
+            CliOutcome::CallsOff,
             CliOutcome::Cancelled,
             CliOutcome::Protocol,
             CliOutcome::Safety,

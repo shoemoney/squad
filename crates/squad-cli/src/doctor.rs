@@ -883,4 +883,77 @@ mod seat_tests {
         assert!(text.contains(config::seats_file(&env).unwrap().to_str().unwrap()));
         assert!(text.contains("Exit:"));
     }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn phase3_doctor_recommends_workspace_and_flags_fixes_for_proven_seats() {
+        use crate::cli_seats::{CliKind, Pin, detect, fakecli, prove, workspace};
+        for unsafe_root in [false, true] {
+            for seat_key in ["SQUAD_SEAT_GPT", "SQUAD_LEADER_SEAT"] {
+                for version in [
+                    CliKind::Muse.admitted_versions()[0],
+                    "locally-proven-version",
+                ] {
+                    let t = workspace::test_dir();
+                    let mut env = fakecli::env(t.path());
+                    env.insert(
+                        "SQUAD_DATA_DIR".into(),
+                        t.path().join("data").display().to_string(),
+                    );
+                    env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
+                    env.insert(seat_key.into(), "muse".into());
+                    let bin = fakecli::write(&t.path().join("fixture"), "muse-success");
+                    let mut text = std::fs::read_to_string(&bin)
+                        .unwrap()
+                        .replace("synthetic-1", version);
+                    if !unsafe_root {
+                        text = text.replace("--disable-shell", "--removed-shell");
+                    }
+                    std::fs::write(&bin, text).unwrap();
+                    let interp = fakecli::interpreter();
+                    let pin = Pin {
+                        bin: bin.clone(),
+                        sha256: detect::hash(&bin).unwrap(),
+                        version: version.into(),
+                        runtime_sha256: detect::runtime_hash(CliKind::Muse, &bin),
+                        interp_sha256: detect::hash(&interp),
+                        interp: Some(interp),
+                    };
+                    env.extend(detect::pin_lines(CliKind::Muse, &pin));
+                    env.insert("SQUAD_CLI_MUSE_PROVEN".into(), prove::binding(&pin));
+                    let home = std::path::PathBuf::from(&env["HOME"]);
+                    std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+                    std::fs::write(
+                        home.join(".config/muse/auth.json"),
+                        r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+                    )
+                    .unwrap();
+                    if unsafe_root {
+                        std::fs::write(t.path().join("AGENTS.md"), "synthetic unsafe ancestor")
+                            .unwrap();
+                    }
+                    let (text, code) = run_with_seats(
+                        &LoadOptions {
+                            working_dir: t.path().into(),
+                            env_file: None,
+                        },
+                        &env,
+                        false,
+                        true,
+                    )
+                    .await;
+                    assert_eq!(code, 1, "{text}");
+                    assert!(!text.contains("--prove"), "{text}");
+                    assert!(
+                        text.contains(if unsafe_root {
+                            "Remove the file or fix the unsafe workspace"
+                        } else {
+                            "Confirm another muse binary with the required safety flags"
+                        }),
+                        "{text}"
+                    );
+                    assert!(!t.path().join("fixture/spawns").exists());
+                }
+            }
+        }
+    }
 }

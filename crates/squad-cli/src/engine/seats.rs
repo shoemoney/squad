@@ -14,6 +14,7 @@ pub struct SeatSize {
 }
 #[derive(Clone, Debug)]
 pub struct SeatProblem {
+    pub during_run: bool,
     pub proof: bool,
     pub seat: String,
     pub who: String,
@@ -26,30 +27,33 @@ pub struct SeatProblem {
 impl SeatProblem {
     pub fn stage_options(&self, stage: Kind, can_skip: bool) -> Vec<String> {
         let mut options = self.options(can_skip);
-        if self.seat == "leader"
-            && !self.proof
-            && matches!(
-                self.outcome,
-                CliOutcome::Quota
-                    | CliOutcome::Timeout
-                    | CliOutcome::Protocol
-                    | CliOutcome::NoText
-                    | CliOutcome::Failed(_)
-                    | CliOutcome::CallCap
-                    | CliOutcome::CallsOff
-            )
-        {
+        if self.seat == "leader" && !self.proof {
             options.retain(|s| s != "Leave it failed");
-            if stage == Kind::Blow {
-                options[0] = "Run Blow it up again with the leader on OpenRouter (the attacks run again; price shown next) (recommended)".into();
-                if let Some(retry) = options
+            if let Some(option) = options
+                .iter_mut()
+                .find(|s| s.starts_with("Use this seat's OpenRouter model"))
+            {
+                let recommended = if option.contains("(recommended)") {
+                    " (recommended)"
+                } else {
+                    ""
+                };
+                *option = match stage {
+                    Kind::Blow if self.during_run => format!(
+                        "Run Blow it up again with the leader on OpenRouter (the attacks run again; price shown next){recommended}"
+                    ),
+                    Kind::Blow => format!(
+                        "Run Blow it up with the leader on OpenRouter (includes all attacks; price shown next){recommended}"
+                    ),
+                    _ => format!("Combine on OpenRouter (price shown next){recommended}"),
+                };
+            }
+            if stage == Kind::Blow
+                && let Some(retry) = options
                     .iter_mut()
                     .find(|s| s.starts_with("Try the CLI again"))
-                {
-                    *retry = "Run it again on the CLI".into();
-                }
-            } else {
-                options[0] = "Combine on OpenRouter (price shown next) (recommended)".into();
+            {
+                *retry = "Run it again on the CLI".into();
             }
         }
         options
@@ -209,9 +213,15 @@ impl Shared {
         detail: impl Into<String>,
     ) -> SeatProblem {
         SeatProblem {
+            during_run: false,
             proof: false,
             seat: seat.into(),
-            who: seat.strip_prefix("member:").unwrap_or(seat).into(),
+            who: if seat == "leader" {
+                "Squad Leader"
+            } else {
+                seat.strip_prefix("member:").unwrap_or(seat)
+            }
+            .into(),
             kind,
             outcome,
             detail: detail.into(),
@@ -351,7 +361,12 @@ impl Shared {
             budget: settings.timeout,
         };
         let line = CliLine {
-            who: seat.strip_prefix("member:").unwrap_or(seat).into(),
+            who: if seat == "leader" {
+                "Squad Leader"
+            } else {
+                seat.strip_prefix("member:").unwrap_or(seat)
+            }
+            .into(),
             kind,
             model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
             version: pin.version.clone(),
@@ -368,12 +383,25 @@ impl Shared {
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn baseline_notes(
         &self,
+        stage: Kind,
         cli: Vec<CliLine>,
         typical: Option<Micros>,
         openrouter_typical: Micros,
         cli_typical: Option<Micros>,
     ) {
-        if cli.is_empty() || self.estimating.load(std::sync::atomic::Ordering::Relaxed) {
+        if self.estimating.load(std::sync::atomic::Ordering::Relaxed) {
+            return;
+        }
+        let key = format!("{stage:?}");
+        self.seat_baseline.lock().unwrap().insert(
+            key.clone(),
+            cli_seats::record::StageEstimate {
+                stage: key,
+                counterfactual: typical,
+                openrouter_typical,
+            },
+        );
+        if cli.is_empty() {
             return;
         }
         let saving = typical.map(|n| n.saturating_sub(openrouter_typical));
@@ -381,13 +409,6 @@ impl Shared {
             .filter(|n| *n > 0)
             .zip(saving)
             .map(|(n, share)| (share.saturating_mul(100).saturating_add(n / 2) / n).min(100) as u8);
-        *self.seat_baseline.lock().unwrap() = Some((typical, pct));
-        if let Some(folder) = self.run_folder.lock().unwrap().as_ref() {
-            crate::files::update_cli_record(folder, |r| {
-                r.counterfactual_typical_micros = typical;
-                r.estimated_saving_pct = pct;
-            });
-        }
         let cli_count = cli.len();
         let _ = self.tx.send(Ev::Seats(SeatQuote {
             cli,
@@ -406,6 +427,27 @@ impl Shared {
             Ok(used) => format!("CLI calls: about {} for this step · {} of {} used today · {} left (SQUAD_CLI_DAILY_MAX_CALLS){}",cli_count,used,cap,cap.saturating_sub(used),if cli_count as u64 > cap.saturating_sub(used) {" · Warning: this step may exceed the cap"} else {""}),
             Err(e) => format!("CLI daily count unavailable: {e}"),
         }]);
+    }
+    pub(super) fn approve_seat_estimate(&self, stage: Kind, folder: &std::path::Path) {
+        if !folder.join("cli-seats.json").exists()
+            && self.seat_kind("leader").is_none()
+            && !self
+                .cfg
+                .members
+                .iter()
+                .any(|m| self.seat_kind(&cli_seats::member_seat(&m.nick)).is_some())
+        {
+            return;
+        }
+        let estimate = self
+            .seat_baseline
+            .lock()
+            .unwrap()
+            .get(&format!("{stage:?}"))
+            .cloned();
+        if let Some(estimate) = estimate {
+            crate::files::update_cli_record(folder, |r| r.approve_estimate(estimate));
+        }
     }
     /// Price the paid policy before approval, using the same steps execution will walk.
     pub(super) fn seat_paid_steps(
@@ -513,32 +555,34 @@ impl Shared {
         detail: &str,
     ) {
         if let Some(call) = &plan.cli {
+            let mut problem = self.seat_problem(
+                &call.seat,
+                &self.own_seat_model(&call.seat),
+                call.kind,
+                outcome.unwrap_or(CliOutcome::Failed(-1)),
+                detail,
+            );
+            problem.during_run = true;
             let _ = self.tx.send(Ev::SeatIssue {
                 kind: stage,
-                problems: vec![self.seat_problem(
-                    &call.seat,
-                    &self.own_seat_model(&call.seat),
-                    call.kind,
-                    outcome.unwrap_or(CliOutcome::Failed(-1)),
-                    detail,
-                )],
+                problems: vec![problem],
             });
         }
     }
     pub(super) async fn stage_baseline(
         &self,
+        stage: Kind,
         catalog: &Catalog,
-        entries: &[(&str, &str, &CallPlan, u64)],
-        chars: usize,
+        entries: &[(&str, &str, &CallPlan, u64, usize)],
     ) {
         let mut cli = Vec::new();
         let mut baseline = Some(0u64);
         let mut gross = Some(0u64);
         let mut actual = 0;
-        for (seat, model, plan, out) in entries {
+        for (seat, model, plan, out, chars) in entries {
             let typical = catalog.priced(model).ok().and_then(|info| {
                 let worst = self
-                    .plan_with(info, chars, plan.max_tokens, money::LEADER_EFFORT)
+                    .plan_with(info, *chars, plan.max_tokens, money::LEADER_EFFORT)
                     .ok()?
                     .max_micros;
                 let hot = self
@@ -546,11 +590,17 @@ impl Shared {
                     .lock()
                     .unwrap()
                     .get(*model)
-                    .is_some_and(|t| t.elapsed() < info.cache_lifetime());
+                    .is_some_and(|t| t.elapsed() < info.cache_lifetime())
+                    || *out != money::TYPICAL_COMBINE_OUT
+                    || self
+                        .cfg
+                        .members
+                        .iter()
+                        .any(|m| self.swapped(&m.model) == info.id);
                 Some(
                     money::usd_up(money::typical_call_usd(
                         info,
-                        money::input_tokens(chars),
+                        money::input_tokens(*chars),
                         self.ctx().map_or(0, |c| c.tokens),
                         hot,
                         *out,
@@ -571,7 +621,8 @@ impl Shared {
                 actual += typical.unwrap_or(plan.max_micros);
             }
         }
-        self.baseline_notes(cli, baseline, actual, gross).await;
+        self.baseline_notes(stage, cli, baseline, actual, gross)
+            .await;
     }
     pub(super) async fn baseline_later(&self, blow: bool) -> Option<Micros> {
         self.later_cost(blow, true).await

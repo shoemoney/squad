@@ -14,6 +14,7 @@ use std::{
 };
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let started_at = chrono::Utc::now().to_rfc3339();
     let args: Vec<_> = std::env::args().collect();
     if args.len() != 7 {
         return Err("Usage: cli-seats-run KEY_FILE OUTPUT_DIR baseline|routed|leader-smoke|attack-smoke MUSE_BINARY IDEA_FILE REPO; Next: supply all arguments, or exit".into());
@@ -89,11 +90,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             },
         );
         folder = Some(f.path.clone());
+        f.save(&f.idea_file(), &idea)?;
+        let initial_ultimate = (args[3] == "attack-smoke").then(smoke_seed);
+        if let Some(text) = &initial_ultimate {
+            f.save(&f.ultimate_file(), text)?;
+        }
         cmd.send(Cmd::Restore(Box::new(engine::Restore {
             idea,
             dir: f,
             plans: vec![Some(seed.clone()), Some(seed)],
-            ultimate: (args[3] == "attack-smoke").then(smoke_seed),
+            ultimate: initial_ultimate,
         })))?;
         cmd.send(if args[3] == "attack-smoke" {
             Cmd::PrepareBlow
@@ -195,7 +201,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         save(f, &stages);
     }
     let total: u64 = stages.iter().map(|s| s.micros).sum();
-    let summary = serde_json::json!({"arm":args[3],"success":success,"reason":reason,"actualMicros":total,"maxUsd":5,"folder":folder,"events":log,"endedAt":chrono::Utc::now().to_rfc3339()});
+    let summary = serde_json::json!({"arm":args[3],"success":success,"reason":reason,"actualMicros":total,"maxUsd":5,"folder":folder,"events":log,"startedAt":started_at,"endedAt":chrono::Utc::now().to_rfc3339()});
     config::write_private(
         &root.join("summary.json"),
         &serde_json::to_string_pretty(&summary)?,

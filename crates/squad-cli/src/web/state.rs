@@ -2320,6 +2320,7 @@ mod seat_review_tests {
             problems: ["one", "two", "three"]
                 .into_iter()
                 .map(|who| SeatProblem {
+                    during_run: false,
                     proof: false,
                     seat: format!("member:{who}"),
                     who: who.into(),

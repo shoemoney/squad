@@ -347,10 +347,14 @@ pub(crate) async fn call_tracked(
     mut on_delta: impl FnMut(crate::openrouter::Delta),
 ) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
     if settings.off || !super::admitted(call.kind, settings) {
-        return Err(failure(workspace::Error::new(
+        let result = Err(failure(workspace::Error::new(
             CliOutcome::NotAdmitted,
             call.kind.missing_proof(),
         )));
+        if let Some(turn) = &mut turn {
+            turn.finish(&result);
+        }
+        return result;
     }
     let stop = CancellationToken::new();
     let _wait = ProbeWait(stop.clone());
@@ -364,10 +368,14 @@ pub(crate) async fn call_tracked(
     let tail = user_text(user, &nonce);
     let input = format!("{}\n\n{system}\n\n{tail}", prefix.unwrap_or_default());
     if body_bytes(prefix, system, user) > settings.max_prompt_bytes {
-        return Err(failure(workspace::Error::new(
+        let result = Err(failure(workspace::Error::new(
             CliOutcome::TooBig,
             "CLI prompt exceeds the configured byte cap. Nothing was sent.",
         )));
+        if let Some(turn) = &mut turn {
+            turn.finish(&result);
+        }
+        return result;
     }
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let mut task = tokio::spawn(async move {
@@ -1406,16 +1414,33 @@ pub(crate) mod writer_tests {
     #[tokio::test]
     async fn four_muse_seats_at_concurrency_four_all_dispatch() {
         let t = workspace::test_dir();
-        let (c, s, e) = muse_fixture(t.path(), "muse-slow-inventory");
+        let (c, s, mut e) = muse_fixture(t.path(), "muse-slow-inventory");
+        e.insert(
+            "SQUAD_DATA_DIR".into(),
+            t.path().join("shared-data").display().to_string(),
+        );
+        let barrier = std::sync::Arc::new(tokio::sync::Barrier::new(4));
         let limiter = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(4));
         let mut tasks = tokio::task::JoinSet::new();
         for i in 0..4 {
             let mut c = c.clone();
             c.seat = format!("member:{i}");
             let s = s.clone();
-            let e = e.clone();
+            let mut e = e.clone();
+            // Distinct synthetic login paths prevent the credential guard from
+            // hiding a missing local dispatch queue. All four share one counter.
+            let home = t.path().join(format!("home-{i}"));
+            std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+            crate::config::write_private(
+                &home.join(".config/muse/auth.json"),
+                r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+            )
+            .unwrap();
+            e.insert("HOME".into(), home.display().to_string());
+            let barrier = barrier.clone();
             let limiter = limiter.clone();
             tasks.spawn(async move {
+                barrier.wait().await;
                 call(
                     &c,
                     None,

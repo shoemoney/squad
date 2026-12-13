@@ -518,7 +518,7 @@ pub(crate) struct Shared {
     seats: std::sync::RwLock<cli_seats::SeatState>,
     cli_health: Mutex<cli_seats::health::Cache>,
     run_folder: Mutex<Option<PathBuf>>,
-    seat_baseline: Mutex<Option<(Option<Micros>, Option<u8>)>>,
+    seat_baseline: Mutex<std::collections::BTreeMap<String, cli_seats::record::StageEstimate>>,
     estimating: std::sync::atomic::AtomicBool,
     seat_off: Mutex<std::collections::HashSet<String>>,
     seat_skip: Mutex<std::collections::HashSet<String>>,
@@ -694,6 +694,7 @@ pub fn spawn_tuned(
                                     });
                                     match reserve {
                                         Ok(()) => {
+                                            shared.approve_seat_estimate(Kind::Combine, &dir.path);
                                             let s = shared.clone();
                                             let dir = dir.clone();
                                             let idea = idea.clone();
@@ -713,6 +714,7 @@ pub fn spawn_tuned(
                                 });
                                 match reserve {
                                     Ok(()) => {
+                                        shared.approve_seat_estimate(Kind::Blow, &dir.path);
                                         let (s, dir) = (shared.clone(), dir.clone());
                                         tokio::spawn(async move { s.run_blow(prepared, dir).await });
                                     }
@@ -730,6 +732,7 @@ pub fn spawn_tuned(
                                 });
                                 match reserve {
                                     Ok(()) => {
+                                        shared.approve_seat_estimate(Kind::Retry(index), &dir.path);
                                         let s = shared.clone();
                                         let (dir, done) = (dir.clone(), done_tx.clone());
                                         let (system, user) = (shared.system_for(), shared.member_user(&idea));
@@ -868,7 +871,7 @@ fn make_shared(
     Ok(Arc::new(Shared {
         cli_health: Mutex::new(cli_seats::health::Cache::default()),
         run_folder: Mutex::new(None),
-        seat_baseline: Mutex::new(None),
+        seat_baseline: Mutex::new(Default::default()),
         estimating: std::sync::atomic::AtomicBool::new(false),
         seats: std::sync::RwLock::new(cli_seats::SeatState {
             router: cli_seats::SeatRouter {
@@ -1101,7 +1104,7 @@ impl Shared {
     /// Forget the code pack of an earlier run (a new idea, or a reopened plan).
     fn forget_code(&self) {
         *self.run_folder.lock().unwrap() = None;
-        *self.seat_baseline.lock().unwrap() = None;
+        self.seat_baseline.lock().unwrap().clear();
         self.seat_skip.lock().unwrap().clear();
         self.seat_off.lock().unwrap().clear();
         self.cli_overflowed.lock().unwrap().clear();
@@ -1981,8 +1984,14 @@ impl Shared {
         for run in &runs {
             self.add_seat_fallback(&mut quote, &catalog, &run.plan, &run.member.model, chars)?;
         }
-        self.baseline_notes(cli_lines, baseline_typical, openrouter_typical, cli_typical)
-            .await;
+        self.baseline_notes(
+            Kind::Members,
+            cli_lines,
+            baseline_typical,
+            openrouter_typical,
+            cli_typical,
+        )
+        .await;
         let total = quote.base_total();
         self.send_notes(self.cache_notes(
             &readers,
@@ -2159,9 +2168,14 @@ impl Shared {
             ))
         });
         self.baseline_notes(
+            Kind::Retry(index),
             line.into_iter().collect(),
             typical,
-            if routed { 0 } else { plan.max_micros },
+            if routed {
+                0
+            } else {
+                typical.unwrap_or(plan.max_micros)
+            },
             typical,
         )
         .await;
@@ -2242,12 +2256,9 @@ impl Shared {
         if !records.is_empty() || self.seat_kind("leader").is_some() {
             crate::files::update_cli_record(&folder.path, |record| {
                 record.seats = records;
-                if let Some((baseline, pct)) = *self.seat_baseline.lock().unwrap() {
-                    record.counterfactual_typical_micros = baseline;
-                    record.estimated_saving_pct = pct;
-                }
             });
         }
+        self.approve_seat_estimate(Kind::Members, &folder.path);
         // The idea as typed, so a saved plan can be opened later with its exact words.
         let _ = std::fs::write(folder.idea_file(), format!("{}\n", prepared.idea.trim()));
         if let Some(ctx) = self.ctx() {
@@ -3107,10 +3118,10 @@ impl Shared {
                 .iter()
                 .map(|p| {
                     format!(
-                        "{} on {}: {:?}; open the seat list",
+                        "{} on {}: {}; open the seat list",
                         p.who,
                         p.kind.bin_name(),
-                        p.outcome
+                        p.outcome.label()
                     )
                 })
                 .collect::<Vec<_>>()
@@ -3206,9 +3217,15 @@ impl Shared {
             };
             self.add_seat_fallback(&mut quote, &catalog, &plan, &leader_model, rest)?;
             self.stage_baseline(
+                Kind::Combine,
                 &catalog,
-                &[("leader", &leader_model, &plan, money::TYPICAL_COMBINE_OUT)],
-                rest,
+                &[(
+                    "leader",
+                    &leader_model,
+                    &plan,
+                    money::TYPICAL_COMBINE_OUT,
+                    rest,
+                )],
             )
             .await;
             return Ok((
@@ -3243,6 +3260,18 @@ impl Shared {
             ))));
         }
         let plan = self.plan_with(info, rest, COMBINE_MAX_OUTPUT_TOKENS, money::LEADER_EFFORT)?;
+        self.stage_baseline(
+            Kind::Combine,
+            &catalog,
+            &[(
+                "leader",
+                &leader_model,
+                &plan,
+                money::TYPICAL_COMBINE_OUT,
+                rest,
+            )],
+        )
+        .await;
         self.send_notes(self.cache_notes(
             &[(info, plan.max_micros, money::TYPICAL_COMBINE_OUT)],
             plan.max_micros,
@@ -3584,21 +3613,23 @@ impl Shared {
             true,
             false,
         );
-        // The leader's ruling is tried up to ATTEMPTS times, each holding its full ceiling.
-        let leader_retries = leader.max_micros * (ATTEMPTS as u64 - 1);
-        quote.extra = Some(match quote.extra.take() {
-            Some(mut line) => {
-                line.micros += leader_retries;
-                line.label
-                    .push_str("; the Squad Leader's ruling may also retry");
-                line
-            }
-            None => QuoteLine {
-                label: "If the Squad Leader fails: up to 3 tries, same model".into(),
-                model: String::new(),
-                micros: leader_retries,
-            },
-        });
+        if leader.cli.is_none() {
+            // The leader's ruling is tried up to ATTEMPTS times, each holding its full ceiling.
+            let leader_retries = leader.max_micros * (ATTEMPTS as u64 - 1);
+            quote.extra = Some(match quote.extra.take() {
+                Some(mut line) => {
+                    line.micros += leader_retries;
+                    line.label
+                        .push_str("; the Squad Leader's ruling may also retry");
+                    line
+                }
+                None => QuoteLine {
+                    label: "If the Squad Leader fails: up to 3 tries, same model".into(),
+                    model: String::new(),
+                    micros: leader_retries,
+                },
+            });
+        }
         for a in &attackers {
             self.add_seat_fallback(&mut quote, &catalog, &a.plan, &a.member.model, chars)?;
         }
@@ -3611,12 +3642,18 @@ impl Shared {
                     a.member.model.as_str(),
                     &a.plan,
                     money::TYPICAL_ATTACK_OUT,
+                    chars,
                 )
             })
             .collect();
-        entries.push(("leader", &leader_model, &leader, money::TYPICAL_RULING_OUT));
-        self.stage_baseline(&catalog, &entries, chars.max(leader_chars))
-            .await;
+        entries.push((
+            "leader",
+            &leader_model,
+            &leader,
+            money::TYPICAL_RULING_OUT,
+            leader_chars,
+        ));
+        self.stage_baseline(Kind::Blow, &catalog, &entries).await;
         let total = quote.base_total();
         Ok((
             quote,

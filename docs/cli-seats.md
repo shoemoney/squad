@@ -524,7 +524,9 @@ No prompt is silently shortened to fit.
 
 Routed `run.json` records add `seats`, `openrouterMicros`,
 `counterfactualTypicalMicros`, `estimatedSavingPct`, `cliCalls`, `seatFallbacks`
-and `turns`. Each turn records dispatch, end time, outcome, token/cost usage
+and `turns`. `stageEstimates` aggregates approved stages only; declined or
+refused quotes do not change the run's counterfactual, and the saving percentage
+is weighted across those stages. Each turn records dispatch, end time, outcome, token/cost usage
 when reported, and cache-read/write tokens. Missing cache information remains
 null. CLI framing is `valid`, `invalid` or `not_checked`; the latter includes
 failures before answer extraction. `cliCalls` counts actual model spawns;

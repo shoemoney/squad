@@ -44,7 +44,7 @@ def export(summary, run):
         ),
         "cliCalls": run.get("cliCalls", 0),
         "seatFallbacks": run.get("seatFallbacks", 0),
-        "turns": turns,
+        "turns": [{key: turn[key] for key in ["model", "servedModel", "outcome", "costMicros", "promptTokens", "completionTokens", "cacheReadTokens", "cacheWriteTokens", "dispatched", "pack", "endedAt", "framing", "seat"] if key in turn} for turn in turns],
         "quality": None,
         "sectionCompleteness": None,
         "wordCounts": None,
@@ -78,8 +78,23 @@ def main():
         parser.error("Attempt already recorded; keep it and create a new pair")
     summary = json.loads(args.summary.read_text())
     run = json.loads(args.run.read_text()) if args.run else {}
-    record["arms"][args.arm] = export(summary, run)
-    record["comparableCompleteRun"] = all(record["arms"].get(a, {}).get("complete") for a in ["A", "B"])
+    if args.arm != record["firstArm"] and record["firstArm"] not in record["arms"]:
+        record["orderValid"] = False
+    else:
+        record.setdefault("orderValid", True)
+    arm = export(summary, run)
+    if args.run:
+        pack_hash = args.run.parent / "code-pack.sha256"
+        arm["packSha256"] = pack_hash.read_text().split()[0] if pack_hash.exists() else None
+    record["arms"][args.arm] = arm
+    second = "B" if record["firstArm"] == "A" else "A"
+    first = record["arms"].get(record["firstArm"], {})
+    later = record["arms"].get(second, {})
+    end = first.get("lastPackCallEndedAt")
+    start = later.get("startedAt")
+    record["washoutSeconds"] = (timestamp(start) - timestamp(end)).total_seconds() if start and end else None
+    record["washoutValid"] = record["washoutSeconds"] is not None and record["washoutSeconds"] > 3600
+    record["comparableCompleteRun"] = bool(record["orderValid"] and record["washoutValid"] and first.get("complete") and later.get("complete") and first.get("packSha256") and first.get("packSha256") == later.get("packSha256"))
     args.record.parent.mkdir(parents=True, exist_ok=True)
     args.record.write_text(json.dumps(record, indent=2) + "\n")
     print("Attempt recorded. Next: 1. Inspect and commit the record (recommended). 2. Check the next arm's washout gate. 3. Exit.")

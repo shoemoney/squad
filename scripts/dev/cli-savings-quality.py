@@ -46,7 +46,7 @@ def main():
     worst = (len(system) + len(user) + 2048) * .15 / 1_000_000 + 1200 * .6 / 1_000_000
     if worst >= .10:
         parser.error("Quality request would exceed $0.10; choose smaller matched evidence or exit")
-    body = {"model": "~deepseek/deepseek-v4-flash-latest", "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_tokens": 1200, "temperature": 0, "usage": {"include": True}, "provider": {"max_price": {"prompt": .15, "completion": .6}}}
+    body = {"model": "google/gemini-2.5-flash-lite", "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_tokens": 1200, "temperature": 0, "reasoning": {"enabled": False}, "response_format": {"type": "json_object"}, "usage": {"include": True}, "provider": {"max_price": {"prompt": .15, "completion": .6}}}
     (args.evidence / "request.json").write_text(json.dumps(body, indent=2))
     (args.evidence / "blind-map.json").write_text(json.dumps({"X": arms[0][0], "Y": arms[1][0], "worstUsd": worst}))
     request = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=json.dumps(body).encode(), headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
