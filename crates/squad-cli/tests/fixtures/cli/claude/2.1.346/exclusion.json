@@ -3,15 +3,21 @@
   "admitted": false,
   "platform": "linux",
   "macos": "needs local proof; not run",
-  "reason": "Stored-login real authentication and refresh/write-back not proven; full customization, hook, system and cancellation proofs incomplete.",
+  "reason": "D7 runtime inventory failed on Linux: claude, Explore, general-purpose and Plan remain advertised with empty tools and safe mode; explicit Agent/Task denials did not remove them.",
   "steps": {
-    "4.1": "exclusion: captured facts and private inherited-token proof; remaining D7 proofs incomplete",
-    "4.2": "exclusion; no generation adapter or parser shipped",
-    "4.3": "exclusion documented; live smoke/combine and benchmark gated"
+    "4.1": "exclusion: real hostile-prompt runtime inventory failure; remaining proofs stopped",
+    "4.2": "runtime inventory Safety gate and fake process refusal; no generation adapter",
+    "4.3": "exclusion documented; live smoke/combine and benchmark stopped"
   },
-  "model_processes": 5,
-  "claude_processes": 12,
+  "model_processes": 7,
+  "claude_processes": 14,
   "openrouter_paid_usd": 0,
   "muse_turns": 0,
-  "raw_evidence": "/data/cache/cli-seats/evidence-p4/"
+  "raw_evidence": "/data/cache/cli-seats/evidence-p4/",
+  "auth_modes": {
+    "inherited_token": "not admitted: real runtime agent inventory fails D7 on Linux",
+    "stored_login_copy": "not admitted: real stored-login refresh/write-back unproven; separate from token-mode qualification"
+  },
+  "r2_model_processes": 2,
+  "r2_raw_evidence": "/data/cache/cli-seats/evidence-p4/r2/"
 }

@@ -205,14 +205,16 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
     mut r: R,
     data: &mut Vec<u8>,
     stream: Option<&WriterStream>,
+    claude_inventory: bool,
 ) -> std::io::Result<()> {
-    let Some(stream) = stream else {
+    if stream.is_none() && !claude_inventory {
         return drain(r, data, 32 * 1024 * 1024).await;
-    };
+    }
+    let mut inventory = claude_inventory.then(super::events::ClaudeInventory::default);
     let mut block = [0; 8192];
     let mut pending = Vec::new();
     loop {
-        let n = if stream.shape.streams() {
+        let n = if let Some(stream) = stream.filter(|s| s.shape.streams()) {
             tokio::time::timeout(stream.idle, r.read(&mut block))
                 .await
                 .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "idle"))??
@@ -226,7 +228,7 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
             ));
         }
         data.extend_from_slice(&block[..n]);
-        if stream.shape.streams() {
+        if inventory.is_some() || stream.is_some_and(|s| s.shape.streams()) {
             pending.extend_from_slice(&block[..n]);
             while let Some(end) = pending.iter().position(|b| *b == b'\n') {
                 if end > 1024 * 1024 {
@@ -235,7 +237,12 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
                         "event cap",
                     ));
                 }
-                emit_event(stream, &pending[..end])?;
+                if let Some(inventory) = &mut inventory {
+                    inventory.check(&pending[..end])?;
+                }
+                if let Some(stream) = stream {
+                    emit_event(stream, &pending[..end])?;
+                }
                 pending.drain(..=end);
             }
             if pending.len() > 1024 * 1024 {
@@ -247,7 +254,15 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
         }
         if n == 0 {
             if !pending.is_empty() {
-                emit_event(stream, &pending)?;
+                if let Some(inventory) = &mut inventory {
+                    inventory.check(&pending)?;
+                }
+                if let Some(stream) = stream {
+                    emit_event(stream, &pending)?;
+                }
+            }
+            if let Some(inventory) = &inventory {
+                inventory.finish()?;
             }
             return Ok(());
         }
@@ -752,7 +767,15 @@ async fn supervise(
         {
             let streams = async {
                 tokio::try_join!(
-                    drain_output(stdout, &mut out, stream),
+                    drain_output(
+                        stdout,
+                        &mut out,
+                        stream,
+                        ws.kind == super::CliKind::Claude
+                            && args
+                                .windows(2)
+                                .any(|pair| pair == ["--output-format", "stream-json"])
+                    ),
                     drain(stderr, &mut err, 64 * 1024),
                     async {
                         if let Some(mut stdin) = stdin {
@@ -782,7 +805,7 @@ async fn supervise(
         r = tokio::time::timeout(budget, work) => match r {
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
-            Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI emitted a tool event; answer discarded")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, "CLI output was malformed, unsupported or exceeded its cap")),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
@@ -1180,6 +1203,54 @@ mod tests {
         let v: Vec<_> = s.split_whitespace().collect();
         assert_eq!(v.len(), 2);
         assert_eq!(v[0], v[1], "child leads its own group");
+    }
+    #[tokio::test]
+    async fn claude_advertised_agent_is_safety_and_reaps_fake_before_answer() {
+        let t = workspace::test_dir();
+        let ws = std::sync::Arc::new(
+            Workspace::scratch(
+                super::super::CliKind::Claude,
+                "inventory",
+                &t.path().join("root"),
+                &t.path().join("home"),
+                false,
+            )
+            .unwrap(),
+        );
+        let script = t.path().join("fake-claude");
+        fs::write(&script, "#!/bin/sh\nprintf '%s' $$ > \"$HOME/leader\"\nprintf '%s\\n' '{\"type\":\"system\",\"subtype\":\"init\",\"tools\":[],\"agents\":[\"Explore\"],\"mcp_servers\":[]}'\nsleep 30\ntouch \"$HOME/late-answer\"\n").unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut pinned = pin(&script);
+        pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+        pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+        let integrity = detect::Integrity::check(ws.kind, &pinned).await.unwrap();
+        let start = std::time::Instant::now();
+        let error = supervise(
+            &pinned,
+            &["-p", "--output-format", "stream-json"],
+            &ws,
+            &CliSettings::default(),
+            &CancellationToken::new(),
+            Duration::from_secs(10),
+            &integrity,
+            Some(""),
+            None,
+            None,
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Safety);
+        assert!(start.elapsed() < Duration::from_secs(5));
+        assert!(!ws.home.join("late-answer").exists());
+        let pid: i32 = fs::read_to_string(ws.home.join("leader"))
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert_eq!(
+            rustix::process::test_kill_process_group(rustix::process::Pid::from_raw(pid).unwrap()),
+            Err(rustix::io::Errno::SRCH)
+        );
+        Workspace::finish_shared(ws).unwrap();
     }
     #[tokio::test]
     async fn claude_token_probe_redacts_both_streams_and_never_persists_credentials() {

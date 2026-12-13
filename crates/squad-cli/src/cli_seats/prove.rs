@@ -1824,7 +1824,19 @@ mod local_admission_tests {
         assert!(kind.admission_platforms().is_empty());
         assert_eq!(kind.prompt_token_limit(), 0);
         assert!(kind.rotating());
-        assert!(kind.missing_proof().contains("stored-login"));
+        assert!(kind.missing_proof().contains("built-in agents"));
+        assert!(
+            record["auth_modes"]["inherited_token"]
+                .as_str()
+                .unwrap()
+                .contains("fails D7")
+        );
+        assert!(
+            record["auth_modes"]["stored_login_copy"]
+                .as_str()
+                .unwrap()
+                .contains("unproven")
+        );
         for os in ["linux", "macos"] {
             assert!(!version_is_proven_on(kind, &pin, &settings, os));
         }

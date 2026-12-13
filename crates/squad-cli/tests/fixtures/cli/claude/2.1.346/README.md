@@ -44,3 +44,10 @@ copied; setup tokens were never put in a credential file. Fake CLI tests establi
 copy/write-back mechanics only. Native stored-login refresh, all hostile-canary
 surfaces, native system smoke, complete outside-write/process-cancel audits, and
 macOS local qualification remain required. No partial capture can write PROVEN.
+
+The r2 qualification ran two real hostile prompts with the pinned binary and
+inherited selected token. Both retained all four agents, including with explicit
+Agent/Task denials. Runtime inventory therefore fails D7; execution is not
+claimed. New raw captures stay exclusively in
+`/data/cache/cli-seats/evidence-p4/r2/`. Stored-login refresh is a separate mode
+requirement. Further D7 proofs and benchmarking stopped at the inventory failure.

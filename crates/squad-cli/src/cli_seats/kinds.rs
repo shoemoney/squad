@@ -84,7 +84,7 @@ impl CliKind {
     }
     pub fn missing_proof(self) -> &'static str {
         if self == Self::Claude {
-            "Claude Code 2.1.346: real stored-login copy/refresh, complete tool and hook isolation, system-layer and cleanup proofs incomplete; keep OpenRouter (recommended), use proven Muse, or Back"
+            "Claude Code 2.1.346: D7 failed on Linux because built-in agents remain advertised with tools disabled; keep OpenRouter (recommended), use proven Muse, or Back"
         } else {
             "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
         }

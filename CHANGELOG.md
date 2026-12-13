@@ -6,7 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-- Record Phase 4's exclusion of Claude Code 2.1.346: private OAuth-token and owned-settings captures pass, while real stored-login refresh and complete D7 isolation/system/cleanup proofs remain incomplete. Add Claude-only environment authentication without credential files or shadow login copies, redact echoed credentials, retain locked stored-login copy/write-back, and guard entire managed policy/plugin roots and macOS MDM. Claude generation, complete re-proof and the conditional benchmark stay disabled. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
+- Retain Claude Code 2.1.346's exclusion after two real hostile-prompt calls failed D7 on Linux: built-in agents remain advertised despite empty tools and explicit Agent/Task denials. Gate each qualification stream's init inventory and refuse advertised tools, agents or MCP servers with `Safety`, followed by process-group cleanup. Keep inherited-token and stored-login modes unadmitted; stop the conditional benchmark. Private-token preparation, secret redaction and managed-root guards remain in place. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
 
 - Use the resolved seats.env path in doctor recovery and a shared before-writers capacity check. Size each writer from recorded maxima plus 5%; treat Design as uncalibrated. Keep measured five-writer feature/review runs admitted and share seat display names.
 - Remove hosted-CI timing flakes: inject the web session clock to test exact absolute expiry, and count streaming render work instead of bounding wall-clock frame duration. Explain the roughly $12 baseline-spend reason for deferring further Muse-led default pairs to Phase 4.

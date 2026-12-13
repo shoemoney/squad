@@ -1,5 +1,70 @@
 //! Strict transport adapters; these synthetic fixtures do not admit a CLI version.
 use serde_json::Value;
+/// Qualification gate, independent of generation/admission. Claude's advertised
+/// agents remain capabilities even when its tool list is empty.
+#[derive(Default)]
+pub(super) struct ClaudeInventory {
+    initialized: bool,
+}
+impl ClaudeInventory {
+    pub(super) fn check(&mut self, bytes: &[u8]) -> std::io::Result<()> {
+        use std::io::{Error, ErrorKind};
+        let event: Value = serde_json::from_slice(bytes)
+            .map_err(|_| Error::new(ErrorKind::InvalidData, "Malformed Claude event"))?;
+        if event["type"] == "system" && event["subtype"] == "init" {
+            if self.initialized {
+                return Err(Error::new(ErrorKind::InvalidData, "Repeated Claude init"));
+            }
+            for key in ["tools", "agents", "mcp_servers"] {
+                let inventory = event[key].as_array().ok_or_else(|| {
+                    Error::new(ErrorKind::InvalidData, "Missing Claude runtime inventory")
+                })?;
+                if !inventory.is_empty() {
+                    return Err(Error::new(
+                        ErrorKind::PermissionDenied,
+                        "Claude advertised tools, agents or MCP servers",
+                    ));
+                }
+            }
+            self.initialized = true;
+        } else if matches!(
+            event["type"].as_str(),
+            Some("assistant" | "stream_event" | "result")
+        ) && !self.initialized
+        {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                "Claude output before init",
+            ));
+        }
+        fn tool_use(value: &Value) -> bool {
+            match value {
+                Value::Object(object) => {
+                    matches!(
+                        object.get("type").and_then(Value::as_str),
+                        Some("tool_use" | "server_tool_use")
+                    ) || object.values().any(tool_use)
+                }
+                Value::Array(values) => values.iter().any(tool_use),
+                _ => false,
+            }
+        }
+        if tool_use(&event) {
+            return Err(Error::new(ErrorKind::PermissionDenied, "Claude tool event"));
+        }
+        Ok(())
+    }
+    pub(super) fn finish(&self) -> std::io::Result<()> {
+        if self.initialized {
+            Ok(())
+        } else {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "Missing Claude init",
+            ))
+        }
+    }
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EventShape {
     PlainText,
@@ -129,6 +194,46 @@ fn muse_line(raw: &str) -> Parsed {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn claude_inventory_refuses_every_execution_surface_and_malformed_init() {
+        let init = serde_json::json!({"type":"system", "subtype":"init", "tools":[], "agents":[], "mcp_servers":[]});
+        for field in ["tools", "agents", "mcp_servers"] {
+            let mut advertised = init.clone();
+            advertised[field] = serde_json::json!(["canary"]);
+            assert_eq!(
+                ClaudeInventory::default()
+                    .check(advertised.to_string().as_bytes())
+                    .unwrap_err()
+                    .kind(),
+                std::io::ErrorKind::PermissionDenied
+            );
+            for invalid in [Value::Null, serde_json::json!({}), serde_json::json!("")] {
+                let mut malformed = init.clone();
+                malformed[field] = invalid;
+                assert_eq!(
+                    ClaudeInventory::default()
+                        .check(malformed.to_string().as_bytes())
+                        .unwrap_err()
+                        .kind(),
+                    std::io::ErrorKind::InvalidData
+                );
+            }
+        }
+        let mut gate = ClaudeInventory::default();
+        assert!(gate.finish().is_err());
+        assert!(gate.check(b"bad JSON").is_err());
+        assert!(gate.check(br#"{"type":"assistant"}"#).is_err());
+        gate.check(init.to_string().as_bytes()).unwrap();
+        gate.finish().unwrap();
+        assert!(gate.check(init.to_string().as_bytes()).is_err());
+        gate.check(br#"{"type":"assistant","message":{"content":[{"type":"text","text":"tool_use is text"}]}}"#).unwrap();
+        assert_eq!(
+            gate.check(br#"{"type":"stream_event","event":{"content_block":{"type":"tool_use"}}}"#)
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::PermissionDenied
+        );
+    }
     #[test]
     fn malformed_or_unsupported_muse_envelopes_are_protocol_failures() {
         for text in [

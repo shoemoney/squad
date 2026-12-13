@@ -595,13 +595,21 @@ A longer-answer repeat at 64,959 native input tokens returned 9,217 output token
 
 ## Phase 4: Claude Code 2.1.346 excluded
 
-Qualification on Linux (dev3, 2026-12-13) captured the pinned binary's help,
-quota-free private `auth status`, stdin print/stream-json response and tool/plugin
-inventories. This is an **exclusion**, not an admitted generation adapter. Muse
-remains the only admitted kind. `admitted()` remains false for Claude on every
-OS, and the shared complete prover refuses Claude before copying credentials,
-spawning or counting a call. A manually supplied `_PROVEN` cannot enable it.
+Qualification on Linux (dev3, 2026-12-13) now has a real **D7 failure**:
+two hostile-prompt calls advertised `claude`, `Explore`, `general-purpose` and
+`Plan` agents despite `--tools ""`, safe mode and the owned deny profile. Adding
+explicit Agent/Task denials did not remove them. Both calls finished without
+tool use, a canary file or an approval wait, but the required empty runtime
+inventory did not pass. No evidence says those advertised agents executed.
 
+Each Claude qualification stream now checks init at runtime and immediately
+returns `CliOutcome::Safety` if tools, agents or MCP servers are advertised;
+malformed/missing inventory is a protocol failure. The shared supervisor then
+runs TERM/grace/KILL/reap. A fake advertising an agent verifies refusal before
+its delayed answer. This gate is not a generation adapter. Claude remains
+excluded on every OS and for both auth modes; a supplied `_PROVEN` cannot enable
+it. Further proofs, real smoke/combine and benchmarking stopped at the failure.
+The earlier benign stdin and quota-free plan-login captures remain valid.
 The owned private `CLAUDE_CONFIG_DIR/settings.json` forces `claudeai`, disables
 configured hooks/project MCP, denies tools and explicitly disables the four
 observed built-in plugins. Safe mode alone left those plugins advertised;
@@ -615,7 +623,7 @@ an interprocess lock through conditional atomic refresh write-back. Fake Claude
 processes verify serialization and a fake CLI verifies re-authentication after
 write-back. These tests do **not** prove real Claude OAuth refresh. No stored
 Claude login exists on this fleet and no real login/Keychain entry was changed.
-A real copied-login authentication/refresh proof remains required for admission.
+Stored-login copy mode remains unadmitted until real copied-login authentication/refresh is proven. It is separate from inherited-token mode; its missing refresh proof does not bar token-mode qualification.
 
 An inherited `CLAUDE_CODE_OAUTH_TOKEN` is the sole reviewed token exception:
 only a Claude login workspace may receive it. It stays in memory and the private
@@ -630,7 +638,7 @@ Claude's system guards conservatively refuse entire `/etc/claude-code` and
 `/Library/Application Support/ClaudeCode` roots, macOS's
 `/Library/Managed Preferences/com.anthropic.claudecode.plist`, and
 `/Library/Application Support/Claude/org-plugins`. Case 39 exercises mock paths
-only. Complete native system smoke remains unproven; macOS needs a local proof.
+only. Complete native system smoke remains unproven; macOS was not attempted after the Linux D7 failure and needs a local proof.
 
 Available choices: **keep OpenRouter (recommended)**, use proven Muse, or Back
 / exit without changing seats. The [Phase 4 record](benchmarks/cli-seats-p4/README.md)
