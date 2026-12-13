@@ -1,3 +1,3 @@
 #!/bin/sh
-# No provider credential is read here; only secret-free measurement records.
+# Optional paid pipeline runner; credentials enter only through the environment.
 exec python3 "$(dirname "$0")/cli-savings-ab.py" "$@"

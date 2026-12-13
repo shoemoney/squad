@@ -1006,7 +1006,7 @@ impl Backend {
                 None => json!({"ok": true, "applied": null}),
             },
         });
-        if !cfg.seats.is_empty() {
+        if !cfg.cli.off && !cfg.seats.is_empty() {
             view["stages"]["laterCounterfactualTypicalUsd"] = json!(later_counterfactual.map(usd));
         }
         view["roster"] = json!(

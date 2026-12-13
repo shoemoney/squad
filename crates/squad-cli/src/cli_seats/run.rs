@@ -1800,6 +1800,8 @@ pub(crate) mod writer_tests {
         let bin = root.join("fixture/fake-cli.py");
         let interp = fakecli::interpreter();
         let c = CliCall {
+            flags_ok: true,
+            auth: crate::cli_seats::health::Auth::Plan,
             on_failure: crate::cli_seats::FailurePolicy::Ask,
             openrouter_model: "vendor/own".into(),
             kind: CliKind::Codex,
@@ -1956,6 +1958,8 @@ pub(crate) mod writer_tests {
         };
         (
             CliCall {
+                flags_ok: true,
+                auth: crate::cli_seats::health::Auth::Plan,
                 on_failure: crate::cli_seats::FailurePolicy::Ask,
                 openrouter_model: "vendor/own".into(),
                 kind: CliKind::Codex,
@@ -2483,6 +2487,8 @@ mod writer_drop_tests {
             interp: Some(interp),
         };
         let call = super::super::CliCall {
+            flags_ok: true,
+            auth: crate::cli_seats::health::Auth::Plan,
             on_failure: crate::cli_seats::FailurePolicy::Ask,
             openrouter_model: "vendor/own".into(),
             kind: super::super::CliKind::Codex,

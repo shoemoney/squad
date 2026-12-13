@@ -16,8 +16,8 @@ use std::{
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut started_at = chrono::Utc::now().to_rfc3339();
     let args: Vec<_> = std::env::args().collect();
-    if args.len() != 7 {
-        return Err("Usage: cli-seats-run env OUTPUT_DIR baseline|routed|leader-smoke|attack-smoke MUSE_BINARY IDEA_FILE REPO; Next: supply all arguments, or exit".into());
+    if args.len() != 8 {
+        return Err("Usage: cli-seats-run env OUTPUT_DIR baseline|routed|leader-smoke|attack-smoke MUSE_BINARY IDEA_FILE REPO default|small; Next: supply all arguments, or exit".into());
     }
     let mut env = BTreeMap::new();
     let process = config::process_env();
@@ -50,8 +50,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         env.insert("SQUAD_SEATS_OFF".into(), "1".into());
     }
     let mut cfg = config::from_entries(&[], &env, None).map_err(|e| format!("{e:?}"))?;
-    cfg.daily_max_usd = 8.;
-    cfg.members.truncate(2);
+    let max_usd = process
+        .get("SQUAD_BENCH_MAX_USD")
+        .and_then(|v| v.parse::<f64>().ok())
+        .unwrap_or(4.);
+    cfg.daily_max_usd = max_usd;
+    match args[7].as_str() {
+        "default" => {}
+        "small" => cfg.members.truncate(2),
+        _ => return Err("Roster must be default or small".into()),
+    }
     let mode = squad::modes::Mode::from_key(
         process
             .get("SQUAD_BENCH_MODE")
@@ -68,9 +76,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .await?;
         cfg.cli.pins.insert(CliKind::Muse, pin);
-        if args[3].ends_with("-smoke") {
-            cfg.members.truncate(2);
-        }
         for m in &cfg.members {
             cfg.seats
                 .insert(format!("member:{}", m.nick), CliKind::Muse);
@@ -79,6 +84,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else if args[3] != "baseline" {
         return Err("Arm must be baseline or routed; Next: choose one, or exit".into());
     }
+    let mut mixed = false;
+    let roster: Vec<_> = cfg
+        .members
+        .iter()
+        .map(|m| serde_json::json!({"nick":m.nick,"model":m.model}))
+        .collect();
     let members = cfg.members.len();
     let nicks: Vec<_> = cfg.members.iter().map(|m| m.nick.clone()).collect();
     let idea = std::fs::read_to_string(&args[5])?;
@@ -115,7 +126,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         if let Some(costs) = &saved.costs {
             stages = costs.stages.clone();
-            cfg.daily_max_usd = 8. - costs.total_micros as f64 / 1e6;
+            cfg.daily_max_usd = max_usd - costs.total_micros as f64 / 1e6;
         }
         finished.fill(true);
         for (i, plan) in saved.plans.iter().enumerate() {
@@ -205,8 +216,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         match ev {
             Ev::Quote { kind, quote, .. } => {
                 log.push(serde_json::json!({"quote":format!("{kind:?}"),"baseMicros":quote.base_total(),"worstMicros":quote.total()}));
-                if quote.base_total() > 8_000_000 {
-                    reason = "Stage exceeds the $8 run ceiling".into();
+                if quote.base_total() > money::usd_up(max_usd) {
+                    reason = "Stage exceeds the approved run ceiling".into();
                     break;
                 }
                 cmd.send(Cmd::Approve)?;
@@ -292,6 +303,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 break;
             }
             Ev::SeatIssue { kind, problems } => {
+                if kind == Kind::Members
+                    && problems.iter().any(|p| p.leader_capacity_writers.is_some())
+                {
+                    mixed = true;
+                    log.push(serde_json::json!({"leaderCapacityChoice":"Squad Leader and ruling on OpenRouter (recommended)","problems":problems.iter().map(|p| &p.detail).collect::<Vec<_>>()}));
+                    cmd.send(Cmd::Seat(engine::SeatCommand::UseOpenRouter {
+                        kind,
+                        seat: "leader".into(),
+                    }))?;
+                    continue;
+                }
                 reason = problems
                     .iter()
                     .map(|p| format!("{}: {}: {}", p.who, p.outcome.label(), p.detail))
@@ -313,7 +335,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         save(f, &stages);
     }
     let total: u64 = stages.iter().map(|s| s.micros).sum();
-    let summary = serde_json::json!({"arm":args[3],"success":success,"reason":reason,"actualMicros":total,"maxUsd":8,"folder":folder,"events":log,"startedAt":started_at,"endedAt":chrono::Utc::now().to_rfc3339()});
+    let summary = serde_json::json!({"rosterOption":args[7],"roster":roster,"routing":if mixed {"mixed"} else {args[3].as_str()},"arm":args[3],"success":success,"reason":reason,"actualMicros":total,"maxUsd":max_usd,"folder":folder,"events":log,"startedAt":started_at,"endedAt":chrono::Utc::now().to_rfc3339()});
     config::write_private(
         &root.join("summary.json"),
         &serde_json::to_string_pretty(&summary)?,

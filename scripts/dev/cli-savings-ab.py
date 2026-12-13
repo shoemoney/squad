@@ -1,105 +1,118 @@
 #!/usr/bin/env python3
-"""Export secret-free attempted-pair records and enforce the cache washout gate."""
+"""Run explicit-roster matched full pipelines; credentials enter only via environment."""
 import argparse
 import datetime as dt
 import json
+import os
 from pathlib import Path
+import re
+import subprocess
+import time
 
 
 def timestamp(value):
-    return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
 
 
 def first_arm(pair):
-    return "A" if pair % 2 else "B"
+    return 'A' if pair % 2 else 'B'
 
 
 def ready(record, arm, now):
-    first = record["firstArm"]
+    first = record['firstArm']
     if arm == first:
-        return arm not in record["arms"], 0
-    previous = record["arms"].get(first)
-    if previous is None:
+        return arm not in record['arms'], 0
+    previous = record['arms'].get(first)
+    if not previous or not previous.get('summary'):
         return False, None
-    # Failed/no-pack attempts still wait from their end, rather than inventing a cache hit.
-    since = previous["lastPackCallEndedAt"] or previous["endedAt"]
+    summary = previous['summary']
+    run = load_run(summary)
+    ends = [t['endedAt'] for t in run.get('turns', []) if t.get('dispatched') and t.get('pack')]
+    since = max(ends) if ends else summary['endedAt']
     remaining = 3601 - (now - timestamp(since)).total_seconds()
-    return remaining <= 0 and arm not in record["arms"], max(0, int(remaining + 0.999))
+    return remaining <= 0 and arm not in record['arms'], max(0, remaining)
 
 
-def export(summary, run):
-    turns = run.get("turns", [])
-    pack_calls = [t["endedAt"] for t in turns if t.get("pack") and t.get("dispatched")]
-    # Select fields; never export folder names, prompts, stderr, keys or environment.
-    return {
-        "complete": summary["success"],
-        "actualMicros": summary["actualMicros"],
-        "maxUsd": summary["maxUsd"],
-        "startedAt": summary.get("startedAt"),
-        "endedAt": summary["endedAt"],
-        "lastPackCallEndedAt": max(pack_calls) if pack_calls else None,
-        "stopReason": "completed" if summary["success"] else (
-            "CLI prompt limit" if any("limit" in e.get("reason", "").lower() for e in summary.get("events", []) if "seatIssue" in e)
-            else "run stopped; see private evidence"
-        ),
-        "cliCalls": run.get("cliCalls", 0),
-        "seatFallbacks": run.get("seatFallbacks", 0),
-        "turns": [{key: turn[key] for key in ["model", "servedModel", "outcome", "costMicros", "promptTokens", "completionTokens", "cacheReadTokens", "cacheWriteTokens", "dispatched", "pack", "endedAt", "framing", "seat"] if key in turn} for turn in turns],
-        "quality": None,
-        "sectionCompleteness": None,
-        "wordCounts": None,
-    }
+def read(path):
+    return json.loads(path.read_text())
+
+
+def save(path, value):
+    temp = path.with_suffix('.tmp')
+    temp.write_text(json.dumps(value, indent=2) + '\n')
+    temp.replace(path)
+
+
+def load_run(summary):
+    if not summary.get('folder'):
+        return {}
+    path = Path(summary['folder']) / 'run.json'
+    return read(path) if path.exists() else {}
+
+
+def paid(root):
+    # Costs are counted even if a process died before writing its summary.
+    runs = list(root.glob('pair-*/squad-prds/*/run.json'))
+    total = sum(max(r.get('total_micros', 0), sum(t.get('costMicros') or 0 for t in r.get('turns', []))) for r in map(read, runs))
+    return total + sum(read(p).get('costMicros', 0) for p in root.glob('quality-pair-*/*-receipt.json'))
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["check", "record"])
-    parser.add_argument("pair", type=int)
-    parser.add_argument("arm", choices=["A", "B"])
-    parser.add_argument("record", type=Path)
-    parser.add_argument("--summary", type=Path)
-    parser.add_argument("--run", type=Path)
-    args = parser.parse_args()
-    record = json.loads(args.record.read_text()) if args.record.exists() else {
-        "schemaVersion": 1, "pair": args.pair, "firstArm": first_arm(args.pair),
-        "roster": "Squad defaults; B routes all fitting members and leader to Muse",
-        "arms": {}, "comparableCompleteRun": False,
-    }
-    if record["pair"] != args.pair or record["firstArm"] != first_arm(args.pair):
-        parser.error("Pair/order mismatch; choose the matching record or a new pair")
-    if args.action == "check":
-        ok, seconds = ready(record, args.arm, dt.datetime.now(dt.timezone.utc))
-        print(json.dumps({"ready": ok, "waitSeconds": seconds, "arm": args.arm}))
-        print("Next: 1. Run this arm if ready (recommended). 2. Inspect the pair record. 3. Exit and resume later.")
-        return 0 if ok else 1
-    if args.summary is None:
-        parser.error("record requires --summary; optionally supply --run for per-call measurements")
-    if args.arm in record["arms"]:
-        parser.error("Attempt already recorded; keep it and create a new pair")
-    summary = json.loads(args.summary.read_text())
-    run = json.loads(args.run.read_text()) if args.run else {}
-    if args.arm != record["firstArm"] and record["firstArm"] not in record["arms"]:
-        record["orderValid"] = False
-    else:
-        record.setdefault("orderValid", True)
-    arm = export(summary, run)
-    if args.run:
-        pack_hash = args.run.parent / "code-pack.sha256"
-        arm["packSha256"] = pack_hash.read_text().split()[0] if pack_hash.exists() else None
-    record["arms"][args.arm] = arm
-    second = "B" if record["firstArm"] == "A" else "A"
-    first = record["arms"].get(record["firstArm"], {})
-    later = record["arms"].get(second, {})
-    end = first.get("lastPackCallEndedAt")
-    start = later.get("startedAt")
-    record["washoutSeconds"] = (timestamp(start) - timestamp(end)).total_seconds() if start and end else None
-    record["washoutValid"] = record["washoutSeconds"] is not None and record["washoutSeconds"] > 3600
-    record["comparableCompleteRun"] = bool(record["orderValid"] and record["washoutValid"] and first.get("complete") and later.get("complete") and first.get("packSha256") and first.get("packSha256") == later.get("packSha256"))
-    args.record.parent.mkdir(parents=True, exist_ok=True)
-    args.record.write_text(json.dumps(record, indent=2) + "\n")
-    print("Attempt recorded. Next: 1. Inspect and commit the record (recommended). 2. Check the next arm's washout gate. 3. Exit.")
-    return 0
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--root', type=Path, required=True)
+    p.add_argument('--binary', type=Path, required=True)
+    p.add_argument('--muse', type=Path, required=True)
+    p.add_argument('--paid-cap', type=float, default=15)
+    p.add_argument('--turn-cap', type=int, default=60)
+    args = p.parse_args()
+    root = args.root.resolve()
+    if root.is_relative_to(Path(__file__).resolve().parents[2]):
+        p.error('Evidence must be outside the repository')
+    state = read(root / 'benchmark-state.json')
+    while True:
+        pending = False
+        for pair in state:
+            for arm in [pair['firstArm'], 'B' if pair['firstArm'] == 'A' else 'A']:
+                if arm in pair['arms']:
+                    continue
+                pending = True
+                ok, _ = ready(pair, arm, dt.datetime.now(dt.timezone.utc))
+                if not ok:
+                    continue
+                # Require $4 headroom plus $1 for judging; bound the run by the remaining round budget.
+                if paid(root) + 5_000_000 > args.paid_cap * 1e6:
+                    raise SystemExit('Paid projection exceeds cap. Next: inspect receipts (recommended), finish judging within remaining budget, or exit.')
+                count_path = root / 'round-data/cli-calls.json'
+                turns = read(count_path).get('calls', 0) if count_path.exists() else 0
+                projected = 2 * len(pair['members']) + 2
+                if arm == 'B' and turns + projected > args.turn_cap:
+                    raise SystemExit('Muse turn projection exceeds cap; inspect evidence or exit.')
+                if not pair['arms']:
+                    usage = subprocess.run([str(args.muse), 'usage'], capture_output=True, text=True)
+                    (root / f"usage-before-pair-{pair['pair']}.txt").write_text(usage.stdout + usage.stderr)
+                    weekly = re.search(r'Weekly:\s*(\d+)%', usage.stdout)
+                    if usage.returncode or not weekly or int(weekly[1]) > 85:
+                        raise SystemExit('Weekly guard refused new pair; inspect usage or exit.')
+                dest = root / f"pair-{pair['pair']}-{arm}"
+                dest.mkdir()
+                env = os.environ.copy()
+                env.update(SQUAD_DATA_DIR=str(root / 'round-data'), SQUAD_CLI_DAILY_MAX_CALLS=str(args.turn_cap), SQUAD_BENCH_MODE=pair['mode'], SQUAD_BENCH_MAX_USD=str(min(8, args.paid_cap - paid(root) / 1e6 - 1)))
+                pair['arms'][arm] = {'startedAt': dt.datetime.now(dt.timezone.utc).isoformat()}
+                save(root / 'benchmark-state.json', state)
+                with (root / f"pair-{pair['pair']}-{arm}.log").open('w') as log:
+                    subprocess.run([str(args.binary), 'env', str(dest), 'baseline' if arm == 'A' else 'routed', str(args.muse), str(root / f"task-{pair['pair']}/idea.txt"), str(root / f"task-{pair['pair']}/repo"), pair['rosterOption']], env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
+                summary = read(dest / 'summary.json')
+                pair['arms'][arm]['summary'] = summary
+                save(root / 'benchmark-state.json', state)
+                print(json.dumps({'pair': pair['pair'], 'arm': arm, 'success': summary['success'], 'paidMicros': paid(root)}), flush=True)
+                if not summary['success']:
+                    raise SystemExit('Pipeline stopped; retain attempt and inspect summary before repair.')
+        if not pending:
+            break
+        time.sleep(5)
+    save(root / 'benchmark-finished.json', {'paidMicros': paid(root), 'museTurns': read(root / 'round-data/cli-calls.json')['calls']})
+    print('Complete. Next: export records (recommended), judge saved PRDs, or exit.')
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__ == '__main__':
+    main()

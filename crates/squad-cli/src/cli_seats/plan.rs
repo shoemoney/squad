@@ -75,6 +75,13 @@ impl SeatQuote {
         notes
     }
 }
+/// The same full-combine capacity decision is used by doctor and preflight.
+/// `input_tokens` includes the pack and the complete rendered combine prompt.
+pub fn combine_fits(input_tokens: u64, bytes: usize, token_limit: u64, byte_limit: usize) -> bool {
+    input_tokens.saturating_add(crate::money::TYPICAL_COMBINE_OUT) <= token_limit
+        && bytes <= byte_limit
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,6 +191,8 @@ mod tests {
         };
         let plan = cli_plan(
             CliCall {
+                flags_ok: true,
+                auth: crate::cli_seats::health::Auth::Plan,
                 on_failure: crate::cli_seats::FailurePolicy::Ask,
                 openrouter_model: "vendor/own".into(),
                 kind: CliKind::Codex,

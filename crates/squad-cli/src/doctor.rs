@@ -316,17 +316,31 @@ async fn seat_checks(
             }
         } else if ready
             && seat == "leader"
-            && cfg
-                .cli
-                .token_limits
-                .get(kind)
-                .copied()
-                .unwrap_or_else(|| kind.prompt_token_limit())
-                < crate::money::TYPICAL_WRITER_OUT * cfg.members.len() as u64 * 4 / 3
-                    + crate::money::TYPICAL_COMBINE_OUT
-                    + 3000
+            && !{
+                let sample = "x".repeat(crate::money::TYPICAL_WRITER_OUT as usize * 4);
+                let plans = vec![sample.as_str(); cfg.members.len()];
+                let system = crate::prompts::system_message_for(crate::modes::Mode::Plan);
+                let user = crate::prompts::leader_user_message_for(
+                    crate::modes::Mode::Plan,
+                    "",
+                    &plans,
+                    None,
+                );
+                let tokens =
+                    crate::money::input_tokens(system.chars().count() + user.chars().count());
+                crate::cli_seats::plan::combine_fits(
+                    tokens,
+                    crate::cli_seats::run::body_bytes(None, &system, &user),
+                    cfg.cli
+                        .token_limits
+                        .get(kind)
+                        .copied()
+                        .unwrap_or_else(|| kind.prompt_token_limit()),
+                    cfg.cli.max_prompt_bytes,
+                )
+            }
         {
-            "Warning: this leader cap cannot fit an expected default combine. 1. Route leader to OpenRouter (recommended; price before approval); 2. Use fewer writers; 3. Cancel the run".into()
+            "Warning: this Squad Leader cap cannot fit an expected default combine. 1. Route the Squad Leader and ruling to OpenRouter (recommended; price before approval); 2. Use fewer writers; 3. Lower the roster in settings".into()
         } else if ready {
             "No action needed; keep this plan seat, or remove the seat line to use OpenRouter"
                 .into()
@@ -1016,11 +1030,11 @@ mod seat_tests {
         )
         .await;
         assert!(
-            text.contains("leader cap cannot fit an expected default combine"),
+            text.contains("Squad Leader cap cannot fit an expected default combine"),
             "{text}"
         );
         assert!(
-            text.contains("Route leader to OpenRouter (recommended"),
+            text.contains("Route the Squad Leader and ruling to OpenRouter (recommended"),
             "{text}"
         );
         assert!(!text.contains("No action needed"), "{text}");

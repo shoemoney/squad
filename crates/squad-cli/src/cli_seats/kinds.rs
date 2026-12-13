@@ -818,6 +818,8 @@ mod tests {
                 interp_sha256: None,
             };
             let call = CliCall {
+                flags_ok: true,
+                auth: crate::cli_seats::health::Auth::Plan,
                 on_failure: crate::cli_seats::FailurePolicy::Ask,
                 openrouter_model: "vendor/own".into(),
                 kind: k,
@@ -892,6 +894,8 @@ mod tests {
             return;
         }
         let mut call = CliCall {
+            flags_ok: true,
+            auth: crate::cli_seats::health::Auth::Plan,
             on_failure: crate::cli_seats::FailurePolicy::Ask,
             openrouter_model: "vendor/own".into(),
             kind: CliKind::Muse,

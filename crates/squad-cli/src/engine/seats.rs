@@ -14,6 +14,7 @@ pub struct SeatSize {
 }
 #[derive(Clone, Debug)]
 pub struct SeatProblem {
+    pub leader_capacity_writers: Option<usize>,
     pub during_run: bool,
     pub proof: bool,
     pub seat: String,
@@ -25,20 +26,23 @@ pub struct SeatProblem {
     pub openrouter_model: String,
 }
 impl SeatProblem {
+    pub fn capacity_options(writers: usize) -> Vec<String> {
+        vec![
+            "Squad Leader and ruling on OpenRouter (recommended; upper bound shown above)".into(),
+            if writers <= 2 {
+                "Back to edit the CLI cap (two writers is the minimum)".into()
+            } else {
+                "Use fewer writers and price again".into()
+            },
+            "Cancel".into(),
+        ]
+    }
+
     pub fn stage_options(&self, stage: Kind, can_skip: bool) -> Vec<String> {
         if stage == Kind::Members
-            && self.seat == "leader"
-            && self.detail.starts_with("Before writers:")
+            && let Some(writers) = self.leader_capacity_writers
         {
-            return vec![
-                "Combine on OpenRouter (recommended; upper bound shown above)".into(),
-                if self.detail.contains("for 2 writers") {
-                    "Back to edit the CLI cap (two writers is the minimum)".into()
-                } else {
-                    "Use fewer writers and price again".into()
-                },
-                "Cancel".into(),
-            ];
+            return Self::capacity_options(writers);
         }
         let mut options = self.options(can_skip);
         if self.seat == "leader" && !self.proof {
@@ -54,10 +58,10 @@ impl SeatProblem {
                 };
                 *option = match stage {
                     Kind::Blow if self.during_run => format!(
-                        "Run Blow it up again with the leader on OpenRouter (the attacks run again; price shown next){recommended}"
+                        "Run Blow it up again with the Squad Leader on OpenRouter (the attacks run again; price shown next){recommended}"
                     ),
                     Kind::Blow => format!(
-                        "Run Blow it up with the leader on OpenRouter (includes all attacks; price shown next){recommended}"
+                        "Run Blow it up with the Squad Leader on OpenRouter (includes all attacks; price shown next){recommended}"
                     ),
                     _ => format!("Combine on OpenRouter (price shown next){recommended}"),
                 };
@@ -227,6 +231,7 @@ impl Shared {
         detail: impl Into<String>,
     ) -> SeatProblem {
         SeatProblem {
+            leader_capacity_writers: None,
             during_run: false,
             proof: false,
             seat: seat.into(),
@@ -327,6 +332,8 @@ impl Shared {
         let check_health = true;
         #[cfg(test)]
         let check_health = !settings.fake;
+        let mut flags_ok = true;
+        let mut auth = cli_seats::health::Auth::Plan;
         if check_health {
             let cached = self.cli_health.lock().unwrap().get(kind, pin);
             let h = match cached {
@@ -340,6 +347,8 @@ impl Shared {
                     h
                 }
             };
+            flags_ok = h.flags_ok;
+            auth = h.auth;
             if let Some(outcome) = h.outcome {
                 return Err(problem(outcome, h.detail));
             }
@@ -365,6 +374,8 @@ impl Shared {
             return Err(QuoteErr::Seat(vec![p]));
         }
         let call = CliCall {
+            flags_ok,
+            auth,
             on_failure: settings.on_failure,
             openrouter_model: model.into(),
             kind,
@@ -636,7 +647,12 @@ impl Shared {
             if let Some(call) = &plan.cli {
                 gross = gross.zip(typical).map(|(a, b)| a + b);
                 cli.push(CliLine {
-                    who: seat.strip_prefix("member:").unwrap_or(seat).to_string(),
+                    who: if *seat == "leader" {
+                        "Squad Leader"
+                    } else {
+                        seat.strip_prefix("member:").unwrap_or(seat)
+                    }
+                    .to_string(),
                     kind: call.kind,
                     model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
                     version: call.pin.version.clone(),
@@ -649,12 +665,20 @@ impl Shared {
             .await;
     }
     pub(super) async fn baseline_later(&self, blow: bool) -> Option<Micros> {
+        if self.seat_kind("leader").is_none()
+            && !self
+                .cfg
+                .members
+                .iter()
+                .any(|m| self.seat_kind(&cli_seats::member_seat(&m.nick)).is_some())
+        {
+            return None;
+        }
         self.later_cost(blow, true).await
     }
     pub(super) async fn later_cost(&self, blow: bool, counterfactual: bool) -> Option<Micros> {
         let catalog = self.catalog().await.ok()?;
         let pack = self.ctx().map_or(0, |c| c.tokens);
-        let n = self.cfg.members.len() as u64;
         let model = self.leader_model();
         let leader_cli = self.seat_kind("leader").is_some();
         let warm = self.warm.lock().unwrap().clone();
@@ -666,6 +690,13 @@ impl Shared {
             .cfg
             .members
             .iter()
+            .filter(|m| {
+                !self
+                    .seat_skip
+                    .lock()
+                    .unwrap()
+                    .contains(&cli_seats::member_seat(&m.nick))
+            })
             .map(|m| {
                 (
                     self.swapped(&m.model),
@@ -673,6 +704,7 @@ impl Shared {
                 )
             })
             .collect();
+        let n = members.len() as u64;
         let mut usd = 0.;
         let prompt = money::TYPICAL_PROMPT_TOKENS;
         if leader_cli == counterfactual {

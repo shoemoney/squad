@@ -1,60 +1,126 @@
-"""Paid-run washout and secret-free export regression checks; no provider calls."""
+"""Offline checks for the exact paid-run, export and judging scripts."""
 import importlib.util
 from pathlib import Path
 import unittest
 import json
-import subprocess
-import sys
 import tempfile
 
-spec = importlib.util.spec_from_file_location("ab", Path(__file__).with_name("cli-savings-ab.py"))
-ab = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(ab)
+
+def load(name, file):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(file))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ab = load('ab', 'cli-savings-ab.py')
+exporter = load('exporter', 'cli-savings-export.py')
+judge = load('judge', 'cli-savings-quality.py')
 
 
 class MeasurementGate(unittest.TestCase):
     def test_alternation_and_strict_washout(self):
-        self.assertEqual([ab.first_arm(n) for n in range(1, 5)], ["A", "B", "A", "B"])
-        record = {"firstArm": "A", "arms": {"A": {"lastPackCallEndedAt": "2026-12-13T12:00:00Z", "endedAt": "2026-12-13T12:00:01Z"}}}
-        for time, allowed in [("13:00:00", False), ("13:00:01", True)]:
-            self.assertEqual(ab.ready(record, "B", ab.timestamp("2026-12-13T" + time + "Z"))[0], allowed)
-        self.assertFalse(ab.ready({"firstArm": "B", "arms": {}}, "A", ab.timestamp("2026-12-13T14:00:00Z"))[0])
+        self.assertEqual([ab.first_arm(n) for n in range(1, 5)], ['A', 'B', 'A', 'B'])
+        record = {'firstArm': 'A', 'arms': {'A': {'summary': {'endedAt': '2026-12-13T12:00:00Z'}}}}
+        for time, allowed in [('13:00:00', False), ('13:00:01', True)]:
+            self.assertEqual(ab.ready(record, 'B', ab.timestamp('2026-12-13T' + time + 'Z'))[0], allowed)
+        self.assertFalse(ab.ready({'firstArm': 'B', 'arms': {}}, 'A', ab.timestamp('2026-12-13T14:00:00Z'))[0])
 
     def test_export_retains_attempts_and_null_cache_information(self):
-        summary = {"success": False, "actualMicros": 17, "maxUsd": 5, "endedAt": "2026-12-13T12:00:01Z", "folder": "/private/no-export", "reason": "secret text", "events": []}
-        turn = {"endedAt": "2026-12-13T12:00:00Z", "pack": True, "dispatched": True, "cacheReadTokens": None, "cacheWriteTokens": 0}
-        got = ab.export(summary, {"turns": [turn]})
-        self.assertEqual(got["lastPackCallEndedAt"], turn["endedAt"])
-        self.assertEqual(got["turns"], [turn])
-        self.assertFalse(got["complete"])
-        self.assertNotIn("folder", got)
-        self.assertNotIn("reason", got)
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            (folder / 'run.json').write_text(json.dumps({'turns': [{'pack': True, 'dispatched': True, 'endedAt': '2026-12-13T12:00:05Z', 'cacheReadTokens': None, 'cacheWriteTokens': 0}], 'total_micros': 17}))
+            summary = {'folder': str(folder), 'endedAt': '2026-12-13T12:00:00Z'}
+            record = {'firstArm': 'A', 'arms': {'A': {'summary': summary}}}
+            self.assertFalse(ab.ready(record, 'B', ab.timestamp('2026-12-13T13:00:05Z'))[0])
+            self.assertTrue(ab.ready(record, 'B', ab.timestamp('2026-12-13T13:00:06Z'))[0])
+            turns = ab.load_run(summary)['turns']
+            self.assertIsNone(turns[0]['cacheReadTokens'])
+            self.assertEqual(turns[0]['cacheWriteTokens'], 0)
 
     def test_record_requires_matching_pack_and_actual_washout(self):
-        for second_pack, second_start, comparable in [("same-pack", "13:00:11", True), ("different-pack", "13:00:11", False), ("same-pack", "13:00:10", False)]:
-            with self.subTest(pack=second_pack, start=second_start), tempfile.TemporaryDirectory() as temporary:
-                root = Path(temporary)
-                record = root / "pair.json"
-                for arm, start, end in [("A", "12:00:00", "12:00:10"), ("B", second_start, "13:01:00")]:
-                    folder = root / arm
-                    folder.mkdir()
-                    (folder / "code-pack.sha256").write_text(("same-pack" if arm == "A" else second_pack) + "  code-pack.md")
-                    run = folder / "run.json"
-                    run.write_text(json.dumps({"turns": [{"pack": True, "dispatched": True, "endedAt": "2026-12-13T" + end + "Z"}]}))
-                    summary = folder / "summary.json"
-                    summary.write_text(json.dumps({"success": True, "actualMicros": 17, "maxUsd": 5, "startedAt": "2026-12-13T" + start + "Z", "endedAt": "2026-12-13T" + end + "Z"}))
-                    subprocess.run([sys.executable, str(Path(__file__).with_name("cli-savings-ab.py")), "record", "1", arm, str(record), "--summary", str(summary), "--run", str(run)], check=True, capture_output=True)
-                got = json.loads(record.read_text())
-                self.assertTrue(got["orderValid"])
-                self.assertEqual(got["comparableCompleteRun"], comparable)
-                self.assertEqual(got["washoutValid"], second_start == "13:00:11")
+        for pack, start, valid in [('same', '13:00:11', True), ('other', '13:00:11', False), ('same', '13:00:10', False)]:
+            arms = {'A': {'lastPackCallEndedAt': '2026-12-13T12:00:10Z', 'actualIdeaSha256': 'idea', 'packSha256': 'same'}, 'B': {'startedAt': '2026-12-13T' + start + 'Z', 'actualIdeaSha256': 'idea', 'packSha256': pack}}
+            if valid:
+                self.assertEqual(exporter.validate_pair(arms, 'A'), 3601)
+            else:
+                with self.assertRaises(ValueError): exporter.validate_pair(arms, 'A')
 
     def test_export_drops_future_private_turn_fields(self):
-        summary = {"success": False, "actualMicros": 0, "maxUsd": 5, "endedAt": "2026-12-13T12:00:01Z"}
-        turn = {"endedAt": "2026-12-13T12:00:00Z", "pack": True, "dispatched": True, "prompt": "private", "stderr": "private", "environment": {"TOKEN": "synthetic"}}
-        exported = ab.export(summary, {"turns": [turn]})
-        self.assertEqual(set(exported["turns"][0]), {"endedAt", "pack", "dispatched"})
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            folder = root / 'folder'
+            folder.mkdir()
+            run = {'turns': [{'model': 'synthetic/model', 'pack': True, 'dispatched': True, 'endedAt': '2026-12-13T12:00:00Z', 'cacheReadTokens': None, 'cacheWriteTokens': 0, 'prompt': 'private', 'stderr': 'private', 'environment': {'TOKEN': 'synthetic'}}], 'stages': [{'stage': 'writer:0', 'micros': 17}]}
+            (folder / 'run.json').write_text(json.dumps(run))
+            measure = root / 'measure'
+            measure.write_text('#!/bin/sh\nprintf \'[]\\n\'\n')
+            measure.chmod(0o700)
+            exporter.MEASURE = measure
+            summary = {'success': False, 'actualMicros': 17, 'folder': str(folder), 'startedAt': '2026-12-13T11:00:00Z', 'endedAt': '2026-12-13T12:00:01Z'}
+            got = exporter.arm_record(1, 'A', 'plan', {'summary': summary, 'startedAt': summary['startedAt']})
+            self.assertEqual(got['actualMicros'], 17)
+            self.assertEqual(got['turns'][0]['cacheWriteTokens'], 0)
+            self.assertIsNone(got['turns'][0]['cacheReadTokens'])
+            self.assertNotIn('prompt', got['turns'][0])
+            self.assertNotIn('stderr', got['turns'][0])
+            self.assertNotIn('environment', got['turns'][0])
+
+    def test_paid_includes_failed_runs_and_judge_receipts(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            run = root / 'pair-11-A/squad-prds/run/run.json'
+            run.parent.mkdir(parents=True)
+            run.write_text(json.dumps({'total_micros': 12, 'turns': [{'costMicros': 20}]}))
+            receipt = root / 'quality-pair-1/writers-google-1-receipt.json'
+            receipt.parent.mkdir()
+            receipt.write_text(json.dumps({'costMicros': 5}))
+            self.assertEqual(ab.paid(root), 25)
 
 
-if __name__ == "__main__":
+class QualityGate(unittest.TestCase):
+    def test_separate_calls_use_the_pairs_own_task_and_only_one_artifact_type(self):
+        prompt = judge.prompt_for('unique review task', 'original source', 'writers', {'A': 'writer A', 'B': 'writer B'}, {'X': 'B', 'Y': 'A'})
+        self.assertIn('unique review task', prompt)
+        self.assertIn('X ARTIFACT\nwriter B', prompt)
+        self.assertNotIn('habit', prompt)
+        self.assertNotIn('final Ultimate', prompt)
+
+    def test_randomized_labels_are_reversed_and_reproducible(self):
+        seen = set()
+        for pair in range(1, 14):
+            maps = judge.mappings(pair, judge.MODELS[0], 'writers')
+            self.assertEqual(maps, judge.mappings(pair, judge.MODELS[0], 'writers'))
+            self.assertEqual(maps[0]['X'], maps[1]['Y'])
+            seen.add(maps[0]['X'])
+        self.assertEqual(seen, {'A', 'B'})
+        self.assertNotEqual(judge.MODELS[0].split('/')[0], judge.MODELS[1].split('/')[0])
+
+    def test_agreement_uses_blind_mapping_and_score_derived_winner(self):
+        receipts = []
+        for model in judge.MODELS:
+            for order, mapping in enumerate([{'X': 'A', 'Y': 'B'}, {'X': 'B', 'Y': 'A'}]):
+                receipts.append({'stage': 'writers', 'model': model, 'mapping': mapping, 'verdict': {'X': 9 if order == 0 else 7, 'Y': 7 if order == 0 else 9, 'winner': 'Y'}})
+        row = judge.summarize(receipts)[0]
+        self.assertEqual(row['meanScores'], {'A': 9, 'B': 7})
+        self.assertTrue(row['bothJudgesOrderAgreed'])
+        self.assertTrue(row['judgeAgreement'])
+        self.assertEqual(row['agreedWinner'], 'A')
+        receipts[-1]['verdict'] = {'X': 9, 'Y': 7}
+        self.assertFalse(judge.summarize(receipts)[0]['bothJudgesOrderAgreed'])
+
+    def test_writer_paths_exclude_intermediate_and_duplicate_combines(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            for name in ['run-gemini.prd.md', 'run-gpt.prd.md', 'run.prd.md', 'run-ultimate.prd.md', 'run-ultimate-v2.prd.md']:
+                (folder / name).write_text(name)
+            summary = {'folder': str(folder)}
+            self.assertEqual([p.name for p in judge.artifact_paths(summary, 'writers')], ['run-gemini.prd.md', 'run-gpt.prd.md'])
+            self.assertEqual(judge.artifact_paths(summary, 'ultimate')[0].name, 'run-ultimate-v2.prd.md')
+
+    def test_json_with_extra_prose_is_recovered_without_paid_retry(self):
+        self.assertEqual(judge.parse_verdict('{"X":8,"Y":7,"winner":"X"}\nExplanation.' )['X'], 8)
+
+
+if __name__ == '__main__':
     unittest.main()

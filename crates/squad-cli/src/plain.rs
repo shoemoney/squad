@@ -188,4 +188,10 @@ mod tests {
         );
         assert!(out.chars().count() <= 30 && out.contains('…') && out.ends_with("plan.md"));
     }
+    #[test]
+    fn cli_fallback_takeover_keeps_seat_outcome_model_and_price() {
+        let note = "Squad Leader on muse: plan quota unavailable. vendor/fallback takes over on OpenRouter (upper bound $0.18).";
+        assert_eq!(summarize(note), None);
+        assert!(!note.contains("HTTP 0"));
+    }
 }

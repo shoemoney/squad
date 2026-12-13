@@ -1822,10 +1822,15 @@ impl Shared {
             let plans = vec![sample.as_str(); count];
             let user = self.leader_user(idea, &plans);
             let size = self.seat_size(kind, &system, &user, COMBINE_MAX_OUTPUT_TOKENS);
-            let estimate = size
-                .est_tokens
-                .saturating_add(money::TYPICAL_COMBINE_OUT.saturating_sub(4096));
-            if estimate > size.limit_tokens || size.bytes > size.cap_bytes {
+            let allowance = if kind == cli_seats::CliKind::Muse {
+                4096
+            } else {
+                MEMBER_FIT_OUTPUT_TOKENS
+            };
+            let input = size.est_tokens.saturating_sub(allowance);
+            let estimate = input.saturating_add(money::TYPICAL_COMBINE_OUT);
+            if !cli_seats::plan::combine_fits(input, size.bytes, size.limit_tokens, size.cap_bytes)
+            {
                 let price = catalog
                     .priced(&self.leader_model())
                     .ok()
@@ -1840,9 +1845,19 @@ impl Shared {
                     })
                     .map(|p| money::fmt_usd(p.max_micros))
                     .unwrap_or_else(|| {
-                        "unavailable until a priced leader model is selected".into()
+                        "unavailable until a priced Squad Leader model is selected".into()
                     });
-                return Err(QuoteErr::Seat(vec![self.seat_problem("leader", &self.leader_model(), kind, cli_seats::health::CliOutcome::TooBig, format!("Before writers: the expected combine for {count} writers needs about {estimate} tokens including a leader answer; the CLI cap is {}. OpenRouter leader upper bound: {price}. Choose 1. Route the leader to OpenRouter (recommended); 2. Use fewer writers (minimum two); 3. Cancel. The actual combine is checked again after writing.", size.limit_tokens))]));
+                let options = SeatProblem::capacity_options(count);
+                let menu = options
+                    .iter()
+                    .enumerate()
+                    .map(|(i, o)| format!("{}. {o}", i + 1))
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                let mut problem = self.seat_problem("leader", &self.leader_model(), kind, cli_seats::health::CliOutcome::TooBig,
+                    format!("Before writers: the expected combine for {count} writers needs about {estimate} tokens including a Squad Leader answer; the CLI cap is {}. OpenRouter Squad Leader upper bound: {price}. Choose {menu}. The actual combine is checked again after writing.", size.limit_tokens));
+                problem.leader_capacity_writers = Some(count);
+                return Err(QuoteErr::Seat(vec![problem]));
             }
         }
         let repair_plan = self.repair_plan(&catalog);
@@ -2290,13 +2305,10 @@ impl Shared {
             .runs
             .iter()
             .filter_map(|run| {
-                run.plan.cli.as_ref().map(|call| {
-                    serde_json::json!({
-                        "seat": call.seat, "kind": call.kind.bin_name(),
-                        "version": call.pin.version, "model": call.model,
-                        "requiredFlagContract": true, "planLoginRequired": true
-                    })
-                })
+                run.plan
+                    .cli
+                    .as_ref()
+                    .map(|call| cli_seats::record::seat_record(call, None))
             })
             .collect();
         if !records.is_empty() {
@@ -2733,12 +2745,29 @@ impl Shared {
                 {
                     if let Some(next) = steps.get(si + 1) {
                         let detail = crate::plain::ellipsize(&message, 140);
-                        on_wait(format!(
-                            "{} rejected the request (HTTP {}: {detail}), which retrying will not fix, so the fallback model takes over: {}",
-                            step.model,
-                            error.status.unwrap_or(0),
-                            next.model
-                        ));
+                        if let (Some(call), Some(outcome)) = (&step.plan.cli, &error.cli) {
+                            let who = if call.seat == "leader" {
+                                "Squad Leader"
+                            } else {
+                                call.seat.strip_prefix("member:").unwrap_or(&call.seat)
+                            };
+                            on_wait(format!(
+                                "{who} on {}: {}. {} takes over on OpenRouter (up to 3 tries, upper bound {}).",
+                                call.kind.bin_name(),
+                                outcome.label(),
+                                next.model,
+                                money::fmt_usd(
+                                    next.plan.max_micros.saturating_mul(ATTEMPTS as u64)
+                                )
+                            ));
+                        } else {
+                            on_wait(format!(
+                                "{} rejected the request (HTTP {}: {detail}), which retrying will not fix, so the fallback model takes over: {}",
+                                step.model,
+                                error.status.unwrap_or(0),
+                                next.model
+                            ));
+                        }
                     }
                     break;
                 }
@@ -3110,7 +3139,18 @@ impl Shared {
             return worst;
         };
         let pack = self.ctx().map_or(0, |c| c.pack.tokens);
-        let n = self.cfg.members.len() as u64;
+        let n = self
+            .cfg
+            .members
+            .iter()
+            .filter(|m| {
+                !self
+                    .seat_skip
+                    .lock()
+                    .unwrap()
+                    .contains(&cli_seats::member_seat(&m.nick))
+            })
+            .count() as u64;
         let leader_model = self.leader_model();
         let Ok(leader) = catalog.priced(&leader_model) else {
             return worst;
@@ -3119,6 +3159,13 @@ impl Shared {
             .cfg
             .members
             .iter()
+            .filter(|m| {
+                !self
+                    .seat_skip
+                    .lock()
+                    .unwrap()
+                    .contains(&cli_seats::member_seat(&m.nick))
+            })
             .filter_map(|m| catalog.priced(&self.swapped(&m.model)).ok())
             .collect();
         let leader_hot = member_infos.iter().any(|i| i.id == leader.id);
@@ -3157,6 +3204,13 @@ impl Shared {
         self.cfg
             .members
             .iter()
+            .filter(|m| {
+                !self
+                    .seat_skip
+                    .lock()
+                    .unwrap()
+                    .contains(&cli_seats::member_seat(&m.nick))
+            })
             .map(|m| (format!("{} ({})", m.nick, m.model), text.clone()))
             .collect()
     }
@@ -3175,6 +3229,13 @@ impl Shared {
             .cfg
             .members
             .iter()
+            .filter(|m| {
+                !self
+                    .seat_skip
+                    .lock()
+                    .unwrap()
+                    .contains(&cli_seats::member_seat(&m.nick))
+            })
             .map(|m| (format!("{} ({})", m.nick, m.model), text.clone()))
             .collect();
         let says = |e: QuoteErr| match e {
@@ -3258,7 +3319,11 @@ impl Shared {
     ) -> Result<(Quote, PendingCombine), QuoteErr> {
         let catalog = self.catalog().await?;
         let leader_model = self.leader_model();
-        let info = catalog.priced(&leader_model).ok();
+        let info = if self.seat_kind("leader").is_some() {
+            catalog.priced(&leader_model).ok()
+        } else {
+            Some(catalog.priced(&leader_model)?)
+        };
         let mut order: Vec<usize> = (0..finished.len()).collect();
         order.shuffle(&mut rand::rng());
         let plans: Vec<&str> = order.iter().map(|i| finished[*i].1.as_str()).collect();
@@ -3530,6 +3595,14 @@ impl Shared {
         let (mut attackers, mut skipped) = (Vec::new(), Vec::new());
         let mut unfit: Vec<FitRow> = Vec::new();
         for (index, member) in self.cfg.members.iter().enumerate() {
+            if self
+                .seat_skip
+                .lock()
+                .unwrap()
+                .contains(&cli_seats::member_seat(&member.nick))
+            {
+                continue;
+            }
             // A member whose PRD came from a fallback attacks with that same working model.
             let mut member = member.clone();
             member.model = self.swapped(&member.model);
@@ -3621,7 +3694,11 @@ impl Shared {
         } else {
             None
         };
-        let leader_info = catalog.priced(&leader_model).ok();
+        let leader_info = if routed_leader {
+            catalog.priced(&leader_model).ok()
+        } else {
+            Some(catalog.priced(&leader_model)?)
+        };
         let leader_chars = if bound && !routed_leader {
             let leader_info = leader_info.ok_or_else(|| {
                 format!("{leader_model} is not in OpenRouter's model list, so its price is unknown and no call was made.")

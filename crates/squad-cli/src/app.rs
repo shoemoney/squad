@@ -3883,6 +3883,7 @@ impl App {
                 let option = &options[self.seat_selected];
                 let cmd = if option.starts_with("Use this seat")
                     || option.starts_with("Combine on OpenRouter")
+                    || option.starts_with("Squad Leader and ruling on OpenRouter")
                     || option.starts_with("Run Blow it up ")
                     || option.starts_with("Keep this seat on OpenRouter")
                 {
@@ -7294,6 +7295,7 @@ mod seat_tests {
     use super::*;
     fn problem(who: &str) -> crate::engine::SeatProblem {
         crate::engine::SeatProblem {
+            leader_capacity_writers: None,
             during_run: false,
             proof: false,
             seat: format!("member:{who}"),
@@ -7548,6 +7550,7 @@ mod seat_tests {
             let mut p = problem("leader");
             p.seat = "leader".into();
             p.outcome = crate::cli_seats::health::CliOutcome::TooBig;
+            p.leader_capacity_writers = Some(writers);
             p.detail = format!(
                 "Before writers: the expected combine for {writers} writers exceeds the cap. OpenRouter upper bound: $1."
             );
@@ -7739,6 +7742,7 @@ mod seat_tests {
         let mut app = App::new(Look::plain(), vec![], tx);
         app.yolo_run = true;
         let p = crate::engine::SeatProblem {
+            leader_capacity_writers: None,
             during_run: false,
             proof: false,
             seat: "member:fake".into(),
@@ -7789,6 +7793,7 @@ mod phase2_seat_choices {
         app.seat_issue = Some((
             Kind::Members,
             crate::engine::SeatProblem {
+                leader_capacity_writers: None,
                 during_run: false,
                 proof: false,
                 seat: "member:muse".into(),
@@ -7821,6 +7826,7 @@ mod phase2_seat_choices {
         app.seat_issue = Some((
             Kind::Members,
             crate::engine::SeatProblem {
+                leader_capacity_writers: None,
                 during_run: false,
                 proof: false,
                 seat: "member:muse".into(),

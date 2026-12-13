@@ -42,6 +42,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     input.push_str("</inert>\nWrite all eleven sections and the completion marker now.\n");
     config::write_private(&root.join("input.txt"), &input)?;
     let call = CliCall {
+        flags_ok: true,
+        auth: squad::cli_seats::health::Auth::Plan,
         on_failure: FailurePolicy::Fail,
         openrouter_model: String::new(),
         kind: CliKind::Muse,

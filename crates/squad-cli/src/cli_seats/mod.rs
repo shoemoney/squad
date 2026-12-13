@@ -94,6 +94,8 @@ impl Default for CliSettings {
 }
 #[derive(Clone, Debug)]
 pub struct CliCall {
+    pub flags_ok: bool,
+    pub auth: health::Auth,
     pub on_failure: FailurePolicy,
     pub openrouter_model: String,
     pub kind: CliKind,

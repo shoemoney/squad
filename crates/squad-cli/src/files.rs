@@ -224,15 +224,10 @@ fn write_costs_locked(folder: &Path, costs: &RunCosts) {
         && let Ok(text) = serde_json::to_string_pretty(&costs)
     {
         let tmp = folder.join(".run.json.tmp");
-        if std::fs::write(&tmp, text + "\n").is_ok() {
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o644));
-            }
-            if std::fs::rename(&tmp, folder.join("run.json")).is_err() {
-                let _ = std::fs::remove_file(&tmp);
-            }
+        if std::fs::write(&tmp, text + "\n").is_ok()
+            && std::fs::rename(&tmp, folder.join("run.json")).is_err()
+        {
+            let _ = std::fs::remove_file(&tmp);
         }
     }
 }

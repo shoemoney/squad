@@ -6,8 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Restore umask-controlled run-file permissions and the original no-seat leader catalog error. Use CLI-specific priced fallback takeover notes, omit MCP counterfactuals when seats are off, exclude skipped writers from later prices, and share typed leader-capacity recovery between doctor and the engine.
 - Fix remembered CLI overflow at the complete-prompt check, count paid fallback only after dispatch, and count re-approved combine estimates once. Build each paid fallback chain once.
-- Finish CLI/OpenRouter turn records explicitly after cleanup, including cancellation; recover poisoned record-write locks. Record approved flag/login requirements without claiming a refused call checked them. Preserve the original no-seat errors and run-file permissions.
+- Finish CLI/OpenRouter turn records explicitly after cleanup, including cancellation; recover poisoned record-write locks. Record checked flag/login values through one seat-record builder. Preserve the original no-seat errors and run-file permissions.
 - Raise Muse's combined estimated prompt cap to 60,000 after real 64,960/100,963-input-token proofs with complete leader answers and nonce markers. Overrides only lower it. Check expected leader capacity before writers start and offer priced OpenRouter, fewer writers or Cancel; doctor warns about insufficient caps.
 
 - Phase 3 benchmark: 10 matched full-pipeline pairs (4 idea, 3 feature, 3 code review) used two writers and the default leader. The median measured OpenRouter spend reduction was 100.00% (range 100.00%–100.00%), with 74 Muse turns including proofs. Blind writer and Ultimate quality were judged in both label orders; every framing failure, repair, retained v1 and section failure is reported. This is a billing comparison, not a quality-equivalence claim. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md).

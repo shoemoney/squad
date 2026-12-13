@@ -319,7 +319,7 @@ admission; macOS currently requires local proof. See Admission proof scope above
 - Seat lines identify the kind, version and model and say plan quota is consumed.
 
 Complete setup/overlay path and model pickers and debate routing remain later work. Phase 3 adds member attacks, leader routing, persisted measurements and priced paid failure policies.
-Web and MCP remain gated as documented above. No measured savings claim is made.
+Web and MCP remain gated as documented above. Measured complete-run results for the small and default rosters are reported separately in the [Phase 3 benchmark](benchmarks/cli-seats-p3/README.md); they do not establish quality equivalence.
 
 ## Rollback and retained data
 
@@ -541,16 +541,37 @@ $0 OpenRouter while its counterfactual is positive; an unknown baseline is
 unavailable rather than zero. All savings on price screens remain estimates.
 
 [Phase 3 measurement records](benchmarks/cli-seats-p3/README.md) retain every
-attempt, including stopped runs. The opt-in `cli-seats-run` example uses the
-default roster and a $5 ceiling per run. `scripts/dev/cli-savings-ab.sh` exports
-secret-free pair records and checks alternating A/B order and a strict
-one-hour washout after the first arm's last pack call. The separate quality
-helper blinds completed writer bundles and caps the outside-model request below
-$0.10 per pair. Compare word counts, required sections and quality together;
-shorter PRDs alone do not establish equivalent quality or complete-run savings.
+attempt, including stopped runs. The opt-in `cli-seats-run` example requires an
+explicit `default` or `small` roster argument and records every selected member.
+Its `SQUAD_BENCH_MAX_USD` limit defaults to $4; the paired runner reserves a
+bounded ceiling from the remaining round budget before every pipeline.
+`scripts/dev/cli-savings-ab.py` runs the complete pipelines, checks Muse usage
+before each new pair, alternates first arms and enforces a strict one-hour
+washout after the first arm's last pack call (or its end for an idea without a
+pack). `cli-savings-export.py` deterministically exports sanitized records;
+`cli-savings-quality.py` scores writers and final Ultimate PRDs in separate
+calls, both randomized label orders, with two model companies. Each task and
+source pack comes from that pair's saved input. Credentials enter only through
+the environment. Raw evidence belongs outside the repository.
 
-Before starting writers, Squad estimates their combined typical output and a leader-sized answer against the leader seat cap. If it will not fit, the seat screen offers the priced OpenRouter leader (recommended), fewer writers, or Cancel. The real combine is checked again after writer outputs exist. Doctor warns when a configured leader cap cannot fit an expected default combine.
+Before starting writers, Squad estimates their combined typical output and a
+Squad Leader answer against the CLI cap. If it will not fit, the typed capacity
+issue offers the Squad Leader and ruling on OpenRouter (recommended, priced),
+fewer writers (or Back to edit the cap at the two-writer minimum), and Cancel.
+The numbered explanation uses the same options as the menu. Actual output is
+checked again before combine. Doctor uses the same capacity function and offers
+OpenRouter, fewer writers, or a lower configured roster.
 
-Run receipts use `requiredFlagContract` and `planLoginRequired` for the approved call's requirements. These are requirements, not claims that a refused call completed its runtime checks. Each actual turn records dispatch, outcome and nonce framing separately. Muse-reported input, output and cache-read usage is retained; absent cache-write data stays null. Turn records are explicitly finished by the supervisor after cleanup, including cancellation; destructors perform no record I/O.
+`cli-seats.json` uses one shared builder for each seat's `seat`, `kind`,
+`version`, `model`, `flags_ok`, and `auth`. Flags and login type come from the
+health check used to authorize that call; the supervisor updates a changed
+login outcome to `api_key`, `logged_out`, or `unknown` on refusal. Successful
+plan calls record `auth: "plan"`. Fake-CLI tests explicitly supply synthetic
+health results. Per-turn dispatch, outcome and nonce framing are recorded
+separately. Muse input/output/cache-read usage is retained; absent cache-write
+data stays null. Supervisors finish turn records after cleanup, including
+cancellation; destructors perform no record I/O. MCP forces seats off and omits
+`stages.laterCounterfactualTypicalUsd`; the engine's estimate event then carries
+no plan counterfactual. Skipped writers are excluded from later-stage prices.
 
 A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the admission record.

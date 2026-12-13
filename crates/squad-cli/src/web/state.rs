@@ -2320,6 +2320,7 @@ mod seat_review_tests {
             problems: ["one", "two", "three"]
                 .into_iter()
                 .map(|who| SeatProblem {
+                    leader_capacity_writers: None,
                     during_run: false,
                     proof: false,
                     seat: format!("member:{who}"),
@@ -2341,5 +2342,53 @@ mod seat_review_tests {
         }
         assert!(snapshot.contains("terminal app"));
         assert!(!snapshot.contains("Unproven"));
+    }
+    #[tokio::test]
+    async fn web_leader_capacity_lists_match_typed_roster_options() {
+        for count in [2, 3, 5] {
+            let t = tempfile::tempdir().unwrap();
+            let cfg = HubConfig {
+                members: vec![],
+                base: t.path().into(),
+                cap_usd: 3.0,
+                yolo_file: None,
+                env_file: None,
+                allow: vec![],
+            };
+            let (cmd, _) = tokio::sync::mpsc::unbounded_channel();
+            let (_, events) = tokio::sync::mpsc::unbounded_channel();
+            let hub = WebHub::start(
+                cfg,
+                cmd,
+                events,
+                Arc::new(Mutex::new(Ledger::in_memory())),
+                false,
+                false,
+            );
+            let problem = SeatProblem {
+                leader_capacity_writers: Some(count),
+                during_run: false,
+                proof: false,
+                seat: "leader".into(),
+                who: "Squad Leader".into(),
+                kind: CliKind::Muse,
+                outcome: CliOutcome::TooBig,
+                detail: "arbitrary localized text".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            };
+            let options = problem.stage_options(Kind::Members, false);
+            hub.apply(Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![problem],
+            });
+            let snapshot = hub.snapshot().to_string();
+            for option in &options {
+                assert!(snapshot.contains(option), "{snapshot}");
+            }
+            assert!(options[0].contains("Squad Leader and ruling on OpenRouter"));
+            assert_eq!(options[1].starts_with("Back"), count == 2);
+            assert_eq!(options[2], "Cancel");
+        }
     }
 }

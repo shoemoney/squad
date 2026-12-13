@@ -66,6 +66,26 @@ impl RunRecord {
                 });
     }
 }
+/// The sole seat-record builder, shared by quote and completion records.
+pub(crate) fn seat_record(
+    call: &super::CliCall,
+    outcome: Option<&super::health::CliOutcome>,
+) -> serde_json::Value {
+    use super::health::{Auth, CliOutcome};
+    let auth = match outcome {
+        Some(CliOutcome::ApiBilling) => "api_key",
+        Some(CliOutcome::LoggedOut) => "logged_out",
+        Some(CliOutcome::AuthUnknown) => "unknown",
+        _ => match call.auth {
+            Auth::Plan => "plan",
+            Auth::ApiKey => "api_key",
+            Auth::LoggedOut => "logged_out",
+            Auth::Unknown => "unknown",
+        },
+    };
+    serde_json::json!({"seat":call.seat,"kind":call.kind.bin_name(),"version":call.pin.version,"model":call.model,
+        "flags_ok":call.flags_ok && outcome != Some(&CliOutcome::BadFlags),"auth":auth})
+}
 pub(crate) struct Turn {
     folder: Option<PathBuf>,
     plan: CallPlan,
@@ -103,9 +123,9 @@ impl Turn {
             ),
         };
         let turn = serde_json::json!({"outcome":outcome,"servedModel":result.as_ref().ok().and_then(|c| c.served_model.clone()),"costMicros":if self.plan.cli.is_some() { Some(0) } else { crate::money::actual_micros(usage) },"promptTokens":usage.and_then(|u| u.prompt_tokens),"completionTokens":usage.and_then(|u| u.completion_tokens),"cacheReadTokens":usage.and_then(|u| u.cache.as_ref()).and_then(|c| c.read),"cacheWriteTokens":usage.and_then(|u| u.cache.as_ref()).and_then(|c| c.write)});
-        self.write(turn);
+        self.write(turn, result.as_ref().err().and_then(|e| e.cli.as_ref()));
     }
-    fn write(&mut self, mut turn: serde_json::Value) {
+    fn write(&mut self, mut turn: serde_json::Value, outcome: Option<&super::health::CliOutcome>) {
         let Some(folder) = &self.folder else {
             return;
         };
@@ -134,8 +154,11 @@ impl Turn {
             if let Some(c) = &self.plan.cli {
                 record.cli_calls += u64::from(dispatched);
                 turn["seat"] = c.seat.clone().into();
-                let seat = serde_json::json!({"seat":c.seat,"kind":c.kind.bin_name(),"version":c.pin.version,"model":c.model,"requiredFlagContract":true,"planLoginRequired":true});
-                if !record.seats.contains(&seat) {
+                let seat = seat_record(c, outcome);
+                if let Some(previous) = record.seats.iter_mut().find(|s| s["seat"] == seat["seat"])
+                {
+                    *previous = seat;
+                } else {
                     record.seats.push(seat);
                 }
             }
