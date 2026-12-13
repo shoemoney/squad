@@ -141,7 +141,14 @@ def phase4_records(root):
   complete=set(arms)=={'A','B'} and all(a['pipelineComplete'] for a in arms.values())
   washout=validate_pair(arms,pair['firstArm']) if complete else None
   quality=root/f"quality-pair-{pair['pair']}"/'result.json'
-  result.append({'schemaVersion':4,'pair':pair['pair'],'mode':'idea' if pair['mode']=='plan' else pair['mode'],'task':pair['task'],'firstArm':pair['firstArm'],'rosterOption':pair['rosterOption'],'arms':arms,'washoutSeconds':washout,'comparableCompletePipeline':complete,'completePipelineSavingPct':round((1-arms['B']['actualMicros']/arms['A']['actualMicros'])*100,6) if complete and arms['A']['actualMicros'] else None,'blindQuality':read(quality) if quality.exists() else None})
+  summaries=[item['summary'] for item in pair['arms'].values() if item.get('summary')]
+  rosters=[s['roster'] for s in summaries]
+  if any(roster!=rosters[0] for roster in rosters):raise ValueError('pair rosters differ')
+  seats=[]
+  if pair['arms'].get('B',{}).get('summary',{}).get('folder'):
+   seats=read(Path(pair['arms']['B']['summary']['folder'])/'run.json').get('seats',[])
+  extra={'roster':rosters[0],'leader':'~anthropic/claude-opus-latest','cliSeats':seats,'measurementConfig':read(root/'measurement-config.json'),'sameSavedIdea':arms['A']['actualIdeaSha256']==arms['B']['actualIdeaSha256'] if complete else None,'sameSavedPack':arms['A']['packSha256']==arms['B']['packSha256'] if complete else None,'bothFinalArtifactsPassSections':all(x['complete'] for a in arms.values() for x in a['primarySectionChecks']) if complete else None}
+  result.append({**extra,'schemaVersion':4,'pair':pair['pair'],'mode':'idea' if pair['mode']=='plan' else pair['mode'],'task':pair['task'],'firstArm':pair['firstArm'],'rosterOption':pair['rosterOption'],'arms':arms,'washoutSeconds':washout,'comparableCompletePipeline':complete,'completePipelineSavingPct':round((1-arms['B']['actualMicros']/arms['A']['actualMicros'])*100,6) if complete and arms['A']['actualMicros'] else None,'blindQuality':read(quality) if quality.exists() else None})
  return result
 
 def main():
