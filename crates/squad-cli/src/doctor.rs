@@ -245,14 +245,24 @@ async fn seat_checks(
                     pin,
                     p.version.as_str(),
                     format!(
-                        "flags {}; auth {:?}; {}",
+                        "flags {}; auth {}; {}",
                         if h.flags_ok {
                             "verified"
                         } else {
                             "not verified"
                         },
-                        h.auth,
-                        h.detail
+                        match h.auth {
+                            health::Auth::Plan => "plan login",
+                            health::Auth::ApiKey => "API key",
+                            health::Auth::LoggedOut => "logged out",
+                            health::Auth::Unknown => "unknown",
+                        },
+                        match h.outcome {
+                            Some(
+                                health::CliOutcome::NotAdmitted | health::CliOutcome::Unconfirmed,
+                            ) => "no probes run",
+                            _ => &h.detail,
+                        }
                     ),
                 )
             }
@@ -471,8 +481,12 @@ mod seat_tests {
         let t = tempfile::tempdir().unwrap();
         let trace = t.path().join("ran");
         let bin = t.path().join("native");
-        // Native-looking bytes cannot run; health must never try them.
-        fs::write(&bin, "native fixture").unwrap();
+        // This executable leaves evidence if accidentally probed.
+        fs::write(
+            &bin,
+            format!("#!/bin/sh\nprintf spawned > '{}'\n", trace.display()),
+        )
+        .unwrap();
         fs::set_permissions(&bin, fs::Permissions::from_mode(0o700)).unwrap();
         let env = [
             ("HOME".into(), t.path().join("home").display().to_string()),
@@ -491,8 +505,8 @@ mod seat_tests {
             bin: bin.clone(),
             version: "1".into(),
             runtime_sha256: None,
-            interp: None,
-            interp_sha256: None,
+            interp: Some(fs::canonicalize("/bin/sh").unwrap()),
+            interp_sha256: Some(detect::hash(&fs::canonicalize("/bin/sh").unwrap()).unwrap()),
         };
         cfg.cli.pins.insert(CliKind::Codex, pin);
         detect::HASH_READS
@@ -510,10 +524,25 @@ mod seat_tests {
             1
         );
         assert_eq!(output.matches("Pin: confirmed").count(), 2);
-        assert_eq!(output.matches("auth Unknown; not admitted:").count(), 2);
+        assert_eq!(output.matches("auth unknown; no probes run").count(), 2);
+        assert_eq!(output.matches("not admitted:").count(), 2);
+        assert!(!output.contains("Next:"));
+        cfg.cli.pins.get_mut(&CliKind::Codex).unwrap().sha256 = "0".repeat(64);
+        let mut unconfirmed = String::new();
+        seat_checks(&cfg, &env, &mut |_, _, detail| {
+            unconfirmed.push_str(&detail);
+            unconfirmed.push('\n');
+        })
+        .await;
+        assert_eq!(unconfirmed.matches("Pin: unconfirmed:").count(), 2);
+        assert_eq!(unconfirmed.matches("not admitted:").count(), 2);
+        assert!(!unconfirmed.contains("Next:"));
         assert!(!trace.exists());
         assert!(!t.path().join("data").exists());
         assert!(!t.path().join("home").exists());
+        // Positive control: the same fixture really can trip the assertion.
+        assert!(std::process::Command::new(&bin).status().unwrap().success());
+        assert_eq!(fs::read_to_string(&trace).unwrap(), "spawned");
     }
     #[tokio::test]
     async fn ignored_launch_attempts_to_raise_limits_are_named() {

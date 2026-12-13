@@ -267,28 +267,44 @@ async fn cleanup_group(
 
 /// Observe exit without releasing the leader PID/process-group identity.
 async fn leader_exited(pid: u32) -> std::io::Result<()> {
-    use rustix::process::{Pid, WaitId, WaitIdOptions, waitid};
-    let pid =
-        Pid::from_raw(pid as i32).ok_or_else(|| std::io::Error::other("invalid leader PID"))?;
     loop {
-        if waitid(
-            WaitId::Pid(pid),
-            WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT,
-        )?
-        .is_some()
-        {
+        if leader_has_exited(pid)? {
             return Ok(());
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
 }
 
+fn leader_has_exited(pid: u32) -> std::io::Result<bool> {
+    use rustix::process::{Pid, WaitId, WaitIdOptions, waitid};
+    let pid =
+        Pid::from_raw(pid as i32).ok_or_else(|| std::io::Error::other("invalid leader PID"))?;
+    Ok(waitid(
+        WaitId::Pid(pid),
+        WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT,
+    )?
+    .is_some())
+}
+
 fn signal_group(pid: u32, signal: rustix::process::Signal) -> Result<(), workspace::Error> {
     let pid = rustix::process::Pid::from_raw(pid as i32).ok_or_else(|| {
         workspace::Error::new(CliOutcome::LocalFailure, "Invalid CLI process group")
     })?;
-    match rustix::process::kill_process_group(pid, signal) {
+    let result = rustix::process::kill_process_group(pid, signal);
+    // XNU returns EPERM for an all-zombie group. Keep the leader waitable
+    // through both signals, and accept EPERM only with positive exit evidence.
+    let exited = result == Err(rustix::io::Errno::PERM)
+        && leader_has_exited(pid.as_raw_nonzero().get() as u32).unwrap_or(false);
+    signal_result(result, exited)
+}
+
+fn signal_result(
+    result: Result<(), rustix::io::Errno>,
+    leader_exited: bool,
+) -> Result<(), workspace::Error> {
+    match result {
         Ok(()) | Err(rustix::io::Errno::SRCH) => Ok(()),
+        Err(rustix::io::Errno::PERM) if leader_exited => Ok(()),
         Err(e) => Err(workspace::Error::new(
             CliOutcome::LocalFailure,
             format!("Could not signal CLI process group: {e}"),
@@ -308,6 +324,18 @@ mod tests {
             runtime_sha256: None,
             interp: None,
             interp_sha256: None,
+        }
+    }
+    #[test]
+    fn group_eperm_requires_positive_leader_exit_evidence() {
+        use rustix::io::Errno;
+        assert!(signal_result(Err(Errno::PERM), true).is_ok());
+        let error = signal_result(Err(Errno::PERM), false).unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::LocalFailure);
+        assert!(error.message.contains("Could not signal CLI process group"));
+        for exited in [false, true] {
+            assert!(signal_result(Err(Errno::SRCH), exited).is_ok());
+            assert!(signal_result(Err(Errno::INVAL), exited).is_err());
         }
     }
     #[tokio::test]
@@ -637,14 +665,22 @@ mod cleanup_tests {
             })
             .unwrap_or(false)
     }
-    async fn wait_file(p: &std::path::Path) {
+    async fn wait_pid(p: &std::path::Path) -> u32 {
         tokio::time::timeout(Duration::from_secs(2), async {
-            while !p.exists() {
+            loop {
+                // Shell redirection creates the file before echo writes the PID.
+                if let Some(pid) = fs::read_to_string(p)
+                    .ok()
+                    .and_then(|text| text.trim().parse::<u32>().ok())
+                    .filter(|pid| *pid > 0)
+                {
+                    return pid;
+                }
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
         })
         .await
-        .unwrap();
+        .expect("CLI helper must publish a valid PID")
     }
     #[tokio::test]
     async fn exit_timeout_cancel_and_drop_kill_grandchildren() {
@@ -701,12 +737,7 @@ mod cleanup_tests {
                 .await
             });
             let started = std::time::Instant::now();
-            wait_file(&child_pid).await;
-            let pid = fs::read_to_string(&child_pid)
-                .unwrap()
-                .trim()
-                .parse::<u32>()
-                .unwrap();
+            let pid = wait_pid(&child_pid).await;
             if path == "cancel" {
                 cancel.cancel();
             }

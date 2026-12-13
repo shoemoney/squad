@@ -66,7 +66,7 @@ fn unsafe_root(p: &Path, problem: &str) -> Error {
     Error::new(
         CliOutcome::UnsafeRoot,
         format!(
-            "Unsafe CLI workspace root: {}: {problem}. Inspect and repair this path (recommended), use OpenRouter, or Back to exit.",
+            "Unsafe CLI workspace root: {}: {problem}. Next: Inspect and repair this path (recommended), use OpenRouter, or Back to exit.",
             p.display()
         ),
     )
@@ -230,7 +230,7 @@ pub fn check_private(p: &Path) -> Result<(), Error> {
             return Err(Error::new(
                 CliOutcome::UnsafeRoot,
                 format!(
-                    "Unsafe CLI workspace root: {}: owner must be uid {} and permissions must be 0700 (found uid {}, mode {:o}). Repair ownership/permissions (recommended), use OpenRouter, or Back to exit.",
+                    "Unsafe CLI workspace root: {}: owner must be uid {} and permissions must be 0700 (found uid {}, mode {:o}). Next: Repair ownership/permissions (recommended), use OpenRouter, or Back to exit.",
                     p.display(),
                     rustix::process::getuid().as_raw(),
                     m.uid(),

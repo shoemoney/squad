@@ -595,7 +595,11 @@ mod synthetic_tests {
         let bin = root.join("cli-entry.js");
         let runtime = root.join("cli.js");
         let interp = t.path().join("node");
-        fs::write(root.join("package.json"), "{}").unwrap();
+        fs::write(
+            root.join("package.json"),
+            super::super::kinds::test_manifest(CliKind::Qwen),
+        )
+        .unwrap();
         fs::write(&bin, "#!/usr/bin/env node\nlauncher").unwrap();
         fs::write(&runtime, "runtime one").unwrap();
         fs::write(&interp, "interpreter one").unwrap();

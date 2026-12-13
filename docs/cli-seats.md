@@ -224,6 +224,7 @@ source, manifest or lockfile in the baseline is changed. Run from this branch's
 repository root on a build worker, after other builds have finished:
 
 ```bash
+set -euo pipefail
 repo=$PWD
 capture=$(mktemp -d /tmp/squad-golden-main.XXXXXX)
 git worktree add --detach "$capture" 051b66ba1
@@ -232,6 +233,7 @@ git diff 051b66ba1 -- crates/squad-cli/tests > "$capture/harness.patch"
 python3 - "$capture" <<'PY'
 from pathlib import Path
 import sys
+import re
 root = Path(sys.argv[1]) / "crates/squad-cli/tests"
 p = root / "support/mod.rs"
 s = p.read_text().replace(
@@ -250,11 +252,15 @@ s = p.read_text().replace(
     '.join("tests/fixtures/golden/idea.json"), actual).unwrap();')
 p.write_text(s)
 p = root / "screens.rs"
-s = p.read_text().replace(
-    'assert_eq!(actual, include_str!("fixtures/golden/idea-quote-screen.txt"));',
+s, count = re.subn(
+    r'assert_eq!\(\s*actual,\s*include_str!\("fixtures/golden/idea-quote-screen.txt"\)\s*\);',
     'std::fs::write(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))'
-    '.join("tests/fixtures/golden/idea-quote-screen.txt"), actual).unwrap();')
+    '.join("tests/fixtures/golden/idea-quote-screen.txt"), actual).unwrap();',
+    p.read_text())
+assert count == 1, f"expected one rendered-quote capture assertion, found {count}"
 p.write_text(s)
+# Prove this fixture is recreated by the capture, rather than merely retained.
+(root / "fixtures/golden/idea-quote-screen.txt").unlink()
 PY
 (cd "$capture" && CARGO_TARGET_DIR=/data/cache/targets/cli-seats-p1 CARGO_BUILD_JOBS=12 nice -n 10 cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8)
 diff -ru "$repo/crates/squad-cli/tests/fixtures/golden" "$capture/crates/squad-cli/tests/fixtures/golden"

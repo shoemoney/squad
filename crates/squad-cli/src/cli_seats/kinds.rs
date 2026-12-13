@@ -104,11 +104,7 @@ impl CliKind {
     pub fn runtime_files(self, bin: &Path) -> Vec<PathBuf> {
         let parent = bin.parent().unwrap_or(Path::new("/"));
         let package = self.package_root(bin);
-        if self == Self::Gemini
-            && bin.file_name().is_some_and(|name| name == "gemini.js")
-            && parent.file_name().is_some_and(|name| name == "bundle")
-            && package.is_none()
-        {
+        if self.package_layout_root(bin).is_some() && package.is_none() {
             // Recognizable launcher, incomplete/unidentified package: fail closed
             // without traversing its parent (which might be the filesystem root).
             return vec![bin.to_owned(), parent.to_owned()];
@@ -188,12 +184,15 @@ impl CliKind {
         }
     }
     fn package_root(self, bin: &Path) -> Option<&Path> {
+        let root = self.package_layout_root(bin)?;
+        package_manifest(root, self).then_some(root)
+    }
+    fn package_layout_root(self, bin: &Path) -> Option<&Path> {
         let parent = bin.parent()?;
         match self {
             Self::Qwen if bin.file_name()? == "cli-entry.js" => Some(parent),
             Self::Gemini if bin.file_name()? == "gemini.js" && parent.file_name()? == "bundle" => {
-                let root = parent.parent()?;
-                gemini_manifest(root).then_some(root)
+                parent.parent()
             }
             Self::Kimi if bin.file_name()? == "main.mjs" && parent.file_name()? == "dist" => {
                 parent.parent()
@@ -403,6 +402,7 @@ impl CliKind {
 // the package boundary even when it was listed explicitly rather than walked.
 fn validate_required_files(root: &Path, files: &mut Vec<PathBuf>) {
     let mut targets = Vec::new();
+    let boundary = root;
     let valid = std::fs::canonicalize(root).ok().is_some_and(|root| {
         files.iter().all(|path| {
             path.is_file()
@@ -411,6 +411,9 @@ fn validate_required_files(root: &Path, files: &mut Vec<PathBuf>) {
                         return false;
                     }
                     if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+                        if !literal_link_stays_inside(path, &root, boundary) {
+                            return false;
+                        }
                         targets.push(target);
                     }
                     true
@@ -423,8 +426,64 @@ fn validate_required_files(root: &Path, files: &mut Vec<PathBuf>) {
         files.push(root.to_owned());
     }
 }
+// Reject literal excursions even if a later `..` or an external link resolves
+// back inside. Canonical-target checks independently cover link indirection.
+fn literal_link_stays_inside(path: &Path, root: &Path, boundary: &Path) -> bool {
+    use std::path::Component;
+    let Ok(target) = std::fs::read_link(path) else {
+        return false;
+    };
+    let (mut resolved, suffix) = if target.is_absolute() {
+        // Preserve the caller's package spelling too (macOS /var -> /private/var).
+        let Ok(suffix) = target
+            .strip_prefix(root)
+            .or_else(|_| target.strip_prefix(boundary))
+        else {
+            return false;
+        };
+        (root.to_owned(), suffix)
+    } else {
+        let Some(parent) = path.parent() else {
+            return false;
+        };
+        let Ok(parent) = std::fs::canonicalize(parent) else {
+            return false;
+        };
+        (parent, target.as_path())
+    };
+    if !resolved.starts_with(root) {
+        return false;
+    }
+    let mut walk = resolved.clone();
+    for component in suffix.components() {
+        match component {
+            Component::Normal(name) => resolved.push(name),
+            Component::CurDir => {}
+            Component::ParentDir if resolved != root => {
+                resolved.pop();
+            }
+            _ => return false,
+        }
+        // Preserve intermediate components too: an internal directory alias
+        // followed by `..` can leave the root and later re-enter it.
+        walk.push(component.as_os_str());
+        if !std::fs::canonicalize(&walk).is_ok_and(|p| p.starts_with(root)) {
+            return false;
+        }
+    }
+    true
+}
+#[cfg(test)]
+pub(crate) fn test_manifest(kind: CliKind) -> &'static str {
+    match kind {
+        CliKind::Qwen => r#"{"name":"@qwen-code/qwen-code","bin":{"qwen":"cli-entry.js"}}"#,
+        CliKind::Gemini => r#"{"name":"@google/gemini-cli","bin":{"gemini":"bundle/gemini.js"}}"#,
+        CliKind::Kimi => r#"{"name":"@moonshot-ai/kimi-code","bin":{"kimi":"dist/main.mjs"}}"#,
+        _ => panic!("no JS package fixture for {kind:?}"),
+    }
+}
 // Inspect only the package's own bounded regular manifest; never block on a FIFO.
-fn gemini_manifest(root: &Path) -> bool {
+fn package_manifest(root: &Path, kind: CliKind) -> bool {
     use std::io::Read;
     let mut options = std::fs::OpenOptions::new();
     options.read(true);
@@ -446,7 +505,13 @@ fn gemini_manifest(root: &Path) -> bool {
     else {
         return false;
     };
-    manifest["name"] == "@google/gemini-cli" && manifest["bin"]["gemini"] == "bundle/gemini.js"
+    let (name, launcher) = match kind {
+        CliKind::Qwen => ("@qwen-code/qwen-code", "cli-entry.js"),
+        CliKind::Gemini => ("@google/gemini-cli", "bundle/gemini.js"),
+        CliKind::Kimi => ("@moonshot-ai/kimi-code", "dist/main.mjs"),
+        _ => return false,
+    };
+    manifest["name"] == name && manifest["bin"][kind.bin_name()] == launcher
 }
 // Bounded traversal: unreadable, oversized or linked inventories cannot be confirmed.
 fn inventory(start: &Path, boundary: &Path, files: &mut Vec<PathBuf>) -> std::io::Result<()> {
@@ -473,7 +538,9 @@ fn inventory(start: &Path, boundary: &Path, files: &mut Vec<PathBuf>) -> std::io
             }
             if entry.file_type()?.is_symlink() {
                 let target = std::fs::canonicalize(entry.path())?;
-                if !target.starts_with(&root) {
+                if !literal_link_stays_inside(&entry.path(), &root, boundary)
+                    || !target.starts_with(&root)
+                {
                     return Err(std::io::Error::other("runtime link leaves package"));
                 }
                 if target.is_dir() {
@@ -527,6 +594,46 @@ fn argv_draft(model: Option<&str>) -> Result<Vec<String>, String> {
 mod tests {
     use super::*;
     #[test]
+    fn runtime_links_cannot_leave_then_reenter_package() {
+        use std::os::unix::fs::symlink;
+        let t = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(t.path()).unwrap().join("package");
+        std::fs::create_dir_all(root.join("nested")).unwrap();
+        let payload = root.join("payload");
+        std::fs::write(&payload, "payload").unwrap();
+        symlink(&root, t.path().join("return")).unwrap();
+        symlink("..", root.join("nested/root-alias")).unwrap();
+        for target in [
+            t.path().join("return/payload"),
+            PathBuf::from("../../return/payload"),
+            PathBuf::from("../../package/payload"),
+            PathBuf::from("root-alias/../package/payload"),
+            t.path().join("return"),
+        ] {
+            let link = root.join("nested/link");
+            symlink(&target, &link).unwrap();
+            assert!(std::fs::canonicalize(&link).unwrap().starts_with(&root));
+            assert!(
+                inventory(&root, &root, &mut Vec::new()).is_err(),
+                "{target:?}"
+            );
+            let mut required = vec![link.clone()];
+            validate_required_files(&root, &mut required);
+            assert!(required.contains(&root), "{target:?}");
+            std::fs::remove_file(link).unwrap();
+        }
+        // Internal parent references and absolute internal targets remain valid.
+        for target in [PathBuf::from("../payload"), payload] {
+            let link = root.join("nested/link");
+            symlink(&target, &link).unwrap();
+            assert!(inventory(&root, &root, &mut Vec::new()).is_ok());
+            let mut required = vec![link.clone()];
+            validate_required_files(&root, &mut required);
+            assert!(!required.contains(&root));
+            std::fs::remove_file(link).unwrap();
+        }
+    }
+    #[test]
     fn rotating_and_verify_kinds_serialize_but_nonrotating_preserves_range() {
         for n in 1..=4 {
             assert_eq!(CliKind::resolved_concurrency(n, true), 1);
@@ -559,8 +666,8 @@ mod tests {
                 std::fs::create_dir_all(path.parent().unwrap()).unwrap();
                 std::fs::write(
                     path,
-                    if name == "package.json" && kind == CliKind::Gemini {
-                        r#"{"name":"@google/gemini-cli","bin":{"gemini":"bundle/gemini.js"}}"#
+                    if name == "package.json" {
+                        test_manifest(kind)
                     } else {
                         name
                     },

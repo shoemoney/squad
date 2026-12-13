@@ -353,15 +353,27 @@ pub fn interpreter(
         if parts.len() != 2 || parts[1].starts_with('-') || parts[1].contains('/') {
             return Err("Use an explicit interpreter path for this shebang".into());
         }
-        for dir in std::env::split_paths(env.get("PATH").map_or("", String::as_str))
-            .filter(|p| p.is_absolute())
-        {
+        let mut refused = Vec::new();
+        for dir in std::env::split_paths(env.get("PATH").map_or("", String::as_str)) {
+            if !dir.is_absolute() {
+                refused.push(format!("{}: PATH entry is not absolute", dir.display()));
+                continue;
+            }
             let p = dir.join(parts[1]);
-            if let Ok(path) = check_path(&p, launch) {
-                return Ok(Some(path));
+            match check_path(&p, launch) {
+                Ok(path) => return Ok(Some(path)),
+                Err(reason) => refused.push(format!("{}: {reason}", p.display())),
             }
         }
-        Err("Interpreter not found in absolute PATH entries; enter its absolute path".into())
+        Err(format!(
+            "Interpreter {} was not accepted. Refused candidates: {}. Next: enter its absolute path outside the project, keep OpenRouter, or exit.",
+            parts[1],
+            if refused.is_empty() {
+                "no PATH entries".into()
+            } else {
+                refused.join("; ")
+            }
+        ))
     } else {
         if parts.len() != 1 {
             return Err("Shebang interpreter arguments are not supported; next: select a launcher without interpreter arguments".into());
@@ -539,6 +551,30 @@ mod tests {
         ]
         .into()
     }
+    #[tokio::test]
+    async fn unsafe_confirmation_root_has_one_recommended_option() {
+        let t = workspace::test_dir();
+        let bin = binary(&t, "#!/bin/sh\necho fake-1\n");
+        let launch = t.path().join("launch");
+        fs::create_dir(&launch).unwrap();
+        let mut env = env(&t);
+        for unsafe_path in ["relative-root".to_owned(), t.path().display().to_string()] {
+            if Path::new(&unsafe_path).is_absolute() {
+                let root = t.path().join("squad-cli");
+                fs::create_dir(&root).unwrap();
+                fs::set_permissions(&root, fs::Permissions::from_mode(0o755)).unwrap();
+            }
+            env.insert("TMPDIR".into(), unsafe_path.clone());
+            env.insert("XDG_RUNTIME_DIR".into(), unsafe_path);
+            let error = confirm(CliKind::Codex, &bin, &launch, &CliSettings::default(), &env)
+                .await
+                .unwrap_err();
+            assert!(error.contains("Unsafe CLI workspace root"), "{error}");
+            assert_eq!(error.matches("(recommended)").count(), 1, "{error}");
+            assert_eq!(error.matches("Next:").count(), 1, "{error}");
+            assert!(error.contains("OpenRouter") && error.contains("exit"));
+        }
+    }
     #[test]
     fn shebang_fifo_and_large_unterminated_file_are_bounded() {
         use std::io::{Seek, SeekFrom, Write};
@@ -620,8 +656,8 @@ mod tests {
                 fs::create_dir_all(path.parent().unwrap()).unwrap();
                 fs::write(
                     path,
-                    if name == "package.json" && kind == CliKind::Gemini {
-                        r#"{"name":"@google/gemini-cli","bin":{"gemini":"bundle/gemini.js"}}"#
+                    if name == "package.json" {
+                        super::super::kinds::test_manifest(kind)
                     } else {
                         name
                     },
@@ -776,7 +812,11 @@ mod tests {
         let root = t.path().join("lib/node_modules/@qwen-code/qwen-code");
         fs::create_dir_all(root.join("node_modules/.bin")).unwrap();
         fs::create_dir_all(root.join("node_modules/semver/bin")).unwrap();
-        fs::write(root.join("package.json"), "{}").unwrap();
+        fs::write(
+            root.join("package.json"),
+            super::super::kinds::test_manifest(CliKind::Qwen),
+        )
+        .unwrap();
         let bin = root.join("cli-entry.js");
         fs::write(&bin, "#!/bin/sh\necho fake-1\n").unwrap();
         fs::set_permissions(&bin, fs::Permissions::from_mode(0o700)).unwrap();
@@ -916,51 +956,60 @@ mod tests {
         }
     }
     #[tokio::test]
-    async fn gemini_inventory_stays_inside_identified_package_root() {
-        let t = workspace::test_dir();
-        let root = t.path().join("lib/node_modules/@google/gemini-cli");
-        fs::create_dir_all(root.join("bundle")).unwrap();
-        let bin = root.join("bundle/gemini.js");
-        fs::write(&bin, "launcher").unwrap();
-        let outside = t.path().join("unrelated");
-        fs::write(&outside, "outside").unwrap();
-        for manifest in [
-            None,
-            Some(r#"{"name":"unrelated","bin":{"gemini":"bundle/gemini.js"}}"#),
-            Some(r#"{"name":"@google/gemini-cli","bin":{"gemini":"bundle/gemini.js"}}"#),
+    async fn js_inventories_stay_inside_identified_package_roots() {
+        for (kind, launcher) in [
+            (CliKind::Qwen, "cli-entry.js"),
+            (CliKind::Gemini, "bundle/gemini.js"),
+            (CliKind::Kimi, "dist/main.mjs"),
         ] {
-            if let Some(text) = manifest {
-                fs::write(root.join("package.json"), text).unwrap();
+            let t = workspace::test_dir();
+            let root = t.path().join("package");
+            let bin = root.join(launcher);
+            fs::create_dir_all(bin.parent().unwrap()).unwrap();
+            if kind == CliKind::Qwen {
+                fs::write(root.join("cli.js"), "runtime").unwrap();
             }
-            let files = CliKind::Gemini.runtime_files(&bin);
-            assert!(files.iter().all(|p| p.starts_with(&root)));
-            if manifest.is_some_and(|m| m.contains("@google")) {
-                assert!(files.contains(&root.join("package.json")));
-                let digest = runtime_hash(CliKind::Gemini, &bin).unwrap();
-                fs::write(&outside, format!("outside {manifest:?}")).unwrap();
-                assert_eq!(runtime_hash(CliKind::Gemini, &bin).as_ref(), Some(&digest));
-            } else {
-                assert_eq!(files, vec![bin.clone(), root.join("bundle")]);
-                assert!(runtime_hash(CliKind::Gemini, &bin).is_none());
+            fs::write(&bin, "launcher").unwrap();
+            let outside = t.path().join("unrelated");
+            fs::write(&outside, "outside").unwrap();
+            for manifest in [
+                None,
+                Some(r#"{"name":"unrelated","bin":{"gemini":"bundle/gemini.js"}}"#),
+                Some(super::super::kinds::test_manifest(kind)),
+            ] {
+                if let Some(text) = manifest {
+                    fs::write(root.join("package.json"), text).unwrap();
+                }
+                let files = kind.runtime_files(&bin);
+                assert!(files.iter().all(|p| p.starts_with(&root)));
+                if manifest.is_some_and(|m| m == super::super::kinds::test_manifest(kind)) {
+                    assert!(files.contains(&root.join("package.json")));
+                    let digest = runtime_hash(kind, &bin).unwrap();
+                    fs::write(&outside, format!("outside {manifest:?}")).unwrap();
+                    assert_eq!(runtime_hash(kind, &bin).as_ref(), Some(&digest));
+                } else {
+                    assert_eq!(files, vec![bin.clone(), bin.parent().unwrap().to_owned()]);
+                    assert!(runtime_hash(kind, &bin).is_none());
+                }
             }
+            fs::remove_file(root.join("package.json")).unwrap();
+            assert!(
+                std::process::Command::new("mkfifo")
+                    .arg(root.join("package.json"))
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            let started = std::time::Instant::now();
+            assert_eq!(
+                kind.runtime_files(&bin),
+                vec![bin.clone(), bin.parent().unwrap().to_owned()]
+            );
+            assert!(started.elapsed() < Duration::from_millis(500));
+            let unrelated = root.join("other.js");
+            fs::write(&unrelated, "other").unwrap();
+            assert_eq!(kind.runtime_files(&unrelated), vec![unrelated]);
         }
-        fs::remove_file(root.join("package.json")).unwrap();
-        assert!(
-            std::process::Command::new("mkfifo")
-                .arg(root.join("package.json"))
-                .status()
-                .unwrap()
-                .success()
-        );
-        let started = std::time::Instant::now();
-        assert_eq!(
-            CliKind::Gemini.runtime_files(&bin),
-            vec![bin.clone(), root.join("bundle")]
-        );
-        assert!(started.elapsed() < Duration::from_millis(500));
-        let unrelated = root.join("bundle/other.js");
-        fs::write(&unrelated, "other").unwrap();
-        assert_eq!(CliKind::Gemini.runtime_files(&unrelated), vec![unrelated]);
     }
     #[test]
     fn env_interpreter_skips_refused_candidates_and_uses_later_absolute_entry() {
@@ -1121,7 +1170,10 @@ mod tests {
         let mut e = env(&t);
         e.insert("PATH".into(), t.path().display().to_string());
         fs::copy("/bin/sh", t.path().join("node")).unwrap();
-        assert!(interpreter(&b, t.path(), &e, None).is_err());
+        let error = interpreter(&b, t.path(), &e, None).unwrap_err();
+        assert!(error.contains("Refused candidates:"));
+        assert!(error.contains("outside the launch folder and its git root"));
+        assert!(error.contains(&t.path().join("node").display().to_string()));
     }
     #[tokio::test]
     async fn a_changed_file_breaks_the_pin() {
