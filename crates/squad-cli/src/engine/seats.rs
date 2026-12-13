@@ -303,6 +303,42 @@ impl Shared {
             Err(e) => format!("CLI daily count unavailable: {e}"),
         }]);
     }
+    pub(super) fn persist_pin(&self, cli: CliKind, pin: &cli_seats::Pin) -> Result<(), String> {
+        let path = self
+            .cfg
+            .seats_file
+            .as_ref()
+            .ok_or("No seats.env path; configure a home first")?;
+        let before = match std::fs::read_to_string(path) {
+            Ok(s) => Some(s),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e.to_string()),
+        };
+        crate::config::save_seat_lines(path, &cli_seats::detect::pin_lines(cli, pin))
+            .map_err(|e| e.to_string())?;
+        let written = std::fs::read(path).map_err(|e| e.to_string())?;
+        if let Err(error) = self.reload_seats() {
+            if std::fs::read(path).ok().as_ref() != Some(&written) {
+                return Err(format!(
+                    "{error}; seats.env changed elsewhere, so it was preserved. Live settings are unchanged."
+                ));
+            }
+            let restored = match before {
+                Some(text) => crate::config::write_private(path, &text),
+                None => std::fs::remove_file(path),
+            };
+            return Err(match restored {
+                Ok(()) => format!(
+                    "{error}; previous seat configuration restored. Live settings are unchanged."
+                ),
+                Err(e) => format!(
+                    "{error}; could not restore {}: {e}. Live settings are unchanged.",
+                    path.display()
+                ),
+            });
+        }
+        Ok(())
+    }
     pub(super) fn reload_seats(&self) -> Result<(), String> {
         if self.seats.read().unwrap().settings.off {
             return Err("CLI seats are off; no file was read or changed".into());
@@ -818,6 +854,49 @@ mod tests {
             1
         );
         assert!(server.chat_bodies().is_empty());
+    }
+    #[tokio::test]
+    async fn a_failed_pin_reload_restores_the_file_and_keeps_live_state() {
+        let t = workspace::test_dir();
+        let launch = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        let file = cfg.seats_file.clone().unwrap();
+        crate::config::save_seat_lines(&file, &[("SQUAD_SEAT_FAKE".into(), "codex".into())])
+            .unwrap();
+        let before = std::fs::read(&file).unwrap();
+        let path = cfg.cli.pins[&CliKind::Codex].bin.clone();
+        cfg.cli
+            .fake_env
+            .insert("SQUAD_CLI_TIMEOUT_SECS".into(), "invalid".into());
+        let (cmd, mut rx) = spawn(
+            cfg,
+            launch.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        cmd.send(Cmd::SeatPin {
+            kind: Kind::Members,
+            cli: CliKind::Codex,
+            path,
+        })
+        .unwrap();
+        match event(&mut rx).await {
+            Ev::Failed { message, .. } => assert!(message.contains("restored"), "{message}"),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(std::fs::read(file).unwrap(), before);
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Quote { quote, .. } => {
+                    assert!(quote.lines.is_empty());
+                    break;
+                }
+                Ev::Failed { message, .. } => panic!("{message}"),
+                _ => {}
+            }
+        }
     }
     #[test]
     fn leaders_never_offer_skip_and_api_billing_names_plan_login() {

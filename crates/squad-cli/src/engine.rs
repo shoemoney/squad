@@ -656,14 +656,14 @@ pub fn spawn_tuned(
                             let settings = shared.seats.read().unwrap().settings.clone();
                             let result = cli_seats::detect::confirm(cli,&path,&shared.cwd,&settings,&shared.seat_env()).await;
                             let result = match result {
-                                Ok(pin) => match shared.cfg.seats_file.as_ref() {
-                                    Some(file) => crate::config::save_seat_lines(file,&cli_seats::detect::pin_lines(cli,&pin)).map_err(|e|e.to_string()).and_then(|_|shared.reload_seats()),
-                                    None => Err("No seats.env path; configure a home first".into()),
-                                },
+                                Ok(pin) => shared.persist_pin(cli,&pin),
                                 Err(e) => Err(e.to_string()),
                             };
                             match result {
-                                Ok(()) => shared.announce_members(&idea,&mut pending,&mut fit).await,
+                                Ok(()) => match kind {
+                                    Kind::Retry(index) => match shared.quote_retry(index,&idea,dir.is_some()).await {Ok((quote,prepared))=>{retry=Some(prepared);let _=shared.tx.send(Ev::Quote {kind,quote,skipped:vec![]});},Err(e)=>shared.quote_failed(kind,e,&mut fit)},
+                                    _ => shared.announce_members(&idea,&mut pending,&mut fit).await,
+                                },
                                 Err(message) => { let _ = shared.tx.send(Ev::Failed {kind,message}); }
                             }
                         }
