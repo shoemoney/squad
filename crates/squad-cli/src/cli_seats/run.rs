@@ -299,7 +299,7 @@ pub async fn call(
     max_tokens: u64,
     settings: &CliSettings,
     env: &std::collections::BTreeMap<String, String>,
-    semaphore: std::sync::Arc<tokio::sync::Semaphore>,
+    semaphore: std::sync::Arc<crate::cli_seats::calls::Limiter>,
     key: &crate::config::ApiKey,
     on_delta: impl FnMut(crate::openrouter::Delta),
 ) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
@@ -317,7 +317,7 @@ pub(crate) async fn call_with_nonce(
     max_tokens: u64,
     settings: &CliSettings,
     env: &std::collections::BTreeMap<String, String>,
-    semaphore: std::sync::Arc<tokio::sync::Semaphore>,
+    semaphore: std::sync::Arc<crate::cli_seats::calls::Limiter>,
     key: &crate::config::ApiKey,
     nonce: Option<&str>,
     dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
@@ -350,7 +350,7 @@ pub(crate) async fn call_with_nonce(
     let mut task = tokio::spawn(async move {
         let _permit = tokio::select! {
             _ = stop.cancelled() => return Err(workspace::Error::new(CliOutcome::Cancelled,"Cancelled while waiting for the CLI")),
-            p = semaphore.acquire_owned() => p.map_err(|_| workspace::Error::new(CliOutcome::LocalFailure,"CLI queue closed"))?,
+            p = semaphore.acquire_owned() => p,
         };
         let integrity = detect::Integrity::check(call.kind, &call.pin)
             .await
@@ -451,7 +451,7 @@ pub(crate) async fn call_with_nonce(
             let text = super::extract::answer(&text, &nonce).map_err(|o| {
                 workspace::Error::new(
                     o,
-                    "CLI answer did not contain one nonempty call-nonce answer pair",
+                    "The answer was not in the expected format",
                 )
             })?;
             if !stream.shape.streams() {
@@ -522,7 +522,7 @@ fn writer_args(
 async fn supervise(
     pin: &Pin,
     args: &[&str],
-    ws: &Workspace,
+    ws: &std::sync::Arc<Workspace>,
     settings: &CliSettings,
     cancel: &CancellationToken,
     budget: Duration,
@@ -600,38 +600,28 @@ async fn supervise(
         CliOutcome::NotAdmitted,
         "CLI seats are not available on this system",
     ));
-    // Keep the lock through validation, accounting and spawn. A queued caller
-    // cannot use checks made before it waited for another process.
-    let _spawn_guard = match counter {
-        Some(c) => Some(
-            c.spawn_guard(cancel)
-                .await
-                .map_err(super::prove::spawn_error)?,
-        ),
-        None => None,
-    };
-    if counter.is_some() && ws.kind == super::CliKind::Muse {
-        let inventory = Box::pin(supervise(
-            pin,
-            super::prove::muse_enterprise_args(),
-            ws,
-            settings,
-            cancel,
-            Duration::from_secs(10),
-            integrity,
-            None,
-            None,
-            None,
-        ))
-        .await?;
-        if !inventory.status.success() {
-            return Err(workspace::Error::new(
-                CliOutcome::UnsafeRoot,
-                "Muse enterprise inventory failed; no model call authorized",
-            ));
+    // Enterprise inventory may take ten seconds: never hold the shared counter
+    // lock across it. Full integrity and workspace checks follow the lock wait.
+    let _spawn_guard = loop {
+        if counter.is_some() && ws.kind == super::CliKind::Muse {
+            Box::pin(super::prove::muse_preflight(pin, ws, settings, cancel)).await?;
         }
-        super::prove::judge_muse_enterprise(&inventory.stdout, cfg!(target_os = "macos"))?;
-    }
+        let guard = match counter {
+            Some(c) => Some(
+                c.spawn_guard(cancel)
+                    .await
+                    .map_err(super::prove::spawn_error)?,
+            ),
+            None => None,
+        };
+        if ws.kind == super::CliKind::Muse && guard.as_ref().is_some_and(|g| g.contended()) {
+            // Release before repeating slow inventory; the next attempt must
+            // acquire without a wait to dispatch from fresh checks.
+            drop(guard);
+            continue;
+        }
+        break guard;
+    };
     ws.recheck()?;
     if !integrity.unchanged_async().await {
         return Err(workspace::Error::new(
@@ -1481,7 +1471,7 @@ pub(crate) mod writer_tests {
                 fixture(t.path(), "success")
             };
             let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-            let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
+            let sem = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(0));
             let key = crate::config::ApiKey::new("synthetic".into());
             {
                 let waiting = call_with_nonce(
@@ -1579,7 +1569,7 @@ pub(crate) mod writer_tests {
                         Some(CliOutcome::Failed(17))
                     );
                 }
-                let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
+                let sem = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(0));
                 let key = crate::config::ApiKey::new("synthetic".into());
                 let future = call(
                     &c,
@@ -1846,7 +1836,7 @@ pub(crate) mod writer_tests {
             16000,
             s,
             e,
-            std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
             &crate::config::ApiKey::new("synthetic-key".into()),
             |_| {},
         )
@@ -1870,6 +1860,24 @@ pub(crate) mod writer_tests {
         )
         .unwrap();
         (c, s, e)
+    }
+    #[tokio::test]
+    async fn two_muse_seats_do_slow_inventory_outside_the_shared_counter_lock() {
+        let a = workspace::test_dir();
+        let b = workspace::test_dir();
+        let (ca, sa, ea) = muse_fixture(a.path(), "muse-slow-inventory");
+        let (cb, sb, mut eb) = muse_fixture(b.path(), "muse-slow-inventory");
+        eb.insert("XDG_DATA_HOME".into(), ea["XDG_DATA_HOME"].clone());
+        let (ra, rb) = tokio::join!(invoke(&ca, &sa, &ea, None), invoke(&cb, &sb, &eb, None));
+        assert!(ra.is_ok(), "{ra:?}");
+        assert!(rb.is_ok(), "{rb:?}");
+        let data = crate::config::data_dir(&ea).unwrap();
+        assert_eq!(
+            super::super::calls::CallCounter::open(&data)
+                .today(&CancellationToken::new())
+                .await,
+            Ok(2)
+        );
     }
     #[tokio::test]
     async fn muse_preflight_refuses_before_model_spawn_or_count_and_runs_on_retry() {
@@ -1939,7 +1947,7 @@ pub(crate) mod writer_tests {
             16000,
             &s,
             &e,
-            std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
             &crate::config::ApiKey::new("synthetic-key".into()),
             |d| deltas.push_str(&d.text),
         )
@@ -2038,7 +2046,7 @@ pub(crate) mod writer_tests {
             } else {
                 fixture(t.path(), "success")
             };
-            let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
+            let sem = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(0));
             let key = crate::config::ApiKey::new("synthetic-key".into());
             {
                 let future = call(
@@ -2081,7 +2089,7 @@ pub(crate) mod writer_tests {
             } else {
                 fixture(t.path(), "delay")
             };
-            let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(1));
+            let sem = std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1));
             let key = crate::config::ApiKey::new("synthetic-key".into());
             let (a, b) = tokio::join!(
                 call(
@@ -2133,7 +2141,7 @@ pub(crate) mod writer_tests {
             // Keep queue time longer than the entire call budget. Leave enough
             // execution time for process startup on a loaded test machine.
             c.budget = Duration::from_secs(1);
-            let held = sem.clone().acquire_owned().await.unwrap();
+            let held = sem.clone().acquire_owned().await;
             let future = call(&c, None, "system", "user", 16000, &s, &e, sem, &key, |_| {});
             let release = async {
                 tokio::time::sleep(Duration::from_millis(1500)).await;
@@ -2224,7 +2232,7 @@ mod writer_drop_tests {
             16000,
             &settings,
             &env,
-            std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
             &key,
             |_| {},
         ));

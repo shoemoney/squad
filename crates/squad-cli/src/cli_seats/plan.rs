@@ -36,11 +36,6 @@ pub struct Savings {
     pub pct: Option<u8>,
     pub cli_typical: Option<Micros>,
 }
-impl Savings {
-    pub fn cli_typical(&self) -> Option<Micros> {
-        self.cli_typical
-    }
-}
 #[derive(Clone, Debug)]
 pub struct SeatQuote {
     pub kind: Kind,
@@ -54,14 +49,18 @@ impl SeatQuote {
             "{count} {} on your plans · $0 OpenRouter · spends plan quota",
             if count == 1 { "seat" } else { "seats" }
         )];
-        notes.push(match self.savings.cli_typical() {
+        notes.push(match self.savings.cli_typical {
             Some(n) => format!(
                 "If these seats were OpenRouter: about {} typical",
                 crate::money::fmt_usd(n)
             ),
             None => "OpenRouter baseline unavailable".into(),
         });
-        if let Some(n) = self.savings.cli_typical() {
+        if let Some(n) = self
+            .savings
+            .baseline_typical
+            .map(|baseline| baseline.saturating_sub(self.savings.openrouter_typical))
+        {
             notes.push(format!(
                 "Estimated OpenRouter saving: {} ({}%)",
                 crate::money::fmt_usd(n),

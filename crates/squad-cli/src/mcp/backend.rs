@@ -897,7 +897,8 @@ impl Backend {
                 .await
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
-                Ev::QuoteNote(n) => notes = n,
+                Ev::QuoteNote(n) => notes.extend(n),
+                Ev::Seats(seats) => notes.extend(seats.notes()),
                 Ev::Pack(p) => pack = Some(p),
                 Ev::Quote {
                     kind: Kind::Members,

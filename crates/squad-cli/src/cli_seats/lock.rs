@@ -12,8 +12,12 @@ pub enum LockError {
 }
 pub struct Guard {
     _file: File,
+    contended: bool,
 }
 impl Guard {
+    pub fn contended(&self) -> bool {
+        self.contended
+    }
     pub async fn acquire(path: &Path, cancel: &CancellationToken) -> Result<Self, LockError> {
         if cancel.is_cancelled() {
             return Err(LockError::Cancelled);
@@ -26,13 +30,21 @@ impl Guard {
             options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
         }
         let file = options.open(path).map_err(LockError::Storage)?;
+        let mut contended = false;
         loop {
             if cancel.is_cancelled() {
                 return Err(LockError::Cancelled);
             }
             match file.try_lock() {
-                Ok(()) => return Ok(Self { _file: file }),
-                Err(std::fs::TryLockError::WouldBlock) => {}
+                Ok(()) => {
+                    return Ok(Self {
+                        _file: file,
+                        contended,
+                    });
+                }
+                Err(std::fs::TryLockError::WouldBlock) => {
+                    contended = true;
+                }
                 Err(std::fs::TryLockError::Error(e)) => return Err(LockError::Storage(e)),
             }
             tokio::select! {

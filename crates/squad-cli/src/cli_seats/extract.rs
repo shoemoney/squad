@@ -79,3 +79,20 @@ mod tests {
         assert_eq!(answer(&format!("{a}\n{b}"), n), Err(CliOutcome::NoText));
     }
 }
+
+#[cfg(test)]
+mod missing_markers_tests {
+    #[test]
+    fn muse_unframed_answer_cannot_be_saved_even_when_it_looks_like_a_prd() {
+        let raw = include_str!(
+            "../../tests/fixtures/cli/muse/1.4.28-R10562.1/missing-markers.synthetic.jsonl"
+        );
+        let event =
+            super::super::events::line(super::super::events::EventShape::MuseJson, raw.trim())
+                .unwrap();
+        assert_eq!(
+            super::answer(&event.text, "0123456789abcdef"),
+            Err(super::CliOutcome::Protocol)
+        );
+    }
+}

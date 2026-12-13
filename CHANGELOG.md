@@ -18,6 +18,11 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- CLI writer recovery retains every concurrent failure and every quote-time seat problem. Leaving a member out works on later ideas and code jobs in the same session.
+- Muse requires a complete local proof on every machine, including for its shipped version. Proof screens show quota use and distinguish cancellation from failure; local web recovery text follows the actual problem.
+- Slow Muse inventory checks no longer hold the daily counter lock. Lowering concurrency preserves in-flight accounting. Savings now reflect net shared-model cache effects, and terminal, web and estimate retain all quote notes.
+- Approved CLI writer runs save secret-free per-seat kind/version/model/flags/auth records in `cli-seats.json`; older folders remain readable. Validation docs record the real missing-marker answer and explicit retry.
+
 - CLI writers now distinguish skipped work and proof failures, retain every seat problem, recheck integrity after bounded counter waits, and show only the CLI seats’ OpenRouter counterfactual. Muse logged-out, quota and malformed-event outcomes stop without automatic retries.
 
 - CLI-seat confirmation accepts internal Qwen package symlinks, recognizes native Codex installs without a standalone marker, and identifies Gemini by its own package manifest before bounded traversal. Version 2 runtime pins bind link text and file digests; earlier runtime pins need confirmation again. Refused interpreter PATH candidates no longer hide later safe entries.

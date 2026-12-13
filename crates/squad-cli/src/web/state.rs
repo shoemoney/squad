@@ -443,6 +443,7 @@ struct Inner {
     cmd: UnboundedSender<Cmd>,
     requests: VecDeque<(String, Value)>,
     notes_pending: Vec<String>,
+    seat_problems: Vec<(Kind, crate::engine::SeatProblem)>,
     // YOLO bookkeeping, as in the terminal app.
     yolo_combine_sent: bool,
     yolo_blow_sent: bool,
@@ -553,6 +554,7 @@ impl WebHub {
                 cmd,
                 requests: VecDeque::new(),
                 notes_pending: Vec::new(),
+                seat_problems: Vec::new(),
                 yolo_combine_sent: false,
                 yolo_blow_sent: false,
                 yolo_last_fit: None,
@@ -1297,6 +1299,7 @@ impl Inner {
         self.repo = None;
         self.skip_pending = false;
         self.yolo_last_fit = None;
+        self.seat_problems.clear();
         self.notes_pending.clear();
         self.progress = Progress {
             writers: vec![false; cfg.members.len()],
@@ -1578,6 +1581,10 @@ impl Inner {
     fn apply(&mut self, cfg: &HubConfig, ev: Ev) {
         match ev {
             Ev::Pricing(kind) => {
+                self.notes_pending.clear();
+                if kind == Kind::Members {
+                    self.seat_problems.clear();
+                }
                 let (name, _) = kind_name(kind);
                 self.state.pricing = Some(name);
                 match kind {
@@ -1591,7 +1598,10 @@ impl Inner {
                 kind,
                 quote,
                 skipped,
-            } => self.quote(kind, quote, skipped),
+            } => {
+                self.seat_problems.retain(|(phase, _)| *phase != kind);
+                self.quote(kind, quote, skipped);
+            }
             Ev::Failed { kind, message } => self.failed(cfg, kind, message),
             Ev::Started { folder } => {
                 self.state.folder = Some(path_text(&folder));
@@ -1623,15 +1633,27 @@ impl Inner {
             Ev::Pack(info) => self.pack(info),
             Ev::Seats(seats) => self.notes_pending.extend(seats.notes()),
             Ev::SeatIssue { kind, problems } => {
-                let message = problems
+                for problem in problems {
+                    self.seat_problems.retain(|(_, p)| p.seat != problem.seat);
+                    self.seat_problems.push((kind, problem));
+                }
+                let message = self
+                    .seat_problems
                     .iter()
-                    .map(|p| {
+                    .map(|(phase, p)| {
                         format!(
-                            "{} on {}: {}. {} Next: use the terminal app to retry the proof, choose OpenRouter, or go Back. Seat choices are available in the terminal app.",
+                            "{} on {}: {}. {} Next: use the terminal app. {}",
                             p.who,
                             p.kind.bin_name(),
-                            if p.proof { "proof did not pass" } else { p.outcome.label() },
-                            p.detail
+                            if p.proof
+                                && p.outcome != crate::cli_seats::health::CliOutcome::Cancelled
+                            {
+                                "proof did not pass"
+                            } else {
+                                p.outcome.label()
+                            },
+                            p.detail,
+                            p.options(*phase == Kind::Members).join(" / ")
                         )
                     })
                     .collect::<Vec<_>>()

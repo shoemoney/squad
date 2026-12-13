@@ -250,7 +250,10 @@ the answer. Every answer requires exactly one fresh 16-hex nonce marker pair;
 ordinary markers in a pack cannot select an answer.
 
 Writer quotes resolve seat backends before OpenRouter context-window checks.
-CLI lines are separate from OpenRouter money. A missing catalogue baseline is
+CLI lines are separate from OpenRouter money. Estimated saving and percentage
+use the net whole-quote reduction (baseline typical minus actual OpenRouter
+typical), including cache effects when nicknames share a model. The CLI seats’
+gross counterfactual is labelled separately. A missing catalogue baseline is
 unavailable, not zero. OpenRouter remains required for catalogue, format repair
 and explicitly priced choices. Failed CLI calls settle at zero OpenRouter dollars;
 the CLI count is never refunded. Only timeout and unknown exit are retried.
@@ -261,6 +264,12 @@ The engine holds live seat state and supports choosing OpenRouter, member-only
 Skip before writers, Check again, pin confirmation and reload. Health is cached
 for five minutes per complete pin, with fresh integrity checks. A recorded schema-1 `server_sent_no_usage` response is accepted only with private OAuth: it describes an authenticated subscription before first use in a fresh window. Other missing allowances stay unknown. Changed pins,
 configuration reload, Check again and failed calls invalidate the cache.
+Independent writer failures remain available with Tab/Shift+Tab navigation.
+Each new idea or code job resets run-specific choices, so leaving a member out
+works before approval on every run. Reloading a lower concurrency limit retains
+in-flight accounting and blocks new calls until the running count falls below it.
+Muse enterprise inventory runs before the short counter lock; a lock wait forces
+a fresh inventory before dispatch, followed by workspace and full-pin checks.
 
 `doctor --seats --prove muse` and the TUI's **Prove this version now** use the same
 complete proof entry point. Before consent they show up to four plan model turns,
@@ -272,6 +281,11 @@ cancellation with group reaping. Failure or cancellation saves nothing. Pass
 atomically writes `_PROVEN=<version>:<binary hash>:<runtime hash>:<interpreter hash>`
 and updates the live engine without restart. Inspection alone still saves no proof.
 The proof always removes its private homes, including with KEEP_WORKSPACE enabled.
+Every machine, on Linux and macOS alike, needs its own local `_PROVEN` record,
+even for the shipped Muse version. A matching version string alone never admits
+a seat. The record binds the version, binary, runtime and interpreter; changes
+require confirmation and a new complete proof. The terminal offers “Prove this
+version now (spends about 4 plan calls)” and Esc cancels without saving.
 
 ### TUI choice checklist
 
@@ -293,7 +307,11 @@ Web and MCP remain gated as documented above. No measured savings claim is made.
 
 Use `SQUAD_SEATS_OFF=1` or remove seats.env. Neither changes OpenRouter models.
 The new optional record is `<data_dir>/cli-calls.json` (`day`, `calls`) with its
-lock. No run record schema changes ship in Phase 1. Future retained scratch
+lock. Approved Phase 2 CLI writer runs also save `cli-seats.json` in the run
+folder: each routed seat has `seat`, `kind`, `version`, `model` (null for the CLI
+default), `flags_ok` and `auth` (`plan`). This contains no login material.
+OpenRouter-only runs do not create it, and older folders still open without it.
+Future retained scratch
 workspaces may contain repository context; login copies must always be removed.
 
 ## Status and deviations
@@ -327,7 +345,15 @@ attempts remain in the private evidence rather than being omitted.
 A real Plan My Idea run routed one writer through `seats.env` to Muse and two to
 OpenRouter. All three saved PRDs have the thirteen required sections and no nonce
 markers. The canary repository stayed unchanged. The approved worst-case quote was
-below the run's spending cap. Transcripts, costs, PRDs and the quota/API-billing/cap/
+below the run's spending cap. Muse's first answer lacked the required nonce
+markers and was rejected as Protocol; it was not automatically retried. An
+explicit same-run retry with a fresh nonce passed, for two Muse model turns in
+total. The retained screen and cost record establish that outcome, but do not
+retain the first raw answer, so the cause of the missing markers is unknown.
+A synthetic unframed-answer fixture covers that failure shape; extraction still
+requires exactly one fresh pair of nonce-bound markers.
+
+Transcripts, costs, PRDs and the quota/API-billing/cap/
 savings TUI captures remain outside the repository. Quote savings are estimates;
 this smoke is not an A/B benchmark. Native macOS verification was not repeated.
 

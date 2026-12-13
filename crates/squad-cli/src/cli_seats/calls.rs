@@ -134,6 +134,58 @@ impl CallCounter {
         )
     }
 }
+/// A reloadable per-kind limit. Existing calls keep their permits; lowering
+/// the limit blocks new calls until the running count is below the new limit.
+pub struct Limiter {
+    state: std::sync::Mutex<(usize, usize)>, // limit, running
+    changed: tokio::sync::Notify,
+}
+pub struct Permit(std::sync::Arc<Limiter>);
+impl Limiter {
+    pub fn new(limit: usize) -> Self {
+        Self {
+            state: std::sync::Mutex::new((limit, 0)),
+            changed: tokio::sync::Notify::new(),
+        }
+    }
+    pub fn resize(&self, limit: usize) {
+        self.state.lock().unwrap().0 = limit;
+        self.changed.notify_waiters();
+    }
+    #[cfg(test)]
+    pub fn available_permits(&self) -> usize {
+        let (limit, running) = *self.state.lock().unwrap();
+        limit.saturating_sub(running)
+    }
+    #[cfg(test)]
+    pub fn add_permits(&self, n: usize) {
+        self.state.lock().unwrap().0 += n;
+        self.changed.notify_waiters();
+    }
+    pub async fn acquire_owned(self: std::sync::Arc<Self>) -> Permit {
+        loop {
+            // Register before observing state, so a release cannot be missed.
+            let changed = self.changed.notified();
+            tokio::pin!(changed);
+            changed.as_mut().enable();
+            {
+                let mut state = self.state.lock().unwrap();
+                if state.1 < state.0 {
+                    state.1 += 1;
+                    return Permit(self.clone());
+                }
+            }
+            changed.await;
+        }
+    }
+}
+impl Drop for Permit {
+    fn drop(&mut self) {
+        self.0.state.lock().unwrap().1 -= 1;
+        self.0.changed.notify_waiters();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

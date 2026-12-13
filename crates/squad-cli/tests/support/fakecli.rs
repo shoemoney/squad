@@ -23,6 +23,7 @@ if args == ['usage', '--json']:
 if args == ['login', 'status']:
     print('synthetic plan login'); sys.exit(0)
 if args == ['config', 'status', '--json']:
+    if MODE == 'muse-slow-inventory': time.sleep(2.5)
     with open(ROOT+'/preflights','a') as f: f.write('check\n')
     state = 'valid' if MODE == 'muse-unsafe' or os.path.exists(ROOT+'/deny-preflight') else 'absent'
     print(json.dumps({'schema_version':1,'sources':[{'source_class':'system_file','plane':'policy','state':state}]})); sys.exit(0)
@@ -55,6 +56,8 @@ if BEHAVIOR == 'retry-hang':
     if len(open(ROOT+'/spawns').readlines()) == 1: sys.exit(17)
     time.sleep(60)
 if BEHAVIOR == 'hang': time.sleep(60)
+if BEHAVIOR == 'gated':
+    while not os.path.exists(ROOT+'/release'): time.sleep(.005)
 if BEHAVIOR == 'tool': print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}) if MUSE else json.dumps({'type':'item.started','item':{'type':'command_execution'}}),flush=True); time.sleep(60)
 if BEHAVIOR == 'eventcap': print('x' * (1024*1024+1),flush=True); time.sleep(60)
 if BEHAVIOR == 'stderr': print('x' * 70000,file=sys.stderr,flush=True); time.sleep(60)

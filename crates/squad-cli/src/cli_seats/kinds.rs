@@ -230,7 +230,7 @@ impl CliKind {
         }
     }
     /// Muse uses its admitted deny list; held kinds retain conservative bypass exclusions.
-    /// Admission must replace this with the verified matrix before generation is enabled.
+    /// Held kinds must replace their exclusions with a verified matrix before admission.
     pub fn forbidden_flags(self) -> &'static [&'static str] {
         if self == Self::Muse {
             return &[

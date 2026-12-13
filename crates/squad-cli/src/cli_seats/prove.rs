@@ -47,8 +47,7 @@ pub(crate) fn version_is_proven(kind: CliKind, pin: &Pin, settings: &CliSettings
     if settings.fake && !settings.fake_require_proof {
         return true;
     }
-    kind.admitted_versions().contains(&pin.version.as_str())
-        || settings.proven.get(&kind) == Some(&binding(pin))
+    settings.proven.get(&kind) == Some(&binding(pin))
 }
 pub const COMPLETE_NOTICE: &str = "Complete Muse proof spends up to 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. Pass alone atomically saves the four-field PROVEN value to seats.env. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
 
@@ -458,37 +457,40 @@ pub fn judge_muse_enterprise(stdout: &[u8], macos: bool) -> Result<(), workspace
 /// This is the one runtime call-site integration required from the writer lane:
 /// await this after Workspace/root/pin checks, before each Muse model spawn.
 /// It uses the existing quota-free supervisor, never a model turn or call count.
-pub async fn muse_preflight(
-    pin: &Pin,
-    ws: &Arc<Workspace>,
-    settings: &CliSettings,
-    cancel: &CancellationToken,
-) -> Result<(), workspace::Error> {
-    if ws.kind != CliKind::Muse {
-        return Err(workspace::Error::new(
-            CliOutcome::UnsafeRoot,
-            "Muse inventory requires a Muse workspace",
-        ));
-    }
-    let output = run::probe(
-        pin,
-        muse_enterprise_args(),
-        ws,
-        settings,
-        cancel,
-        std::time::Duration::from_secs(10),
-    )
-    .await?;
-    if !output.status.success() {
-        return Err(workspace::Error::new(
-            CliOutcome::UnsafeRoot,
-            format!(
-                "Muse enterprise inventory command failed (exit {:?}); no model call authorized",
-                output.status.code()
-            ),
-        ));
-    }
-    judge_muse_enterprise(&output.stdout, cfg!(target_os = "macos"))
+pub fn muse_preflight<'a>(
+    pin: &'a Pin,
+    ws: &'a Arc<Workspace>,
+    settings: &'a CliSettings,
+    cancel: &'a CancellationToken,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), workspace::Error>> + Send + 'a>>
+{
+    Box::pin(async move {
+        if ws.kind != CliKind::Muse {
+            return Err(workspace::Error::new(
+                CliOutcome::UnsafeRoot,
+                "Muse inventory requires a Muse workspace",
+            ));
+        }
+        let output = run::probe(
+            pin,
+            muse_enterprise_args(),
+            ws,
+            settings,
+            cancel,
+            std::time::Duration::from_secs(10),
+        )
+        .await?;
+        if !output.status.success() {
+            return Err(workspace::Error::new(
+                CliOutcome::UnsafeRoot,
+                format!(
+                    "Muse enterprise inventory command failed (exit {:?}); no model call authorized",
+                    output.status.code()
+                ),
+            ));
+        }
+        judge_muse_enterprise(&output.stdout, cfg!(target_os = "macos"))
+    })
 }
 
 pub(super) fn spawn_error(error: CallRefusal) -> workspace::Error {
@@ -1771,5 +1773,48 @@ esac
             &evidence.join(format!("{scenario}-result.txt")),
             "canary repo unchanged; no hook/MCP marker; private homes removed; one model-command spawn\n",
         );
+    }
+}
+
+#[cfg(test)]
+mod local_admission_tests {
+    use super::*;
+    #[test]
+    fn linux_and_macos_first_use_require_local_full_pin_proof() {
+        // The admission predicate has no OS exception. Exercise the respective
+        // local runtime/interpreter bindings, including a shipped version.
+        for os in ["linux", "macos"] {
+            let mut settings = CliSettings {
+                fake_require_proof: true,
+                ..Default::default()
+            };
+            let pin = Pin {
+                bin: format!("/{os}/muse").into(),
+                version: CliKind::Muse.admitted_versions()[0].into(),
+                sha256: "binary".into(),
+                runtime_sha256: Some(format!("{os}-runtime")),
+                interp: Some(format!("/{os}/python").into()),
+                interp_sha256: Some(format!("{os}-interpreter")),
+            };
+            assert!(!version_is_proven(CliKind::Muse, &pin, &settings), "{os}");
+            settings.proven.insert(CliKind::Muse, binding(&pin));
+            assert!(version_is_proven(CliKind::Muse, &pin, &settings));
+            for field in 0..4 {
+                let mut changed = pin.clone();
+                match field {
+                    0 => changed.version.push('x'),
+                    1 => changed.sha256.push('x'),
+                    2 => changed.runtime_sha256 = Some("changed".into()),
+                    _ => changed.interp_sha256 = Some("changed".into()),
+                }
+                assert!(
+                    !version_is_proven(CliKind::Muse, &changed, &settings),
+                    "{os} field {field}"
+                );
+            }
+            let mut other_os = pin.clone();
+            other_os.runtime_sha256 = Some("other-machine-runtime".into());
+            assert!(!version_is_proven(CliKind::Muse, &other_os, &settings));
+        }
     }
 }

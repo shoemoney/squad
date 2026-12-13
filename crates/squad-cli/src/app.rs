@@ -1352,12 +1352,20 @@ impl App {
                     debate.event(ev, self.clock);
                 }
             }
-            Ev::Pricing(kind) => match kind {
-                Kind::Combine => self.combine = CombineState::Pricing,
-                Kind::Blow => self.blow = BlowState::Pricing,
-                Kind::Retry(_) => self.notice = Some("Looking up the price of the retry…".into()),
-                Kind::Members => self.screen = Screen::Pricing(kind),
-            },
+            Ev::Pricing(kind) => {
+                self.pending_notes.clear();
+                match kind {
+                    Kind::Combine => self.combine = CombineState::Pricing,
+                    Kind::Blow => self.blow = BlowState::Pricing,
+                    Kind::Retry(_) => {
+                        self.notice = Some("Looking up the price of the retry…".into())
+                    }
+                    Kind::Members => {
+                        self.seat_problems.clear();
+                        self.screen = Screen::Pricing(kind);
+                    }
+                }
+            }
             Ev::Pack(info) => {
                 self.code_info = Some(crate::files::CodeInfo {
                     mode: info.mode.key().to_owned(),
@@ -1374,7 +1382,11 @@ impl App {
                 self.seat_proving = false;
                 self.yolo_run = false;
                 self.yolo_paused = true;
-                self.seat_problems = problems.into_iter().map(|p| (kind, p)).collect();
+                // Independent failures remain reachable until resolved or repriced.
+                for problem in problems {
+                    self.seat_problems.retain(|(_, p)| p.seat != problem.seat);
+                    self.seat_problems.push((kind, problem));
+                }
                 self.seat_problem_at = 0;
                 self.seat_issue = self.seat_problems.first().cloned();
                 self.seat_selected = 0;
@@ -1390,6 +1402,7 @@ impl App {
                 skipped,
             } => {
                 self.seat_proving = false;
+                self.seat_problems.retain(|(phase, _)| *phase != kind);
                 self.quote_notes = std::mem::take(&mut self.pending_notes);
                 if kind == Kind::Members {
                     self.prices = quote
@@ -2161,6 +2174,7 @@ impl App {
         self.combine_pane = Pane::default();
         self.folder = None;
         self.code_info = None;
+        self.seat_problems.clear();
         self.pending_notes.clear();
         self.quote_notes.clear();
         self.from_disk = false;
@@ -3785,7 +3799,11 @@ impl App {
                     if let Some((kind, p)) = &self.seat_issue {
                         let kind = *kind;
                         let cli = p.kind;
-                        self.send(Cmd::SeatPin { kind, cli, path });
+                        self.send(Cmd::Seat(crate::engine::SeatCommand::Pin {
+                            kind,
+                            cli,
+                            path,
+                        }));
                         self.seat_path = None;
                         self.screen = Screen::Pricing(kind);
                     }
@@ -3837,36 +3855,36 @@ impl App {
                 let cmd = if option.starts_with("Use this seat")
                     || option.starts_with("Keep this seat on OpenRouter")
                 {
-                    Some(Cmd::SeatUseOpenRouter {
+                    Some(Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {
                         kind,
                         seat: p.seat.clone(),
-                    })
+                    }))
                 } else if option.starts_with("Use ")
                     && p.outcome == crate::cli_seats::health::CliOutcome::Unconfirmed
                     && p.candidate.is_some()
                 {
-                    Some(Cmd::SeatPin {
+                    Some(Cmd::Seat(crate::engine::SeatCommand::Pin {
                         kind,
                         cli: p.kind,
                         path: p.candidate.clone().unwrap(),
-                    })
+                    }))
                 } else if option.starts_with("Leave this seat out") {
-                    Some(Cmd::SeatSkip {
+                    Some(Cmd::Seat(crate::engine::SeatCommand::Skip {
                         kind,
                         seat: p.seat.clone(),
-                    })
+                    }))
                 } else if option.starts_with("Check again")
                     || option.starts_with("Try the CLI again")
                 {
-                    Some(Cmd::SeatRecheck { kind })
+                    Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { kind }))
                 } else if option.starts_with("Prove this version")
                     || option.starts_with("Retry the proof")
                 {
-                    Some(Cmd::SeatProve {
+                    Some(Cmd::Seat(crate::engine::SeatCommand::Prove {
                         kind,
                         cli: p.kind,
                         seat: p.seat.clone(),
-                    })
+                    }))
                 } else if option.starts_with("Leave out the tests") {
                     Some(Cmd::FitNoTests)
                 } else if option.starts_with("Limit to some folders") {
@@ -3895,7 +3913,10 @@ impl App {
                     None
                 };
                 if let Some(cmd) = cmd {
-                    self.seat_proving = matches!(&cmd, Cmd::SeatProve { .. });
+                    self.seat_problems
+                        .retain(|(_, problem)| problem.seat != p.seat);
+                    self.seat_proving =
+                        matches!(&cmd, Cmd::Seat(crate::engine::SeatCommand::Prove { .. }));
                     self.seat_issue = None;
                     self.send(cmd);
                     self.screen = Screen::Pricing(kind);
@@ -3968,14 +3989,18 @@ impl App {
             )));
         }
         if let Some((_, p)) = &self.seat_issue {
-            if p.proof {
+            if p.proof && p.outcome != crate::cli_seats::health::CliOutcome::Cancelled {
                 lines.push(Line::raw("The proof did not pass; no proof was saved."));
             }
-            lines.push(Line::raw(if p.proof {
-                format!("Proof for {} on {} did not pass", p.who, p.kind.bin_name())
-            } else {
-                format!("{} on {}: {}", p.who, p.kind.bin_name(), p.outcome.label())
-            }));
+            lines.push(Line::raw(
+                if p.outcome == crate::cli_seats::health::CliOutcome::Cancelled {
+                    "Proof cancelled; nothing saved".into()
+                } else if p.proof {
+                    format!("Proof for {} on {} did not pass", p.who, p.kind.bin_name())
+                } else {
+                    format!("{} on {}: {}", p.who, p.kind.bin_name(), p.outcome.label())
+                },
+            ));
             lines.push(Line::raw(p.detail.clone()));
             if p.outcome == crate::cli_seats::health::CliOutcome::Unproven {
                 lines.push(Line::raw(crate::cli_seats::prove::COMPLETE_NOTICE));
@@ -4231,7 +4256,11 @@ impl App {
             &theme,
             area,
             buf,
-            "Squad · Checking prices",
+            if self.seat_proving {
+                "Squad · Proving muse… (spends plan quota, about 4 calls)"
+            } else {
+                "Squad · Checking prices"
+            },
             &[
                 ("Enter", "Keep waiting"),
                 ("1-2", "Pick"),
@@ -4242,25 +4271,35 @@ impl App {
             .look
             .status(theme.palette.chrome())
             .thinking(self.clock);
-        let what = match kind {
-            Kind::Members if self.mode == Mode::Design => {
-                "Taking screenshots of the page, then looking up what each model costs…"
+        let what = if self.seat_proving {
+            "Proving muse… (spends plan quota, about 4 calls). Esc: cancel proof."
+        } else {
+            match kind {
+                Kind::Members if self.mode == Mode::Design => {
+                    "Taking screenshots of the page, then looking up what each model costs…"
+                }
+                Kind::Members => "Looking up what each model costs…",
+                Kind::Combine => "Pricing the combine…",
+                Kind::Retry(_) => "Pricing the retry…",
+                Kind::Blow => "Pricing Blow it up…",
             }
-            Kind::Members => "Looking up what each model costs…",
-            Kind::Combine => "Pricing the combine…",
-            Kind::Retry(_) => "Pricing the retry…",
-            Kind::Blow => "Pricing Blow it up…",
         };
-        let then = match kind {
-            Kind::Members if self.yolo_run => {
-                "YOLO is ON: the writers start by themselves once the price is in. Esc cancels."
+        let then = if self.seat_proving {
+            "Next: a pass saves the proof and checks the seat again. Esc: cancel without saving."
+        } else {
+            match kind {
+                Kind::Members if self.yolo_run => {
+                    "YOLO is ON: the writers start by themselves once the price is in. Esc cancels."
+                }
+                Kind::Members => {
+                    "Next: you see the exact price and approve it before any writer starts."
+                }
+                Kind::Combine => {
+                    "Next: you see the price and approve it before the combine starts."
+                }
+                Kind::Retry(_) => "Next: you see the price and approve it before the retry starts.",
+                Kind::Blow => "Next: you see the price and approve it before the attack starts.",
             }
-            Kind::Members => {
-                "Next: you see the exact price and approve it before any writer starts."
-            }
-            Kind::Combine => "Next: you see the price and approve it before the combine starts.",
-            Kind::Retry(_) => "Next: you see the price and approve it before the retry starts.",
-            Kind::Blow => "Next: you see the price and approve it before the attack starts.",
         };
         let mut lines = vec![
             Line::from(vec![
@@ -4269,7 +4308,11 @@ impl App {
                 Span::styled(spinner.text, spinner.style),
             ]),
             Line::styled(
-                "Nothing has been sent and nothing is spent yet.",
+                if self.seat_proving {
+                    "Proof calls spend your plan quota. Esc cancels; only a pass saves proof."
+                } else {
+                    "Nothing has been sent and nothing is spent yet."
+                },
                 theme.quiet_chrome(),
             ),
             Line::styled(then, theme.quiet_chrome()),
@@ -7211,7 +7254,7 @@ mod seat_tests {
         });
         app.key_seat(KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE));
         assert!(
-            matches!(rx.try_recv().unwrap(),Cmd::SeatPin {path,..} if path.as_path()==Path::new("/private/var/a path/muse"))
+            matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::Pin {path,..}) if path.as_path()==Path::new("/private/var/a path/muse"))
         );
     }
     #[test]
@@ -7246,7 +7289,7 @@ mod seat_tests {
         app.key_seat(KeyEvent::new(KeyCode::BackTab, KeyModifiers::SHIFT));
         app.key_seat(KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE));
         assert!(
-            matches!(rx.try_recv().unwrap(),Cmd::SeatUseOpenRouter {seat,..} if seat=="member:three")
+            matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {seat,..}) if seat=="member:three")
         );
         assert!(matches!(app.screen, Screen::Pricing(Kind::Members)));
     }
@@ -7264,10 +7307,10 @@ mod seat_tests {
             app.key_seat(KeyEvent::new(KeyCode::Char(number), KeyModifiers::NONE));
             match number {
                 '1' => assert!(
-                    matches!(rx.try_recv().unwrap(),Cmd::SeatProve {kind:Kind::Retry(2),seat,cli:crate::cli_seats::CliKind::Muse} if seat=="member:writer")
+                    matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::Prove {kind:Kind::Retry(2),seat,cli:crate::cli_seats::CliKind::Muse}) if seat=="member:writer")
                 ),
                 '2' => assert!(
-                    matches!(rx.try_recv().unwrap(),Cmd::SeatUseOpenRouter {seat,..} if seat=="member:writer")
+                    matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {seat,..}) if seat=="member:writer")
                 ),
                 _ => assert!(rx.try_recv().is_err()),
             }
@@ -7327,10 +7370,10 @@ mod seat_tests {
         app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
         assert!(matches!(
             rx.try_recv().unwrap(),
-            Cmd::SeatUseOpenRouter {
+            Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {
                 kind: Kind::Retry(0),
                 ..
-            }
+            })
         ));
         assert!(matches!(app.screen, Screen::Pricing(Kind::Retry(0))));
         assert!(rx.try_recv().is_err(), "no approval sent by YOLO");
@@ -7367,7 +7410,9 @@ mod phase2_seat_choices {
         assert_eq!(app.seat_path.as_deref(), path.to_str());
         assert!(rx.try_recv().is_err());
         app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-        assert!(matches!(rx.try_recv().unwrap(),Cmd::SeatPin {path:p,..} if p==path));
+        assert!(
+            matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::Pin {path:p,..}) if p==path)
+        );
         app.seat_path = Some("draft".into());
         app.key_seat(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
         assert!(app.seat_path.is_none());
