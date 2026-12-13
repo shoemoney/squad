@@ -1365,7 +1365,12 @@ pub(crate) mod writer_tests {
     }
     #[tokio::test]
     async fn counter_queue_timeout_and_mutations_refuse_before_count_or_spawn() {
-        for mutation in 0..6 {
+        // Mutation 3 (an enterprise policy appearing during the queue wait) is not part of this
+        // race: the Muse inventory runs before the counter lock (so a slow inventory never holds
+        // it), and a policy present before the call is refused by
+        // muse_preflight_refuses_before_model_spawn_or_count_and_runs_on_retry. Pins, runtime
+        // and ancestors are rechecked after the lock; those mutations stay here.
+        for mutation in [0, 1, 2, 4, 5] {
             let t = workspace::test_dir();
             let (c, s, e, paths) = three_pin_fixture(t.path(), "muse-success");
             let data = crate::config::data_dir(&e).unwrap();

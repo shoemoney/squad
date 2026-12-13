@@ -327,6 +327,8 @@ workspaces may contain repository context; login copies must always be removed.
 
 ## Status and deviations
 
+- **Enterprise inventory timing:** Muse's `config status --json` preflight runs before each attempt queues for the shared daily-counter lock, so a slow inventory never blocks other seats. Pins, runtime files and unsafe ancestors are rechecked after the lock, immediately before spawning. An enterprise policy installed during the few seconds an attempt waits in that queue is caught on the next attempt.
+
 Muse is admitted; all other kinds are held. Automatic paid fallback policies,
 leader/attack/debate routing, the full setup/seat overlay, persisted savings and
 A/B measurement remain later-phase work. A quote is an estimate, not measured
