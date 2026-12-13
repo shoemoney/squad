@@ -946,6 +946,7 @@ impl App {
             add("blow".into(), cost);
         }
         crate::files::RunCosts {
+            cli: None,
             stages,
             total_micros: self.spent(),
             blow: self.rule_stats.map(|st| crate::files::BlowTally {
@@ -3776,12 +3777,14 @@ impl App {
         self.seat_issue
             .as_ref()
             .map(|(kind, p)| {
-                let mut options = p.options(
+                let mut options = p.stage_options(
+                    *kind,
                     *kind == Kind::Members
                         && self.folder.is_none()
                         && p.seat.starts_with("member:"),
                 );
                 if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
+                    && p.seat != "leader"
                     && *kind == Kind::Members
                     && self.folder.is_none()
                     && matches!(self.mode, Mode::Review | Mode::Feature)
@@ -3879,6 +3882,9 @@ impl App {
                 };
                 let option = &options[self.seat_selected];
                 let cmd = if option.starts_with("Use this seat")
+                    || option.starts_with("Combine on OpenRouter")
+                    || option.starts_with("Squad Leader and ruling on OpenRouter")
+                    || option.starts_with("Run Blow it up ")
                     || option.starts_with("Keep this seat on OpenRouter")
                 {
                     Some(Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {
@@ -3894,6 +3900,8 @@ impl App {
                         cli: p.kind,
                         path: p.candidate.clone().unwrap(),
                     }))
+                } else if option.starts_with("Use fewer writers") {
+                    Some(Cmd::Seat(crate::engine::SeatCommand::FewerWriters))
                 } else if option.starts_with("Leave this seat out") {
                     Some(Cmd::Seat(crate::engine::SeatCommand::Skip {
                         kind,
@@ -3901,6 +3909,7 @@ impl App {
                     }))
                 } else if option.starts_with("Check again")
                     || option.starts_with("Try the CLI again")
+                    || option.starts_with("Run it again on the CLI")
                 {
                     Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { kind }))
                 } else if option.starts_with("Prove this version")
@@ -3947,7 +3956,13 @@ impl App {
                     self.seat_issue = None;
                     self.send(cmd);
                     self.screen = Screen::Pricing(kind);
-                } else if option.starts_with("Back") || option == "Leave it failed" {
+                } else if option.starts_with("Back")
+                    || option == "Leave it failed"
+                    || option == "Cancel"
+                {
+                    if option == "Cancel" {
+                        self.send(Cmd::Cancel);
+                    }
                     self.seat_issue = None;
                     self.screen = if self.folder.is_some() {
                         Screen::Results
@@ -3997,7 +4012,9 @@ impl App {
         );
         let mut lines = Vec::new();
         if let Some(path) = &self.seat_path {
-            lines.push(Line::raw("Confirm the exact program path. Enter runs its --version in a private home; Esc returns without a write."));
+            lines.push(Line::raw(
+                "Confirm the exact program path. Squad checks its version in a private home.",
+            ));
             lines.push(Line::raw(format!("> {path}")));
             lines.push(Line::raw("Tab: complete · Enter: confirm · Esc: back"));
             for candidate in seat_path_completions(path).into_iter().take(6) {
@@ -4025,18 +4042,7 @@ impl App {
                 } else if p.proof {
                     format!("Proof for {} on {} did not pass", p.who, p.kind.bin_name())
                 } else {
-                    format!(
-                        "{} on {}: {}",
-                        p.who,
-                        p.kind.bin_name(),
-                        if p.outcome == crate::cli_seats::health::CliOutcome::CallCap
-                            && p.detail.contains("SQUAD_CLI_DAILY_MAX_CALLS=0")
-                        {
-                            "CLI calls turned off"
-                        } else {
-                            p.outcome.label()
-                        }
-                    )
+                    format!("{} on {}: {}", p.who, p.kind.bin_name(), p.outcome.label())
                 },
             ));
             if !(p.proof && p.outcome == crate::cli_seats::health::CliOutcome::Cancelled) {
@@ -7289,6 +7295,8 @@ mod seat_tests {
     use super::*;
     fn problem(who: &str) -> crate::engine::SeatProblem {
         crate::engine::SeatProblem {
+            leader_capacity_writers: None,
+            during_run: false,
             proof: false,
             seat: format!("member:{who}"),
             who: who.into(),
@@ -7468,6 +7476,158 @@ mod seat_tests {
         }
     }
     #[test]
+    fn phase3_leader_options_fit_80x24_with_long_refusals() {
+        use crate::cli_seats::health::CliOutcome;
+        for kind in [Kind::Combine, Kind::Blow] {
+            for during_run in [false, true] {
+                for outcome in [
+                    CliOutcome::Missing,
+                    CliOutcome::LoggedOut,
+                    CliOutcome::Unconfirmed,
+                    CliOutcome::Unproven,
+                    CliOutcome::Quota,
+                    CliOutcome::CallCap,
+                    CliOutcome::CallsOff,
+                    CliOutcome::TooBig,
+                    CliOutcome::ApiBilling,
+                    CliOutcome::Safety,
+                ] {
+                    let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+                    let mut app = App::new(Look::plain(), vec![], tx);
+                    let mut p = problem("leader");
+                    p.seat = "leader".into();
+                    p.who = "Squad Leader".into();
+                    p.during_run = during_run;
+                    p.outcome = outcome.clone();
+                    p.detail = "A detailed refusal that requires scrolling. ".repeat(40);
+                    app.engine(Ev::SeatIssue {
+                        kind,
+                        problems: vec![p],
+                    });
+                    let options = app.seat_options();
+                    assert!(options[0].contains("recommended"));
+                    assert!(!options.iter().any(|s| s.starts_with("Leave")));
+                    assert!(options.iter().any(|s| s == "Back"));
+                    let mut terminal =
+                        ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+                    terminal
+                        .draw(|f| app.render(f.area(), f.buffer_mut()))
+                        .unwrap();
+                    let buffer = terminal.backend().buffer();
+                    let text = (0..24)
+                        .map(|y| (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    let compact = text.replace('│', "").split_whitespace().collect::<String>();
+                    for (i, option) in options.iter().enumerate() {
+                        assert!(
+                            compact.contains(&format!(
+                                "{}.{}",
+                                i + 1,
+                                option.split_whitespace().collect::<String>()
+                            )),
+                            "{kind:?}/{outcome:?}: {option} missing\n{text}"
+                        );
+                    }
+                    if let Ok(dir) = std::env::var("SQUAD_TEST_SEAT_EVIDENCE") {
+                        let dir = std::path::PathBuf::from(dir);
+                        std::fs::create_dir_all(&dir).unwrap();
+                        std::fs::write(
+                            dir.join(format!("leader-{kind:?}-{outcome:?}-{during_run}.txt")),
+                            text,
+                        )
+                        .unwrap();
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn phase3_upfront_capacity_cancel_and_minimum_roster_have_working_exits() {
+        for writers in [2, 5] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            let mut p = problem("leader");
+            p.seat = "leader".into();
+            p.outcome = crate::cli_seats::health::CliOutcome::TooBig;
+            p.leader_capacity_writers = Some(writers);
+            p.detail = format!(
+                "Before writers: the expected combine for {writers} writers exceeds the cap. OpenRouter upper bound: $1."
+            );
+            app.engine(Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![p.clone()],
+            });
+            let options = app.seat_options();
+            assert_eq!(options.len(), 3);
+            assert!(options[0].contains("recommended"));
+            if writers == 2 {
+                assert!(options[1].starts_with("Back"));
+            } else {
+                assert!(options[1].contains("fewer writers"));
+            }
+            if writers == 2 {
+                app.key_seat(KeyEvent::new(KeyCode::Char('2'), KeyModifiers::NONE));
+                assert!(app.seat_issue.is_none());
+                assert!(matches!(app.screen, Screen::Idea));
+                assert!(rx.try_recv().is_err());
+                app.engine(Ev::SeatIssue {
+                    kind: Kind::Members,
+                    problems: vec![p],
+                });
+            }
+            app.key_seat(KeyEvent::new(KeyCode::Char('3'), KeyModifiers::NONE));
+            assert!(matches!(rx.try_recv().unwrap(), Cmd::Cancel));
+            assert!(!matches!(
+                app.screen,
+                Screen::SeatIssue | Screen::Pricing(_)
+            ));
+        }
+    }
+    #[test]
+    fn phase3_leader_recovery_has_priced_stage_actions_and_pauses_yolo() {
+        use crate::cli_seats::health::CliOutcome;
+        for kind in [Kind::Combine, Kind::Blow] {
+            for outcome in [CliOutcome::Quota, CliOutcome::CallsOff, CliOutcome::CallCap] {
+                let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+                let mut app = App::new(Look::plain(), vec![], tx);
+                let mut p = problem("leader");
+                p.seat = "leader".into();
+                p.during_run = true;
+                p.outcome = outcome.clone();
+                p.detail = "arbitrary text; the typed outcome selects the header".into();
+                app.yolo_run = true;
+                app.engine(Ev::SeatIssue {
+                    kind,
+                    problems: vec![p],
+                });
+                assert!(!app.yolo_run && app.yolo_paused);
+                let options = app.seat_options();
+                assert!(
+                    options[0].contains("OpenRouter") && options[0].contains("price shown next")
+                );
+                assert!(!options.iter().any(|s| s.contains("Leave")));
+                if outcome != CliOutcome::Quota {
+                    assert_eq!(options.len(), 2);
+                }
+                if kind == Kind::Blow {
+                    assert!(options[0].contains("attacks run again"));
+                }
+                app.key_seat(KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE));
+                assert!(
+                    matches!(rx.try_recv().unwrap(), Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter { kind: phase, seat }) if phase == kind && seat == "leader")
+                );
+            }
+        }
+        let mut preflight = problem("leader");
+        preflight.seat = "leader".into();
+        preflight.outcome = CliOutcome::TooBig;
+        let options = preflight.stage_options(Kind::Blow, false);
+        assert!(options[0].contains("includes all attacks") && !options[0].contains("run again"));
+        assert_eq!(CliOutcome::CallsOff.label(), "CLI calls turned off");
+        assert_eq!(CliOutcome::CallCap.label(), "daily CLI call cap reached");
+    }
+    #[test]
     fn plan_recovery_rows_name_paths_and_keep_back_separate() {
         use crate::cli_seats::health::CliOutcome;
         let mut p = problem("writer");
@@ -7592,6 +7752,8 @@ mod seat_tests {
         let mut app = App::new(Look::plain(), vec![], tx);
         app.yolo_run = true;
         let p = crate::engine::SeatProblem {
+            leader_capacity_writers: None,
+            during_run: false,
             proof: false,
             seat: "member:fake".into(),
             who: "fake".into(),
@@ -7641,6 +7803,8 @@ mod phase2_seat_choices {
         app.seat_issue = Some((
             Kind::Members,
             crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
                 proof: false,
                 seat: "member:muse".into(),
                 who: "muse".into(),
@@ -7672,6 +7836,8 @@ mod phase2_seat_choices {
         app.seat_issue = Some((
             Kind::Members,
             crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
                 proof: false,
                 seat: "member:muse".into(),
                 who: "muse".into(),

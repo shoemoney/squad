@@ -9,7 +9,7 @@ use ratatui::{
     text::{Line, Span},
 };
 use squad_ui::text::display_width;
-use std::ops::Range;
+use std::{cell::Cell, ops::Range};
 
 /// Live counts of one call, kept for the status line.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -22,6 +22,8 @@ pub struct Progress {
 #[derive(Clone, Debug, Default)]
 pub struct StreamText {
     text: String,
+    /// Bytes searched, wrapped or copied for display (cumulative diagnostics).
+    work_bytes: Cell<usize>,
     width: usize,
     /// Wrapped rows of every finished line (a line ends at `\n`).
     rows: Vec<Range<usize>>,
@@ -55,13 +57,19 @@ impl StreamText {
             self.rows.clear();
             self.scanned = 0;
         }
+        self.work_bytes
+            .set(self.work_bytes.get() + self.text.len() - self.scanned);
         while let Some(offset) = self.text[self.scanned..].find('\n') {
             let end = self.scanned + offset;
+            self.work_bytes
+                .set(self.work_bytes.get() + end - self.scanned);
             wrap_line(&self.text, self.scanned..end, width, &mut self.rows);
             self.scanned = end + 1;
         }
         self.tail.clear();
         if self.scanned < self.text.len() {
+            self.work_bytes
+                .set(self.work_bytes.get() + self.text.len() - self.scanned);
             wrap_line(
                 &self.text,
                 self.scanned..self.text.len(),
@@ -80,6 +88,7 @@ impl StreamText {
             .or_else(|| self.tail.get(index - self.rows.len()))
             .cloned()
             .unwrap_or(0..0);
+        self.work_bytes.set(self.work_bytes.get() + range.len());
         self.text[range]
             .chars()
             .map(|c| if c.is_control() { ' ' } else { c })
@@ -158,6 +167,21 @@ pub struct Transcript {
     pub segments: Vec<Segment>,
 }
 impl Transcript {
+    /// Cumulative bytes searched, wrapped and copied by transcript rendering.
+    /// This measures work independently of CPU speed or scheduler delays.
+    pub fn render_work_bytes(&self) -> usize {
+        self.segments
+            .iter()
+            .map(|s| {
+                [&s.header, &s.user, &s.thinking, &s.answer]
+                    .into_iter()
+                    .chain(s.system.iter())
+                    .chain(s.note.iter().map(|(_, text)| text))
+                    .map(|text| text.work_bytes.get())
+                    .sum::<usize>()
+            })
+            .sum()
+    }
     pub fn begin(&mut self, label: &str, model: &str, system: Option<&str>, user: &str) {
         let idea_line = user
             .strip_prefix("USER IDEA:\n")
@@ -501,6 +525,37 @@ mod tests {
     fn rows(text: &mut StreamText, width: usize) -> Vec<String> {
         let n = text.layout(width);
         (0..n).map(|i| text.row(i)).collect()
+    }
+
+    #[test]
+    fn cli_fallback_takeover_rendering_keeps_seat_outcome_model_and_price() {
+        let note = "Squad Leader on muse: plan quota unavailable. vendor/fallback takes over on OpenRouter (up to 3 tries, upper bound $0.18).";
+        let mut transcript = Transcript::default();
+        transcript.begin("Combining", "cli:muse", None, "idea");
+        transcript.note(false, note);
+        let mut styles = styles();
+        styles.show_details = false;
+        let lines = view(
+            &mut transcript,
+            &mut ViewState::default(),
+            160,
+            60,
+            false,
+            &styles,
+        );
+        let rendered = lines
+            .iter()
+            .flat_map(|line| line.spans.iter().map(|span| span.content.as_ref()))
+            .collect::<String>();
+        for expected in [
+            "Squad Leader on muse",
+            "plan quota unavailable",
+            "vendor/fallback",
+            "upper bound $0.18",
+        ] {
+            assert!(rendered.contains(expected), "{rendered}");
+        }
+        assert!(!rendered.contains("HTTP 0"));
     }
 
     #[test]

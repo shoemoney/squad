@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 2,
+  "round": 2,
+  "pair": 10,
+  "mode": "idea",
+  "task": "budget",
+  "taskInput": {
+    "pair": 10,
+    "ideaSha256": "23ddbf114ee82c0c1a278c01de84482599085583e37e5c9e62e10893513c905a",
+    "files": {
+      "README.md": "a864c4062507222602a204aef5b71198a9d7041fb9bd008852b90ede3e7ad313",
+      "app.py": "257761c6dcce67bb8cd188cb870276036c10764030edb451d826ad9e3158aa64"
+    }
+  },
+  "firstArm": "B",
+  "roster": "two writers: first two default OpenRouter members; default leader; B routes all to Muse",
+  "leader": "~anthropic/claude-opus-latest",
+  "openrouterMembers": [
+    "~google/gemini-neon-latest",
+    "~openai/gpt-sol-latest"
+  ],
+  "cliVersion": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+  "cliPromptTokenLimit": 60000,
+  "arms": {
+    "A": {
+      "label": "OpenRouter",
+      "startedAt": "2026-12-13T16:15:34.221152240+00:00",
+      "coordinatorStartedAt": "2026-12-13T16:15:34.214400+00:00",
+      "endedAt": "2026-12-13T16:24:01.564792769+00:00",
+      "lastPackCallEndedAt": null,
+      "lastCallEndedAt": "2026-12-13T16:24:01.557500504+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 1508612,
+      "maxUsd": 8,
+      "stageMicros": {
+        "writers": 194534,
+        "combine": 619532,
+        "attacks": 208234,
+        "ruling": 486312
+      },
+      "stageUsd": {
+        "writers": 0.194534,
+        "combine": 0.619532,
+        "attacks": 0.208234,
+        "ruling": 0.486312
+      },
+      "cliCalls": 0,
+      "openrouterCalls": 6,
+      "seatFallbacks": 0,
+      "failures": [],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 0,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [],
+      "resumedAttempts": 0,
+      "wordCounts": {
+        "plan-a-single-user-offline-envelope-gemini.prd.md": 3873,
+        "plan-a-single-user-offline-envelope-gpt.prd.md": 3823,
+        "plan-a-single-user-offline-envelope-ultimate-v2.prd.md": 7557,
+        "plan-a-single-user-offline-envelope-ultimate.prd.md": 6429
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-gemini.prd.md",
+          "missingSections": [],
+          "words": 3873
+        },
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-gpt.prd.md",
+          "missingSections": [],
+          "words": 3823
+        },
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 7557
+        },
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-ultimate.prd.md",
+          "missingSections": [],
+          "words": 6429
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-gemini.prd.md",
+          "missingSections": [],
+          "words": 3873
+        },
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-gpt.prd.md",
+          "missingSections": [],
+          "words": 3823
+        },
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 7557
+        }
+      ],
+      "turns": [
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 62348,
+          "promptTokens": 834,
+          "completionTokens": 6068,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:16:46.875046159+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 132186,
+          "promptTokens": 902,
+          "completionTokens": 8632,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:16:49.478359769+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 619532,
+          "promptTokens": 23783,
+          "completionTokens": 26220,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:20:27.476986330+00:00"
+        },
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 45319,
+          "promptTokens": 12428,
+          "completionTokens": 1425,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 12425,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:20:43.757107474+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 162915,
+          "promptTokens": 13565,
+          "completionTokens": 8148,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:21:43.110000398+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 486312,
+          "promptTokens": 24493,
+          "completionTokens": 19417,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:24:01.557500504+00:00"
+        }
+      ],
+      "actualIdeaSha256": "23ddbf114ee82c0c1a278c01de84482599085583e37e5c9e62e10893513c905a",
+      "packSha256": null,
+      "unknownCostStages": [],
+      "stopReason": "completed"
+    },
+    "B": {
+      "label": "Muse writers, attackers and leader",
+      "startedAt": "2026-12-13T15:08:55.304214223+00:00",
+      "coordinatorStartedAt": "2026-12-13T15:08:55.301534+00:00",
+      "endedAt": "2026-12-13T15:13:41.543829651+00:00",
+      "lastPackCallEndedAt": null,
+      "lastCallEndedAt": "2026-12-13T15:13:41.529089458+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": false,
+      "effectiveFinalVersion": "v1 retained",
+      "actualMicros": 0,
+      "maxUsd": 8,
+      "stageMicros": {
+        "writers": 0,
+        "combine": 0,
+        "attacks": 0,
+        "ruling": 0
+      },
+      "stageUsd": {
+        "writers": 0.0,
+        "combine": 0.0,
+        "attacks": 0.0,
+        "ruling": 0.0
+      },
+      "cliCalls": 6,
+      "openrouterCalls": 0,
+      "seatFallbacks": 0,
+      "failures": [],
+      "v2GuardRejections": [
+        {
+          "keptV1": "v2 is missing section(s) 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13.",
+          "v2Saved": false,
+          "warning": null
+        }
+      ],
+      "repairs": {
+        "writerRetryCommands": 0,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [],
+      "resumedAttempts": 0,
+      "wordCounts": {
+        "plan-a-single-user-offline-envelope-gemini.prd.md": 7251,
+        "plan-a-single-user-offline-envelope-gpt.prd.md": 5639,
+        "plan-a-single-user-offline-envelope-ultimate.prd.md": 16233
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-gemini.prd.md",
+          "missingSections": [],
+          "words": 7251
+        },
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-gpt.prd.md",
+          "missingSections": [],
+          "words": 5639
+        },
+        {
+          "complete": false,
+          "file": "plan-a-single-user-offline-envelope-ultimate.prd.md",
+          "missingSections": [
+            9,
+            10
+          ],
+          "words": 16233
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-gemini.prd.md",
+          "missingSections": [],
+          "words": 7251
+        },
+        {
+          "complete": true,
+          "file": "plan-a-single-user-offline-envelope-gpt.prd.md",
+          "missingSections": [],
+          "words": 5639
+        },
+        {
+          "complete": false,
+          "file": "plan-a-single-user-offline-envelope-ultimate.prd.md",
+          "missingSections": [
+            9,
+            10
+          ],
+          "words": 16233
+        }
+      ],
+      "turns": [
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19693,
+          "completionTokens": 10173,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T15:09:41.037411535+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19687,
+          "completionTokens": 11831,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T15:10:27.788635369+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "leader",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 41457,
+          "completionTokens": 39571,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T15:12:05.726063552+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 45011,
+          "completionTokens": 5852,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T15:12:33.601008458+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 45014,
+          "completionTokens": 4579,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T15:12:54.849273790+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "leader",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 49518,
+          "completionTokens": 24322,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T15:13:41.529089458+00:00",
+          "framing": "valid"
+        }
+      ],
+      "actualIdeaSha256": "23ddbf114ee82c0c1a278c01de84482599085583e37e5c9e62e10893513c905a",
+      "packSha256": null,
+      "unknownCostStages": [],
+      "stopReason": "completed"
+    }
+  },
+  "washoutSeconds": 3712.677323,
+  "washoutFrom": "first arm end (idea mode has no pack)",
+  "sameSavedPack": true,
+  "sameSavedIdea": true,
+  "comparableCompletePipeline": true,
+  "bothFinalArtifactsPassSections": false,
+  "completePipelineSavingPct": 100.0,
+  "blindQuality": {
+    "status": "judged",
+    "averageScores": {
+      "A": {
+        "writers": 8.0,
+        "ultimate": 8.0
+      },
+      "B": {
+        "writers": 8.0,
+        "ultimate": 8.0
+      }
+    },
+    "orderAgreement": {
+      "writer": false,
+      "ultimate": false
+    },
+    "costMicros": 16593,
+    "judgeModel": "google/gemini-2.5-flash-lite",
+    "orders": [
+      {
+        "model": "google/gemini-2.5-flash-lite",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "costMicros": 8300,
+        "startedAt": "2026-12-13T16:24:14.124049+00:00",
+        "endedAt": "2026-12-13T16:24:15.289339+00:00",
+        "scoresAndWinners": {
+          "X": {
+            "writers": 8,
+            "ultimate": 8
+          },
+          "Y": {
+            "writers": 7,
+            "ultimate": 7
+          },
+          "writerWinner": "X",
+          "ultimateWinner": "X"
+        }
+      },
+      {
+        "model": "google/gemini-2.5-flash-lite",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "costMicros": 8293,
+        "startedAt": "2026-12-13T16:24:15.328424+00:00",
+        "endedAt": "2026-12-13T16:24:16.403620+00:00",
+        "scoresAndWinners": {
+          "X": {
+            "writers": 9,
+            "ultimate": 9
+          },
+          "Y": {
+            "writers": 8,
+            "ultimate": 8
+          },
+          "writerWinner": "X",
+          "ultimateWinner": "X"
+        }
+      }
+    ]
+  },
+  "supersededJudgments": []
+}

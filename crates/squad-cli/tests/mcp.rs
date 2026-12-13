@@ -2527,3 +2527,19 @@ async fn no_seats_design_golden() {
     bodies.sort_by_key(|b| b["model"].to_string());
     support::golden("design", json!({"quote":quote,"requests":bodies}));
 }
+
+#[tokio::test]
+async fn seats_forced_off_quote_omits_later_counterfactual_field() {
+    let rig = rig_with(&[("SQUAD_LEADER_SEAT", "muse")], |_| {}).await;
+    let q = rig
+        .quote(
+            "squad_plan_idea",
+            json!({"idea":"off seats", "blow_it_up":true}),
+        )
+        .await;
+    assert!(
+        q["stages"].get("laterCounterfactualTypicalUsd").is_none(),
+        "{q}"
+    );
+    assert!(rig.server.chat_bodies().is_empty());
+}

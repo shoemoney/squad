@@ -75,6 +75,7 @@ pub struct AuthState {
     cookie_name: String,
     limits: Limits,
     started: Instant,
+    clock: Arc<dyn Fn() -> Instant + Send + Sync>,
     hosts: Vec<String>,
     origins: Vec<String>,
     /// Local: the bootstrap token, until it is used once. Remote: the login token, always.
@@ -107,6 +108,29 @@ impl AuthState {
         secret: Vec<u8>,
         limits: Limits,
     ) -> Arc<Self> {
+        Self::with_clock(
+            mode,
+            tls,
+            port,
+            hosts,
+            origins,
+            secret,
+            limits,
+            Arc::new(Instant::now),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn with_clock(
+        mode: WebBind,
+        tls: bool,
+        port: u16,
+        hosts: Vec<String>,
+        origins: Vec<String>,
+        secret: Vec<u8>,
+        limits: Limits,
+        clock: Arc<dyn Fn() -> Instant + Send + Sync>,
+    ) -> Arc<Self> {
         let cookie_name = match mode {
             WebBind::All => format!("__Host-squad_session_{port}"),
             WebBind::Local => format!("squad_session_{port}"),
@@ -116,7 +140,8 @@ impl AuthState {
             tls,
             cookie_name,
             limits,
-            started: Instant::now(),
+            started: clock(),
+            clock,
             hosts: hosts.into_iter().map(|h| h.to_ascii_lowercase()).collect(),
             origins: origins
                 .into_iter()
@@ -143,7 +168,7 @@ impl AuthState {
     fn blocked(&self, ip: IpAddr) -> bool {
         let mut failures = self.failures.lock().unwrap_or_else(|e| e.into_inner());
         let key = rate_key(ip);
-        let cutoff = Instant::now().checked_sub(Duration::from_secs(60));
+        let cutoff = (self.clock)().checked_sub(Duration::from_secs(60));
         let Some(list) = failures.get_mut(&key) else {
             return false;
         };
@@ -161,7 +186,7 @@ impl AuthState {
 
     fn fail(&self, ip: IpAddr) {
         let mut failures = self.failures.lock().unwrap_or_else(|e| e.into_inner());
-        let now = Instant::now();
+        let now = (self.clock)();
         if failures.len() >= MAX_TRACKED_ADDRESSES {
             // Forget addresses whose failures all expired, then the quietest one if still full.
             let cutoff = now.checked_sub(Duration::from_secs(60));
@@ -199,8 +224,8 @@ impl AuthState {
             id.clone(),
             Session {
                 csrf: csrf.clone(),
-                created: Instant::now(),
-                last_seen: Instant::now(),
+                created: (self.clock)(),
+                last_seen: (self.clock)(),
             },
         );
         (id, csrf)
@@ -209,7 +234,7 @@ impl AuthState {
     /// The CSRF value of a live session; a session past its idle or absolute limit is removed.
     fn session_csrf(&self, id: &str) -> Option<String> {
         let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
-        let now = Instant::now();
+        let now = (self.clock)();
         let limits = self.limits;
         // Local mode has no way back in after an idle expiry (the bootstrap link is one-use),
         // so only the absolute limit applies there; `-w all` also ends sessions after idling.
@@ -233,7 +258,7 @@ impl AuthState {
     pub fn touch(&self, id: &str) {
         let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(s) = sessions.get_mut(id) {
-            s.last_seen = Instant::now();
+            s.last_seen = (self.clock)();
         }
     }
 
@@ -247,7 +272,9 @@ impl AuthState {
     /// Check a token the browser typed or the URL carried. Local tokens work once.
     fn exchange(&self, token: &str) -> bool {
         let mut secret = self.secret.lock().unwrap_or_else(|e| e.into_inner());
-        if self.mode == WebBind::Local && self.started.elapsed() > self.limits.bootstrap {
+        if self.mode == WebBind::Local
+            && (self.clock)().duration_since(self.started) > self.limits.bootstrap
+        {
             *secret = None;
         }
         let ok = valid_token(token)
@@ -555,19 +582,34 @@ mod tests {
 
     #[test]
     fn local_sessions_never_idle_out_but_keep_the_absolute_limit() {
-        let local = state(
+        let now = Arc::new(Mutex::new(Instant::now()));
+        let clock = now.clone();
+        let local = AuthState::with_clock(
             WebBind::Local,
+            false,
+            8080,
+            vec![],
+            vec![],
+            b"a".repeat(64),
             Limits {
                 idle: Duration::from_millis(30),
                 absolute: Duration::from_millis(200),
                 ..Limits::default()
             },
+            Arc::new(move || *clock.lock().unwrap()),
         );
         let (id, csrf) = local.new_session();
-        std::thread::sleep(Duration::from_millis(80));
+        *now.lock().unwrap() += Duration::from_millis(80);
+        assert_eq!(local.session_csrf(&id), Some(csrf.clone()));
+        *now.lock().unwrap() += Duration::from_millis(119);
+        local.touch(&id);
         assert_eq!(local.session_csrf(&id), Some(csrf));
-        std::thread::sleep(Duration::from_millis(200));
-        assert_eq!(local.session_csrf(&id), None);
+        *now.lock().unwrap() += Duration::from_millis(1);
+        assert_eq!(
+            local.session_csrf(&id),
+            None,
+            "absolute expiry is exact, even after touch"
+        );
     }
 
     #[test]

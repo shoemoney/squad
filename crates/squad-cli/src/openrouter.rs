@@ -450,7 +450,27 @@ pub fn per_million(per_token: f64) -> f64 {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+pub struct CacheTokens {
+    pub read: Option<u64>,
+    pub write: Option<u64>,
+}
+fn cache_tokens(usage: &Value, previous: Option<&CacheTokens>) -> Option<Box<CacheTokens>> {
+    let details = &usage["prompt_tokens_details"];
+    if !details.is_object() {
+        return previous.cloned().map(Box::new);
+    }
+    Some(Box::new(CacheTokens {
+        read: details["cached_tokens"]
+            .as_u64()
+            .or_else(|| previous.and_then(|c| c.read)),
+        write: details["cache_write_tokens"]
+            .as_u64()
+            .or_else(|| previous.and_then(|c| c.write)),
+    }))
+}
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Usage {
+    pub cache: Option<Box<CacheTokens>>,
     pub prompt_tokens: Option<u64>,
     pub completion_tokens: Option<u64>,
     /// Dollars billed, as reported by OpenRouter.
@@ -841,6 +861,10 @@ pub async fn stream_chat_flagged(
             if value["usage"].is_object() {
                 let usage = &value["usage"];
                 completion.usage = Some(Usage {
+                    cache: cache_tokens(
+                        usage,
+                        completion.usage.as_ref().and_then(|u| u.cache.as_deref()),
+                    ),
                     prompt_tokens: usage["prompt_tokens"].as_u64(),
                     completion_tokens: usage["completion_tokens"].as_u64(),
                     cost: usage["cost"]
@@ -877,6 +901,22 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn phase3_cache_usage_preserves_partial_reports_and_distinguishes_missing_from_zero() {
+        let none = cache_tokens(&serde_json::json!({"cost":0.01}), None);
+        assert!(none.is_none());
+        let first = cache_tokens(&serde_json::json!({"prompt_tokens_details":{"cached_tokens":1024,"cache_write_tokens":256}}), None).unwrap();
+        let later = cache_tokens(&serde_json::json!({"cost":0.02}), Some(&first)).unwrap();
+        assert_eq!((later.read, later.write), (Some(1024), Some(256)));
+        let zero = cache_tokens(
+            &serde_json::json!({"prompt_tokens_details":{"cached_tokens":0}}),
+            Some(&later),
+        )
+        .unwrap();
+        assert_eq!((zero.read, zero.write), (Some(0), Some(256)));
+        let absent = cache_tokens(&serde_json::json!({"prompt_tokens_details":{}}), None).unwrap();
+        assert_eq!((absent.read, absent.write), (None, None));
+    }
     #[test]
     fn openrouter_errors_have_no_cli_outcome() {
         assert!(

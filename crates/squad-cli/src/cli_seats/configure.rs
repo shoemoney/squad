@@ -134,7 +134,14 @@ pub fn parse(
         if let Some(n) = field("MAX_PROMPT_TOKENS") {
             match n.parse::<u64>() {
                 Ok(n) if n > 0 => {
-                    cli.token_limits.insert(kind, n);
+                    cli.token_limits.insert(
+                        kind,
+                        if kind == CliKind::Muse {
+                            n.min(kind.prompt_token_limit())
+                        } else {
+                            n
+                        },
+                    );
                 }
                 _ => errors.push(ConfigError::CliSetting(format!(
                     "{prefix}MAX_PROMPT_TOKENS"
@@ -263,6 +270,15 @@ fn edit_distance(a: &str, b: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn muse_prompt_limit_can_only_lower_the_proven_cap() {
+        for (requested, expected) in [("100000", 60_000), ("60000", 60_000), ("4096", 4096)] {
+            let values =
+                BTreeMap::from([("SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS".into(), requested.into())]);
+            let (_, settings) = parse(&values, &[], LaunchLimits::default()).unwrap();
+            assert_eq!(settings.token_limits[&CliKind::Muse], expected);
+        }
+    }
     #[test]
     fn reviewed_pass_through_admits_only_reviewed_names() {
         assert_eq!(

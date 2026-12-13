@@ -2,12 +2,12 @@
 
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
-format repairs, Squad Leader, Design Review and debate stay on OpenRouter.
+format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
 Every other CLI kind remains unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
-flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine both require the matching full local `_PROVEN` record even for the shipped Muse version. When needed, run `squad doctor --seats --prove muse`; it spends up to four plan model turns.
+flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine share the OS-scoped admission rule below. When needed, run `squad doctor --seats --prove muse`; it spends up to four plan model turns.
 No seats configured is PASS. Unprobed flags and unknown auth are explicit: they are
 not a claim that a plan login works. Doctor never executes an unadmitted binary.
 
@@ -42,7 +42,7 @@ admission proof. macOS requires a matching local four-field proof until macOS
 admission is recorded. Every version outside `admitted_versions` always requires
 that local proof. Engine and doctor share this predicate; integrity, plan health
 and runtime inventory checks still apply to every call. Muse's proven prompt
-cap is 8192 tokens, including input and requested output.
+cap is 60,000 tokens, including input and the reserved answer allowance. `SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS` may lower that cap; values above 60,000 are capped at 60,000. Local version re-proof does not raise the admission limit. The combined limit uses Squad's conservative input estimate plus its reserved answer allowance, rather than Muse's native token count. A 138,433-byte prompt also passed with 64,960 reported input tokens and a complete 3,110-word leader answer (3,910 output tokens). See the [admission record](benchmarks/cli-seats-p3/muse-cap-admission.json). On 2026-12-13, guarded calls with Contributor mode off accepted a 197,041-byte prompt (84,492 reported input tokens) and a 246,433-byte prompt (100,963 reported input tokens). They returned complete 3,281/3,232-word leader answers (4,060/4,039 output tokens), including the requested completion marker and nonce end marker. A repeat of the larger input with a full combine-sized answer reported 100,955 input tokens and 15,809 output tokens: 13,040 words, complete structure, completion marker and valid nonce framing (`cap-100k-long-leader/`). The larger prompt estimates at 82,208 input tokens in Squad, leaving at least 22,208 estimated tokens of margin below that proof even before its answer is counted. Private evidence: `/data/cache/cli-seats/evidence-p3-r2/cap-100k-usage/` and `cap-105k/`.
 
 
 ### Muse consent before use
@@ -71,8 +71,8 @@ payloads, so a different installed inventory has a different runtime digest. A r
 | Runtime digest | `fae2062fb8494b8382718531b2af6e0c42974a17a46a8d53cba673d15b9e08d8` |
 | Interpreter | `/usr/bin/bash` |
 | Interpreter SHA-256 | `3efccc187bafa75ff1e37d246270ab3e7aa559f242c7a52bf3ec2a1b5450bdbd` |
-| Prompt transport | Private file; conservative 8192-token combined budget (4096 reserved for the writer answer) |
-| Large-file qualification | 98,455-byte inert prompt, successful terminal answer; Muse reported 51,606 total input tokens including its own context |
+| Prompt transport | Private file; conservative 60,000-token combined budget (4096 reserved for the writer answer) |
+| Large-file qualification | 246,433-byte inert prompt; 100,955 reported input tokens plus 15,809 output tokens; complete 13,040-word leader answer and nonce markers; Contributor mode off |
 | Observed model | `muse-wonder-1.0`; optional model selection uses CLI-native ids |
 
 The fixed model argv selects Meta, an empty preset, one model step, untrusted
@@ -280,7 +280,7 @@ unavailable, not zero. OpenRouter remains required for catalogue, format repair
 and explicitly priced choices. Failed CLI calls settle at zero OpenRouter dollars;
 the CLI count is never refunded. Only timeout and unknown exit are retried.
 `ask` and `fail` never continue into a paid generation chain. Configured automatic
-paid fallback policies remain deferred to Phase 3.
+paid fallback policies are described below.
 
 The engine holds live seat state and supports choosing OpenRouter, member-only
 Skip before writers, Check again, pin confirmation and reload. Health is cached
@@ -318,15 +318,14 @@ admission; macOS currently requires local proof. See Admission proof scope above
 - Call-cap refusal offers priced OpenRouter and Back, without a CLI retry.
 - Seat lines identify the kind, version and model and say plan quota is consumed.
 
-Complete setup/overlay path and model pickers, leader/debate routing, persisted
-run savings, automatic paid fallback policies and measured savings are later work.
-Web and MCP remain gated as documented above. No measured savings claim is made.
+Complete setup/overlay path and model pickers and debate routing remain later work. Phase 3 adds member attacks, leader routing, persisted measurements and priced paid failure policies.
+Web and MCP remain gated as documented above. Measured complete-run results for the small and default rosters are reported separately in the [Phase 3 benchmark](benchmarks/cli-seats-p3/README.md); they do not establish quality equivalence.
 
 ## Rollback and retained data
 
 Use `SQUAD_SEATS_OFF=1` or remove seats.env. Neither changes OpenRouter models.
 The new optional record is `<data_dir>/cli-calls.json` (`day`, `calls`) with its
-lock. Approved Phase 2 CLI writer runs also save `cli-seats.json` in the run
+lock. Approved runs with CLI seats also save `cli-seats.json` in the run
 folder: each routed seat has `seat`, `kind`, `version`, `model` (null for the CLI
 default), `flags_ok` and `auth` (`plan`). This contains no login material.
 OpenRouter-only runs do not create it, and older folders still open without it.
@@ -337,9 +336,7 @@ workspaces may contain repository context; login copies must always be removed.
 
 - **Enterprise inventory timing:** Muse inventory runs before the counter lock and is re-run after any contended interprocess wait. Pins, runtime files, workspace/system paths and ancestors are rechecked after the lock, immediately before count/spawn. Local dispatches queue on an async mutex, so only cross-process contention consumes the three-check budget.
 
-Muse is admitted; all other kinds are held. Automatic paid fallback policies,
-leader/attack/debate routing, the full setup/seat overlay, persisted savings and
-A/B measurement remain later-phase work. A quote is an estimate, not measured
+Muse is admitted; all other kinds are held. Debate routing and the full setup/seat overlay remain later-phase work. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
 savings. No default-path golden was regenerated for this phase.
 
 Process groups use in-process rustix TERM/KILL and non-reaping exit checks rather
@@ -349,7 +346,7 @@ file-lock API, and hashes run on the blocking pool. Known runtime inventories bi
 filenames, links and bytes; unknown layouts fail closed. Remote web and MCP force
 seats off; TUI and local web retain the user's off switch.
 
-Muse uses its proven 8192-token combined cap and reserves 4096 tokens for the
+Muse uses its proven 60,000-token combined cap and reserves 4096 tokens for the
 writer answer. Muse has no OpenRouter `max_tokens` argument. The 64,000-token
 OpenRouter output ceiling remains unchanged for API calls.
 
@@ -481,3 +478,117 @@ turned off; a reached positive limit shows used N of N and the local midnight re
 
 At 80×24 the recovery menu reserves its own space. PgUp/PgDn scroll the full
 proof disclosure, refusal detail and notices while every menu option stays visible.
+
+
+### Leader, attacks and failure policies (Phase 3)
+
+Set `SQUAD_LEADER_SEAT=muse` alongside member routes. The combine uses the
+existing analysis/master-PRD/audit parser. Member routes also apply to attacks;
+a member explicitly switched to OpenRouter stays there for its later attack.
+Failed attackers are unanswered and do not interrupt peers. Rulings keep the
+existing quote checks, section splicing and shortening guard: an invalid or
+shortened revision keeps v1 and saves the findings.
+
+Leader recovery offers a priced OpenRouter combine or another CLI attempt,
+plus Back. Ruling recovery says that Blow it up runs again, including attacks.
+Neither offers leaving the leader out. Reaching the call cap offers priced
+OpenRouter and Back; a zero cap says CLI calls are turned off.
+
+`SQUAD_CLI_ON_FAILURE` defaults to `ask`. `ask` and `fail` stop the failed seat's
+chain without a paid generation request. `openrouter` permits up to three tries
+on that seat's own OpenRouter model. `fallbacks` also permits member fallback
+models; the leader still uses only its own model. Those policies add the full
+paid bound to the quote's extra allowance, once per routed seat. Unpriceable or
+unfit requested paid fallbacks refuse the quote. Every paid attempt still takes
+its own dollar hold. Policy and own-model selection are frozen in the approved
+call plan; reloading settings cannot add paid permission to an in-flight quote.
+Format repair remains on OpenRouter under every policy.
+
+Each same-process Muse dispatch queues its inventory check before the shared
+counter lock. Checks run one at a time, even with concurrency four: the fourth
+seat can wait about 30 seconds for three ten-second inventory probes, plus pin
+checks. Queue time does not consume the model call budget. Other Squad processes
+still have the bounded, cancellable interprocess wait.
+
+Prompt limits apply to every stage. A combine checks the complete source PRDs.
+Before attacks, a ruling checks the known idea/Ultimate input; the findings do
+not exist yet. Immediately before a ruling is dispatched, Squad checks its
+complete actual prompt, including findings. Oversized findings refuse the CLI
+call before count/spawn and offer the priced rerun. This avoids treating the
+40,000-character allowance for every possible attack as actual CLI input.
+Upper-bound estimates can still refuse when hypothetical maximum-size PRDs
+would exceed the CLI limit; they name the seat and direct you to its choices.
+No prompt is silently shortened to fit.
+
+### Run measurements and A/B evidence
+
+The default roster has **3 complete pairs**, rather than the plan's 10. This is a
+recorded Phase 3 deviation: the available Muse budget and measured capacity
+limited the default-roster sample. The **≥10 default-roster pairs** run in
+Phase 4 with the Claude Code Squad Leader, after its admission proofs. The
+measured quality finding stands: OpenRouter scored higher than Muse;
+Muse-routed Squad is near $0 OpenRouter but lower quality on these tasks.
+
+Routed `run.json` records add `seats`, `openrouterMicros`,
+`counterfactualTypicalMicros`, `estimatedSavingPct`, `cliCalls`, `seatFallbacks`
+and `turns`. `stageEstimates` uses stable stage names `members`, `combine`, `blow`, and
+`retry:<zero-based writer index>`. Legacy `Members`, `Combine`, `Blow`, and
+`Retry(N)` names still read and normalize to these names. It aggregates approved stages only; declined or
+refused quotes do not change the run's counterfactual, and the saving percentage
+is weighted across those stages. Each turn records dispatch, end time, outcome, token/cost usage
+when reported, and cache-read/write tokens. Missing cache information remains
+null. CLI framing is `valid`, `invalid` or `not_checked`; the latter includes
+failures before answer extraction. `cliCalls` counts actual model spawns;
+`seatFallbacks` counts paid policy transitions. `cli-seats.json` retains the
+per-seat kind/version/model/flags/auth summary, including the leader when used.
+Neither record contains prompts, credentials, stderr dumps or machine paths.
+Existing folders and OpenRouter-only records retain their previous shape.
+
+The later-stage estimate separates OpenRouter typical/worst spend from the
+routed stages' typical OpenRouter counterfactual. A fully routed stage may cost
+$0 OpenRouter while its counterfactual is positive; an unknown baseline is
+unavailable rather than zero. All savings on price screens remain estimates.
+
+[Phase 3 measurement records](benchmarks/cli-seats-p3/README.md) retain every
+attempt, including stopped runs. The opt-in `cli-seats-run` example requires an
+explicit `default` or `small` roster argument and records every selected member.
+Its `SQUAD_BENCH_MAX_USD` limit defaults to $4; the paired runner reserves a
+bounded ceiling from the remaining round budget before every pipeline.
+`scripts/dev/cli-savings-ab.py` runs the complete pipelines, checks Muse usage
+before each new pair, alternates first arms and enforces a strict one-hour
+washout after the first arm's last pack call (or its end for an idea without a
+pack). `cli-savings-export.py` deterministically exports sanitized records;
+`cli-savings-quality.py` scores writers and final Ultimate PRDs in separate
+calls, both randomized label orders, with Gemini CLI (`gemini-3.8-flash`, read-only plan mode) and Codex CLI
+(`gpt-6.1-sol`, low reasoning, read-only sandbox). Their CLI names and versions
+identify the judges. Judging consumes plan quota and costs $0 OpenRouter; a
+failed CLI comparison may use one cheap OpenRouter judge for that slot, recorded
+explicitly. Each task and
+source pack comes from that pair's saved input. Credentials enter only through
+the environment. Raw evidence belongs outside the repository.
+
+Before starting writers, Squad uses calibrated mean writer allowances of 36,000
+idea / 24,000 feature / 22,000 review characters, with margin over the committed
+B-arm word counts ([calibration](benchmarks/cli-seats-p3/README.md)). Muse reserves
+4,096 answer tokens at both the upfront gate and actual dispatch. Doctor uses
+the same allowances and reserve. If the expected combine will not fit, the typed
+capacity issue offers the Squad Leader and ruling on OpenRouter (recommended,
+priced), fewer writers (or Back to the request at the two-writer minimum), and
+Cancel. The numbered explanation uses the same options as the menu. Actual
+output is checked again before combine. Doctor tells you to remove or change
+`SQUAD_LEADER_SEAT` in `~/.config/squad/seats.env`, reduce the member roster in
+settings and check again, or keep the settings and exit doctor.
+
+`cli-seats.json` uses one shared builder for each seat's `seat`, `kind`,
+`version`, `model`, `flags_ok`, and `auth`. Flags and login type come from the
+health check used to authorize that call; the supervisor updates a changed
+login outcome to `api_key`, `logged_out`, or `unknown` on refusal. Successful
+plan calls record `auth: "plan"`. Fake-CLI tests explicitly supply synthetic
+health results. Per-turn dispatch, outcome and nonce framing are recorded
+separately. Muse input/output/cache-read usage is retained; absent cache-write
+data stays null. Supervisors finish turn records after cleanup, including
+cancellation; destructors perform no record I/O. MCP forces seats off and omits
+`stages.laterCounterfactualTypicalUsd`; the engine's estimate event then carries
+no plan counterfactual. Skipped writers are excluded from later-stage prices.
+
+A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the admission record.

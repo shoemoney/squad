@@ -75,9 +75,105 @@ impl SeatQuote {
         notes
     }
 }
+/// Muse has no max-output argv flag; use the same answer allowance at every gate.
+pub const MUSE_ANSWER_RESERVE: u64 = 4_096;
+
+pub fn answer_reserve(kind: CliKind, out: u64) -> u64 {
+    out.min(if kind == CliKind::Muse {
+        MUSE_ANSWER_RESERVE
+    } else {
+        crate::engine::MEMBER_FIT_OUTPUT_TOKENS
+    })
+}
+
+/// Largest B-arm writer wordCounts across committed r3-pair-1..13.json:
+/// idea 8,283 (pair 11), feature 5,098 (pair 5), review 3,773 (pair 13).
+/// Six characters/word plus 5%, rounded up to the next 100 characters.
+/// Design is uncalibrated: use the largest calibrated allowance (idea).
+/// Actual complete prompts, including the saved pack, are checked again.
+pub fn expected_writer_chars(mode: crate::modes::Mode) -> usize {
+    match mode {
+        crate::modes::Mode::Plan | crate::modes::Mode::Design => 52_200,
+        crate::modes::Mode::Feature => 32_200,
+        crate::modes::Mode::Review => 23_800,
+    }
+}
+
+/// Doctor and the engine's before-writers gate share this check. Input includes
+/// the pack and rendered prompt, excluding the answer reserve added here.
+pub fn combine_fits(
+    kind: CliKind,
+    input_tokens: u64,
+    bytes: usize,
+    token_limit: u64,
+    byte_limit: usize,
+) -> bool {
+    input_tokens.saturating_add(answer_reserve(kind, u64::MAX)) <= token_limit
+        && bytes <= byte_limit
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn writer_allowances_cover_largest_measured_b_writer_plus_five_percent() {
+        let mut maxima = std::collections::BTreeMap::<String, usize>::new();
+        for raw in [
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-1.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-2.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-3.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-4.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-5.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-6.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-7.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-8.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-9.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-10.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-11.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-12.json"),
+            include_str!("../../../../docs/benchmarks/cli-seats-p3/r3-pair-13.json"),
+        ] {
+            let record: serde_json::Value = serde_json::from_str(raw).unwrap();
+            let counts = record["arms"]["B"]["wordCounts"].as_object().unwrap();
+            for member in record["roster"].as_array().unwrap() {
+                let suffix = format!("-{}.prd.md", member["nick"].as_str().unwrap());
+                for (name, words) in counts {
+                    if name.ends_with(&suffix) {
+                        let max = maxima
+                            .entry(record["mode"].as_str().unwrap().into())
+                            .or_default();
+                        *max = (*max).max(words.as_u64().unwrap() as usize);
+                    }
+                }
+            }
+        }
+        for (name, mode) in [
+            ("idea", crate::modes::Mode::Plan),
+            ("feature", crate::modes::Mode::Feature),
+            ("review", crate::modes::Mode::Review),
+        ] {
+            let with_margin = (maxima[name] * 6 * 105).div_ceil(100);
+            assert_eq!(expected_writer_chars(mode), with_margin.div_ceil(100) * 100);
+        }
+        assert_eq!(
+            expected_writer_chars(crate::modes::Mode::Design),
+            expected_writer_chars(crate::modes::Mode::Plan)
+        );
+    }
+
+    #[test]
+    fn seat_display_names_cover_members_leader_and_debate() {
+        for (seat, expected) in [
+            ("leader", "Squad Leader"),
+            ("member:gemini", "gemini"),
+            ("debate_a", "Debater A"),
+            ("debate_b", "Debater B"),
+            ("debate_judge", "Debate judge"),
+            ("unknown", "unknown"),
+        ] {
+            assert_eq!(super::super::seat_display_name(seat), expected);
+        }
+    }
     #[test]
     fn notes_show_only_cli_counterfactual_and_singular_or_plural() {
         for count in [1, 2] {
@@ -184,6 +280,10 @@ mod tests {
         };
         let plan = cli_plan(
             CliCall {
+                flags_ok: true,
+                auth: crate::cli_seats::health::Auth::Plan,
+                on_failure: crate::cli_seats::FailurePolicy::Ask,
+                openrouter_model: "vendor/own".into(),
                 kind: CliKind::Codex,
                 seat: "member:fake".into(),
                 bin: pin.bin.clone(),

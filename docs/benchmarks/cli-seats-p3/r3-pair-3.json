@@ -1,0 +1,1841 @@
+{
+  "schemaVersion": 3,
+  "round": 2,
+  "pair": 3,
+  "mode": "review",
+  "task": "settings",
+  "taskInput": {
+    "pair": 3,
+    "ideaSha256": "608619c52bd4da340ee512c1c2af38e2dba2106bb42bda24b8d52bfd1784c30b",
+    "files": {
+      "README.md": "3f17857037bb6e024d4d1f150346779ddd55ab7483a40e61d462c6caa89473a8",
+      "app.py": "257761c6dcce67bb8cd188cb870276036c10764030edb451d826ad9e3158aa64"
+    }
+  },
+  "firstArm": "A",
+  "roster": [
+    {
+      "nick": "gemini",
+      "model": "~google/gemini-neon-latest"
+    },
+    {
+      "nick": "gpt",
+      "model": "~openai/gpt-sol-latest"
+    }
+  ],
+  "leader": "~anthropic/claude-opus-latest",
+  "openrouterMembers": [
+    "~google/gemini-neon-latest",
+    "~openai/gpt-sol-latest"
+  ],
+  "cliVersion": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+  "cliPromptTokenLimit": 60000,
+  "arms": {
+    "A": {
+      "label": "OpenRouter",
+      "startedAt": "2026-12-13T14:47:39.592308979+00:00",
+      "coordinatorStartedAt": "2026-12-13T14:47:39.589782+00:00",
+      "endedAt": "2026-12-13T14:50:42.192681153+00:00",
+      "lastPackCallEndedAt": "2026-12-13T14:50:42.189724309+00:00",
+      "lastCallEndedAt": "2026-12-13T14:50:42.189724309+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 522231,
+      "maxUsd": 8,
+      "stageMicros": {
+        "writers": 114758,
+        "combine": 162592,
+        "attacks": 92553,
+        "ruling": 152328
+      },
+      "stageUsd": {
+        "writers": 0.114758,
+        "combine": 0.162592,
+        "attacks": 0.092553,
+        "ruling": 0.152328
+      },
+      "cliCalls": 0,
+      "openrouterCalls": 6,
+      "seatFallbacks": 0,
+      "failures": [],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 0,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [],
+      "resumedAttempts": 0,
+      "wordCounts": {
+        "repo-code-review-gemini.prd.md": 1844,
+        "repo-code-review-gpt.prd.md": 1496,
+        "repo-code-review-ultimate-v2.prd.md": 1896,
+        "repo-code-review-ultimate.prd.md": 1534,
+        "repo-code-review.prd.md": 1896
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "repo-code-review-gemini.prd.md",
+          "missingSections": [],
+          "words": 1844
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review-gpt.prd.md",
+          "missingSections": [],
+          "words": 1496
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 1896
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review-ultimate.prd.md",
+          "missingSections": [],
+          "words": 1534
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review.prd.md",
+          "missingSections": [],
+          "words": 1896
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "repo-code-review-gemini.prd.md",
+          "missingSections": [],
+          "words": 1844
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review-gpt.prd.md",
+          "missingSections": [],
+          "words": 1496
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 1896
+        }
+      ],
+      "turns": [
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 28109,
+          "promptTokens": 1500,
+          "completionTokens": 2436,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 1497,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:48:07.433264311+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 86649,
+          "promptTokens": 1593,
+          "completionTokens": 5458,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:48:35.507688930+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 162592,
+          "promptTokens": 11563,
+          "completionTokens": 5817,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:49:25.018322953+00:00"
+        },
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 20211,
+          "promptTokens": 3697,
+          "completionTokens": 1097,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 3694,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:49:37.704295919+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 72342,
+          "promptTokens": 3954,
+          "completionTokens": 4032,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:49:58.153260110+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 152328,
+          "promptTokens": 8207,
+          "completionTokens": 5975,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:50:42.189724309+00:00"
+        }
+      ],
+      "actualIdeaSha256": "33af5f6e377f5ee2c8bf2ac110285c8e12585d182dba30c47da04981876b8fcf",
+      "packSha256": "f42e11a31b2e98e94a9cc89058a0ef8c02f6d7e7a72857ec09d46c165180cbfe",
+      "unknownCostStages": [],
+      "stopReason": "completed"
+    },
+    "B": {
+      "label": "Muse writers, attackers and leader",
+      "startedAt": "2026-12-13T16:20:14.415305150+00:00",
+      "coordinatorStartedAt": "2026-12-13T16:20:14.399020+00:00",
+      "endedAt": "2026-12-13T16:23:15.419304997+00:00",
+      "lastPackCallEndedAt": "2026-12-13T16:23:15.410539474+00:00",
+      "lastCallEndedAt": "2026-12-13T16:23:15.410539474+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 0,
+      "maxUsd": 8,
+      "stageMicros": {
+        "writers": 0,
+        "combine": 0,
+        "attacks": 0,
+        "ruling": 0
+      },
+      "stageUsd": {
+        "writers": 0.0,
+        "combine": 0.0,
+        "attacks": 0.0,
+        "ruling": 0.0
+      },
+      "cliCalls": 6,
+      "openrouterCalls": 0,
+      "seatFallbacks": 0,
+      "failures": [],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 0,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [],
+      "resumedAttempts": 0,
+      "wordCounts": {
+        "repo-code-review-gemini.prd.md": 2540,
+        "repo-code-review-gpt.prd.md": 3203,
+        "repo-code-review-ultimate-v2.prd.md": 4905,
+        "repo-code-review-ultimate.prd.md": 3949,
+        "repo-code-review.prd.md": 4905
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "repo-code-review-gemini.prd.md",
+          "missingSections": [],
+          "words": 2540
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review-gpt.prd.md",
+          "missingSections": [],
+          "words": 3203
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 4905
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review-ultimate.prd.md",
+          "missingSections": [],
+          "words": 3949
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review.prd.md",
+          "missingSections": [],
+          "words": 4905
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "repo-code-review-gemini.prd.md",
+          "missingSections": [],
+          "words": 2540
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review-gpt.prd.md",
+          "missingSections": [],
+          "words": 3203
+        },
+        {
+          "complete": true,
+          "file": "repo-code-review-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 4905
+        }
+      ],
+      "turns": [
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 20350,
+          "completionTokens": 5607,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:20:54.020808836+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 20355,
+          "completionTokens": 4929,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:21:19.508472708+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "leader",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 29019,
+          "completionTokens": 9478,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:21:53.732683182+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 25612,
+          "completionTokens": 3947,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:22:25.306678537+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 25619,
+          "completionTokens": 3417,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:22:48.054162890+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "leader",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 28607,
+          "completionTokens": 8300,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:23:15.410539474+00:00",
+          "framing": "valid"
+        }
+      ],
+      "actualIdeaSha256": "33af5f6e377f5ee2c8bf2ac110285c8e12585d182dba30c47da04981876b8fcf",
+      "packSha256": "f42e11a31b2e98e94a9cc89058a0ef8c02f6d7e7a72857ec09d46c165180cbfe",
+      "unknownCostStages": [],
+      "stopReason": "completed"
+    }
+  },
+  "washoutSeconds": 5372.225581,
+  "washoutFrom": "last pack call",
+  "sameSavedPack": true,
+  "sameSavedIdea": true,
+  "comparableCompletePipeline": true,
+  "bothFinalArtifactsPassSections": true,
+  "completePipelineSavingPct": 100.0,
+  "blindQuality": {
+    "status": "judged",
+    "rows": [
+      {
+        "stage": "writers",
+        "meanScores": {
+          "A": 8.725,
+          "B": 6.6
+        },
+        "perJudgeMeanScores": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": {
+            "A": 9.25,
+            "B": 7.0
+          },
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": {
+            "A": 8.2,
+            "B": 6.199999999999999
+          }
+        },
+        "orderAgreement": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": true,
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": true
+        },
+        "bothJudgesOrderAgreed": true,
+        "judgeAgreement": true,
+        "agreedWinner": "A"
+      },
+      {
+        "stage": "ultimate",
+        "meanScores": {
+          "A": 8.5,
+          "B": 5.75
+        },
+        "perJudgeMeanScores": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": {
+            "A": 9.0,
+            "B": 6.25
+          },
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": {
+            "A": 8.0,
+            "B": 5.25
+          }
+        },
+        "orderAgreement": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": true,
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": true
+        },
+        "bothJudgesOrderAgreed": true,
+        "judgeAgreement": true,
+        "agreedWinner": "A"
+      }
+    ],
+    "costMicros": 0,
+    "receipts": [
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "72fde70205dffad5eee01a2e7835d495ea068fe696e34ec44c91396a193cb4e1",
+        "startedAt": "2026-12-13T17:46:14.898940+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "repo-code-review-gemini.prd.md",
+              "sha256": "bb22f1a90bdc20e07ef48ebb2acb777478526ccbe8267aedb02682dffa826413"
+            },
+            {
+              "file": "repo-code-review-gpt.prd.md",
+              "sha256": "b864c3b68ea56041a18ff26dccfe5ab2a222017d89b35700d7afa7b35d48b4e3"
+            }
+          ],
+          "B": [
+            {
+              "file": "repo-code-review-gemini.prd.md",
+              "sha256": "37934b97886bba16aa91c2d85c16e6d429399071618ceb157e3bd0e3cdce06fc"
+            },
+            {
+              "file": "repo-code-review-gpt.prd.md",
+              "sha256": "f026a7773d741a7109941c914fe92c46f7290ea1ddc383c3372f33f4b0fc8d08"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9,
+          "Y": 6.5,
+          "winner": "X",
+          "reason": "X accurately addresses data loss, schema validation, and UTF-8 encoding while respecting single-writer scope; Y misses encoding and out-of-scope adds concurrency locking in Alt 1."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 20408,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 26214,
+                "prompt": 26214,
+                "candidates": 56,
+                "total": 29276,
+                "cached": 0,
+                "thoughts": 3006,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 1,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 20408,
+                  "tokens": {
+                    "input": 26214,
+                    "prompt": 26214,
+                    "candidates": 56,
+                    "total": 29276,
+                    "cached": 0,
+                    "thoughts": 3006,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 0,
+            "totalSuccess": 0,
+            "totalFail": 0,
+            "totalDurationMs": 0,
+            "totalDecisions": {
+              "accept": 0,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {}
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T17:46:42.752918+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "db71313f09baa01349c8de52c402d1887f4cea97c3b61e0333c339a62f54e72e",
+        "startedAt": "2026-12-13T17:46:42.754057+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "repo-code-review-gemini.prd.md",
+              "sha256": "bb22f1a90bdc20e07ef48ebb2acb777478526ccbe8267aedb02682dffa826413"
+            },
+            {
+              "file": "repo-code-review-gpt.prd.md",
+              "sha256": "b864c3b68ea56041a18ff26dccfe5ab2a222017d89b35700d7afa7b35d48b4e3"
+            }
+          ],
+          "B": [
+            {
+              "file": "repo-code-review-gemini.prd.md",
+              "sha256": "37934b97886bba16aa91c2d85c16e6d429399071618ceb157e3bd0e3cdce06fc"
+            },
+            {
+              "file": "repo-code-review-gpt.prd.md",
+              "sha256": "f026a7773d741a7109941c914fe92c46f7290ea1ddc383c3372f33f4b0fc8d08"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 7.5,
+          "Y": 9.5,
+          "winner": "Y",
+          "reason": "Y adheres strictly to scope control by respecting the no-concurrency constraint (which X1 violates with file locking), identifies the UTF-8 encoding defect, and provides more precise atomic write and test specifications."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 19957,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 26220,
+                "prompt": 26220,
+                "candidates": 61,
+                "total": 29177,
+                "cached": 0,
+                "thoughts": 2896,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 1,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 19957,
+                  "tokens": {
+                    "input": 26220,
+                    "prompt": 26220,
+                    "candidates": 61,
+                    "total": 29177,
+                    "cached": 0,
+                    "thoughts": 2896,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 0,
+            "totalSuccess": 0,
+            "totalFail": 0,
+            "totalDurationMs": 0,
+            "totalDecisions": {
+              "accept": 0,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {}
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T17:47:09.345661+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "72fde70205dffad5eee01a2e7835d495ea068fe696e34ec44c91396a193cb4e1",
+        "startedAt": "2026-12-13T17:45:28.591099+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "repo-code-review-gemini.prd.md",
+              "sha256": "bb22f1a90bdc20e07ef48ebb2acb777478526ccbe8267aedb02682dffa826413"
+            },
+            {
+              "file": "repo-code-review-gpt.prd.md",
+              "sha256": "b864c3b68ea56041a18ff26dccfe5ab2a222017d89b35700d7afa7b35d48b4e3"
+            }
+          ],
+          "B": [
+            {
+              "file": "repo-code-review-gemini.prd.md",
+              "sha256": "37934b97886bba16aa91c2d85c16e6d429399071618ceb157e3bd0e3cdce06fc"
+            },
+            {
+              "file": "repo-code-review-gpt.prd.md",
+              "sha256": "f026a7773d741a7109941c914fe92c46f7290ea1ddc383c3372f33f4b0fc8d08"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 8.2,
+          "Y": 6.1,
+          "winner": "X",
+          "reason": "X averages stronger schema specificity, atomic replacement details, and failure-injection tests, though its first alternative overclaims coverage and encoding risks. Y identifies core data-loss paths but adds unsupported concurrency work in one alternative and requires unspecified mandatory schema fields in the other."
+        },
+        "usage": {
+          "input_tokens": 30834,
+          "cached_input_tokens": 10240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 148,
+          "reasoning_output_tokens": 71
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T17:45:38.847230+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "db71313f09baa01349c8de52c402d1887f4cea97c3b61e0333c339a62f54e72e",
+        "startedAt": "2026-12-13T17:45:38.848894+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "repo-code-review-gemini.prd.md",
+              "sha256": "bb22f1a90bdc20e07ef48ebb2acb777478526ccbe8267aedb02682dffa826413"
+            },
+            {
+              "file": "repo-code-review-gpt.prd.md",
+              "sha256": "b864c3b68ea56041a18ff26dccfe5ab2a222017d89b35700d7afa7b35d48b4e3"
+            }
+          ],
+          "B": [
+            {
+              "file": "repo-code-review-gemini.prd.md",
+              "sha256": "37934b97886bba16aa91c2d85c16e6d429399071618ceb157e3bd0e3cdce06fc"
+            },
+            {
+              "file": "repo-code-review-gpt.prd.md",
+              "sha256": "f026a7773d741a7109941c914fe92c46f7290ea1ddc383c3372f33f4b0fc8d08"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 6.3,
+          "Y": 8.2,
+          "winner": "Y",
+          "reason": "Y averages stronger schema detail and failure-injection tests, especially staged-write and replacement failures. X identifies core data-loss bugs but adds out-of-scope concurrency locking in one alternative and leaves schema enforcement underspecified. Y's first alternative still overclaims encoding risks and test coverage."
+        },
+        "usage": {
+          "input_tokens": 30834,
+          "cached_input_tokens": 10240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 181,
+          "reasoning_output_tokens": 100
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T17:45:51.429949+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "startedAt": "2026-12-13T17:21:59.354721+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "repo-code-review-ultimate-v2.prd.md",
+              "sha256": "24429a1025839d84c73d700605ad903e79fcf18c5906001a6d37addd581e36a2"
+            }
+          ],
+          "B": [
+            {
+              "file": "repo-code-review-ultimate-v2.prd.md",
+              "sha256": "88d29a6fcb3d5c525fa3d069fe32165e9a0bb339dafa24620569216e35e9a7b0"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9,
+          "Y": 6,
+          "winner": "X",
+          "reason": "X delivers the smallest complete fix including UTF-8 encoding, permission preservation, and concrete schema validation, whereas Y misses encoding, duplicates findings, and stalls schema validation behind an external decision gate."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 26410,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 21648,
+                "prompt": 21648,
+                "candidates": 54,
+                "total": 25783,
+                "cached": 0,
+                "thoughts": 4081,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 1,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 26410,
+                  "tokens": {
+                    "input": 21648,
+                    "prompt": 21648,
+                    "candidates": 54,
+                    "total": 25783,
+                    "cached": 0,
+                    "thoughts": 4081,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 0,
+            "totalSuccess": 0,
+            "totalFail": 0,
+            "totalDurationMs": 0,
+            "totalDecisions": {
+              "accept": 0,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {}
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T17:22:32.977318+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "startedAt": "2026-12-13T17:22:32.978489+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "repo-code-review-ultimate-v2.prd.md",
+              "sha256": "24429a1025839d84c73d700605ad903e79fcf18c5906001a6d37addd581e36a2"
+            }
+          ],
+          "B": [
+            {
+              "file": "repo-code-review-ultimate-v2.prd.md",
+              "sha256": "88d29a6fcb3d5c525fa3d069fe32165e9a0bb339dafa24620569216e35e9a7b0"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 6.5,
+          "Y": 9.0,
+          "winner": "Y",
+          "reason": "Y provides a concrete, complete fix for schema validation and atomic writes with explicit UTF-8 and FileNotFoundError handling, whereas X blocks schema enforcement on an external gate and adds fragile temp-file sweeping."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 27399,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 21636,
+                "prompt": 21636,
+                "candidates": 60,
+                "total": 25017,
+                "cached": 0,
+                "thoughts": 3321,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 1,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 27399,
+                  "tokens": {
+                    "input": 21636,
+                    "prompt": 21636,
+                    "candidates": 60,
+                    "total": 25017,
+                    "cached": 0,
+                    "thoughts": 3321,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 0,
+            "totalSuccess": 0,
+            "totalFail": 0,
+            "totalDurationMs": 0,
+            "totalDecisions": {
+              "accept": 0,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {}
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T17:23:07.131687+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "startedAt": "2026-12-13T17:19:07.653285+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "repo-code-review-ultimate-v2.prd.md",
+              "sha256": "24429a1025839d84c73d700605ad903e79fcf18c5906001a6d37addd581e36a2"
+            }
+          ],
+          "B": [
+            {
+              "file": "repo-code-review-ultimate-v2.prd.md",
+              "sha256": "88d29a6fcb3d5c525fa3d069fe32165e9a0bb339dafa24620569216e35e9a7b0"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 8,
+          "Y": 5,
+          "winner": "X",
+          "reason": "X identifies the core data-loss paths and proposes a complete atomic-write, validation, and fault-injection test plan, though it adds unnecessary API work and assumes a schema. Y adds unsupported folder creation and stale-file deletion, blocks schema completion on external input, and incorrectly promises unchanged old data for failures after replacement."
+        },
+        "usage": {
+          "input_tokens": 26679,
+          "cached_input_tokens": 10240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 111,
+          "reasoning_output_tokens": 27
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T17:19:16.303038+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "startedAt": "2026-12-13T17:19:16.303646+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "repo-code-review-ultimate-v2.prd.md",
+              "sha256": "24429a1025839d84c73d700605ad903e79fcf18c5906001a6d37addd581e36a2"
+            }
+          ],
+          "B": [
+            {
+              "file": "repo-code-review-ultimate-v2.prd.md",
+              "sha256": "88d29a6fcb3d5c525fa3d069fe32165e9a0bb339dafa24620569216e35e9a7b0"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 5.5,
+          "Y": 8,
+          "winner": "Y",
+          "reason": "Y gives concrete validation, atomic replacement, and targeted failure-injection tests while distinguishing atomicity from durability. X identifies the main bugs but adds unnecessary phases, unsafe stale-file deletion, and unsupported folder policies; its schema fix remains blocked and its unchanged-file guarantees overreach after replacement."
+        },
+        "usage": {
+          "input_tokens": 26679,
+          "cached_input_tokens": 12672,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 142,
+          "reasoning_output_tokens": 62
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T17:19:26.462012+00:00"
+      }
+    ]
+  },
+  "supersededJudgments": [
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:23:21.890788+00:00",
+      "costMicros": 3877,
+      "usage": {
+        "prompt_tokens": 38449,
+        "completion_tokens": 81,
+        "total_tokens": 38530,
+        "cost": 0.0038773,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0038773,
+          "upstream_inference_prompt_cost": 0.0038449,
+          "upstream_inference_completions_cost": 3.24e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "endedAt": "2026-12-13T16:23:23.054062+00:00"
+    },
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:23:23.070147+00:00",
+      "costMicros": 3874,
+      "usage": {
+        "prompt_tokens": 38449,
+        "completion_tokens": 72,
+        "total_tokens": 38521,
+        "cost": 0.0038737,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0038737,
+          "upstream_inference_prompt_cost": 0.0038449,
+          "upstream_inference_completions_cost": 2.88e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "endedAt": "2026-12-13T16:23:24.009467+00:00"
+    }
+  ],
+  "measurementRound": 2,
+  "judgingRound": 3,
+  "rosterOption": "small",
+  "supersededRound3Judgments": [
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "stage": "ultimate",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:48:24.107715+00:00",
+      "usage": {
+        "prompt_tokens": 11748,
+        "completion_tokens": 61,
+        "total_tokens": 11809,
+        "cost": 0.0011992,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0011992,
+          "upstream_inference_prompt_cost": 0.0011748,
+          "upstream_inference_completions_cost": 2.44e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1199,
+      "endedAt": "2026-12-13T16:48:24.722226+00:00"
+    },
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "stage": "ultimate",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:48:24.725231+00:00",
+      "usage": {
+        "prompt_tokens": 11748,
+        "completion_tokens": 49,
+        "total_tokens": 11797,
+        "cost": 0.0011944,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0011944,
+          "upstream_inference_prompt_cost": 0.0011748,
+          "upstream_inference_completions_cost": 1.96e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1194,
+      "endedAt": "2026-12-13T16:48:25.514755+00:00"
+    },
+    {
+      "model": "openai/gpt-4.1-nano",
+      "stage": "ultimate",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:48:25.520785+00:00",
+      "usage": {
+        "prompt_tokens": 11009,
+        "completion_tokens": 45,
+        "total_tokens": 11054,
+        "cost": 0.0011189,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0011189,
+          "upstream_inference_prompt_cost": 0.0011009,
+          "upstream_inference_completions_cost": 1.8e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1119,
+      "endedAt": "2026-12-13T16:48:27.299521+00:00"
+    },
+    {
+      "model": "openai/gpt-4.1-nano",
+      "stage": "ultimate",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:48:27.303112+00:00",
+      "usage": {
+        "prompt_tokens": 11009,
+        "completion_tokens": 70,
+        "total_tokens": 11079,
+        "cost": 0.0011289,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0011289,
+          "upstream_inference_prompt_cost": 0.0011009,
+          "upstream_inference_completions_cost": 2.8e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1129,
+      "endedAt": "2026-12-13T16:48:29.139624+00:00"
+    },
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "stage": "writers",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:48:20.429879+00:00",
+      "usage": {
+        "prompt_tokens": 16188,
+        "completion_tokens": 52,
+        "total_tokens": 16240,
+        "cost": 0.0016396,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0016396,
+          "upstream_inference_prompt_cost": 0.0016188,
+          "upstream_inference_completions_cost": 2.08e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1640,
+      "endedAt": "2026-12-13T16:48:21.084564+00:00"
+    },
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "stage": "writers",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:48:21.087399+00:00",
+      "usage": {
+        "prompt_tokens": 16188,
+        "completion_tokens": 43,
+        "total_tokens": 16231,
+        "cost": 0.001636,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.001636,
+          "upstream_inference_prompt_cost": 0.0016188,
+          "upstream_inference_completions_cost": 1.72e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1636,
+      "endedAt": "2026-12-13T16:48:21.689939+00:00"
+    },
+    {
+      "model": "openai/gpt-4.1-nano",
+      "stage": "writers",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:48:21.692596+00:00",
+      "usage": {
+        "prompt_tokens": 15093,
+        "completion_tokens": 50,
+        "total_tokens": 15143,
+        "cost": 0.0015293,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0015293,
+          "upstream_inference_prompt_cost": 0.0015093,
+          "upstream_inference_completions_cost": 2e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1529,
+      "endedAt": "2026-12-13T16:48:22.925580+00:00"
+    },
+    {
+      "model": "openai/gpt-4.1-nano",
+      "stage": "writers",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:48:22.929333+00:00",
+      "usage": {
+        "prompt_tokens": 15093,
+        "completion_tokens": 86,
+        "total_tokens": 15179,
+        "cost": 0.0015437,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0015437,
+          "upstream_inference_prompt_cost": 0.0015093,
+          "upstream_inference_completions_cost": 3.44e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1544,
+      "endedAt": "2026-12-13T16:48:24.103765+00:00"
+    }
+  ],
+  "supersededCliWriterJudgments": [
+    {
+      "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+      "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+      "company": "OpenAI",
+      "transport": "plan CLI",
+      "stage": "writers",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "order": 1,
+      "costMicros": 0,
+      "startedAt": "2026-12-13T17:18:49.828236+00:00",
+      "artifacts": {
+        "A": [
+          {
+            "file": "repo-code-review-gemini.prd.md",
+            "sha256": "bb22f1a90bdc20e07ef48ebb2acb777478526ccbe8267aedb02682dffa826413"
+          },
+          {
+            "file": "repo-code-review-gpt.prd.md",
+            "sha256": "b864c3b68ea56041a18ff26dccfe5ab2a222017d89b35700d7afa7b35d48b4e3"
+          }
+        ],
+        "B": [
+          {
+            "file": "repo-code-review-gemini.prd.md",
+            "sha256": "37934b97886bba16aa91c2d85c16e6d429399071618ceb157e3bd0e3cdce06fc"
+          },
+          {
+            "file": "repo-code-review-gpt.prd.md",
+            "sha256": "f026a7773d741a7109941c914fe92c46f7290ea1ddc383c3372f33f4b0fc8d08"
+          }
+        ]
+      },
+      "verdict": {
+        "X": 8,
+        "Y": 5.5,
+        "winner": "X",
+        "reason": "X better covers correctness, schema boundaries, atomic replacement, and failure-injection tests while keeping concurrency out of scope. Its duplicated review, encoding overstatement, and unsupported coverage claims weaken scope and grounding. Y identifies core data-loss bugs but contradicts itself on locking, invents required-key expectations, and adds tangential findings; its schema proposal and failure tests are less complete."
+      },
+      "usage": {
+        "input_tokens": 30763,
+        "cached_input_tokens": 10240,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 146,
+        "reasoning_output_tokens": 47
+      },
+      "command": [
+        "codex",
+        "exec",
+        "--sandbox",
+        "read-only",
+        "--skip-git-repo-check",
+        "--ephemeral",
+        "--json",
+        "-m",
+        "gpt-6.1-sol",
+        "-c",
+        "model_reasoning_effort=\"low\"",
+        "-c",
+        "forced_login_method=\"chatgpt\"",
+        "-"
+      ],
+      "endedAt": "2026-12-13T17:18:59.395641+00:00"
+    },
+    {
+      "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+      "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+      "company": "OpenAI",
+      "transport": "plan CLI",
+      "stage": "writers",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "order": 2,
+      "costMicros": 0,
+      "startedAt": "2026-12-13T17:18:59.395837+00:00",
+      "artifacts": {
+        "A": [
+          {
+            "file": "repo-code-review-gemini.prd.md",
+            "sha256": "bb22f1a90bdc20e07ef48ebb2acb777478526ccbe8267aedb02682dffa826413"
+          },
+          {
+            "file": "repo-code-review-gpt.prd.md",
+            "sha256": "b864c3b68ea56041a18ff26dccfe5ab2a222017d89b35700d7afa7b35d48b4e3"
+          }
+        ],
+        "B": [
+          {
+            "file": "repo-code-review-gemini.prd.md",
+            "sha256": "37934b97886bba16aa91c2d85c16e6d429399071618ceb157e3bd0e3cdce06fc"
+          },
+          {
+            "file": "repo-code-review-gpt.prd.md",
+            "sha256": "f026a7773d741a7109941c914fe92c46f7290ea1ddc383c3372f33f4b0fc8d08"
+          }
+        ]
+      },
+      "verdict": {
+        "X": 5.5,
+        "Y": 8,
+        "winner": "Y",
+        "reason": "Y gives a more complete minimal schema, atomic replacement procedure, and concrete partial-write and replacement-failure tests. X identifies core data-loss paths but contradicts itself on concurrency, adds unnecessary locking and style work, and leaves schema enforcement underspecified. Both contain duplicated reviews and unsupported payoff claims."
+      },
+      "usage": {
+        "input_tokens": 30763,
+        "cached_input_tokens": 10240,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 130,
+        "reasoning_output_tokens": 48
+      },
+      "command": [
+        "codex",
+        "exec",
+        "--sandbox",
+        "read-only",
+        "--skip-git-repo-check",
+        "--ephemeral",
+        "--json",
+        "-m",
+        "gpt-6.1-sol",
+        "-c",
+        "model_reasoning_effort=\"low\"",
+        "-c",
+        "forced_login_method=\"chatgpt\"",
+        "-"
+      ],
+      "endedAt": "2026-12-13T17:19:07.648528+00:00"
+    },
+    {
+      "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+      "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+      "company": "Google",
+      "transport": "plan CLI",
+      "stage": "writers",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "order": 1,
+      "costMicros": 0,
+      "startedAt": "2026-12-13T17:21:07.031787+00:00",
+      "artifacts": {
+        "A": [
+          {
+            "file": "repo-code-review-gemini.prd.md",
+            "sha256": "bb22f1a90bdc20e07ef48ebb2acb777478526ccbe8267aedb02682dffa826413"
+          },
+          {
+            "file": "repo-code-review-gpt.prd.md",
+            "sha256": "b864c3b68ea56041a18ff26dccfe5ab2a222017d89b35700d7afa7b35d48b4e3"
+          }
+        ],
+        "B": [
+          {
+            "file": "repo-code-review-gemini.prd.md",
+            "sha256": "37934b97886bba16aa91c2d85c16e6d429399071618ceb157e3bd0e3cdce06fc"
+          },
+          {
+            "file": "repo-code-review-gpt.prd.md",
+            "sha256": "f026a7773d741a7109941c914fe92c46f7290ea1ddc383c3372f33f4b0fc8d08"
+          }
+        ]
+      },
+      "verdict": {
+        "X": 9,
+        "Y": 6,
+        "winner": "X",
+        "reason": "X adheres strictly to scope and README constraints with precise atomic write and encoding fixes, whereas Y introduces out-of-scope file locking and contradicts itself across drafts."
+      },
+      "usage": {
+        "models": {
+          "gemini-3.8-flash": {
+            "api": {
+              "totalRequests": 1,
+              "totalErrors": 0,
+              "totalLatencyMs": 15731,
+              "errorsByType": {}
+            },
+            "tokens": {
+              "input": 26088,
+              "prompt": 26088,
+              "candidates": 48,
+              "total": 28700,
+              "cached": 0,
+              "thoughts": 2564,
+              "tool": 0
+            },
+            "roles": {
+              "main": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 15731,
+                "tokens": {
+                  "input": 26088,
+                  "prompt": 26088,
+                  "candidates": 48,
+                  "total": 28700,
+                  "cached": 0,
+                  "thoughts": 2564,
+                  "tool": 0
+                }
+              }
+            }
+          }
+        },
+        "tools": {
+          "totalCalls": 0,
+          "totalSuccess": 0,
+          "totalFail": 0,
+          "totalDurationMs": 0,
+          "totalDecisions": {
+            "accept": 0,
+            "reject": 0,
+            "modify": 0,
+            "auto_accept": 0
+          },
+          "byName": {}
+        },
+        "files": {
+          "totalLinesAdded": 0,
+          "totalLinesRemoved": 0
+        }
+      },
+      "command": [
+        "gemini",
+        "--skip-trust",
+        "--approval-mode",
+        "plan",
+        "-m",
+        "gemini-3.8-flash",
+        "-p",
+        "@prompt.txt",
+        "--output-format",
+        "json"
+      ],
+      "endedAt": "2026-12-13T17:21:29.555460+00:00"
+    },
+    {
+      "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+      "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+      "company": "Google",
+      "transport": "plan CLI",
+      "stage": "writers",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "order": 2,
+      "costMicros": 0,
+      "startedAt": "2026-12-13T17:21:29.556697+00:00",
+      "artifacts": {
+        "A": [
+          {
+            "file": "repo-code-review-gemini.prd.md",
+            "sha256": "bb22f1a90bdc20e07ef48ebb2acb777478526ccbe8267aedb02682dffa826413"
+          },
+          {
+            "file": "repo-code-review-gpt.prd.md",
+            "sha256": "b864c3b68ea56041a18ff26dccfe5ab2a222017d89b35700d7afa7b35d48b4e3"
+          }
+        ],
+        "B": [
+          {
+            "file": "repo-code-review-gemini.prd.md",
+            "sha256": "37934b97886bba16aa91c2d85c16e6d429399071618ceb157e3bd0e3cdce06fc"
+          },
+          {
+            "file": "repo-code-review-gpt.prd.md",
+            "sha256": "f026a7773d741a7109941c914fe92c46f7290ea1ddc383c3372f33f4b0fc8d08"
+          }
+        ]
+      },
+      "verdict": {
+        "X": 6,
+        "Y": 9,
+        "winner": "Y",
+        "reason": "Y strictly respects the README note that concurrency is unsupported, specifies precise atomic write mechanics (fsync, parent tempfile, os.replace) and UTF-8 handling, whereas X proposes out-of-scope file locking and contains contradictory recommendations."
+      },
+      "usage": {
+        "models": {
+          "gemini-3.8-flash": {
+            "api": {
+              "totalRequests": 1,
+              "totalErrors": 0,
+              "totalLatencyMs": 23136,
+              "errorsByType": {}
+            },
+            "tokens": {
+              "input": 26082,
+              "prompt": 26082,
+              "candidates": 72,
+              "total": 30027,
+              "cached": 0,
+              "thoughts": 3873,
+              "tool": 0
+            },
+            "roles": {
+              "main": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 23136,
+                "tokens": {
+                  "input": 26082,
+                  "prompt": 26082,
+                  "candidates": 72,
+                  "total": 30027,
+                  "cached": 0,
+                  "thoughts": 3873,
+                  "tool": 0
+                }
+              }
+            }
+          }
+        },
+        "tools": {
+          "totalCalls": 0,
+          "totalSuccess": 0,
+          "totalFail": 0,
+          "totalDurationMs": 0,
+          "totalDecisions": {
+            "accept": 0,
+            "reject": 0,
+            "modify": 0,
+            "auto_accept": 0
+          },
+          "byName": {}
+        },
+        "files": {
+          "totalLinesAdded": 0,
+          "totalLinesRemoved": 0
+        }
+      },
+      "command": [
+        "gemini",
+        "--skip-trust",
+        "--approval-mode",
+        "plan",
+        "-m",
+        "gemini-3.8-flash",
+        "-p",
+        "@prompt.txt",
+        "--output-format",
+        "json"
+      ],
+      "endedAt": "2026-12-13T17:21:59.353311+00:00"
+    }
+  ]
+}

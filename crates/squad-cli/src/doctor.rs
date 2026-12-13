@@ -216,7 +216,7 @@ async fn seat_checks(
     line(
         "CLI seats",
         None,
-        "optional writer seats; OpenRouter stays the default".into(),
+        "optional member and leader seats; OpenRouter stays the default".into(),
     );
     if cfg.cli.off {
         line("Seat gate", None, "off because SQUAD_SEATS_OFF is effective; no probe or write allowed; next: unset the switch to inspect seats, or keep OpenRouter".into());
@@ -226,7 +226,7 @@ async fn seat_checks(
     let cancel = tokio_util::sync::CancellationToken::new();
     let mut health_by_kind = BTreeMap::new();
     for (seat, kind) in &cfg.seats {
-        if !cfg.cli.off && seat.starts_with("member:") && !kind.admitted() {
+        if !cfg.cli.off && (seat.starts_with("member:") || seat == "leader") && !kind.admitted() {
             next_step = Some("Remove the unadmitted seat line to use OpenRouter (recommended), or wait for admission".into());
         }
         let (pin, version, checks) = match cfg.cli.pins.get(kind) {
@@ -301,13 +301,69 @@ async fn seat_checks(
                 "Sign in yourself: {} (recommended), then run doctor again; or remove the seat line to use OpenRouter",
                 kind.login_command()
             )
+        } else if let Some(h) = health_by_kind.get(kind)
+            && matches!(
+                h.outcome,
+                Some(health::CliOutcome::UnsafeRoot | health::CliOutcome::BadFlags)
+            )
+        {
+            match h.outcome {
+                Some(health::CliOutcome::UnsafeRoot) => "Remove the file or fix the unsafe workspace named above (recommended), then run doctor again; or remove the seat line to use OpenRouter".into(),
+                _ => format!(
+                    "Confirm another {} binary with the required safety flags (recommended), then run doctor again; or remove the seat line to use OpenRouter",
+                    kind.bin_name()
+                ),
+            }
+        } else if ready
+            && seat == "leader"
+            && !{
+                let sample = "x".repeat(crate::cli_seats::plan::expected_writer_chars(
+                    crate::modes::Mode::Plan,
+                ));
+                let plans = vec![sample.as_str(); cfg.members.len()];
+                let system = crate::prompts::system_message_for(crate::modes::Mode::Plan);
+                let user = crate::prompts::leader_user_message_for(
+                    crate::modes::Mode::Plan,
+                    "",
+                    &plans,
+                    None,
+                );
+                let tokens =
+                    crate::money::input_tokens(system.chars().count() + user.chars().count());
+                crate::cli_seats::plan::combine_fits(
+                    *kind,
+                    tokens,
+                    crate::cli_seats::run::body_bytes(None, &system, &user),
+                    cfg.cli
+                        .token_limits
+                        .get(kind)
+                        .copied()
+                        .unwrap_or_else(|| kind.prompt_token_limit()),
+                    cfg.cli.max_prompt_bytes,
+                )
+            }
+        {
+            format!(
+                "Warning: this Squad Leader cap cannot fit an expected default combine for an idea. 1. Remove the SQUAD_LEADER_SEAT line from {} or change it to SQUAD_LEADER_SEAT=openrouter to route the Squad Leader and ruling to OpenRouter (recommended; price before approval); 2. Reduce the member roster in settings, then run squad doctor --seats again; 3. Keep the settings and exit doctor",
+                cfg.seats_file
+                    .as_ref()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_else(|| "the configured seats file".into())
+            )
+        } else if ready {
+            "No action needed; keep this plan seat, or remove the seat line to use OpenRouter"
+                .into()
         } else {
             format!(
                 "squad doctor --seats --prove {} (recommended; spends about 4 plan model turns); repair any pin/login failure first, or remove the seat line to use OpenRouter",
                 kind.bin_name()
             )
         };
-        if !cfg.cli.off && seat.starts_with("member:") && kind.admitted() && !ready {
+        if !cfg.cli.off
+            && (seat.starts_with("member:") || seat == "leader")
+            && kind.admitted()
+            && (!ready || recovery.starts_with("Warning:"))
+        {
             next_step = Some(recovery.clone());
         }
         line(
@@ -315,26 +371,27 @@ async fn seat_checks(
                 "CLI seat for {}",
                 seat.strip_prefix("member:")
                     .map(|n| format!("Member {n}"))
-                    .unwrap_or_else(|| match seat.as_str() {
-                        "leader" => "Squad Leader".into(),
-                        "debate_a" => "Debater A".into(),
-                        "debate_b" => "Debater B".into(),
-                        "debate_judge" => "Debate judge".into(),
-                        _ => seat.clone(),
-                    })
+                    .unwrap_or_else(|| crate::cli_seats::seat_display_name(seat).into())
             ),
-            if !cfg.cli.off && seat.starts_with("member:") && (!kind.admitted() || !ready) {
+            if !cfg.cli.off
+                && (seat.starts_with("member:") || seat == "leader")
+                && (!kind.admitted() || !ready)
+            {
                 Some(false)
             } else {
                 None
             },
-            if !cfg.cli.off && seat.starts_with("member:") && !kind.admitted() {
+            if !cfg.cli.off && (seat.starts_with("member:") || seat == "leader") && !kind.admitted()
+            {
                 format!(
                     "{} (configured); effective backend blocked; nothing sent\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: not admitted: {}\n    Seat next step: remove the seat line to use OpenRouter (recommended), or wait for admission; exit",
                     kind.bin_name(),
                     kind.missing_proof()
                 )
-            } else if kind.admitted() && !cfg.cli.off && seat.starts_with("member:") {
+            } else if kind.admitted()
+                && !cfg.cli.off
+                && (seat.starts_with("member:") || seat == "leader")
+            {
                 format!(
                     "{} (configured); effective backend {}\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: admitted kind; {}\n    Seat next step: {}",
                     kind.bin_name(),
@@ -348,7 +405,7 @@ async fn seat_checks(
                     } else {
                         "confirm pins, plan health and version proof before use"
                     },
-                    if ready {
+                    if ready && !recovery.starts_with("Warning:") {
                         "start Squad to price the mixed roster"
                     } else {
                         &recovery
@@ -855,5 +912,179 @@ mod seat_tests {
         assert!(text.contains("Next: Fix the failure (recommended): squad setup."));
         assert!(text.contains(config::seats_file(&env).unwrap().to_str().unwrap()));
         assert!(text.contains("Exit:"));
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn phase3_doctor_recommends_workspace_and_flags_fixes_for_proven_seats() {
+        use crate::cli_seats::{CliKind, Pin, detect, fakecli, prove, workspace};
+        for unsafe_root in [false, true] {
+            for seat_key in ["SQUAD_SEAT_GPT", "SQUAD_LEADER_SEAT"] {
+                for version in [
+                    CliKind::Muse.admitted_versions()[0],
+                    "locally-proven-version",
+                ] {
+                    let t = workspace::test_dir();
+                    let mut env = fakecli::env(t.path());
+                    env.insert(
+                        "SQUAD_DATA_DIR".into(),
+                        t.path().join("data").display().to_string(),
+                    );
+                    env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
+                    env.insert(seat_key.into(), "muse".into());
+                    let bin = fakecli::write(&t.path().join("fixture"), "muse-success");
+                    let mut text = std::fs::read_to_string(&bin)
+                        .unwrap()
+                        .replace("synthetic-1", version);
+                    if !unsafe_root {
+                        text = text.replace("--disable-shell", "--removed-shell");
+                    }
+                    std::fs::write(&bin, text).unwrap();
+                    let interp = fakecli::interpreter();
+                    let pin = Pin {
+                        bin: bin.clone(),
+                        sha256: detect::hash(&bin).unwrap(),
+                        version: version.into(),
+                        runtime_sha256: detect::runtime_hash(CliKind::Muse, &bin),
+                        interp_sha256: detect::hash(&interp),
+                        interp: Some(interp),
+                    };
+                    env.extend(detect::pin_lines(CliKind::Muse, &pin));
+                    env.insert("SQUAD_CLI_MUSE_PROVEN".into(), prove::binding(&pin));
+                    let home = std::path::PathBuf::from(&env["HOME"]);
+                    std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+                    std::fs::write(
+                        home.join(".config/muse/auth.json"),
+                        r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+                    )
+                    .unwrap();
+                    if unsafe_root {
+                        std::fs::write(t.path().join("AGENTS.md"), "synthetic unsafe ancestor")
+                            .unwrap();
+                    }
+                    let (text, code) = run_with_seats(
+                        &LoadOptions {
+                            working_dir: t.path().into(),
+                            env_file: None,
+                        },
+                        &env,
+                        false,
+                        true,
+                    )
+                    .await;
+                    assert_eq!(code, 1, "{text}");
+                    assert!(!text.contains("--prove"), "{text}");
+                    assert!(
+                        text.contains(if unsafe_root {
+                            "Remove the file or fix the unsafe workspace"
+                        } else {
+                            "Confirm another muse binary with the required safety flags"
+                        }),
+                        "{text}"
+                    );
+                    assert!(!t.path().join("fixture/spawns").exists());
+                }
+            }
+        }
+    }
+    #[tokio::test]
+    async fn phase3_doctor_warns_when_ready_leader_cap_cannot_fit_default_combine() {
+        use crate::cli_seats::{CliKind, Pin, detect, fakecli, prove, workspace};
+        let t = workspace::test_dir();
+        let mut env = fakecli::env(t.path());
+        env.insert(
+            "SQUAD_DATA_DIR".into(),
+            t.path().join("data").display().to_string(),
+        );
+        env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
+        env.insert("SQUAD_LEADER_SEAT".into(), "muse".into());
+        env.insert("SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS".into(), "8192".into());
+        let version = CliKind::Muse.admitted_versions()[0];
+        let bin = fakecli::write(&t.path().join("fixture"), "muse-success");
+        let script = std::fs::read_to_string(&bin)
+            .unwrap()
+            .replace("synthetic-1", version);
+        std::fs::write(&bin, script).unwrap();
+        let interp = fakecli::interpreter();
+        let pin = Pin {
+            bin: bin.clone(),
+            sha256: detect::hash(&bin).unwrap(),
+            version: version.into(),
+            runtime_sha256: detect::runtime_hash(CliKind::Muse, &bin),
+            interp_sha256: detect::hash(&interp),
+            interp: Some(interp),
+        };
+        env.extend(detect::pin_lines(CliKind::Muse, &pin));
+        env.insert("SQUAD_CLI_MUSE_PROVEN".into(), prove::binding(&pin));
+        let home = std::path::PathBuf::from(&env["HOME"]);
+        std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+        std::fs::write(
+            home.join(".config/muse/auth.json"),
+            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+        )
+        .unwrap();
+        // Cover both the ordinary platform path and a nondefault XDG root.
+        for custom_root in [false, true] {
+            env.remove("XDG_CONFIG_HOME");
+            if custom_root {
+                env.insert(
+                    "XDG_CONFIG_HOME".into(),
+                    t.path().join("xdg").display().to_string(),
+                );
+            }
+            if custom_root {
+                // Muse's synthetic login follows the same XDG root as Squad.
+                let auth_dir = t.path().join("xdg/muse");
+                std::fs::create_dir_all(&auth_dir).unwrap();
+                std::fs::copy(
+                    home.join(".config/muse/auth.json"),
+                    auth_dir.join("auth.json"),
+                )
+                .unwrap();
+            }
+            let expected = crate::config::seats_file(&env).unwrap();
+            if cfg!(target_os = "macos") {
+                assert_eq!(
+                    expected,
+                    home.join("Library/Application Support/squad/seats.env")
+                );
+            } else if custom_root {
+                assert_eq!(expected, t.path().join("xdg/squad/seats.env"));
+            } else {
+                assert_eq!(expected, home.join(".config/squad/seats.env"));
+            }
+            let (text, _) = run_with_seats(
+                &LoadOptions {
+                    working_dir: t.path().into(),
+                    env_file: None,
+                },
+                &env,
+                false,
+                true,
+            )
+            .await;
+            assert!(
+                text.contains("Squad Leader cap cannot fit an expected default combine"),
+                "{text}"
+            );
+            for action in [
+                "Remove the SQUAD_LEADER_SEAT line",
+                "SQUAD_LEADER_SEAT=openrouter",
+                "OpenRouter (recommended",
+                "Reduce the member roster in settings",
+                "Keep the settings and exit doctor",
+            ] {
+                assert!(text.contains(action), "{text}");
+            }
+            assert!(
+                text.contains(&format!(
+                    "SQUAD_LEADER_SEAT line from {} or change it",
+                    expected.display()
+                )),
+                "{text}"
+            );
+            assert!(!text.contains("Cancel the run"), "{text}");
+            assert!(!text.contains("No action needed"), "{text}");
+            assert!(!t.path().join("fixture/spawns").exists());
+        }
     }
 }

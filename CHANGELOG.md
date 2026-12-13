@@ -6,10 +6,28 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Use the resolved seats.env path in doctor recovery and a shared before-writers capacity check. Size each writer from recorded maxima plus 5%; treat Design as uncalibrated. Keep measured five-writer feature/review runs admitted and share seat display names.
+- Remove hosted-CI timing flakes: inject the web session clock to test exact absolute expiry, and count streaming render work instead of bounding wall-clock frame duration. Explain the roughly $12 baseline-spend reason for deferring further Muse-led default pairs to Phase 4.
+
+- Calibrate leader-capacity estimates from recorded idea/feature/review writers and share the Muse answer reserve across preflight and dispatch. Consolidate skipped-writer filtering, save stable stage names with legacy reads, and clarify capacity recovery and named Squad Leader fallback quotes.
+- Record the Phase 3 default-roster deviation: 3 complete pairs instead of 10; ≥10 default-roster pairs move to Phase 4 with the Claude Code Squad Leader. OpenRouter scored higher than Muse; Muse-routed Squad is near $0 but lower quality in the measured tasks.
+
+- Restore umask-controlled run-file permissions and the original no-seat leader catalog error. Use CLI-specific priced fallback takeover notes, omit MCP counterfactuals when seats are off, exclude skipped writers from later prices, and share typed leader-capacity recovery between doctor and the engine.
+- Fix remembered CLI overflow at the complete-prompt check, count paid fallback only after dispatch, and count re-approved combine estimates once. Build each paid fallback chain once.
+- Finish CLI/OpenRouter turn records explicitly after cleanup, including cancellation; recover poisoned record-write locks. Record checked flag/login values through one seat-record builder. Preserve the original no-seat errors and run-file permissions.
+- Raise Muse's combined estimated prompt cap to 60,000 after real 64,960/100,963-input-token proofs with complete leader answers and nonce markers. Overrides only lower it. Check expected leader capacity before writers start and offer priced OpenRouter, fewer writers or Cancel; doctor warns about insufficient caps.
+
+- Phase 3 benchmark: Ten small-roster pairs (two writers) and three unmodified default-roster pairs (five writers) completed writers, combine, attacks and ruling. Measured OpenRouter spend reduction was median 100.00% (range 100.00%–100.00%; aggregate 100.00%) for the small roster and median 100.00% (range 45.26%–100.00%; aggregate 70.17%) for the default roster. Plan-billed Gemini and Codex judges assessed independent writer alternatives and final Ultimates in separate calls, both randomized label orders. On comparisons with stable orders and judge consensus, all-OpenRouter A won 8 writer/6 Ultimate pairs; routed B won 0/0. This is a billing comparison, with quality differences reported explicitly. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md) for per-pair scores, agreement, every failure and retained v1.
+
+- Optional Muse member/leader seats now route combine, attacks and ruling through the existing parsing and revision guards. Paid `openrouter`/`fallbacks` policies are priced before approval; `ask`/`fail` never enter a paid chain automatically. Estimates separate OpenRouter spend from plan-seat counterfactuals.
+- Routed run records include seat metadata, OpenRouter cost, estimated counterfactual/saving, dispatched CLI turns, paid-policy transitions, cache tokens and each turn's framing result. Old folders remain readable.
+- Phase 3 includes an opt-in A/B evidence runner, alternating-order/washout checks and a capped blind external quality comparison. See [measurement records](docs/benchmarks/cli-seats-p3/README.md); incomplete attempts are retained and do not establish complete-run savings.
+- Doctor gives workspace/flag repairs instead of recommending unnecessary proof; Muse prompt overrides can only lower the proven 60,000-token cap. Disabled CLI calls have a typed outcome; path entry has one instruction. Slow-inventory queue regression checks serialization directly.
+
 - Fix CLI-seat proof scope by OS, local dispatch queuing, 80×24 recovery menus,
   Muse's proven token cap, and actionable doctor/proof/call-cap messages.
 
-- Optional CLI writers gain a fake-only harness, supervised streaming, nonce answer extraction, zero-dollar plans, live seat state, backend-first quotes and TUI failure choices. Muse 1.4.28 is admitted; other kinds remain held. Re-proof commands refuse incomplete inspection evidence; automatic paid fallback remains deferred.
+- Optional CLI writers gain a fake-only harness, supervised streaming, nonce answer extraction, zero-dollar plans, live seat state, backend-first quotes and TUI failure choices. Muse 1.4.28 is admitted; other kinds remain held. Re-proof commands refuse incomplete inspection evidence; automatic paid fallback is available only through an explicitly priced policy.
 
 ### Added
 

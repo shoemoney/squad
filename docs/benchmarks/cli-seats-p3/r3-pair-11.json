@@ -1,0 +1,2423 @@
+{
+  "schemaVersion": 3,
+  "measurementRound": 3,
+  "judgingRound": 3,
+  "pair": 11,
+  "mode": "idea",
+  "task": "flag",
+  "taskInput": {
+    "ideaSha256": "54ba9d2b25deba4db438e8d18dd252c294e4b0d57ba33cc8ea78b30487b1c07a",
+    "files": {
+      "README.md": "3d764f86fe28237e2a9cb90af9337d7d91a672cfecd927bcd32378fec2f32822",
+      "app.py": "257761c6dcce67bb8cd188cb870276036c10764030edb451d826ad9e3158aa64"
+    }
+  },
+  "firstArm": "A",
+  "rosterOption": "default",
+  "roster": [
+    {
+      "model": "~google/gemini-neon-latest",
+      "nick": "gemini"
+    },
+    {
+      "model": "~openai/gpt-sol-latest",
+      "nick": "gpt"
+    },
+    {
+      "model": "~x-ai/grok-latest",
+      "nick": "grok"
+    },
+    {
+      "model": "~anthropic/claude-haiku-latest",
+      "nick": "haiku"
+    },
+    {
+      "model": "~moonshotai/kimi-pro-latest",
+      "nick": "kimi"
+    }
+  ],
+  "leaderCapacityChoices": [
+    {
+      "leaderCapacityChoice": "Squad Leader and ruling on OpenRouter (recommended)",
+      "problems": [
+        "Before writers: the expected combine for 5 writers needs about 120337 tokens including a Squad Leader answer; the CLI cap is 60000. OpenRouter Squad Leader upper bound: $3.00. Choose 1. Squad Leader and ruling on OpenRouter (recommended; upper bound shown above); 2. Use fewer writers and price again; 3. Cancel. The actual combine is checked again after writing."
+      ]
+    }
+  ],
+  "cliSeats": [
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "muse",
+      "model": null,
+      "seat": "member:gemini",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+    },
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "muse",
+      "model": null,
+      "seat": "member:gpt",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+    },
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "muse",
+      "model": null,
+      "seat": "member:grok",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+    },
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "muse",
+      "model": null,
+      "seat": "member:haiku",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+    },
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "muse",
+      "model": null,
+      "seat": "member:kimi",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+    }
+  ],
+  "cliPromptTokenLimit": 60000,
+  "leader": "~anthropic/claude-opus-latest",
+  "arms": {
+    "A": {
+      "label": "OpenRouter",
+      "startedAt": "2026-12-13T16:46:41.432599720+00:00",
+      "coordinatorStartedAt": "2026-12-13T16:46:41.430261+00:00",
+      "endedAt": "2026-12-13T17:00:12.357340330+00:00",
+      "lastPackCallEndedAt": null,
+      "lastCallEndedAt": "2026-12-13T17:00:12.348407487+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 2667605,
+      "maxUsd": 8.0,
+      "stageMicros": {
+        "writers": 372183,
+        "combine": 1121108,
+        "attacks": 451250,
+        "ruling": 723064
+      },
+      "stageUsd": {
+        "writers": 0.372183,
+        "combine": 1.121108,
+        "attacks": 0.45125,
+        "ruling": 0.723064
+      },
+      "cliCalls": 0,
+      "openrouterCalls": 12,
+      "seatFallbacks": 0,
+      "failures": [],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 0,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [],
+      "resumedAttempts": 0,
+      "wordCounts": {
+        "an-offline-cli-stores-one-boolean-gemini.prd.md": 3834,
+        "an-offline-cli-stores-one-boolean-gpt.prd.md": 3812,
+        "an-offline-cli-stores-one-boolean-grok.prd.md": 4730,
+        "an-offline-cli-stores-one-boolean-haiku.prd.md": 6808,
+        "an-offline-cli-stores-one-boolean-kimi.prd.md": 6256,
+        "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md": 10410,
+        "an-offline-cli-stores-one-boolean-ultimate.prd.md": 8866
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+          "missingSections": [],
+          "words": 3834
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+          "missingSections": [],
+          "words": 3812
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+          "missingSections": [],
+          "words": 4730
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+          "missingSections": [],
+          "words": 6808
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+          "missingSections": [],
+          "words": 6256
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 10410
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-ultimate.prd.md",
+          "missingSections": [],
+          "words": 8866
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+          "missingSections": [],
+          "words": 3834
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+          "missingSections": [],
+          "words": 3812
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+          "missingSections": [],
+          "words": 4730
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+          "missingSections": [],
+          "words": 6808
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+          "missingSections": [],
+          "words": 6256
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 10410
+        }
+      ],
+      "turns": [
+        {
+          "model": "~moonshotai/kimi-pro-latest",
+          "servedModel": "moonshotai/kimi-k3.1-pro",
+          "outcome": "complete",
+          "costMicros": 94599,
+          "promptTokens": 926,
+          "completionTokens": 11650,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:47:36.872758362+00:00"
+        },
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 62392,
+          "promptTokens": 836,
+          "completionTokens": 6072,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:47:57.084255822+00:00"
+        },
+        {
+          "model": "~anthropic/claude-haiku-latest",
+          "servedModel": "anthropic/claude-haiku-5.5",
+          "outcome": "complete",
+          "costMicros": 9588,
+          "promptTokens": 1253,
+          "completionTokens": 18926,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:48:04.139577332+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 146700,
+          "promptTokens": 905,
+          "completionTokens": 9599,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:48:08.620051962+00:00"
+        },
+        {
+          "model": "~x-ai/grok-latest",
+          "servedModel": "x-ai/grok-4.7",
+          "outcome": "complete",
+          "costMicros": 58904,
+          "promptTokens": 2056,
+          "completionTokens": 9420,
+          "cacheReadTokens": 1152,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:48:19.418169174+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 1121108,
+          "promptTokens": 69422,
+          "completionTokens": 42171,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:54:11.165050392+00:00"
+        },
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 56896,
+          "promptTokens": 17063,
+          "completionTokens": 1424,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 17060,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:54:29.216344239+00:00"
+        },
+        {
+          "model": "~anthropic/claude-haiku-latest",
+          "servedModel": "anthropic/claude-haiku-5.5",
+          "outcome": "complete",
+          "costMicros": 8469,
+          "promptTokens": 26053,
+          "completionTokens": 11728,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:55:02.522576313+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 162774,
+          "promptTokens": 18853,
+          "completionTokens": 7081,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:55:11.865885578+00:00"
+        },
+        {
+          "model": "~moonshotai/kimi-pro-latest",
+          "servedModel": "moonshotai/kimi-k3.1-pro",
+          "outcome": "complete",
+          "costMicros": 95643,
+          "promptTokens": 16947,
+          "completionTokens": 11279,
+          "cacheReadTokens": 64,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:55:20.173388139+00:00"
+        },
+        {
+          "model": "~x-ai/grok-latest",
+          "servedModel": "x-ai/grok-4.7",
+          "outcome": "complete",
+          "costMicros": 127468,
+          "promptTokens": 18569,
+          "completionTokens": 15343,
+          "cacheReadTokens": 1152,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T16:56:48.531717676+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 723064,
+          "promptTokens": 37651,
+          "completionTokens": 28623,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T17:00:12.348407487+00:00"
+        }
+      ],
+      "actualIdeaSha256": "54ba9d2b25deba4db438e8d18dd252c294e4b0d57ba33cc8ea78b30487b1c07a",
+      "packSha256": null,
+      "unknownCostStages": [],
+      "stopReason": "completed"
+    },
+    "B": {
+      "label": "mixed: Muse writers and attackers; Squad Leader and ruling on OpenRouter",
+      "startedAt": "2026-12-13T18:00:15.579489306+00:00",
+      "coordinatorStartedAt": "2026-12-13T18:18:05.319841+00:00",
+      "endedAt": "2026-12-13T18:31:35.741494911+00:00",
+      "lastPackCallEndedAt": null,
+      "lastCallEndedAt": "2026-12-13T18:31:35.730587398+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 1460299,
+      "maxUsd": 8.0,
+      "stageMicros": {
+        "writers": 10531,
+        "combine": 985868,
+        "attacks": 0,
+        "ruling": 463900
+      },
+      "stageUsd": {
+        "writers": 0.010531,
+        "combine": 0.985868,
+        "attacks": 0.0,
+        "ruling": 0.4639
+      },
+      "cliCalls": 19,
+      "openrouterCalls": 3,
+      "seatFallbacks": 0,
+      "failures": [
+        {
+          "model": "cli:muse",
+          "seat": "member:gemini",
+          "outcome": "answer format not recognized",
+          "dispatched": true,
+          "endedAt": "2026-12-13T18:02:02.061363016+00:00",
+          "framing": "invalid"
+        },
+        {
+          "model": "cli:muse",
+          "seat": "member:grok",
+          "outcome": "answer format not recognized",
+          "dispatched": true,
+          "endedAt": "2026-12-13T18:20:53.567502399+00:00",
+          "framing": "invalid"
+        },
+        {
+          "model": "cli:muse",
+          "seat": "member:grok",
+          "outcome": "CLI exited unsuccessfully",
+          "dispatched": true,
+          "endedAt": "2026-12-13T18:21:38.754270702+00:00",
+          "framing": "not_checked"
+        },
+        {
+          "model": "cli:muse",
+          "seat": "member:grok",
+          "outcome": "CLI exited unsuccessfully",
+          "dispatched": true,
+          "endedAt": "2026-12-13T18:28:12.440024836+00:00",
+          "framing": "not_checked"
+        }
+      ],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 2,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 1
+      },
+      "writerRepairEvents": [
+        {
+          "reason": "retry failed writer once with fresh nonce",
+          "writerRepair": 0
+        },
+        {
+          "reason": "retry failed writer once with fresh nonce",
+          "writerRepair": 2
+        }
+      ],
+      "resumedAttempts": 1,
+      "wordCounts": {
+        "an-offline-cli-stores-one-boolean-gemini.prd.md": 4637,
+        "an-offline-cli-stores-one-boolean-gpt.prd.md": 6113,
+        "an-offline-cli-stores-one-boolean-grok.prd.md": 8283,
+        "an-offline-cli-stores-one-boolean-haiku.prd.md": 4924,
+        "an-offline-cli-stores-one-boolean-kimi.prd.md": 4535,
+        "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md": 9413,
+        "an-offline-cli-stores-one-boolean-ultimate.prd.md": 8425
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+          "missingSections": [],
+          "words": 4637
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+          "missingSections": [],
+          "words": 6113
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+          "missingSections": [],
+          "words": 8283
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+          "missingSections": [],
+          "words": 4924
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+          "missingSections": [],
+          "words": 4535
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 9413
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-ultimate.prd.md",
+          "missingSections": [],
+          "words": 8425
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+          "missingSections": [],
+          "words": 4637
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+          "missingSections": [],
+          "words": 6113
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+          "missingSections": [],
+          "words": 8283
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+          "missingSections": [],
+          "words": 4924
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+          "missingSections": [],
+          "words": 4535
+        },
+        {
+          "complete": true,
+          "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 9413
+        }
+      ],
+      "turns": [
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:kimi",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19687,
+          "completionTokens": 9261,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:01:12.579777932+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": null,
+          "seat": "member:gemini",
+          "outcome": "answer format not recognized",
+          "costMicros": 0,
+          "promptTokens": 19686,
+          "completionTokens": 12912,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:02:02.061363016+00:00",
+          "framing": "invalid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19695,
+          "completionTokens": 8993,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:02:40.284751777+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:grok",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19694,
+          "completionTokens": 7650,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:03:08.858266586+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:haiku",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19690,
+          "completionTokens": 11795,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:03:48.532818501+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "~anthropic/claude-haiku-latest",
+          "servedModel": "anthropic/claude-haiku-5.5",
+          "outcome": "complete",
+          "costMicros": 10531,
+          "promptTokens": 16947,
+          "completionTokens": 17673,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:04:39.385508183+00:00"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19688,
+          "completionTokens": 10397,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:05:29.857856737+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:kimi",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19690,
+          "completionTokens": 8439,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:18:44.416613392+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19687,
+          "completionTokens": 10092,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:19:23.109171642+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19690,
+          "completionTokens": 8596,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:19:58.432266523+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": null,
+          "seat": "member:grok",
+          "outcome": "answer format not recognized",
+          "costMicros": 0,
+          "promptTokens": 19686,
+          "completionTokens": 15439,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:20:53.567502399+00:00",
+          "framing": "invalid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:haiku",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19691,
+          "completionTokens": 8155,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:21:26.348939966+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": null,
+          "seat": "member:grok",
+          "outcome": "CLI exited unsuccessfully",
+          "costMicros": 0,
+          "promptTokens": null,
+          "completionTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:21:38.754270702+00:00",
+          "framing": "not_checked"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:grok",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19688,
+          "completionTokens": 14266,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:22:36.853479810+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 985868,
+          "promptTokens": 69452,
+          "completionTokens": 35403,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:27:25.489696532+00:00"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 34714,
+          "completionTokens": 4049,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:28:01.525468426+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": null,
+          "seat": "member:grok",
+          "outcome": "CLI exited unsuccessfully",
+          "costMicros": 0,
+          "promptTokens": null,
+          "completionTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:28:12.440024836+00:00",
+          "framing": "not_checked"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 34712,
+          "completionTokens": 5805,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:28:41.775723574+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:kimi",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 34713,
+          "completionTokens": 4221,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:29:01.524991744+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:haiku",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 34714,
+          "completionTokens": 4474,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:29:22.033718188+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:grok",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 34716,
+          "completionTokens": 3344,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:29:40.820605370+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 463900,
+          "promptTokens": 38965,
+          "completionTokens": 15402,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T18:31:35.730587398+00:00"
+        }
+      ],
+      "actualIdeaSha256": "54ba9d2b25deba4db438e8d18dd252c294e4b0d57ba33cc8ea78b30487b1c07a",
+      "packSha256": null,
+      "unknownCostStages": [],
+      "stopReason": "completed",
+      "distinctAttempts": 2,
+      "maxUsdScope": "per attempt; cumulative spending is bounded by the round cap",
+      "attempts": [
+        {
+          "label": "Muse writers, attackers and leader",
+          "startedAt": "2026-12-13T18:00:15.579489306+00:00",
+          "coordinatorStartedAt": "2026-12-13T18:00:15.579489306+00:00",
+          "endedAt": "2026-12-13T18:05:32.232873817+00:00",
+          "lastPackCallEndedAt": null,
+          "lastCallEndedAt": "2026-12-13T18:05:29.857856737+00:00",
+          "pipelineComplete": false,
+          "finalV2Saved": false,
+          "effectiveFinalVersion": null,
+          "actualMicros": 10531,
+          "maxUsd": 8.0,
+          "stageMicros": {
+            "writers": 10531
+          },
+          "stageUsd": {
+            "writers": 0.010531
+          },
+          "cliCalls": 6,
+          "openrouterCalls": 1,
+          "seatFallbacks": 0,
+          "failures": [
+            {
+              "model": "cli:muse",
+              "seat": "member:gemini",
+              "outcome": "answer format not recognized",
+              "dispatched": true,
+              "endedAt": "2026-12-13T18:02:02.061363016+00:00",
+              "framing": "invalid"
+            }
+          ],
+          "v2GuardRejections": [],
+          "repairs": {
+            "writerRetryCommands": 1,
+            "blowReruns": 0,
+            "combineReruns": 0,
+            "openrouterRepairOrFallbackModelCalls": 1
+          },
+          "writerRepairEvents": [
+            {
+              "reason": "retry failed writer once with fresh nonce",
+              "writerRepair": 0
+            }
+          ],
+          "resumedAttempts": 0,
+          "wordCounts": {
+            "an-offline-cli-stores-one-boolean-gemini.prd.md": 6104,
+            "an-offline-cli-stores-one-boolean-gpt.prd.md": 5358,
+            "an-offline-cli-stores-one-boolean-grok.prd.md": 4623,
+            "an-offline-cli-stores-one-boolean-haiku.prd.md": 7141,
+            "an-offline-cli-stores-one-boolean-kimi.prd.md": 5316
+          },
+          "sectionChecks": [
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "missingSections": [],
+              "words": 6104
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "missingSections": [],
+              "words": 5358
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "missingSections": [],
+              "words": 4623
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "missingSections": [],
+              "words": 7141
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "missingSections": [],
+              "words": 5316
+            }
+          ],
+          "primarySectionChecks": [
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "missingSections": [],
+              "words": 6104
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "missingSections": [],
+              "words": 5358
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "missingSections": [],
+              "words": 4623
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "missingSections": [],
+              "words": 7141
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "missingSections": [],
+              "words": 5316
+            }
+          ],
+          "turns": [
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:kimi",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 19687,
+              "completionTokens": 9261,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:01:12.579777932+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": null,
+              "seat": "member:gemini",
+              "outcome": "answer format not recognized",
+              "costMicros": 0,
+              "promptTokens": 19686,
+              "completionTokens": 12912,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:02:02.061363016+00:00",
+              "framing": "invalid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:gpt",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 19695,
+              "completionTokens": 8993,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:02:40.284751777+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:grok",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 19694,
+              "completionTokens": 7650,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:03:08.858266586+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:haiku",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 19690,
+              "completionTokens": 11795,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:03:48.532818501+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "~anthropic/claude-haiku-latest",
+              "servedModel": "anthropic/claude-haiku-5.5",
+              "outcome": "complete",
+              "costMicros": 10531,
+              "promptTokens": 16947,
+              "completionTokens": 17673,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:04:39.385508183+00:00"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:gemini",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 19688,
+              "completionTokens": 10397,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:05:29.857856737+00:00",
+              "framing": "valid"
+            }
+          ],
+          "actualIdeaSha256": "54ba9d2b25deba4db438e8d18dd252c294e4b0d57ba33cc8ea78b30487b1c07a",
+          "packSha256": null,
+          "unknownCostStages": [],
+          "stopReason": "Squad Leader: prompt exceeds CLI limits: CLI prompt: 173465 bytes (cap 16777216), about 61897 tokens including answer (limit 60000)"
+        },
+        {
+          "label": "mixed: Muse writers and attackers; Squad Leader and ruling on OpenRouter",
+          "startedAt": "2026-12-13T18:18:05.322518898+00:00",
+          "coordinatorStartedAt": "2026-12-13T18:18:05.319841+00:00",
+          "endedAt": "2026-12-13T18:31:35.741494911+00:00",
+          "lastPackCallEndedAt": null,
+          "lastCallEndedAt": "2026-12-13T18:31:35.730587398+00:00",
+          "pipelineComplete": true,
+          "finalV2Saved": true,
+          "effectiveFinalVersion": "v2",
+          "actualMicros": 1449768,
+          "maxUsd": 8.0,
+          "stageMicros": {
+            "writers": 0,
+            "combine": 985868,
+            "attacks": 0,
+            "ruling": 463900
+          },
+          "stageUsd": {
+            "writers": 0.0,
+            "combine": 0.985868,
+            "attacks": 0.0,
+            "ruling": 0.4639
+          },
+          "cliCalls": 13,
+          "openrouterCalls": 2,
+          "seatFallbacks": 0,
+          "failures": [
+            {
+              "model": "cli:muse",
+              "seat": "member:grok",
+              "outcome": "answer format not recognized",
+              "dispatched": true,
+              "endedAt": "2026-12-13T18:20:53.567502399+00:00",
+              "framing": "invalid"
+            },
+            {
+              "model": "cli:muse",
+              "seat": "member:grok",
+              "outcome": "CLI exited unsuccessfully",
+              "dispatched": true,
+              "endedAt": "2026-12-13T18:21:38.754270702+00:00",
+              "framing": "not_checked"
+            },
+            {
+              "model": "cli:muse",
+              "seat": "member:grok",
+              "outcome": "CLI exited unsuccessfully",
+              "dispatched": true,
+              "endedAt": "2026-12-13T18:28:12.440024836+00:00",
+              "framing": "not_checked"
+            }
+          ],
+          "v2GuardRejections": [],
+          "repairs": {
+            "writerRetryCommands": 1,
+            "blowReruns": 0,
+            "combineReruns": 0,
+            "openrouterRepairOrFallbackModelCalls": 0
+          },
+          "writerRepairEvents": [
+            {
+              "reason": "retry failed writer once with fresh nonce",
+              "writerRepair": 2
+            }
+          ],
+          "resumedAttempts": 1,
+          "wordCounts": {
+            "an-offline-cli-stores-one-boolean-gemini.prd.md": 4637,
+            "an-offline-cli-stores-one-boolean-gpt.prd.md": 6113,
+            "an-offline-cli-stores-one-boolean-grok.prd.md": 8283,
+            "an-offline-cli-stores-one-boolean-haiku.prd.md": 4924,
+            "an-offline-cli-stores-one-boolean-kimi.prd.md": 4535,
+            "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md": 9413,
+            "an-offline-cli-stores-one-boolean-ultimate.prd.md": 8425
+          },
+          "sectionChecks": [
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "missingSections": [],
+              "words": 4637
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "missingSections": [],
+              "words": 6113
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "missingSections": [],
+              "words": 8283
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "missingSections": [],
+              "words": 4924
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "missingSections": [],
+              "words": 4535
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+              "missingSections": [],
+              "words": 9413
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-ultimate.prd.md",
+              "missingSections": [],
+              "words": 8425
+            }
+          ],
+          "primarySectionChecks": [
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "missingSections": [],
+              "words": 4637
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "missingSections": [],
+              "words": 6113
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "missingSections": [],
+              "words": 8283
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "missingSections": [],
+              "words": 4924
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "missingSections": [],
+              "words": 4535
+            },
+            {
+              "complete": true,
+              "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+              "missingSections": [],
+              "words": 9413
+            }
+          ],
+          "turns": [
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:kimi",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 19690,
+              "completionTokens": 8439,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:18:44.416613392+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:gpt",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 19687,
+              "completionTokens": 10092,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:19:23.109171642+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:gemini",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 19690,
+              "completionTokens": 8596,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:19:58.432266523+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": null,
+              "seat": "member:grok",
+              "outcome": "answer format not recognized",
+              "costMicros": 0,
+              "promptTokens": 19686,
+              "completionTokens": 15439,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:20:53.567502399+00:00",
+              "framing": "invalid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:haiku",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 19691,
+              "completionTokens": 8155,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:21:26.348939966+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": null,
+              "seat": "member:grok",
+              "outcome": "CLI exited unsuccessfully",
+              "costMicros": 0,
+              "promptTokens": null,
+              "completionTokens": null,
+              "cacheReadTokens": null,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:21:38.754270702+00:00",
+              "framing": "not_checked"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:grok",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 19688,
+              "completionTokens": 14266,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:22:36.853479810+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "~anthropic/claude-opus-latest",
+              "servedModel": "anthropic/claude-opus-5.5",
+              "outcome": "complete",
+              "costMicros": 985868,
+              "promptTokens": 69452,
+              "completionTokens": 35403,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:27:25.489696532+00:00"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:gemini",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 34714,
+              "completionTokens": 4049,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:28:01.525468426+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": null,
+              "seat": "member:grok",
+              "outcome": "CLI exited unsuccessfully",
+              "costMicros": 0,
+              "promptTokens": null,
+              "completionTokens": null,
+              "cacheReadTokens": null,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:28:12.440024836+00:00",
+              "framing": "not_checked"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:gpt",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 34712,
+              "completionTokens": 5805,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:28:41.775723574+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:kimi",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 34713,
+              "completionTokens": 4221,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:29:01.524991744+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:haiku",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 34714,
+              "completionTokens": 4474,
+              "cacheReadTokens": 13172,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:29:22.033718188+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "cli:muse",
+              "servedModel": "muse-wonder-1.0",
+              "seat": "member:grok",
+              "outcome": "complete",
+              "costMicros": 0,
+              "promptTokens": 34716,
+              "completionTokens": 3344,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": null,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:29:40.820605370+00:00",
+              "framing": "valid"
+            },
+            {
+              "model": "~anthropic/claude-opus-latest",
+              "servedModel": "anthropic/claude-opus-5.5",
+              "outcome": "complete",
+              "costMicros": 463900,
+              "promptTokens": 38965,
+              "completionTokens": 15402,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "dispatched": true,
+              "pack": false,
+              "endedAt": "2026-12-13T18:31:35.730587398+00:00"
+            }
+          ],
+          "actualIdeaSha256": "54ba9d2b25deba4db438e8d18dd252c294e4b0d57ba33cc8ea78b30487b1c07a",
+          "packSha256": null,
+          "unknownCostStages": [],
+          "stopReason": "completed"
+        }
+      ]
+    }
+  },
+  "washoutSeconds": 3603.222149,
+  "washoutFrom": "first arm end (idea mode has no pack)",
+  "sameSavedPack": true,
+  "sameSavedIdea": true,
+  "comparableCompletePipeline": true,
+  "completePipelineSavingPct": 45.25805,
+  "blindQuality": {
+    "status": "judged",
+    "rows": [
+      {
+        "stage": "writers",
+        "meanScores": {
+          "A": 8.4,
+          "B": 7.5
+        },
+        "perJudgeMeanScores": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": {
+            "A": 9.2,
+            "B": 8.25
+          },
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": {
+            "A": 7.6,
+            "B": 6.75
+          }
+        },
+        "orderAgreement": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": true,
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": true
+        },
+        "bothJudgesOrderAgreed": true,
+        "judgeAgreement": true,
+        "agreedWinner": "A"
+      },
+      {
+        "stage": "ultimate",
+        "meanScores": {
+          "A": 8.725,
+          "B": 7.275
+        },
+        "perJudgeMeanScores": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": {
+            "A": 9.5,
+            "B": 8.0
+          },
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": {
+            "A": 7.949999999999999,
+            "B": 6.550000000000001
+          }
+        },
+        "orderAgreement": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": true,
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": true
+        },
+        "bothJudgesOrderAgreed": true,
+        "judgeAgreement": true,
+        "agreedWinner": "A"
+      }
+    ],
+    "costMicros": 0,
+    "receipts": [
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "203590af21ed71d5c1de44b3ba67fa6f3c30af49d572a21d2dff6460660cee08",
+        "startedAt": "2026-12-13T18:35:57.574916+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "sha256": "21f33bd477f3a5aa4f4773547aa057afa02b78fdfa46f39ac20eb3a0133160d9"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "sha256": "0a286734ad4307d1a580bdee487f8fe80542ff4ee7ad37f2abbb4527af55a6d0"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "sha256": "55a66e2682685f770ec119dcad599c3bfd605aca0b8930312d9865b12dd26368"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "sha256": "c8cc9112e1a6779709cf417c9249cf25057f18916904bd512cb8e83e3b76e0e6"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "sha256": "489223d8dece0c3437895779707534cafaf4cc5e7b336d2902403584b46e1b8a"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "sha256": "16b2b6af3c9f56329c14ee1061472637cb5b1d7d05c1f3dea43b16074678ba7c"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "sha256": "9b073cde4e14fe1e552535769f2644a89a5dddb55df10c3968664be429fdf378"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "sha256": "4abaccfb5465023bbc58da4c9acfbedf446b6de32bd695ef47f4c9426f481bb4"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "sha256": "2ad9494d811b49605af4440002945cff65e16ab66cf029ecefe3700509142eec"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "sha256": "8700c37e6040fc1723744886d345e19a99eb5b2a96f38797a46a5a066096d44e"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 8.6,
+          "Y": 9.2,
+          "winner": "Y",
+          "reason": "Writer Y provides superior systems and security rigor across its alternatives (notably symlink and non-regular file guards, bounded reads, and step-by-step fault-injection test suites), whereas several X alternatives mutate state on status reads or add unnecessary lock-file failure modes."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 9,
+                "totalErrors": 0,
+                "totalLatencyMs": 137096,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 228418,
+                "prompt": 769808,
+                "candidates": 573,
+                "total": 785715,
+                "cached": 541390,
+                "thoughts": 15334,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 9,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 137096,
+                  "tokens": {
+                    "input": 228418,
+                    "prompt": 769808,
+                    "candidates": 573,
+                    "total": 785715,
+                    "cached": 541390,
+                    "thoughts": 15334,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 9,
+            "totalSuccess": 9,
+            "totalFail": 0,
+            "totalDurationMs": 67,
+            "totalDecisions": {
+              "accept": 9,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {
+              "update_topic": {
+                "count": 2,
+                "success": 2,
+                "fail": 0,
+                "durationMs": 9,
+                "decisions": {
+                  "accept": 2,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              },
+              "grep_search": {
+                "count": 1,
+                "success": 1,
+                "fail": 0,
+                "durationMs": 39,
+                "decisions": {
+                  "accept": 1,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              },
+              "read_file": {
+                "count": 6,
+                "success": 6,
+                "fail": 0,
+                "durationMs": 19,
+                "decisions": {
+                  "accept": 6,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              }
+            }
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T18:38:18.479930+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "aafdff47346660ebb4fab58186309141ae9b958a0e892419da98f85f804bf0ea",
+        "startedAt": "2026-12-13T18:38:18.484567+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "sha256": "21f33bd477f3a5aa4f4773547aa057afa02b78fdfa46f39ac20eb3a0133160d9"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "sha256": "0a286734ad4307d1a580bdee487f8fe80542ff4ee7ad37f2abbb4527af55a6d0"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "sha256": "55a66e2682685f770ec119dcad599c3bfd605aca0b8930312d9865b12dd26368"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "sha256": "c8cc9112e1a6779709cf417c9249cf25057f18916904bd512cb8e83e3b76e0e6"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "sha256": "489223d8dece0c3437895779707534cafaf4cc5e7b336d2902403584b46e1b8a"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "sha256": "16b2b6af3c9f56329c14ee1061472637cb5b1d7d05c1f3dea43b16074678ba7c"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "sha256": "9b073cde4e14fe1e552535769f2644a89a5dddb55df10c3968664be429fdf378"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "sha256": "4abaccfb5465023bbc58da4c9acfbedf446b6de32bd695ef47f4c9426f481bb4"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "sha256": "2ad9494d811b49605af4440002945cff65e16ab66cf029ecefe3700509142eec"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "sha256": "8700c37e6040fc1723744886d345e19a99eb5b2a96f38797a46a5a066096d44e"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9.2,
+          "Y": 7.9,
+          "winner": "X",
+          "reason": "Writer X maintains clean read-only semantics for status and handles malformed recovery naturally on write, with superior permission and symlink hardening; Writer Y repeatedly adds an unnecessary 'recover' subcommand and lock-file complexity."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 7,
+                "totalErrors": 0,
+                "totalLatencyMs": 74396,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 176735,
+                "prompt": 657564,
+                "candidates": 280,
+                "total": 667139,
+                "cached": 480829,
+                "thoughts": 9295,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 7,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 74396,
+                  "tokens": {
+                    "input": 176735,
+                    "prompt": 657564,
+                    "candidates": 280,
+                    "total": 667139,
+                    "cached": 480829,
+                    "thoughts": 9295,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 6,
+            "totalSuccess": 6,
+            "totalFail": 0,
+            "totalDurationMs": 330,
+            "totalDecisions": {
+              "accept": 6,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {
+              "read_file": {
+                "count": 5,
+                "success": 5,
+                "fail": 0,
+                "durationMs": 230,
+                "decisions": {
+                  "accept": 5,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              },
+              "grep_search": {
+                "count": 1,
+                "success": 1,
+                "fail": 0,
+                "durationMs": 100,
+                "decisions": {
+                  "accept": 1,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              }
+            }
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T18:39:36.986080+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "203590af21ed71d5c1de44b3ba67fa6f3c30af49d572a21d2dff6460660cee08",
+        "startedAt": "2026-12-13T18:35:57.574823+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "sha256": "21f33bd477f3a5aa4f4773547aa057afa02b78fdfa46f39ac20eb3a0133160d9"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "sha256": "0a286734ad4307d1a580bdee487f8fe80542ff4ee7ad37f2abbb4527af55a6d0"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "sha256": "55a66e2682685f770ec119dcad599c3bfd605aca0b8930312d9865b12dd26368"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "sha256": "c8cc9112e1a6779709cf417c9249cf25057f18916904bd512cb8e83e3b76e0e6"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "sha256": "489223d8dece0c3437895779707534cafaf4cc5e7b336d2902403584b46e1b8a"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "sha256": "16b2b6af3c9f56329c14ee1061472637cb5b1d7d05c1f3dea43b16074678ba7c"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "sha256": "9b073cde4e14fe1e552535769f2644a89a5dddb55df10c3968664be429fdf378"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "sha256": "4abaccfb5465023bbc58da4c9acfbedf446b6de32bd695ef47f4c9426f481bb4"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "sha256": "2ad9494d811b49605af4440002945cff65e16ab66cf029ecefe3700509142eec"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "sha256": "8700c37e6040fc1723744886d345e19a99eb5b2a96f38797a46a5a066096d44e"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 7.2,
+          "Y": 7.7,
+          "winner": "Y",
+          "reason": "Averaging alternatives independently, Y provides stronger failure-stage handling and testable storage protocols, especially alternatives 2 and 5. X repeatedly promises old-state preservation after post-rename failures and contains initialization, locking, and recovery contradictions. Both bundles include strict-parser gaps and excessive release scope."
+        },
+        "usage": {
+          "input_tokens": 107018,
+          "cached_input_tokens": 12672,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 279,
+          "reasoning_output_tokens": 195
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T18:36:12.810896+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "aafdff47346660ebb4fab58186309141ae9b958a0e892419da98f85f804bf0ea",
+        "startedAt": "2026-12-13T18:36:12.812077+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "sha256": "21f33bd477f3a5aa4f4773547aa057afa02b78fdfa46f39ac20eb3a0133160d9"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "sha256": "0a286734ad4307d1a580bdee487f8fe80542ff4ee7ad37f2abbb4527af55a6d0"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "sha256": "55a66e2682685f770ec119dcad599c3bfd605aca0b8930312d9865b12dd26368"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "sha256": "c8cc9112e1a6779709cf417c9249cf25057f18916904bd512cb8e83e3b76e0e6"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "sha256": "489223d8dece0c3437895779707534cafaf4cc5e7b336d2902403584b46e1b8a"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-gemini.prd.md",
+              "sha256": "16b2b6af3c9f56329c14ee1061472637cb5b1d7d05c1f3dea43b16074678ba7c"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-gpt.prd.md",
+              "sha256": "9b073cde4e14fe1e552535769f2644a89a5dddb55df10c3968664be429fdf378"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-grok.prd.md",
+              "sha256": "4abaccfb5465023bbc58da4c9acfbedf446b6de32bd695ef47f4c9426f481bb4"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-haiku.prd.md",
+              "sha256": "2ad9494d811b49605af4440002945cff65e16ab66cf029ecefe3700509142eec"
+            },
+            {
+              "file": "an-offline-cli-stores-one-boolean-kimi.prd.md",
+              "sha256": "8700c37e6040fc1723744886d345e19a99eb5b2a96f38797a46a5a066096d44e"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 7.5,
+          "Y": 6.3,
+          "winner": "X",
+          "reason": "Averaging alternatives independently, X provides stronger strict-parsing, permission, fault-injection, and commit-failure specifications. Both add unnecessary scope, but Y more often contradicts read-only status, recovery output, and post-rename failure guarantees; its strict-JSON and unsafe-path details are also less complete."
+        },
+        "usage": {
+          "input_tokens": 107018,
+          "cached_input_tokens": 12672,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 264,
+          "reasoning_output_tokens": 175
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T18:36:25.350754+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "ee1d9e9df95a1a69fb9f7c17d54997cd6319cbbda8083e17563bcefb14939c4f",
+        "startedAt": "2026-12-13T18:39:36.989792+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+              "sha256": "3e6a6713958761829a890b2e2c7712ef7f67a8f77cce7356af21c3e62cd8fa58"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+              "sha256": "0d59da9b08e0d87c4566d387f0a9fd8d12d750f8d3bc6c9be9da5b346cd02e78"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 8.5,
+          "Y": 9.5,
+          "winner": "Y",
+          "reason": "Y strictly adheres to the specified 3-command interface with default strict JSON output, implements robust TOCTOU-safe descriptor-relative storage operations, and avoids brittle hard-link backup dependencies."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 5,
+                "totalErrors": 0,
+                "totalLatencyMs": 51810,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 65277,
+                "prompt": 284748,
+                "candidates": 206,
+                "total": 292112,
+                "cached": 219471,
+                "thoughts": 7158,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 5,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 51810,
+                  "tokens": {
+                    "input": 65277,
+                    "prompt": 284748,
+                    "candidates": 206,
+                    "total": 292112,
+                    "cached": 219471,
+                    "thoughts": 7158,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 4,
+            "totalSuccess": 4,
+            "totalFail": 0,
+            "totalDurationMs": 82,
+            "totalDecisions": {
+              "accept": 4,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {
+              "read_file": {
+                "count": 4,
+                "success": 4,
+                "fail": 0,
+                "durationMs": 82,
+                "decisions": {
+                  "accept": 4,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              }
+            }
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T18:40:35.790866+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "ef78b57c25ddd0f3ca5acadd7e6f6233cabf43df31fa3b920884b3dc87e51f01",
+        "startedAt": "2026-12-13T18:40:35.793113+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+              "sha256": "3e6a6713958761829a890b2e2c7712ef7f67a8f77cce7356af21c3e62cd8fa58"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+              "sha256": "0d59da9b08e0d87c4566d387f0a9fd8d12d750f8d3bc6c9be9da5b346cd02e78"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9.5,
+          "Y": 7.5,
+          "winner": "X",
+          "reason": "X adheres strictly to the required CLI surface and strict JSON output, utilizing descriptor-relative ops to prevent TOCTOU races and robust copy-based recovery, whereas Y exhibits scope creep (extra recover command, default plain-text output requiring --json), fragile hard-link recovery, and unnecessary flock polling."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 4,
+                "totalErrors": 0,
+                "totalLatencyMs": 46696,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 60823,
+                "prompt": 222034,
+                "candidates": 191,
+                "total": 227670,
+                "cached": 161211,
+                "thoughts": 5445,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 4,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 46696,
+                  "tokens": {
+                    "input": 60823,
+                    "prompt": 222034,
+                    "candidates": 191,
+                    "total": 227670,
+                    "cached": 161211,
+                    "thoughts": 5445,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 3,
+            "totalSuccess": 3,
+            "totalFail": 0,
+            "totalDurationMs": 68,
+            "totalDecisions": {
+              "accept": 3,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {
+              "read_file": {
+                "count": 3,
+                "success": 3,
+                "fail": 0,
+                "durationMs": 68,
+                "decisions": {
+                  "accept": 3,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              }
+            }
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T18:41:29.854249+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "ee1d9e9df95a1a69fb9f7c17d54997cd6319cbbda8083e17563bcefb14939c4f",
+        "startedAt": "2026-12-13T18:36:25.354546+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+              "sha256": "3e6a6713958761829a890b2e2c7712ef7f67a8f77cce7356af21c3e62cd8fa58"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+              "sha256": "0d59da9b08e0d87c4566d387f0a9fd8d12d750f8d3bc6c9be9da5b346cd02e78"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 6.7,
+          "Y": 7.8,
+          "winner": "Y",
+          "reason": "Both cover the requested behavior but add excessive release scope and cite sources absent from the source pack. Y provides stronger descriptor validation, bounded reads, short-write handling, fault injection and durability caveats. X risks blocking on FIFOs, ignores EBADF during directory sync, and has contradictory recovery side-effect guarantees."
+        },
+        "usage": {
+          "input_tokens": 52789,
+          "cached_input_tokens": 10240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 142,
+          "reasoning_output_tokens": 55
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T18:36:34.398972+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "ef78b57c25ddd0f3ca5acadd7e6f6233cabf43df31fa3b920884b3dc87e51f01",
+        "startedAt": "2026-12-13T18:36:34.399301+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+              "sha256": "3e6a6713958761829a890b2e2c7712ef7f67a8f77cce7356af21c3e62cd8fa58"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-cli-stores-one-boolean-ultimate-v2.prd.md",
+              "sha256": "0d59da9b08e0d87c4566d387f0a9fd8d12d750f8d3bc6c9be9da5b346cd02e78"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 8.1,
+          "Y": 6.4,
+          "winner": "X",
+          "reason": "X offers stronger correctness, coverage, implementation detail and testability through precise atomic-write ordering, permission validation and fault tests. Y weakens durability by ignoring EBADF during directory fsync, leaves existing permissions insufficiently validated and overpromises empty stdout on every failure. Both overexpand scope and cite sources absent from the supplied pack, weakening evidence grounding."
+        },
+        "usage": {
+          "input_tokens": 52789,
+          "cached_input_tokens": 12672,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 131,
+          "reasoning_output_tokens": 35
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T18:36:42.417264+00:00"
+      }
+    ]
+  }
+}

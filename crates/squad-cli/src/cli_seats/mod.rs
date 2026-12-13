@@ -21,6 +21,16 @@ pub const DEBATE_JUDGE: &str = "debate_judge";
 pub fn member_seat(nick: &str) -> String {
     format!("member:{nick}")
 }
+/// Human-readable seat identity for quotes, recovery and runtime events.
+pub fn seat_display_name(seat: &str) -> &str {
+    match seat {
+        LEADER => "Squad Leader",
+        DEBATE_A => "Debater A",
+        DEBATE_B => "Debater B",
+        DEBATE_JUDGE => "Debate judge",
+        _ => seat.strip_prefix("member:").unwrap_or(seat),
+    }
+}
 pub type SeatMap = BTreeMap<String, CliKind>;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FailurePolicy {
@@ -94,6 +104,10 @@ impl Default for CliSettings {
 }
 #[derive(Clone, Debug)]
 pub struct CliCall {
+    pub flags_ok: bool,
+    pub auth: health::Auth,
+    pub on_failure: FailurePolicy,
+    pub openrouter_model: String,
     pub kind: CliKind,
     pub seat: String,
     pub bin: PathBuf,
@@ -160,3 +174,5 @@ pub(crate) fn admitted(kind: CliKind, settings: &CliSettings) -> bool {
 #[cfg(all(test, unix))]
 #[path = "../../tests/support/fakecli.rs"]
 pub(crate) mod fakecli;
+
+pub mod record;

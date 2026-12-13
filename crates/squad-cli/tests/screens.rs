@@ -639,8 +639,14 @@ fn six_streams_of_twenty_thousand_words_stay_smooth() {
         app.update(Msg::Engine(Ev::Member(i, MemberEv::Running)));
     }
     let paragraph = "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor ";
-    let started = std::time::Instant::now();
-    let mut worst = std::time::Duration::ZERO;
+    let work = |app: &App| {
+        app.members
+            .iter()
+            .map(|member| member.pane.transcript.render_work_bytes())
+            .sum::<usize>()
+    };
+    let mut early = Vec::new();
+    let mut late = Vec::new();
     // 6 x 20,000 words, arriving in chunks of about 60 words, a frame drawn after each chunk.
     let chunks = 20_000 / 5 / 12 * 12;
     for n in 0..chunks {
@@ -652,22 +658,32 @@ fn six_streams_of_twenty_thousand_words_stay_smooth() {
             say(&mut app, i, &chunk);
         }
         app.tab = n % 6;
-        let t = std::time::Instant::now();
+        let before = work(&app);
         screen(&mut app, 120, 40);
-        worst = worst.max(t.elapsed());
+        let frame_work = work(&app) - before;
+        // Compare complete 42-frame periods (six tabs x seven-chunk paragraphs),
+        // after every tab's initial layout. Text grows by over tenfold between them.
+        if (42..84).contains(&n) {
+            early.push(frame_work);
+        }
+        if (chunks - 42..chunks).contains(&n) {
+            late.push(frame_work);
+        }
     }
-    let total = started.elapsed();
-    // Each frame only touches what is on screen: even in a debug build none is slow.
+    assert_eq!(early.len(), late.len());
     assert!(
-        worst < std::time::Duration::from_millis(250),
-        "slowest frame {worst:?}"
+        early.iter().sum::<usize>() > 0,
+        "instrumentation must observe rendering"
     );
-    // The total guards against work that grows with the whole text (re-wrapping every chunk), which
-    // would take minutes here. It is not a speed target: debug builds on shared CI runners measured
-    // 21-24 s while every frame stayed well under the limit above.
     assert!(
-        total < std::time::Duration::from_secs(60),
-        "total {total:?}"
+        late.iter().sum::<usize>() <= early.iter().sum::<usize>() * 2,
+        "per-frame search/wrap/copy work grew with total text: early {early:?}, late {late:?}"
+    );
+    // Also bound every frame's work: an occasional full-history wrap cannot hide
+    // in an average. The allowance covers seven pending chunks for six tabs.
+    assert!(
+        late.iter().max().unwrap() <= &(paragraph.len() * 5 * 7 * 6 * 4),
+        "{late:?}"
     );
     app.tab = 0;
     let text = screen(&mut app, 120, 40);

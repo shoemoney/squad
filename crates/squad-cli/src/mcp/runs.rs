@@ -799,6 +799,7 @@ fn save_costs(run: &RunHandle, plan: &PrdDrive, found: &Found) {
     files::write_costs(
         &folder,
         &files::RunCosts {
+            cli: None,
             stages,
             total_micros: run.spent(),
             blow: found.tally,
