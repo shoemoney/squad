@@ -127,6 +127,7 @@ pub enum SeatCommand {
         cli: cli_seats::CliKind,
         seat: String,
     },
+    FewerWriters,
     Reload,
 }
 
@@ -986,6 +987,25 @@ impl Shared {
                     .reprice_seat(kind, idea, started, pending, retry, fit, queued)
                     .await
             }
+            SeatCommand::FewerWriters => {
+                if !started {
+                    {
+                        let mut skipped = shared.seat_skip.lock().unwrap();
+                        let active: Vec<_> = shared
+                            .cfg
+                            .members
+                            .iter()
+                            .map(|m| cli_seats::member_seat(&m.nick))
+                            .filter(|seat| !skipped.contains(seat))
+                            .collect();
+                        if active.len() > 2 {
+                            skipped.insert(active.last().unwrap().clone());
+                        }
+                    }
+                    *pending = None;
+                    shared.announce_members(idea, pending, fit).await;
+                }
+            }
             SeatCommand::Recheck { kind } => {
                 shared.cli_health.lock().unwrap().clear();
                 if shared.seats.read().unwrap().settings.off {
@@ -1785,6 +1805,46 @@ impl Shared {
         }
         let catalog = self.catalog().await?;
         let chars = system.chars().count() + user.chars().count();
+        if let Some(kind) = self.seat_kind("leader") {
+            let count = self
+                .cfg
+                .members
+                .iter()
+                .filter(|m| {
+                    !self
+                        .seat_skip
+                        .lock()
+                        .unwrap()
+                        .contains(&cli_seats::member_seat(&m.nick))
+                })
+                .count();
+            let sample = "x".repeat(money::TYPICAL_WRITER_OUT as usize * PRD_CHARS_PER_TOKEN);
+            let plans = vec![sample.as_str(); count];
+            let user = self.leader_user(idea, &plans);
+            let size = self.seat_size(kind, &system, &user, COMBINE_MAX_OUTPUT_TOKENS);
+            let estimate = size
+                .est_tokens
+                .saturating_add(money::TYPICAL_COMBINE_OUT.saturating_sub(4096));
+            if estimate > size.limit_tokens || size.bytes > size.cap_bytes {
+                let price = catalog
+                    .priced(&self.leader_model())
+                    .ok()
+                    .and_then(|info| {
+                        self.plan_with(
+                            info,
+                            system.chars().count() + user.chars().count(),
+                            COMBINE_MAX_OUTPUT_TOKENS,
+                            money::LEADER_EFFORT,
+                        )
+                        .ok()
+                    })
+                    .map(|p| money::fmt_usd(p.max_micros))
+                    .unwrap_or_else(|| {
+                        "unavailable until a priced leader model is selected".into()
+                    });
+                return Err(QuoteErr::Seat(vec![self.seat_problem("leader", &self.leader_model(), kind, cli_seats::health::CliOutcome::TooBig, format!("Before writers: the expected combine for {count} writers needs about {estimate} tokens including a leader answer; the CLI cap is {}. OpenRouter leader upper bound: {price}. Choose 1. Route the leader to OpenRouter (recommended); 2. Use fewer writers (minimum two); 3. Cancel. The actual combine is checked again after writing.", size.limit_tokens))]));
+            }
+        }
         let repair_plan = self.repair_plan(&catalog);
         let mut routed = std::collections::HashMap::new();
         let mut cli_lines = Vec::new();
@@ -2234,7 +2294,7 @@ impl Shared {
                     serde_json::json!({
                         "seat": call.seat, "kind": call.kind.bin_name(),
                         "version": call.pin.version, "model": call.model,
-                        "flags_ok": true, "auth": "plan"
+                        "requiredFlagContract": true, "planLoginRequired": true
                     })
                 })
             })
@@ -2336,7 +2396,7 @@ impl Shared {
             .cloned()
             .unwrap_or_else(|| Arc::new(std::sync::atomic::AtomicBool::new(false)));
         let framing = Arc::new(std::sync::atomic::AtomicU8::new(0));
-        let mut turn = cli_seats::record::Turn::new(
+        let turn = cli_seats::record::Turn::new(
             self.run_folder.lock().unwrap().clone(),
             plan,
             flag.clone(),
@@ -2349,7 +2409,13 @@ impl Shared {
                 &user,
                 plan.max_tokens,
             );
-            if size.bytes > size.cap_bytes || size.est_tokens > size.limit_tokens {
+            let overflow = self
+                .cli_overflowed
+                .lock()
+                .unwrap()
+                .get(&call.seat)
+                .is_some_and(|at| size.bytes >= *at);
+            if size.bytes > size.cap_bytes || size.est_tokens > size.limit_tokens || overflow {
                 let result = Err(CallError {
                     cli: Some(cli_seats::health::CliOutcome::TooBig),
                     message: format!(
@@ -2397,16 +2463,34 @@ impl Shared {
         }
         let request = plan.request(system, user);
         let total = Duration::from_millis(openrouter::entry_generation_timeout_ms(plan.max_tokens));
-        let result = openrouter::stream_chat_flagged(
-            &self.http,
-            &self.cfg,
-            &request,
-            total,
-            Some(flag.as_ref()),
-            on_delta,
-        )
-        .await;
-        turn.finish(&result);
+        // The supervisor survives cancellation of the waiter and explicitly saves the turn.
+        let stop = tokio_util::sync::CancellationToken::new();
+        let _cancel = stop.clone().drop_guard();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let http = self.http.clone();
+        let cfg = self.cfg.clone();
+        let mut task = tokio::spawn(async move {
+            let result = tokio::select! {
+                result = openrouter::stream_chat_flagged(&http, &cfg, &request, total, Some(flag.as_ref()), |delta| { let _ = tx.send(delta); }) => result,
+                () = stop.cancelled() => Err(CallError {
+                    cli: None, message: "cancelled".into(),
+                    sent: if flag.load(std::sync::atomic::Ordering::SeqCst) { Sent::Unknown } else { Sent::No },
+                    usage: None, status: None, retry_after: None,
+                }),
+            };
+            turn.finish(&result);
+            result
+        });
+        let mut on_delta = on_delta;
+        let result = loop {
+            tokio::select! {
+                Some(delta) = rx.recv() => on_delta(delta),
+                result = &mut task => {
+                    while let Ok(delta) = rx.try_recv() { on_delta(delta); }
+                    break result.unwrap_or_else(|_| Err(CallError { cli: None, message: "OpenRouter supervisor failed".into(), sent: Sent::Unknown, usage: None, status: None, retry_after: None }));
+                }
+            }
+        };
         if plan.prefix.is_some()
             && result.is_ok()
             && let Ok(mut warm) = self.warm.lock()
@@ -2486,30 +2570,6 @@ impl Shared {
         on_wait: impl Fn(String),
         mut skip: Option<watch::Receiver<bool>>,
     ) -> Chain {
-        let routed_steps;
-        let steps = if let Some(first) = steps.first().filter(|s| s.plan.cli.is_some()) {
-            let call = first.plan.cli.as_ref().unwrap();
-            let own = call.openrouter_model.clone();
-            let catalog = match self.catalog().await {
-                Ok(c) => c,
-                Err(e) => return Chain::failed(vec![e], Cost::default()),
-            };
-            let mut primary = first.clone();
-            primary.model = first.plan.model.clone();
-            let paid = match self.seat_paid_steps(
-                &catalog,
-                &first.plan,
-                &own,
-                system.as_ref().map_or(0, |s| s.chars().count()) + user.chars().count(),
-            ) {
-                Ok(p) => p,
-                Err(e) => return Chain::failed(vec![e], Cost::default()),
-            };
-            routed_steps = std::iter::once(primary).chain(paid).collect::<Vec<_>>();
-            routed_steps.as_slice()
-        } else {
-            steps
-        };
         // A fallback that is the model already tried is not a fallback: drop it.
         let keep = distinct_models(steps.iter().map(|s| s.model.as_str()));
         // The winning index handed back is the step's place in the caller's list, not the kept one.
@@ -2530,15 +2590,9 @@ impl Shared {
         let mut errors: Vec<String> = Vec::new();
         let mut cli_error = None;
         let fallbacks = steps.len().saturating_sub(1);
+        let mut paid_fallback_counted = false;
         for (si, step) in steps.iter().enumerate() {
             for attempt in 1..=ATTEMPTS {
-                if si == 1
-                    && attempt == 1
-                    && steps[0].plan.cli.is_some()
-                    && let Some(folder) = self.run_folder.lock().unwrap().as_ref()
-                {
-                    crate::files::update_cli_record(folder, |r| r.seat_fallbacks += 1);
-                }
                 if !(prepaid && si == 0 && attempt == 1) {
                     let reserved = self
                         .ledger
@@ -2606,6 +2660,16 @@ impl Shared {
                     },
                     None => call.await,
                 };
+                if si > 0
+                    && steps[0].plan.cli.is_some()
+                    && dispatched.load(std::sync::atomic::Ordering::SeqCst)
+                    && !paid_fallback_counted
+                {
+                    paid_fallback_counted = true;
+                    if let Some(folder) = self.run_folder.lock().unwrap().as_ref() {
+                        crate::files::update_cli_record(folder, |r| r.seat_fallbacks += 1);
+                    }
+                }
                 let was_skipped = result.as_ref().is_err_and(|e| e.message == SKIPPED);
                 let spent = self.settle(step.plan.max_micros, &result);
                 cost.micros += spent.micros;
@@ -3237,8 +3301,9 @@ impl Shared {
                 },
             ));
         }
-        let info =
-            info.ok_or_else(|| format!("{leader_model} is not in OpenRouter's model list"))?;
+        let info = info.ok_or_else(|| {
+            format!("{leader_model} is not in OpenRouter's model list, so its price is unknown and no call was made.")
+        })?;
         if bound {
             rest = self
                 .bound_rest(info, rest, FIT_OUTPUT_TOKENS)
@@ -3312,13 +3377,31 @@ impl Shared {
         send(CombineEv::Running);
         let system = self.system_for();
         let step = Step {
-            model: self.leader_model(),
+            model: prepared.plan.model.clone(),
             plan: prepared.plan.clone(),
         };
-        // The leader is tried up to three times and has no fallback.
+        let mut steps = vec![step];
+        if let Ok(catalog) = self.catalog().await {
+            match self.seat_paid_steps(
+                &catalog,
+                &prepared.plan,
+                &self.leader_model(),
+                system.chars().count() + prepared.user.chars().count(),
+            ) {
+                Ok(paid) => steps.extend(paid),
+                Err(reason) => {
+                    self.release(prepared.plan.max_micros);
+                    send(CombineEv::Failed {
+                        reason,
+                        cost: Cost::default(),
+                    });
+                    return;
+                }
+            }
+        }
         let chain = self
             .run_chain(
-                &[step],
+                &steps,
                 Some(system.clone()),
                 prepared.user.clone(),
                 true,
@@ -3540,8 +3623,9 @@ impl Shared {
         };
         let leader_info = catalog.priced(&leader_model).ok();
         let leader_chars = if bound && !routed_leader {
-            let leader_info = leader_info
-                .ok_or_else(|| format!("{leader_model} is not in OpenRouter's model list"))?;
+            let leader_info = leader_info.ok_or_else(|| {
+                format!("{leader_model} is not in OpenRouter's model list, so its price is unknown and no call was made.")
+            })?;
             self.bound_rest(leader_info, leader_chars, FIT_OUTPUT_TOKENS)
                 .ok_or_else(|| {
                     format!("{leader_model} has no room for a ruling prompt, so nothing was sent.")
@@ -3576,8 +3660,9 @@ impl Shared {
         let leader = match routed_plan {
             Some(p) => p,
             None => self.plan_leader(
-                leader_info
-                    .ok_or_else(|| format!("{leader_model} is not in OpenRouter's model list"))?,
+                leader_info.ok_or_else(|| {
+                    format!("{leader_model} is not in OpenRouter's model list, so its price is unknown and no call was made.")
+                })?,
                 leader_chars,
             )?,
         };
@@ -3683,10 +3768,20 @@ impl Shared {
         send(MemberEv::Running);
         let chars = system.chars().count() + user.chars().count();
         let mut steps = vec![Step {
-            model: run.member.model.clone(),
+            model: run.plan.model.clone(),
             plan: run.plan.clone(),
         }];
-        steps.extend(self.fallback_steps_for(chars, true).await);
+        if run.plan.cli.is_none() {
+            steps.extend(self.fallback_steps_for(chars, true).await);
+        } else if let Ok(catalog) = self.catalog().await {
+            match self.seat_paid_steps(&catalog, &run.plan, &run.member.model, chars) {
+                Ok(paid) => steps.extend(paid),
+                Err(reason) => {
+                    self.release(run.plan.max_micros);
+                    return (run, Err(reason));
+                }
+            }
+        }
         let chain = self
             .run_chain(
                 &steps,
@@ -3843,12 +3938,32 @@ impl Shared {
         let refs: Vec<&str> = defects.iter().map(String::as_str).collect();
         let user = prompts::ruling_user_message_for(mode, &idea, &ultimate, &refs);
         send(RuleEv::Running);
+        let mut steps = vec![Step {
+            model: leader.model.clone(),
+            plan: leader.clone(),
+        }];
+        if let Ok(catalog) = self.catalog().await {
+            match self.seat_paid_steps(
+                &catalog,
+                &leader,
+                &self.leader_model(),
+                system.chars().count() + user.chars().count(),
+            ) {
+                Ok(paid) => steps.extend(paid),
+                Err(reason) => {
+                    self.release(leader.max_micros);
+                    send(RuleEv::Failed {
+                        reason,
+                        cost: Cost::default(),
+                        findings: None,
+                    });
+                    return;
+                }
+            }
+        }
         let chain = self
             .run_chain(
-                &[Step {
-                    model: self.leader_model(),
-                    plan: leader.clone(),
-                }],
+                &steps,
                 Some(system.clone()),
                 user.clone(),
                 true,

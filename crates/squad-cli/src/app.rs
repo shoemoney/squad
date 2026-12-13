@@ -3784,6 +3784,7 @@ impl App {
                         && p.seat.starts_with("member:"),
                 );
                 if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
+                    && p.seat != "leader"
                     && *kind == Kind::Members
                     && self.folder.is_none()
                     && matches!(self.mode, Mode::Review | Mode::Feature)
@@ -3898,6 +3899,8 @@ impl App {
                         cli: p.kind,
                         path: p.candidate.clone().unwrap(),
                     }))
+                } else if option.starts_with("Use fewer writers") {
+                    Some(Cmd::Seat(crate::engine::SeatCommand::FewerWriters))
                 } else if option.starts_with("Leave this seat out") {
                     Some(Cmd::Seat(crate::engine::SeatCommand::Skip {
                         kind,
@@ -3952,7 +3955,13 @@ impl App {
                     self.seat_issue = None;
                     self.send(cmd);
                     self.screen = Screen::Pricing(kind);
-                } else if option.starts_with("Back") || option == "Leave it failed" {
+                } else if option.starts_with("Back")
+                    || option == "Leave it failed"
+                    || option == "Cancel"
+                {
+                    if option == "Cancel" {
+                        self.send(Cmd::Cancel);
+                    }
                     self.seat_issue = None;
                     self.screen = if self.folder.is_some() {
                         Screen::Results

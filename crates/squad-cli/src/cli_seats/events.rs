@@ -16,6 +16,7 @@ pub struct Parsed {
     pub text: String,
     pub thinking: String,
     pub served_model: Option<String>,
+    pub usage: Option<crate::openrouter::Usage>,
     pub tool_call: bool,
     pub error: Option<String>,
     pub protocol: bool,
@@ -100,6 +101,25 @@ fn muse_line(raw: &str) -> Parsed {
     }
     if ty == "run.model.configured" {
         p.served_model = payload["model_id"].as_str().map(str::to_owned);
+    }
+    if ty == "run.usage"
+        && let Some(models) = payload["models"].as_array()
+    {
+        // Muse emits a run aggregate; use the latest aggregate once.
+        let sum = |key: &str| {
+            models.iter().try_fold(0u64, |total, m| {
+                Some(total.saturating_add(m[key].as_u64()?))
+            })
+        };
+        p.usage = Some(crate::openrouter::Usage {
+            prompt_tokens: sum("input_tokens"),
+            completion_tokens: sum("output_tokens"),
+            cache: Some(Box::new(crate::openrouter::CacheTokens {
+                read: sum("cached_tokens"),
+                write: None,
+            })),
+            cost: Some(0.),
+        });
     }
     if ty == "run.terminal.completed" && payload["terminal"] != "completed" {
         p.error = Some("Muse turn did not complete".into());

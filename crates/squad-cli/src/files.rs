@@ -182,7 +182,9 @@ impl OutputDir {
 /// convenience and must never stop a run.
 static COST_WRITES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub fn write_costs(folder: &Path, costs: &RunCosts) {
-    let _guard = COST_WRITES.lock().unwrap();
+    let _guard = COST_WRITES
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut costs = costs.clone();
     if costs.cli.is_none() {
         costs.cli = read_costs(folder).cli;
@@ -199,7 +201,9 @@ pub(crate) fn update_cli_record(
     folder: &Path,
     update: impl FnOnce(&mut crate::cli_seats::record::RunRecord),
 ) {
-    let _guard = COST_WRITES.lock().unwrap();
+    let _guard = COST_WRITES
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut costs = read_costs(folder);
     let record = costs.cli.get_or_insert_with(Default::default);
     update(record);
@@ -220,10 +224,15 @@ fn write_costs_locked(folder: &Path, costs: &RunCosts) {
         && let Ok(text) = serde_json::to_string_pretty(&costs)
     {
         let tmp = folder.join(".run.json.tmp");
-        if crate::config::write_private(&tmp, &(text + "\n")).is_ok()
-            && std::fs::rename(&tmp, folder.join("run.json")).is_err()
-        {
-            let _ = std::fs::remove_file(&tmp);
+        if std::fs::write(&tmp, text + "\n").is_ok() {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o644));
+            }
+            if std::fs::rename(&tmp, folder.join("run.json")).is_err() {
+                let _ = std::fs::remove_file(&tmp);
+            }
         }
     }
 }

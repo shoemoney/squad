@@ -1,4 +1,4 @@
-//! Explicit opt-in evidence runner: no calls without all arguments and a private key file.
+//! Opt-in full-pipeline runner; keys and approved settings enter through the environment.
 use squad::{
     cli_seats::{CliKind, detect},
     config,
@@ -17,7 +17,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let started_at = chrono::Utc::now().to_rfc3339();
     let args: Vec<_> = std::env::args().collect();
     if args.len() != 7 {
-        return Err("Usage: cli-seats-run KEY_FILE OUTPUT_DIR baseline|routed|leader-smoke|attack-smoke MUSE_BINARY IDEA_FILE REPO; Next: supply all arguments, or exit".into());
+        return Err("Usage: cli-seats-run env OUTPUT_DIR baseline|routed|leader-smoke|attack-smoke MUSE_BINARY IDEA_FILE REPO; Next: supply all arguments, or exit".into());
     }
     let mut env = BTreeMap::new();
     let process = config::process_env();
@@ -36,23 +36,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir_all(&root)?;
     env.insert(
         "SQUAD_DATA_DIR".into(),
-        PathBuf::from(&args[1])
-            .parent()
-            .ok_or("Key file needs a parent directory")?
-            .join("p3-data")
-            .display()
-            .to_string(),
+        root.join("data").display().to_string(),
     );
-    env.insert("SQUAD_DAILY_MAX_USD".into(), "5".into());
-    env.insert("SQUAD_CLI_DAILY_MAX_CALLS".into(), "80".into());
-    // No selected configuration or inherited seat settings: both arms use the defaults.
-    let entries = config::parse_env(
-        &std::fs::read_to_string(&args[1])?,
-        &PathBuf::from(&args[1]),
-    )
-    .map_err(|e| format!("{e:?}"))?;
-    let mut cfg = config::from_entries(&entries, &env, None).map_err(|e| format!("{e:?}"))?;
-    cfg.daily_max_usd = 5.;
+    env.insert("SQUAD_DAILY_MAX_USD".into(), "8".into());
+    env.insert("SQUAD_CLI_DAILY_MAX_CALLS".into(), "140".into());
+    // Keys and approved settings enter only through the environment.
+    for (key, value) in &process {
+        if key == "OPENROUTER_API_KEY" || key.starts_with("SQUAD_") {
+            env.insert(key.clone(), value.clone());
+        }
+    }
+    let mut cfg = config::from_entries(&[], &env, None).map_err(|e| format!("{e:?}"))?;
+    cfg.daily_max_usd = 8.;
+    cfg.members.truncate(2);
+    let mode = squad::modes::Mode::from_key(
+        process
+            .get("SQUAD_BENCH_MODE")
+            .map(String::as_str)
+            .unwrap_or("feature"),
+    );
     if args[3] == "routed" || args[3].ends_with("-smoke") {
         let pin = detect::confirm(
             CliKind::Muse,
@@ -107,13 +109,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             Cmd::PrepareCombine
         })?;
     } else {
-        cmd.send(Cmd::SubmitCode(engine::CodeJob {
-            mode: squad::modes::Mode::Feature,
-            repo: PathBuf::from(&args[6]),
-            opts: Default::default(),
-            feature: idea,
-            context: None,
-        }))?;
+        if mode == squad::modes::Mode::Plan {
+            cmd.send(Cmd::Submit(idea))?;
+        } else {
+            cmd.send(Cmd::SubmitCode(engine::CodeJob {
+                mode,
+                repo: PathBuf::from(&args[6]),
+                opts: Default::default(),
+                feature: idea,
+                context: None,
+            }))?;
+        }
     }
     let mut stages = Vec::new();
     let mut done = 0;
@@ -124,8 +130,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         match ev {
             Ev::Quote { kind, quote, .. } => {
                 log.push(serde_json::json!({"quote":format!("{kind:?}"),"baseMicros":quote.base_total(),"worstMicros":quote.total()}));
-                if quote.base_total() > 5_000_000 {
-                    reason = "Stage exceeds the $5 run ceiling".into();
+                if quote.base_total() > 8_000_000 {
+                    reason = "Stage exceeds the $8 run ceiling".into();
                     break;
                 }
                 cmd.send(Cmd::Approve)?;
@@ -201,7 +207,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         save(f, &stages);
     }
     let total: u64 = stages.iter().map(|s| s.micros).sum();
-    let summary = serde_json::json!({"arm":args[3],"success":success,"reason":reason,"actualMicros":total,"maxUsd":5,"folder":folder,"events":log,"startedAt":started_at,"endedAt":chrono::Utc::now().to_rfc3339()});
+    let summary = serde_json::json!({"arm":args[3],"success":success,"reason":reason,"actualMicros":total,"maxUsd":8,"folder":folder,"events":log,"startedAt":started_at,"endedAt":chrono::Utc::now().to_rfc3339()});
     config::write_private(
         &root.join("summary.json"),
         &serde_json::to_string_pretty(&summary)?,

@@ -1,0 +1,72 @@
+{
+  "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+  "date": "2026-12-13",
+  "promptTokenLimit": 60000,
+  "limitUnits": "Squad estimated input plus reserved answer",
+  "contributorMode": "off",
+  "evidenceRoot": "/data/cache/cli-seats/evidence-p3-r2/",
+  "proofs": [
+    {
+      "complete": true,
+      "contributorMode": "off",
+      "endedAt": "2026-12-13T14:43:32.849630189+00:00",
+      "estimatedInputTokens": 46208,
+      "inputBytes": 138433,
+      "nonceFramingValid": true,
+      "reportedInputTokens": 64960,
+      "reportedOutputTokens": 3910,
+      "rows": 11500,
+      "startedAt": "2026-12-13T14:42:16.792428680+00:00",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+      "words": 3110,
+      "evidenceDirectory": "cap-65k-usage"
+    },
+    {
+      "complete": true,
+      "contributorMode": "off",
+      "endedAt": "2026-12-13T14:38:27.939332223+00:00",
+      "estimatedInputTokens": 65744,
+      "inputBytes": 197041,
+      "nonceFramingValid": true,
+      "reportedInputTokens": 84492,
+      "reportedOutputTokens": 4060,
+      "rows": 16384,
+      "startedAt": "2026-12-13T14:37:10.555357820+00:00",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+      "words": 3281,
+      "evidenceDirectory": "cap-100k-usage"
+    },
+    {
+      "complete": true,
+      "contributorMode": "off",
+      "endedAt": "2026-12-13T14:41:23.033871864+00:00",
+      "estimatedInputTokens": 82208,
+      "inputBytes": 246433,
+      "nonceFramingValid": true,
+      "reportedInputTokens": 100963,
+      "reportedOutputTokens": 4039,
+      "rows": 20500,
+      "startedAt": "2026-12-13T14:39:58.694074941+00:00",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+      "words": 3232,
+      "evidenceDirectory": "cap-105k"
+    },
+    {
+      "complete": true,
+      "contributorMode": "off",
+      "endedAt": "2026-12-13T14:49:38.706416242+00:00",
+      "estimatedInputTokens": 82208,
+      "inputBytes": 246433,
+      "minimumAnswerWords": 8800,
+      "nonceFramingValid": true,
+      "reportedInputTokens": 100955,
+      "reportedOutputTokens": 15809,
+      "rows": 20500,
+      "startedAt": "2026-12-13T14:47:59.808129649+00:00",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+      "words": 13040,
+      "evidenceDirectory": "cap-100k-long-leader"
+    }
+  ],
+  "margin": "Largest passed input estimates at 82208 tokens, 22208 above the chosen combined cap before counting the complete answer; native Muse input count is not the Squad estimator."
+}

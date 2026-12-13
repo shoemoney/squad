@@ -6,12 +6,16 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Fix remembered CLI overflow at the complete-prompt check, count paid fallback only after dispatch, and count re-approved combine estimates once. Build each paid fallback chain once.
+- Finish CLI/OpenRouter turn records explicitly after cleanup, including cancellation; recover poisoned record-write locks. Record approved flag/login requirements without claiming a refused call checked them. Preserve the original no-seat errors and run-file permissions.
+- Raise Muse's combined estimated prompt cap to 60,000 after real 64,960/100,963-input-token proofs with complete leader answers and nonce markers. Overrides only lower it. Check expected leader capacity before writers start and offer priced OpenRouter, fewer writers or Cancel; doctor warns about insufficient caps.
+
 - Phase 3 measured two timed A/B pairs with per-call cache tokens and blind writer-quality rankings. Routed attempts spent $0 OpenRouter, but combines exceeded Muse's 8,192-token cap; OpenRouter arms stopped before Blow it up at the $5 ceiling. Rankings split, so no complete-run savings or quality-equivalence claim is made. One real nonce-framing failure is retained in the run record. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md).
 
 - Optional Muse member/leader seats now route combine, attacks and ruling through the existing parsing and revision guards. Paid `openrouter`/`fallbacks` policies are priced before approval; `ask`/`fail` never enter a paid chain automatically. Estimates separate OpenRouter spend from plan-seat counterfactuals.
 - Routed run records include seat metadata, OpenRouter cost, estimated counterfactual/saving, dispatched CLI turns, paid-policy transitions, cache tokens and each turn's framing result. Old folders remain readable.
 - Phase 3 includes an opt-in A/B evidence runner, alternating-order/washout checks and a capped blind external quality comparison. See [measurement records](docs/benchmarks/cli-seats-p3/README.md); incomplete attempts are retained and do not establish complete-run savings.
-- Doctor gives workspace/flag repairs instead of recommending unnecessary proof; Muse prompt overrides can only lower the proven 8,192-token cap. Disabled CLI calls have a typed outcome; path entry has one instruction. Slow-inventory queue regression checks serialization directly.
+- Doctor gives workspace/flag repairs instead of recommending unnecessary proof; Muse prompt overrides can only lower the proven 60,000-token cap. Disabled CLI calls have a typed outcome; path entry has one instruction. Slow-inventory queue regression checks serialization directly.
 
 - Fix CLI-seat proof scope by OS, local dispatch queuing, 80×24 recovery menus,
   Muse's proven token cap, and actionable doctor/proof/call-cap messages.

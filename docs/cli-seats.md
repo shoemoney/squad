@@ -42,7 +42,7 @@ admission proof. macOS requires a matching local four-field proof until macOS
 admission is recorded. Every version outside `admitted_versions` always requires
 that local proof. Engine and doctor share this predicate; integrity, plan health
 and runtime inventory checks still apply to every call. Muse's proven prompt
-cap is 8192 tokens, including input and the reserved answer allowance. `SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS` may lower that cap; values above 8192 are capped at 8192. Local version re-proof does not raise the admission limit.
+cap is 60,000 tokens, including input and the reserved answer allowance. `SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS` may lower that cap; values above 60,000 are capped at 60,000. Local version re-proof does not raise the admission limit. The combined limit uses Squad's conservative input estimate plus its reserved answer allowance, rather than Muse's native token count. A 138,433-byte prompt also passed with 64,960 reported input tokens and a complete 3,110-word leader answer (3,910 output tokens). See the [admission record](benchmarks/cli-seats-p3/muse-cap-admission.json). On 2026-12-13, guarded calls with Contributor mode off accepted a 197,041-byte prompt (84,492 reported input tokens) and a 246,433-byte prompt (100,963 reported input tokens). They returned complete 3,281/3,232-word leader answers (4,060/4,039 output tokens), including the requested completion marker and nonce end marker. A repeat of the larger input with a full combine-sized answer reported 100,955 input tokens and 15,809 output tokens: 13,040 words, complete structure, completion marker and valid nonce framing (`cap-100k-long-leader/`). The larger prompt estimates at 82,208 input tokens in Squad, leaving at least 22,208 estimated tokens of margin below that proof even before its answer is counted. Private evidence: `/data/cache/cli-seats/evidence-p3-r2/cap-100k-usage/` and `cap-105k/`.
 
 
 ### Muse consent before use
@@ -71,8 +71,8 @@ payloads, so a different installed inventory has a different runtime digest. A r
 | Runtime digest | `fae2062fb8494b8382718531b2af6e0c42974a17a46a8d53cba673d15b9e08d8` |
 | Interpreter | `/usr/bin/bash` |
 | Interpreter SHA-256 | `3efccc187bafa75ff1e37d246270ab3e7aa559f242c7a52bf3ec2a1b5450bdbd` |
-| Prompt transport | Private file; conservative 8192-token combined budget (4096 reserved for the writer answer) |
-| Large-file qualification | 98,455-byte inert prompt, successful terminal answer; Muse reported 51,606 total input tokens including its own context |
+| Prompt transport | Private file; conservative 60,000-token combined budget (4096 reserved for the writer answer) |
+| Large-file qualification | 246,433-byte inert prompt; 100,955 reported input tokens plus 15,809 output tokens; complete 13,040-word leader answer and nonce markers; Contributor mode off |
 | Observed model | `muse-wonder-1.0`; optional model selection uses CLI-native ids |
 
 The fixed model argv selects Meta, an empty preset, one model step, untrusted
@@ -346,7 +346,7 @@ file-lock API, and hashes run on the blocking pool. Known runtime inventories bi
 filenames, links and bytes; unknown layouts fail closed. Remote web and MCP force
 seats off; TUI and local web retain the user's off switch.
 
-Muse uses its proven 8192-token combined cap and reserves 4096 tokens for the
+Muse uses its proven 60,000-token combined cap and reserves 4096 tokens for the
 writer answer. Muse has no OpenRouter `max_tokens` argument. The 64,000-token
 OpenRouter output ceiling remains unchanged for API calls.
 
@@ -548,3 +548,7 @@ one-hour washout after the first arm's last pack call. The separate quality
 helper blinds completed writer bundles and caps the outside-model request below
 $0.10 per pair. Compare word counts, required sections and quality together;
 shorter PRDs alone do not establish equivalent quality or complete-run savings.
+
+Before starting writers, Squad estimates their combined typical output and a leader-sized answer against the leader seat cap. If it will not fit, the seat screen offers the priced OpenRouter leader (recommended), fewer writers, or Cancel. The real combine is checked again after writer outputs exist. Doctor warns when a configured leader cap cannot fit an expected default combine.
+
+Run receipts use `requiredFlagContract` and `planLoginRequired` for the approved call's requirements. These are requirements, not claims that a refused call completed its runtime checks. Each actual turn records dispatch, outcome and nonce framing separately. Muse-reported input, output and cache-read usage is retained; absent cache-write data stays null. Turn records are explicitly finished by the supervisor after cleanup, including cancellation; destructors perform no record I/O.

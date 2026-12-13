@@ -943,7 +943,7 @@ impl Backend {
             blow: req.blow(),
             swap: req.fit() == FitChoice::Swap,
         });
-        let (combine, blow, later_typical, later_swaps) = loop {
+        let (combine, blow, later_typical, later_counterfactual, later_swaps) = loop {
             match s
                 .next()
                 .await
@@ -954,8 +954,8 @@ impl Backend {
                     blow,
                     typical,
                     swapped,
-                    ..
-                } => break (combine, blow, typical, swapped),
+                    plan_counterfactual,
+                } => break (combine, blow, typical, plan_counterfactual, swapped),
                 Ev::Failed { message, .. } => {
                     return Err(McpError::new(
                         "PRICING_FAILED",
@@ -1006,6 +1006,9 @@ impl Backend {
                 None => json!({"ok": true, "applied": null}),
             },
         });
+        if !cfg.seats.is_empty() {
+            view["stages"]["laterCounterfactualTypicalUsd"] = json!(later_counterfactual.map(usd));
+        }
         view["roster"] = json!(
             cfg.members
                 .iter()

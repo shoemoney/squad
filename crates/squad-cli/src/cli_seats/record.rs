@@ -34,7 +34,16 @@ pub struct RunRecord {
 }
 impl RunRecord {
     pub fn approve_estimate(&mut self, estimate: StageEstimate) {
-        self.stage_estimates.push(estimate);
+        // Re-approval replaces this stage's estimate; a retry is the same deliverable.
+        if let Some(previous) = self
+            .stage_estimates
+            .iter_mut()
+            .find(|e| e.stage == estimate.stage)
+        {
+            *previous = estimate;
+        } else {
+            self.stage_estimates.push(estimate);
+        }
         self.counterfactual_typical_micros =
             self.stage_estimates.iter().try_fold(0u64, |total, e| {
                 Some(total.saturating_add(e.counterfactual?))
@@ -62,7 +71,6 @@ pub(crate) struct Turn {
     plan: CallPlan,
     dispatched: Arc<AtomicBool>,
     framing: Arc<AtomicU8>,
-    result: Option<serde_json::Value>,
 }
 impl Turn {
     pub fn new(
@@ -76,10 +84,9 @@ impl Turn {
             plan: plan.clone(),
             dispatched,
             framing,
-            result: None,
         }
     }
-    pub fn finish(&mut self, result: &Result<Completion, CallError>) {
+    pub fn finish(mut self, result: &Result<Completion, CallError>) {
         let (outcome, usage) = match result {
             Ok(c) => ("complete".to_owned(), c.usage.as_ref()),
             Err(e) => (
@@ -91,13 +98,10 @@ impl Turn {
                 e.usage.as_ref(),
             ),
         };
-        self.result = Some(
-            serde_json::json!({"outcome":outcome,"servedModel":result.as_ref().ok().and_then(|c| c.served_model.clone()),"costMicros":if self.plan.cli.is_some() { Some(0) } else { crate::money::actual_micros(usage) },"promptTokens":usage.and_then(|u| u.prompt_tokens),"completionTokens":usage.and_then(|u| u.completion_tokens),"cacheReadTokens":usage.and_then(|u| u.cache.as_ref()).and_then(|c| c.read),"cacheWriteTokens":usage.and_then(|u| u.cache.as_ref()).and_then(|c| c.write)}),
-        );
+        let turn = serde_json::json!({"outcome":outcome,"servedModel":result.as_ref().ok().and_then(|c| c.served_model.clone()),"costMicros":if self.plan.cli.is_some() { Some(0) } else { crate::money::actual_micros(usage) },"promptTokens":usage.and_then(|u| u.prompt_tokens),"completionTokens":usage.and_then(|u| u.completion_tokens),"cacheReadTokens":usage.and_then(|u| u.cache.as_ref()).and_then(|c| c.read),"cacheWriteTokens":usage.and_then(|u| u.cache.as_ref()).and_then(|c| c.write)});
+        self.write(turn);
     }
-}
-impl Drop for Turn {
-    fn drop(&mut self) {
+    fn write(&mut self, mut turn: serde_json::Value) {
         let Some(folder) = &self.folder else {
             return;
         };
@@ -110,10 +114,6 @@ impl Drop for Turn {
             return;
         }
         let dispatched = self.dispatched.load(Ordering::SeqCst);
-        let mut turn = self
-            .result
-            .take()
-            .unwrap_or_else(|| serde_json::json!({"outcome":"cancelled"}));
         turn["model"] = self.plan.model.clone().into();
         turn["dispatched"] = dispatched.into();
         turn["pack"] = self.plan.prefix.is_some().into();
@@ -130,7 +130,7 @@ impl Drop for Turn {
             if let Some(c) = &self.plan.cli {
                 record.cli_calls += u64::from(dispatched);
                 turn["seat"] = c.seat.clone().into();
-                let seat = serde_json::json!({"seat":c.seat,"kind":c.kind.bin_name(),"version":c.pin.version,"model":c.model,"flags_ok":true,"auth":"plan"});
+                let seat = serde_json::json!({"seat":c.seat,"kind":c.kind.bin_name(),"version":c.pin.version,"model":c.model,"requiredFlagContract":true,"planLoginRequired":true});
                 if !record.seats.contains(&seat) {
                     record.seats.push(seat);
                 }

@@ -314,6 +314,19 @@ async fn seat_checks(
                     kind.bin_name()
                 ),
             }
+        } else if ready
+            && seat == "leader"
+            && cfg
+                .cli
+                .token_limits
+                .get(kind)
+                .copied()
+                .unwrap_or_else(|| kind.prompt_token_limit())
+                < crate::money::TYPICAL_WRITER_OUT * cfg.members.len() as u64 * 4 / 3
+                    + crate::money::TYPICAL_COMBINE_OUT
+                    + 3000
+        {
+            "Warning: this leader cap cannot fit an expected default combine. 1. Route leader to OpenRouter (recommended; price before approval); 2. Use fewer writers; 3. Cancel the run".into()
         } else if ready {
             "No action needed; keep this plan seat, or remove the seat line to use OpenRouter"
                 .into()
@@ -326,7 +339,7 @@ async fn seat_checks(
         if !cfg.cli.off
             && (seat.starts_with("member:") || seat == "leader")
             && kind.admitted()
-            && !ready
+            && (!ready || recovery.starts_with("Warning:"))
         {
             next_step = Some(recovery.clone());
         }
@@ -375,7 +388,7 @@ async fn seat_checks(
                     } else {
                         "confirm pins, plan health and version proof before use"
                     },
-                    if ready {
+                    if ready && !recovery.starts_with("Warning:") {
                         "start Squad to price the mixed roster"
                     } else {
                         &recovery
@@ -955,5 +968,62 @@ mod seat_tests {
                 }
             }
         }
+    }
+    #[tokio::test]
+    async fn phase3_doctor_warns_when_ready_leader_cap_cannot_fit_default_combine() {
+        use crate::cli_seats::{CliKind, Pin, detect, fakecli, prove, workspace};
+        let t = workspace::test_dir();
+        let mut env = fakecli::env(t.path());
+        env.insert(
+            "SQUAD_DATA_DIR".into(),
+            t.path().join("data").display().to_string(),
+        );
+        env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
+        env.insert("SQUAD_LEADER_SEAT".into(), "muse".into());
+        env.insert("SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS".into(), "8192".into());
+        let version = CliKind::Muse.admitted_versions()[0];
+        let bin = fakecli::write(&t.path().join("fixture"), "muse-success");
+        let script = std::fs::read_to_string(&bin)
+            .unwrap()
+            .replace("synthetic-1", version);
+        std::fs::write(&bin, script).unwrap();
+        let interp = fakecli::interpreter();
+        let pin = Pin {
+            bin: bin.clone(),
+            sha256: detect::hash(&bin).unwrap(),
+            version: version.into(),
+            runtime_sha256: detect::runtime_hash(CliKind::Muse, &bin),
+            interp_sha256: detect::hash(&interp),
+            interp: Some(interp),
+        };
+        env.extend(detect::pin_lines(CliKind::Muse, &pin));
+        env.insert("SQUAD_CLI_MUSE_PROVEN".into(), prove::binding(&pin));
+        let home = std::path::PathBuf::from(&env["HOME"]);
+        std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+        std::fs::write(
+            home.join(".config/muse/auth.json"),
+            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+        )
+        .unwrap();
+        let (text, _) = run_with_seats(
+            &LoadOptions {
+                working_dir: t.path().into(),
+                env_file: None,
+            },
+            &env,
+            false,
+            true,
+        )
+        .await;
+        assert!(
+            text.contains("leader cap cannot fit an expected default combine"),
+            "{text}"
+        );
+        assert!(
+            text.contains("Route leader to OpenRouter (recommended"),
+            "{text}"
+        );
+        assert!(!text.contains("No action needed"), "{text}");
+        assert!(!t.path().join("fixture/spawns").exists());
     }
 }

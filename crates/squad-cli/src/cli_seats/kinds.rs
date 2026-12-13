@@ -291,11 +291,12 @@ impl CliKind {
             "--worktree",
         ]
     }
-    /// Muse uses a conservative cap backed by a real 51,606-input-token file proof;
-    /// held kinds retain zero so generation stays barred.
+    /// Muse's 60,000-token combined estimate leaves margin below the complete
+    /// 246,433-byte input plus 13,040-word leader-answer proof on 1.4.28-R10562.1.
+    /// Held kinds retain zero so generation stays barred.
     pub fn prompt_token_limit(self) -> u64 {
         if self == Self::Muse && self.admitted() {
-            8192
+            60_000
         } else {
             0
         }
@@ -936,7 +937,7 @@ mod tests {
             CliKind::Muse.admitted_versions(),
             ["Muse Code 1.4.28 (1.4.28-R10562.1)"]
         );
-        assert_eq!(CliKind::Muse.prompt_token_limit(), 8192);
+        assert_eq!(CliKind::Muse.prompt_token_limit(), 60_000);
         assert!(!CliKind::Muse.rotating());
         for model in ["", "--yolo", "two words", "bad\nmodel", "bad\0model"] {
             call.model = Some(model.into());

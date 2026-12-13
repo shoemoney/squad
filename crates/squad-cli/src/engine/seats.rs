@@ -26,6 +26,16 @@ pub struct SeatProblem {
 }
 impl SeatProblem {
     pub fn stage_options(&self, stage: Kind, can_skip: bool) -> Vec<String> {
+        if stage == Kind::Members
+            && self.seat == "leader"
+            && self.detail.starts_with("Before writers:")
+        {
+            return vec![
+                "Combine on OpenRouter (recommended; upper bound shown above)".into(),
+                "Use fewer writers and price again".into(),
+                "Cancel".into(),
+            ];
+        }
         let mut options = self.options(can_skip);
         if self.seat == "leader" && !self.proof {
             options.retain(|s| s != "Leave it failed");
@@ -606,12 +616,7 @@ impl Shared {
                     .unwrap()
                     .get(*model)
                     .is_some_and(|t| t.elapsed() < info.cache_lifetime())
-                    || *out != money::TYPICAL_COMBINE_OUT
-                    || self
-                        .cfg
-                        .members
-                        .iter()
-                        .any(|m| self.swapped(&m.model) == info.id);
+                    || *out != money::TYPICAL_COMBINE_OUT;
                 Some(
                     money::usd_up(money::typical_call_usd(
                         info,

@@ -272,7 +272,7 @@ mod tests {
     use super::*;
     #[test]
     fn muse_prompt_limit_can_only_lower_the_proven_cap() {
-        for (requested, expected) in [("16384", 8192), ("8192", 8192), ("4096", 4096)] {
+        for (requested, expected) in [("100000", 60_000), ("60000", 60_000), ("4096", 4096)] {
             let values =
                 BTreeMap::from([("SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS".into(), requested.into())]);
             let (_, settings) = parse(&values, &[], LaunchLimits::default()).unwrap();

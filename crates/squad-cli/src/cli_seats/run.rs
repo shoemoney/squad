@@ -351,7 +351,7 @@ pub(crate) async fn call_tracked(
             CliOutcome::NotAdmitted,
             call.kind.missing_proof(),
         )));
-        if let Some(turn) = &mut turn {
+        if let Some(turn) = turn.take() {
             turn.finish(&result);
         }
         return result;
@@ -372,7 +372,7 @@ pub(crate) async fn call_tracked(
             CliOutcome::TooBig,
             "CLI prompt exceeds the configured byte cap. Nothing was sent.",
         )));
-        if let Some(turn) = &mut turn {
+        if let Some(turn) = turn.take() {
             turn.finish(&result);
         }
         return result;
@@ -463,6 +463,8 @@ pub(crate) async fn call_tracked(
             } else {
                 String::new()
             };
+            let mut usage = None;
+            let mut served_model = call.model.clone();
             for raw in raw.lines().filter(|_| stream.shape.streams()) {
                 if let Some(p) = super::events::line(stream.shape, raw) {
                     if p.tool_call {
@@ -478,6 +480,8 @@ pub(crate) async fn call_tracked(
                         ));
                     }
                     text.push_str(&p.text);
+                    if p.usage.is_some() { usage = p.usage; }
+                    if p.served_model.is_some() { served_model = p.served_model; }
                 }
             }
             let extracted = super::extract::answer(&text, &nonce);
@@ -496,14 +500,15 @@ pub(crate) async fn call_tracked(
             }
             Ok(crate::openrouter::Completion {
                 text,
-                served_model: call.model.clone(),
+                served_model,
+                usage,
                 ..Default::default()
             })
         }
         .await;
         workspace::combine_finish(result, Workspace::finish_shared(ws))
         }.await.map_err(failure);
-        if let Some(turn) = &mut turn {
+        if let Some(turn) = turn.take() {
             turn.finish(&result);
         }
         result

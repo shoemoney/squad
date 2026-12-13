@@ -1,5 +1,6 @@
 use super::*;
 use crate::cli_seats::{FailurePolicy, Pin, fakecli, workspace};
+use crate::files;
 fn config(t: &std::path::Path, base: &str, mode: &str) -> Config {
     let bin = fakecli::write(&t.join("fixture"), mode);
     let interp = fakecli::interpreter();
@@ -1026,7 +1027,7 @@ async fn muse_proven_token_cap_accepts_small_prompts_and_refuses_large_ones() {
         "user",
         openrouter::MAX_OUTPUT_TOKENS,
     );
-    assert_eq!(size.limit_tokens, 8192);
+    assert_eq!(size.limit_tokens, 60_000);
     assert!(size.est_tokens > 4096 && size.est_tokens < 8192);
     assert!(
         shared
@@ -1040,7 +1041,7 @@ async fn muse_proven_token_cap_accepts_small_prompts_and_refuses_large_ones() {
             "vendor/own",
             None,
             "system",
-            &"x".repeat(40000),
+            &"x".repeat(240000),
         )
         .await
     {
@@ -1773,7 +1774,7 @@ async fn real_approved_cli_run_records_seats_and_old_folders_still_open() {
     for (index, seat) in ["member:fake", "member:other"].iter().enumerate() {
         assert_eq!(
             records[index],
-            serde_json::json!({"seat":seat,"kind":"codex","version":"synthetic-1","model":"fixture-model","flags_ok":true,"auth":"plan"})
+            serde_json::json!({"seat":seat,"kind":"codex","version":"synthetic-1","model":"fixture-model","requiredFlagContract":true,"planLoginRequired":true})
         );
     }
     let nicks = vec!["fake".into(), "other".into()];
@@ -2223,12 +2224,15 @@ async fn phase3_member_paid_policy_and_bound_are_once_per_seat() {
             q.extra.as_ref().map_or(0, |l| l.micros) - existing,
             paid.iter().map(|p| p.plan.max_micros * 3).sum::<u64>()
         );
+        let steps: Vec<_> = std::iter::once(Step {
+            model: plan.model.clone(),
+            plan: plan.clone(),
+        })
+        .chain(paid.clone())
+        .collect();
         let chain = s
             .run_chain(
-                &[Step {
-                    model: plan.model.clone(),
-                    plan: plan.clone(),
-                }],
+                &steps,
                 Some(s.system_for()),
                 s.member_user("idea"),
                 true,
@@ -2247,22 +2251,56 @@ async fn phase3_later_attack_respects_off_and_overflow_and_unlisted_models() {
     let t = workspace::test_dir();
     let server =
         support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
-    let cfg = phase3_config(t.path(), &server.base_url, "success");
-    let (s, _) = shared_fixture(cfg, t.path());
-    let (_, _, pending) = s.quote_blow("idea", "Ultimate", false).await.unwrap();
-    assert!(pending.attackers.iter().all(|a| a.plan.cli.is_some()) && pending.leader.cli.is_some());
-    s.seat_off.lock().unwrap().insert("member:fake".into());
-    let (_, _, pending) = s.quote_blow("idea", "Ultimate", false).await.unwrap();
-    assert!(pending.attackers[0].plan.cli.is_none());
-    assert!(pending.attackers[1].plan.cli.is_some());
-    s.cli_overflowed
-        .lock()
-        .unwrap()
-        .insert("member:peer".into(), 0);
-    assert!(
-        matches!(s.quote_blow("idea", "Ultimate", false).await, Err(QuoteErr::Seat(p)) if p[0].outcome == CliOutcome::TooBig)
+    let cfg = phase3_config(t.path(), &server.base_url, "overflow");
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    let folder = OutputDir::create(t.path(), "later-overflow").unwrap();
+    cmd.send(Cmd::Restore(Box::new(Restore {
+        idea: "idea".into(),
+        dir: folder,
+        plans: vec![Some("a".into()), Some("b".into())],
+        ultimate: Some(support::full_prd("Ultimate", 130)),
+    })))
+    .unwrap();
+    cmd.send(Cmd::PrepareBlow).unwrap();
+    while !matches!(
+        event(&mut rx).await,
+        Ev::Quote {
+            kind: Kind::Blow,
+            ..
+        }
+    ) {}
+    cmd.send(Cmd::Approve).unwrap();
+    while !matches!(event(&mut rx).await, Ev::Rule(RuleEv::Failed { .. })) {}
+    cmd.send(Cmd::Seat(SeatCommand::UseOpenRouter {
+        kind: Kind::Blow,
+        seat: "member:fake".into(),
+    }))
+    .unwrap();
+    loop {
+        if let Ev::SeatIssue {
+            kind: Kind::Blow,
+            problems,
+        } = event(&mut rx).await
+        {
+            assert_eq!(problems.len(), 1);
+            assert_eq!(problems[0].seat, "member:peer");
+            assert_eq!(problems[0].outcome, CliOutcome::TooBig);
+            break;
+        }
+    }
+    assert_eq!(
+        std::fs::read_to_string(t.path().join("fixture/spawns"))
+            .unwrap()
+            .lines()
+            .count(),
+        2
     );
-    assert!(!t.path().join("fixture/spawns").exists());
+    assert!(server.chat_bodies().is_empty());
 }
 #[tokio::test]
 async fn phase3_fully_routed_later_estimate_is_zero_with_nonzero_counterfactual() {
@@ -2592,6 +2630,9 @@ async fn phase3_run_estimates_accumulate_approved_stages_only() {
     assert_eq!(combined.stage_estimates.len(), 2);
     assert!(combined.counterfactual_typical_micros.unwrap() > writer);
     assert_eq!(combined.estimated_saving_pct, Some(100));
+    // A combine retry is approved again, without inventing a second saved deliverable.
+    s.approve_seat_estimate(Kind::Combine, &folder.path);
+    assert_eq!(read(), combined);
     s.quote_blow("idea", "Ultimate", false).await.unwrap();
     assert_eq!(
         read(),
@@ -2711,4 +2752,367 @@ async fn phase3_retry_and_blow_quotes_hold_routed_paid_bounds_once() {
         assert!(server.chat_bodies().is_empty());
         assert!(!t.path().join("fixture/spawns").exists());
     }
+}
+
+#[tokio::test]
+async fn phase3_late_check_remembers_provider_overflow_below_token_limit() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let cfg = phase3_config(t.path(), &server.base_url, "overflow");
+    let (s, _) = shared_fixture(cfg, t.path());
+    let (_, _, pending) = s.quote_blow("idea", "Ultimate", false).await.unwrap();
+    let findings = format!(
+        "### D1. Scope\n- Quote: \"Ultimate section 3 body.\"\n- Problem: {}\n- Fix: define offline\n",
+        "finding ".repeat(1000)
+    );
+    let user = prompts::ruling_user_message_for(Mode::Plan, "idea", "Ultimate", &[&findings]);
+    let system = s.system_for();
+    let plan = pending.leader;
+    let size = s.seat_size(CliKind::Codex, &system, &user, plan.max_tokens);
+    assert!(size.est_tokens < size.limit_tokens);
+    let step = Step {
+        model: plan.model.clone(),
+        plan,
+    };
+    let first = s
+        .run_chain(
+            std::slice::from_ref(&step),
+            Some(system.clone()),
+            user.clone(),
+            true,
+            "ruling",
+            |_| {},
+            |_| {},
+            |_| {},
+        )
+        .await;
+    assert_eq!(first.cli, Some(CliOutcome::Overflow));
+    // The next Blow quote's small known-input check fits, but the complete prompt is remembered.
+    s.quote_blow("idea", "Ultimate", false).await.unwrap();
+    let second = s
+        .run_chain(
+            &[step],
+            Some(system),
+            user,
+            true,
+            "ruling",
+            |_| {},
+            |_| {},
+            |_| {},
+        )
+        .await;
+    assert_eq!(second.cli, Some(CliOutcome::TooBig));
+    assert_eq!(
+        std::fs::read_to_string(t.path().join("fixture/spawns"))
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+}
+#[tokio::test]
+async fn phase3_fallback_count_requires_hold_and_dispatch() {
+    for skip_call in [false, true] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/repair", "vendor/fallback"])
+                .await;
+        let mut cfg = config(t.path(), &server.base_url, "quota");
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        if !skip_call {
+            cfg.daily_max_usd = 0.;
+        }
+        let (s, _) = shared_fixture(cfg, t.path());
+        let (_, _, prepared) = s.quote_members("idea").await.unwrap();
+        let plan = &prepared.runs[0].plan;
+        let catalog = s.catalog().await.unwrap();
+        let mut steps = vec![Step {
+            model: plan.model.clone(),
+            plan: plan.clone(),
+        }];
+        steps.extend(
+            s.seat_paid_steps(&catalog, plan, "vendor/own", 100)
+                .unwrap(),
+        );
+        let folder = OutputDir::create(t.path(), "fallback-count").unwrap();
+        *s.run_folder.lock().unwrap() = Some(folder.path.clone());
+        files::write_costs(
+            &folder.path,
+            &files::RunCosts {
+                cli: Some(Default::default()),
+                ..Default::default()
+            },
+        );
+        let (skip_tx, skip_rx) = watch::channel(false);
+        let _ = s
+            .run_chain_skippable(
+                &steps,
+                Some(s.system_for()),
+                s.member_user("idea"),
+                true,
+                "writer",
+                |_| {},
+                |a| {
+                    if skip_call && a.step == 1 {
+                        skip_tx.send(true).unwrap();
+                    }
+                },
+                |_| {},
+                Some(skip_rx),
+            )
+            .await;
+        let costs: files::RunCosts =
+            serde_json::from_slice(&std::fs::read(folder.costs_file()).unwrap()).unwrap();
+        assert_eq!(costs.cli.unwrap().seat_fallbacks, 0);
+        assert!(server.chat_bodies().is_empty());
+    }
+}
+#[tokio::test]
+async fn phase3_cancelled_cli_turn_is_explicitly_recorded() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let cfg = config(t.path(), &server.base_url, "hang");
+    let (s, _) = shared_fixture(cfg, t.path());
+    let (_, _, prepared) = s.quote_members("idea").await.unwrap();
+    let folder = OutputDir::create(t.path(), "cancel-record").unwrap();
+    *s.run_folder.lock().unwrap() = Some(folder.path.clone());
+    let step = Step {
+        model: prepared.runs[0].plan.model.clone(),
+        plan: prepared.runs[0].plan.clone(),
+    };
+    let steps = [step];
+    let (skip_tx, skip_rx) = watch::channel(false);
+    let work = s.run_chain_skippable(
+        &steps,
+        Some(s.system_for()),
+        s.member_user("idea"),
+        true,
+        "writer",
+        |_| {},
+        |_| {},
+        |_| {},
+        Some(skip_rx),
+    );
+    tokio::pin!(work);
+    tokio::select! { _ = &mut work => panic!("call did not wait"), () = async { while !t.path().join("fixture/spawns").exists() { tokio::time::sleep(Duration::from_millis(10)).await; } } => {} }
+    skip_tx.send(true).unwrap();
+    work.await;
+    tokio::time::timeout(Duration::from_secs(4), async {
+        loop {
+            if let Ok(bytes) = std::fs::read(folder.costs_file()) {
+                let costs: files::RunCosts = serde_json::from_slice(&bytes).unwrap();
+                if let Some(record) = costs.cli
+                    && !record.turns.is_empty()
+                {
+                    assert_eq!(record.cli_calls, 1);
+                    assert_eq!(record.turns[0]["outcome"], "cancelled");
+                    break;
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn phase3_routed_member_does_not_warm_openrouter_leader_baseline() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut entry = support::price_entry("vendor/own", "0.000001", "0.000004");
+    entry["pricing"]["input_cache_read"] = serde_json::json!("0.0000001");
+    entry["pricing"]["input_cache_write"] = serde_json::json!("0.00000125");
+    server.set_listing(serde_json::json!({"data": [entry, support::price_entry("vendor/peer", "0.000001", "0.000004"), support::price_entry("vendor/repair", "0.000001", "0.000004")]}));
+    let cfg = phase3_config(t.path(), &server.base_url, "success");
+    let (s, _) = shared_fixture(cfg, t.path());
+    let pack = Arc::new(codepack::Pack::from_saved(
+        "cache-test",
+        t.path(),
+        "cache data ".repeat(2000),
+    ));
+    *s.code.lock().unwrap() = Some(Arc::new(CodeCtx {
+        job: CodeJob {
+            mode: Mode::Feature,
+            repo: t.path().into(),
+            opts: Default::default(),
+            feature: "feature".into(),
+            context: None,
+        },
+        text: pack.text.clone(),
+        tokens: pack.tokens,
+        est_tokens: pack.est_tokens,
+        chars: pack.chars(),
+        pack,
+        idea: "feature".into(),
+        evidence: None,
+        images: Arc::new(Vec::new()),
+    }));
+    let catalog = s.catalog().await.unwrap();
+    let (_, pending) = s
+        .quote_combine(
+            "idea",
+            vec![("a".into(), "a".into()), ("b".into(), "b".into())],
+            false,
+        )
+        .await
+        .unwrap();
+    let info = catalog.priced("vendor/own").unwrap();
+    let chars = pending.user.chars().count() + s.system_for().chars().count();
+    let worst = s
+        .plan_with(info, chars, pending.plan.max_tokens, money::LEADER_EFFORT)
+        .unwrap()
+        .max_micros;
+    let expected = money::usd_up(money::typical_call_usd(
+        info,
+        money::input_tokens(chars),
+        s.ctx().unwrap().tokens,
+        false,
+        money::TYPICAL_COMBINE_OUT,
+    ))
+    .min(worst);
+    let hot = money::usd_up(money::typical_call_usd(
+        info,
+        money::input_tokens(chars),
+        s.ctx().unwrap().tokens,
+        true,
+        money::TYPICAL_COMBINE_OUT,
+    ))
+    .min(worst);
+    assert!(expected > hot, "fixture must distinguish cold from warm");
+    let estimate = s
+        .seat_baseline
+        .lock()
+        .unwrap()
+        .get("Combine")
+        .unwrap()
+        .clone();
+    assert_eq!(estimate.counterfactual, Some(expected));
+}
+#[tokio::test]
+async fn phase3_leader_capacity_choice_precedes_writer_dispatch() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    // Writer prompts fit, expected two-writer combine plus leader answer does not.
+    cfg.cli.token_limits.insert(CliKind::Codex, 19_000);
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    loop {
+        if let Ev::SeatIssue {
+            kind: Kind::Members,
+            problems,
+        } = event(&mut rx).await
+        {
+            assert_eq!(problems[0].seat, "leader");
+            assert!(
+                problems[0]
+                    .detail
+                    .contains("OpenRouter leader upper bound: $")
+            );
+            let options = problems[0].stage_options(Kind::Members, false);
+            assert_eq!(options.len(), 3);
+            assert!(options[0].contains("recommended"));
+            assert!(options[1].contains("fewer writers"));
+            assert_eq!(options[2], "Cancel");
+            break;
+        }
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+    cmd.send(Cmd::Seat(SeatCommand::UseOpenRouter {
+        kind: Kind::Members,
+        seat: "leader".into(),
+    }))
+    .unwrap();
+    while !matches!(
+        event(&mut rx).await,
+        Ev::Quote {
+            kind: Kind::Members,
+            ..
+        }
+    ) {}
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+
+#[test]
+#[cfg(unix)]
+fn phase3_unrouted_run_json_keeps_original_mode() {
+    use std::os::unix::fs::PermissionsExt;
+    let t = workspace::test_dir();
+    files::write_costs(t.path(), &files::RunCosts::default());
+    assert_eq!(
+        std::fs::metadata(t.path().join("run.json"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777,
+        0o644
+    );
+}
+#[test]
+fn phase3_muse_usage_retains_reported_tokens_without_inventing_cache_writes() {
+    let parsed = cli_seats::events::line(cli_seats::events::EventShape::MuseJson, r#"{"schema_version":1,"payload_schema_version":1,"payload_type":"run.usage","payload":{"models":[{"input_tokens":100963,"output_tokens":4039,"cached_tokens":0}]}}"#).unwrap();
+    let usage = parsed.usage.unwrap();
+    assert_eq!(usage.prompt_tokens, Some(100963));
+    assert_eq!(usage.completion_tokens, Some(4039));
+    let cache = usage.cache.unwrap();
+    assert_eq!(cache.read, Some(0));
+    assert_eq!(cache.write, None);
+}
+#[tokio::test]
+async fn phase3_fewer_writers_reprices_without_starting_any_writer() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    for nick in ["third", "fourth", "fifth"] {
+        cfg.members.push(Member {
+            nick: nick.into(),
+            model: "vendor/own".into(),
+        });
+        cfg.seats
+            .insert(cli_seats::member_seat(nick), CliKind::Codex);
+    }
+    cfg.cli.token_limits.insert(CliKind::Codex, 40_000);
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    let mut choices = 0;
+    loop {
+        match event(&mut rx).await {
+            Ev::SeatIssue {
+                kind: Kind::Members,
+                problems,
+            } => {
+                assert_eq!(problems[0].seat, "leader");
+                choices += 1;
+                assert!(choices <= 3);
+                cmd.send(Cmd::Seat(SeatCommand::FewerWriters)).unwrap();
+            }
+            Ev::Quote {
+                kind: Kind::Members,
+                skipped,
+                ..
+            } => {
+                assert!(choices > 0);
+                assert!(!skipped.is_empty());
+                break;
+            }
+            _ => {}
+        }
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+    assert!(server.chat_bodies().is_empty());
 }

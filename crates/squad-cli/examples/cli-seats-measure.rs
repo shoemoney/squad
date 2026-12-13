@@ -3,12 +3,13 @@ use squad::{modes::Mode, prompts};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().collect();
     if args.len() != 3 {
-        return Err("Usage: cli-seats-measure RUN_FOLDER plan|feature; Next: choose a folder and mode, or exit".into());
+        return Err("Usage: cli-seats-measure RUN_FOLDER plan|feature|review; Next: choose a folder and mode, or exit".into());
     }
     let mode = match args[2].as_str() {
         "plan" => Mode::Plan,
         "feature" => Mode::Feature,
-        _ => return Err("Mode must be plan or feature".into()),
+        "review" => Mode::Review,
+        _ => return Err("Mode must be plan, feature or review".into()),
     };
     let mut entries = Vec::new();
     for file in std::fs::read_dir(&args[1])? {
