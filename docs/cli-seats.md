@@ -172,6 +172,8 @@ consent pickers, counting spawns and admission.
   not run; it contains no real status-response captures to turn into fixtures.
 - Confirmation and health APIs take injected settings/environment. Confirmation
   returns a draft without saving; later pickers own consent and persistence.
+  Confirmation failures, including timeout and spawn errors, give a repair/retry
+  step, with OpenRouter and exit choices when no specific next step is available.
 - Parsing is syntax-only and never opens configured programs. `config::load`
   removes extensionless script pins without an interpreter after a bounded header
   inspection. The use-time integrity check independently refuses incomplete pins;

@@ -369,6 +369,15 @@ pub fn interpreter(
         check_path(Path::new(parts[0]), launch).map(Some)
     }
 }
+fn confirmation_error(message: String) -> String {
+    if message.to_ascii_lowercase().contains("next:") {
+        message
+    } else {
+        format!(
+            "{message}. Next: check the installation and path, then confirm again (recommended); keep OpenRouter, or return to exit."
+        )
+    }
+}
 pub struct ProbeControl<'a> {
     pub cancel: &'a CancellationToken,
     pub budget: Duration,
@@ -443,7 +452,7 @@ pub async fn confirm_with(
     };
     let ws = workspace::Workspace::create(kind, "confirm", env, settings, false, cancel)
         .await
-        .map_err(|e| e.message)?;
+        .map_err(|e| confirmation_error(e.message))?;
     let ws = std::sync::Arc::new(ws);
     let integrity = Integrity::check_cached(kind, &pin, &cache).await;
     let result = match integrity {
@@ -465,7 +474,8 @@ pub async fn confirm_with(
         )),
     };
     let clean = workspace::Workspace::finish_shared(ws);
-    let out = workspace::combine_finish(result, clean).map_err(|e| e.message)?;
+    let out =
+        workspace::combine_finish(result, clean).map_err(|e| confirmation_error(e.message))?;
     if !out.status.success() {
         return Err("CLI --version failed; nothing was pinned; next: repair the installation and confirm again".into());
     }
@@ -478,6 +488,7 @@ pub async fn confirm_with(
     }
     Ok(pin)
 }
+
 pub fn pin_lines(kind: CliKind, pin: &Pin) -> Vec<(String, String)> {
     let prefix = format!("SQUAD_CLI_{}_", kind.env_name());
     let mut lines = vec![
@@ -1150,6 +1161,7 @@ mod tests {
         .await
         .unwrap_err();
         assert!(e.contains("timed out"));
+        assert!(e.contains("Next:") && e.contains("keep OpenRouter") && e.contains("exit"));
         assert!(start.elapsed() < Duration::from_secs(2));
         assert_eq!(fs::read_dir(t.path().join("squad-cli")).unwrap().count(), 0);
     }
