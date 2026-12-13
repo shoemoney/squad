@@ -130,6 +130,7 @@ pub enum Screen {
     Repo,
     /// Some model cannot hold the code pack: pick a way out.
     Fit,
+    SeatIssue,
     /// Fetching prices; nothing is spent yet.
     Pricing(Kind),
     /// The worst-case price is on screen and nothing is sent until the user agrees.
@@ -393,6 +394,9 @@ struct Reader {
 }
 
 pub struct App {
+    seat_issue: Option<(Kind, crate::engine::SeatProblem)>,
+    seat_selected: usize,
+    seat_path: Option<String>,
     look: Look,
     cmd: UnboundedSender<Cmd>,
     pub screen: Screen,
@@ -590,6 +594,9 @@ impl App {
             mode: Mode::Plan,
             repo: None,
             fit: None,
+            seat_issue: None,
+            seat_selected: 0,
+            seat_path: None,
             code_info: None,
             pending_notes: Vec::new(),
             quote_notes: Vec::new(),
@@ -1356,7 +1363,37 @@ impl App {
                     tokens: info.tokens,
                 });
             }
-            Ev::QuoteNote(lines) => self.pending_notes = lines,
+            Ev::Seats(seats) => {
+                self.pending_notes.push(format!(
+                    "{} seats on your plans · $0 OpenRouter · spends plan quota",
+                    seats.cli.len()
+                ));
+                self.pending_notes
+                    .push(match seats.savings.baseline_typical {
+                        Some(n) => format!(
+                            "If these seats were OpenRouter: about {} typical",
+                            crate::money::fmt_usd(n)
+                        ),
+                        None => "OpenRouter baseline unavailable".into(),
+                    });
+                for line in seats.cli {
+                    self.pending_notes.push(format!(
+                        "{}: {} · {} · {}",
+                        line.who,
+                        line.kind.bin_name(),
+                        line.model,
+                        line.version
+                    ));
+                }
+            }
+            Ev::SeatIssue { kind, problems } => {
+                self.yolo_run = false;
+                self.yolo_paused = true;
+                self.seat_issue = problems.into_iter().next().map(|p| (kind, p));
+                self.seat_selected = 0;
+                self.screen = Screen::SeatIssue;
+            }
+            Ev::QuoteNote(lines) => self.pending_notes.extend(lines),
             Ev::Fit(report) => self.fit_asked(report),
             // Only the MCP server asks for an estimate.
             Ev::Estimate { .. } => {}
@@ -2184,6 +2221,7 @@ impl App {
             Screen::Idea => self.key_idea(key),
             Screen::Repo => self.key_repo(key),
             Screen::Fit => self.key_fit(key),
+            Screen::SeatIssue => self.key_seat(key),
             Screen::Pricing(_) => {
                 // Enter and 1 keep waiting (the recommended step); Esc and 2 cancel.
                 if matches!(key.code, KeyCode::Esc | KeyCode::Char('2')) {
@@ -3561,6 +3599,7 @@ impl App {
             Screen::Idea => self.draw_idea(area, buf),
             Screen::Repo => self.draw_repo(area, buf),
             Screen::Fit => self.draw_fit(area, buf),
+            Screen::SeatIssue => self.draw_seat(area, buf),
             Screen::Pricing(kind) => self.draw_pricing(area, buf, kind),
             Screen::Consent(_) => self.draw_consent(area, buf),
             Screen::Results => self.draw_results(area, buf),
@@ -3703,6 +3742,160 @@ impl App {
             return;
         }
         repo.draw(&theme, body, buf);
+    }
+
+    fn seat_options(&self) -> Vec<String> {
+        self.seat_issue
+            .as_ref()
+            .map(|(kind, p)| {
+                p.options(
+                    *kind == Kind::Members
+                        && self.folder.is_none()
+                        && p.seat.starts_with("member:"),
+                )
+            })
+            .unwrap_or_default()
+    }
+    fn key_seat(&mut self, key: KeyEvent) {
+        if let Some(path) = &mut self.seat_path {
+            match key.code {
+                KeyCode::Esc => self.seat_path = None,
+                KeyCode::Backspace => {
+                    path.pop();
+                }
+                KeyCode::Char(c) => path.push(c),
+                KeyCode::Enter => {
+                    let path = PathBuf::from(path.as_str());
+                    if let Some((kind, p)) = &self.seat_issue {
+                        let kind = *kind;
+                        let cli = p.kind;
+                        self.send(Cmd::SeatPin { kind, cli, path });
+                        self.seat_path = None;
+                        self.screen = Screen::Pricing(kind);
+                    }
+                }
+                _ => {}
+            }
+            return;
+        }
+        let options = self.seat_options();
+        if options.is_empty() {
+            self.screen = Screen::Results;
+            return;
+        }
+        match key.code {
+            KeyCode::Up => self.seat_selected = self.seat_selected.saturating_sub(1),
+            KeyCode::Down => self.seat_selected = (self.seat_selected + 1).min(options.len() - 1),
+            KeyCode::Esc => {
+                self.seat_issue = None;
+                self.screen = if self.folder.is_some() {
+                    Screen::Results
+                } else {
+                    self.input_screen()
+                };
+            }
+            KeyCode::Enter => {
+                let Some((kind, p)) = self.seat_issue.clone() else {
+                    return;
+                };
+                let option = &options[self.seat_selected];
+                let cmd = if option.starts_with("Use this seat") {
+                    Some(Cmd::SeatUseOpenRouter {
+                        kind,
+                        seat: p.seat.clone(),
+                    })
+                } else if option.starts_with("Leave this seat out") {
+                    Some(Cmd::SeatSkip {
+                        kind,
+                        seat: p.seat.clone(),
+                    })
+                } else if option.starts_with("Check again") {
+                    Some(Cmd::SeatRecheck { kind })
+                } else if option.starts_with("Prove this version") {
+                    Some(Cmd::SeatProve { kind, cli: p.kind })
+                } else if option.starts_with("Leave out the tests") {
+                    Some(Cmd::FitNoTests)
+                } else {
+                    None
+                };
+                if let Some(cmd) = cmd {
+                    self.seat_issue = None;
+                    self.send(cmd);
+                    self.screen = Screen::Pricing(kind);
+                } else if option.starts_with("Back") {
+                    self.seat_issue = None;
+                    self.screen = if self.folder.is_some() {
+                        Screen::Results
+                    } else {
+                        self.input_screen()
+                    };
+                } else if option.starts_with("Confirm the CLI") {
+                    self.seat_path = Some(
+                        p.candidate
+                            .as_ref()
+                            .map(|p| p.display().to_string())
+                            .unwrap_or_default(),
+                    );
+                } else if option.starts_with("Sign in with your plan") {
+                    self.notice = Some(format!(
+                        "Run this yourself: {}. Then choose Check again. OpenRouter and Back remain available.",
+                        p.kind.login_command()
+                    ));
+                } else {
+                    self.notice = Some(format!(
+                        "{} Next: remove the named file yourself, choose Check again, or Back.",
+                        p.detail
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+    fn draw_seat(&mut self, area: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let body = frame(
+            &theme,
+            area,
+            buf,
+            "Squad · CLI seat needs attention",
+            &[("↑/↓", "Choose"), ("Enter", "Select"), ("Esc", "Back")],
+        );
+        let mut lines = Vec::new();
+        if let Some(path) = &self.seat_path {
+            lines.push(Line::raw("Confirm the exact program path. Enter runs its --version in a private home; Esc returns without a write."));
+            lines.push(Line::raw(format!("> {path}")));
+            Paragraph::new(lines)
+                .wrap(Wrap { trim: false })
+                .render(body, buf);
+            return;
+        }
+        if let Some((_, p)) = &self.seat_issue {
+            lines.push(Line::raw(format!(
+                "{} on {}: {:?}",
+                p.who,
+                p.kind.bin_name(),
+                p.outcome
+            )));
+            lines.push(Line::raw(p.detail.clone()));
+            lines.push(Line::raw(
+                "Nothing is sent until you choose; OpenRouter is priced before approval.",
+            ));
+        }
+        if let Some(n) = &self.notice {
+            lines.push(Line::raw(n.clone()));
+        }
+        lines.push(Line::raw(""));
+        for (i, option) in self.seat_options().iter().enumerate() {
+            lines.push(Line::raw(format!(
+                "{} {}. {}",
+                if i == self.seat_selected { "▶" } else { " " },
+                i + 1,
+                option
+            )));
+        }
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .render(body, buf);
     }
 
     fn draw_fit(&mut self, area: Rect, buf: &mut Buffer) {
@@ -6855,5 +7048,51 @@ mod cost_text_tests {
             unknown: false,
         };
         assert_eq!(cost_text(&spent), "$0.0012");
+    }
+}
+
+#[cfg(test)]
+mod seat_tests {
+    use super::*;
+    #[test]
+    fn seat_issue_pauses_yolo_and_openrouter_always_reprices() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.yolo_run = true;
+        let p = crate::engine::SeatProblem {
+            seat: "member:fake".into(),
+            who: "fake".into(),
+            kind: crate::cli_seats::CliKind::Codex,
+            outcome: crate::cli_seats::health::CliOutcome::Quota,
+            detail: "quota".into(),
+            candidate: None,
+            size: None,
+            openrouter_model: "v/m".into(),
+            openrouter_worst: None,
+        };
+        app.engine(Ev::SeatIssue {
+            kind: Kind::Retry(0),
+            problems: vec![p],
+        });
+        assert!(!app.yolo_run);
+        assert!(app.yolo_paused);
+        assert_eq!(app.seat_selected, 0);
+        assert!(app.seat_options()[0].contains("recommended"));
+        assert!(
+            !app.seat_options()
+                .iter()
+                .any(|s| s.contains("Leave this seat out"))
+        );
+        app.seat_selected = 1;
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::SeatUseOpenRouter {
+                kind: Kind::Retry(0),
+                ..
+            }
+        ));
+        assert!(matches!(app.screen, Screen::Pricing(Kind::Retry(0))));
+        assert!(rx.try_recv().is_err(), "no approval sent by YOLO");
     }
 }

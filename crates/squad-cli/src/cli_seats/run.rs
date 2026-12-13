@@ -87,7 +87,7 @@ pub(crate) async fn probe_checked(
     tokio::spawn(async move {
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
         supervise(
-            &pin, &refs, &ws, &settings, &stop, budget, &integrity, None, None,
+            &pin, &refs, &ws, &settings, &stop, budget, &integrity, None, None, None,
         )
         .await
     })
@@ -131,11 +131,293 @@ pub(super) async fn proof(
             &integrity,
             input.as_deref(),
             counter.as_ref(),
+            None,
         )
         .await
     })
     .await
     .map_err(|_| workspace::Error::new(CliOutcome::LocalFailure, "CLI proof supervisor failed"))?
+}
+struct WriterStream {
+    shape: super::events::EventShape,
+    tx: tokio::sync::mpsc::UnboundedSender<crate::openrouter::Delta>,
+    key: crate::config::ApiKey,
+}
+async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
+    mut r: R,
+    data: &mut Vec<u8>,
+    stream: Option<&WriterStream>,
+) -> std::io::Result<()> {
+    let Some(stream) = stream else {
+        return drain(r, data, 32 * 1024 * 1024).await;
+    };
+    let mut block = [0; 8192];
+    let mut pending = Vec::new();
+    loop {
+        let n = if stream.shape.streams() {
+            tokio::time::timeout(crate::openrouter::IDLE_TIMEOUT, r.read(&mut block))
+                .await
+                .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "idle"))??
+        } else {
+            r.read(&mut block).await?
+        };
+        if data.len() + n > 32 * 1024 * 1024 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "stdout cap",
+            ));
+        }
+        data.extend_from_slice(&block[..n]);
+        if stream.shape.streams() {
+            pending.extend_from_slice(&block[..n]);
+            while let Some(end) = pending.iter().position(|b| *b == b'\n') {
+                if end > 1024 * 1024 {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "event cap",
+                    ));
+                }
+                emit_event(stream, &pending[..end])?;
+                pending.drain(..=end);
+            }
+            if pending.len() > 1024 * 1024 {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "event cap",
+                ));
+            }
+        }
+        if n == 0 {
+            if !pending.is_empty() {
+                emit_event(stream, &pending)?;
+            }
+            return Ok(());
+        }
+    }
+}
+fn emit_event(stream: &WriterStream, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(p) = super::events::line(stream.shape, &String::from_utf8_lossy(bytes)) {
+        if p.tool_call {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "tool event",
+            ));
+        }
+        let _ = stream.tx.send(crate::openrouter::Delta {
+            text: stream.key.redact(&p.text),
+            reasoning: stream.key.redact(&p.thinking),
+        });
+    }
+    Ok(())
+}
+/// Size includes the actual pack and fixed framing, measured as UTF-8 bytes.
+pub fn user_text(user: &str, nonce: &str) -> String {
+    format!("{user}{}", super::extract::instructions(nonce))
+}
+pub fn body_bytes(prefix: Option<&str>, system: &str, user: &str) -> usize {
+    prefix.map_or(0, str::len) + system.len() + user_text(user, "0000000000000000").len() + 4
+}
+fn failure(error: workspace::Error) -> crate::openrouter::CallError {
+    crate::openrouter::CallError {
+        cli: Some(error.outcome),
+        message: error.message,
+        sent: crate::openrouter::Sent::No,
+        usage: None,
+        status: None,
+        retry_after: None,
+    }
+}
+/// The waiter owns cancellation; the supervisor owns its permit and private home through cleanup.
+#[allow(clippy::too_many_arguments)]
+pub async fn call(
+    call: &super::CliCall,
+    prefix: Option<&str>,
+    system: &str,
+    user: &str,
+    max_tokens: u64,
+    settings: &CliSettings,
+    env: &std::collections::BTreeMap<String, String>,
+    semaphore: std::sync::Arc<tokio::sync::Semaphore>,
+    key: &crate::config::ApiKey,
+    on_delta: impl FnMut(crate::openrouter::Delta),
+) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
+    call_with_nonce(
+        call, prefix, system, user, max_tokens, settings, env, semaphore, key, None, on_delta,
+    )
+    .await
+}
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn call_with_nonce(
+    call: &super::CliCall,
+    prefix: Option<&str>,
+    system: &str,
+    user: &str,
+    max_tokens: u64,
+    settings: &CliSettings,
+    env: &std::collections::BTreeMap<String, String>,
+    semaphore: std::sync::Arc<tokio::sync::Semaphore>,
+    key: &crate::config::ApiKey,
+    nonce: Option<&str>,
+    mut on_delta: impl FnMut(crate::openrouter::Delta),
+) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
+    if settings.off || !super::admitted(call.kind, settings) {
+        return Err(failure(workspace::Error::new(
+            CliOutcome::NotAdmitted,
+            call.kind.missing_proof(),
+        )));
+    }
+    let stop = CancellationToken::new();
+    let _wait = ProbeWait(stop.clone());
+    let call = call.clone();
+    let settings = settings.clone();
+    let env = env.clone();
+    let key = key.clone();
+    let nonce = nonce
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("{:016x}", rand::random::<u64>()));
+    let tail = user_text(user, &nonce);
+    let input = format!("{}\n\n{system}\n\n{tail}", prefix.unwrap_or_default());
+    if body_bytes(prefix, system, user) > settings.max_prompt_bytes {
+        return Err(failure(workspace::Error::new(
+            CliOutcome::TooBig,
+            "CLI prompt exceeds the configured byte cap. Nothing was sent.",
+        )));
+    }
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let mut task = tokio::spawn(async move {
+        let _permit = tokio::select! {
+            _ = stop.cancelled() => return Err(workspace::Error::new(CliOutcome::Cancelled,"Cancelled while waiting for the CLI")),
+            p = semaphore.acquire_owned() => p.map_err(|_| workspace::Error::new(CliOutcome::LocalFailure,"CLI queue closed"))?,
+        };
+        let integrity = detect::Integrity::check(call.kind, &call.pin)
+            .await
+            .ok_or_else(|| {
+                workspace::Error::new(CliOutcome::Unconfirmed, "CLI pin changed; confirm again")
+            })?;
+        let ws = std::sync::Arc::new(
+            Workspace::create(call.kind, &call.seat, &env, &settings, true, &stop).await?,
+        );
+        let result = async {
+            let args = writer_args(&call, &ws, &settings)?;
+            ws.write_prompt(&input)?;
+            let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+            let data = crate::config::data_dir(&env).ok_or_else(|| {
+                workspace::Error::new(
+                    CliOutcome::LocalFailure,
+                    "Cannot save daily CLI count. Nothing was sent.",
+                )
+            })?;
+            let counter = super::calls::CallCounter::open(&data);
+            let stream = WriterStream {
+                shape: super::events::EventShape::CodexJson,
+                tx,
+                key: key.clone(),
+            };
+            let budget = call.budget.min(settings.timeout).min(Duration::from_millis(
+                crate::openrouter::entry_generation_timeout_ms(max_tokens),
+            ));
+            let output = supervise(
+                &call.pin,
+                &refs,
+                &ws,
+                &settings,
+                &stop,
+                budget,
+                &integrity,
+                Some(&input),
+                Some(&counter),
+                Some(&stream),
+            )
+            .await?;
+            let stderr = key.redact(&String::from_utf8_lossy(&output.stderr));
+            if !output.status.success() {
+                return Err(workspace::Error::new(
+                    super::health::classify(call.kind, output.status.code(), &stderr),
+                    stderr,
+                ));
+            }
+            let raw = key.redact(&String::from_utf8_lossy(&output.stdout));
+            let mut text = String::new();
+            for raw in raw.lines() {
+                if let Some(p) = super::events::line(stream.shape, raw) {
+                    if p.tool_call {
+                        return Err(workspace::Error::new(
+                            CliOutcome::Safety,
+                            "Tool event; answer discarded",
+                        ));
+                    }
+                    if let Some(error) = p.error {
+                        return Err(workspace::Error::new(
+                            super::health::classify(call.kind, None, &error),
+                            error,
+                        ));
+                    }
+                    text.push_str(&p.text);
+                }
+            }
+            let text = super::extract::answer(&text, &nonce).map_err(|o| {
+                workspace::Error::new(
+                    o,
+                    "CLI answer did not contain one nonempty call-nonce answer pair",
+                )
+            })?;
+            Ok(crate::openrouter::Completion {
+                text,
+                served_model: call.model.clone(),
+                ..Default::default()
+            })
+        }
+        .await;
+        workspace::combine_finish(result, Workspace::finish_shared(ws))
+    });
+    loop {
+        tokio::select! {
+            Some(delta) = rx.recv() => on_delta(delta),
+            result = &mut task => {
+                while let Ok(delta) = rx.try_recv() { on_delta(delta); }
+                return result.map_err(|_| failure(workspace::Error::new(CliOutcome::LocalFailure,"CLI supervisor failed")))?.map_err(failure);
+            }
+        }
+    }
+}
+fn writer_args(
+    call: &super::CliCall,
+    ws: &Workspace,
+    settings: &CliSettings,
+) -> Result<Vec<String>, workspace::Error> {
+    #[cfg(test)]
+    if settings.fake {
+        let mut args: Vec<String> = [
+            "exec",
+            "--disable",
+            "shell_tool",
+            "--disable",
+            "apply_patch",
+            "--sandbox",
+            "read-only",
+            "--skip-git-repo-check",
+            "--ephemeral",
+            "--ignore-rules",
+            "--json",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        if let Some(model) = &call.model {
+            args.extend(["--model".into(), model.clone()]);
+        }
+        args.push("-".into());
+        return Ok(args);
+    }
+    let _ = settings;
+    call.kind
+        .argv(call, &ws.dir)
+        .map(|(args, _)| {
+            args.iter()
+                .map(|s| s.to_string_lossy().into_owned())
+                .collect()
+        })
+        .map_err(|e| workspace::Error::new(CliOutcome::NotAdmitted, e))
 }
 #[allow(clippy::too_many_arguments)]
 async fn supervise(
@@ -148,6 +430,7 @@ async fn supervise(
     integrity: &detect::Integrity,
     input: Option<&str>,
     counter: Option<&super::calls::CallCounter>,
+    stream: Option<&WriterStream>,
 ) -> Result<Output, workspace::Error> {
     if budget.is_zero() {
         return Err(workspace::Error::new(
@@ -254,7 +537,7 @@ async fn supervise(
         {
             let streams = async {
                 tokio::try_join!(
-                    drain(stdout, &mut out, 32 * 1024 * 1024),
+                    drain_output(stdout, &mut out, stream),
                     drain(stderr, &mut err, 64 * 1024),
                     async {
                         if let Some(mut stdin) = stdin {
@@ -283,6 +566,8 @@ async fn supervise(
         _ = cancel.cancelled() => Err(workspace::Error::new(CliOutcome::Cancelled, "CLI probe cancelled")),
         r = tokio::time::timeout(budget, work) => match r {
             Ok(Ok(output)) => Ok(output),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI emitted a tool event; answer discarded")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, "CLI probe output exceeded its cap")),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
@@ -844,5 +1129,265 @@ mod cleanup_tests {
             assert!(!running(pid));
             assert!(!scratch.exists());
         }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod writer_tests {
+    use super::*;
+    use crate::cli_seats::{CliCall, CliKind, fakecli};
+    fn fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+    ) {
+        let bin = fakecli::write(&t.join("fixture"), mode);
+        let interp = fakecli::interpreter();
+        let pin = Pin {
+            sha256: detect::hash(&bin).unwrap(),
+            bin: bin.clone(),
+            version: "synthetic-1".into(),
+            runtime_sha256: None,
+            interp_sha256: detect::hash(&interp),
+            interp: Some(interp),
+        };
+        (
+            CliCall {
+                kind: CliKind::Codex,
+                seat: "member:fake".into(),
+                bin,
+                pin,
+                model: None,
+                budget: Duration::from_secs(5),
+            },
+            CliSettings {
+                fake: true,
+                ..Default::default()
+            },
+            fakecli::env(t),
+        )
+    }
+    async fn invoke(
+        c: &CliCall,
+        s: &CliSettings,
+        e: &std::collections::BTreeMap<String, String>,
+        prefix: Option<&str>,
+    ) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
+        call(
+            c,
+            prefix,
+            "system",
+            "user",
+            16000,
+            s,
+            e,
+            std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            &crate::config::ApiKey::new("synthetic-key".into()),
+            |_| {},
+        )
+        .await
+    }
+    #[tokio::test]
+    async fn writer_large_pack_argv_env_stream_and_cleanup() {
+        let t = workspace::test_dir();
+        let (c, s, e) = fixture(t.path(), "success");
+        let prefix = "a".repeat(6 * 1024 * 1024);
+        let mut deltas = String::new();
+        let out = call(
+            &c,
+            Some(&prefix),
+            "system",
+            "user",
+            16000,
+            &s,
+            &e,
+            std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            &crate::config::ApiKey::new("synthetic-key".into()),
+            |d| deltas.push_str(&d.text),
+        )
+        .await
+        .unwrap();
+        assert_eq!(out.text, "A synthetic PRD with Unicode: café.");
+        assert!(deltas.contains("synthetic PRD"));
+        let record: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(t.path().join("fixture/assert.json")).unwrap())
+                .unwrap();
+        assert!(record["stdin_bytes"].as_u64().unwrap() > 6 * 1024 * 1024);
+        assert!(record["argv"].to_string().len() < 8192);
+        assert_eq!(record["files"], serde_json::json!([]));
+        assert!(record["env"]["OPENROUTER_API_KEY"].is_null());
+        assert!(record["env"]["NODE_OPTIONS"].is_null());
+        assert!(
+            record["env"]["CODEX_HOME"]
+                .as_str()
+                .unwrap()
+                .ends_with(".codex")
+        );
+        assert!(!std::path::Path::new(record["cwd"].as_str().unwrap()).exists());
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("real-home/.codex/auth.json")).unwrap(),
+            "synthetic credential"
+        );
+        assert_eq!(
+            super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                .today(&CancellationToken::new())
+                .await
+                .unwrap(),
+            1
+        );
+    }
+    #[tokio::test]
+    async fn writer_outcomes_and_pin_update() {
+        for (mode, outcome) in [
+            ("quota", CliOutcome::Quota),
+            ("logout", CliOutcome::LoggedOut),
+            ("unknown", CliOutcome::Failed(17)),
+            ("tool", CliOutcome::Safety),
+            ("empty", CliOutcome::NoText),
+            ("protocol", CliOutcome::Protocol),
+            ("update", CliOutcome::Unconfirmed),
+            ("eventcap", CliOutcome::Protocol),
+            ("stderr", CliOutcome::Protocol),
+        ] {
+            let t = workspace::test_dir();
+            let (c, s, e) = fixture(t.path(), mode);
+            let err = invoke(&c, &s, &e, None).await.unwrap_err();
+            assert_eq!(err.cli, Some(outcome), "{mode}: {}", err.message);
+            assert_eq!(err.sent, crate::openrouter::Sent::No);
+            if mode == "update" {
+                assert_eq!(
+                    invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                    Some(CliOutcome::Unconfirmed)
+                );
+            }
+        }
+    }
+    #[tokio::test]
+    async fn queued_cancel_counts_nothing_and_queue_time_is_not_budget() {
+        let t = workspace::test_dir();
+        let (c, s, e) = fixture(t.path(), "success");
+        let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
+        let key = crate::config::ApiKey::new("synthetic-key".into());
+        {
+            let future = call(
+                &c,
+                None,
+                "system",
+                "user",
+                16000,
+                &s,
+                &e,
+                sem.clone(),
+                &key,
+                |_| {},
+            );
+            tokio::pin!(future);
+            assert!(
+                tokio::time::timeout(Duration::from_millis(30), &mut future)
+                    .await
+                    .is_err()
+            );
+        }
+        sem.add_permits(1);
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        assert!(!t.path().join("fixture/spawns").exists());
+        assert_eq!(
+            super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                .today(&CancellationToken::new())
+                .await
+                .unwrap(),
+            0
+        );
+    }
+    #[tokio::test]
+    async fn byte_cap_and_cap_refusal_spawn_nothing() {
+        let t = workspace::test_dir();
+        let (c, mut s, e) = fixture(t.path(), "success");
+        s.max_prompt_bytes = body_bytes(None, "system", "user") - 1;
+        assert_eq!(
+            invoke(&c, &s, &e, None).await.unwrap_err().cli,
+            Some(CliOutcome::TooBig)
+        );
+        s.max_prompt_bytes = usize::MAX;
+        s.daily_max_calls = 0;
+        assert_eq!(
+            invoke(&c, &s, &e, None).await.unwrap_err().cli,
+            Some(CliOutcome::CallCap)
+        );
+        assert!(!t.path().join("fixture/spawns").exists());
+        assert_eq!(body_bytes(None, "é", "界") - body_bytes(None, "e", "x"), 3);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod writer_drop_tests {
+    use super::*;
+    #[tokio::test]
+    async fn running_writer_drop_kills_term_ignoring_helper_and_removes_workspace() {
+        let t = workspace::test_dir();
+        let bin = super::super::fakecli::write(&t.path().join("fixture"), "grandchild");
+        let interp = super::super::fakecli::interpreter();
+        let pin = Pin {
+            sha256: detect::hash(&bin).unwrap(),
+            bin: bin.clone(),
+            version: "synthetic-1".into(),
+            runtime_sha256: None,
+            interp_sha256: detect::hash(&interp),
+            interp: Some(interp),
+        };
+        let call = super::super::CliCall {
+            kind: super::super::CliKind::Codex,
+            seat: "member:cancel".into(),
+            bin,
+            pin,
+            model: None,
+            budget: Duration::from_secs(60),
+        };
+        let settings = CliSettings {
+            fake: true,
+            ..Default::default()
+        };
+        let env = super::super::fakecli::env(t.path());
+        let key = crate::config::ApiKey::new("synthetic-key".into());
+        let mut future = Box::pin(super::call(
+            &call,
+            None,
+            "system",
+            "user",
+            16000,
+            &settings,
+            &env,
+            std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            &key,
+            |_| {},
+        ));
+        let record = t.path().join("fixture/assert.json");
+        tokio::select! {
+            r=&mut future => panic!("writer should wait: {r:?}"),
+            ()=async { while !t.path().join("fixture/pid").exists() {tokio::time::sleep(Duration::from_millis(10)).await;} } => {}
+        }
+        drop(future);
+        let r: serde_json::Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
+        let cwd = std::path::PathBuf::from(r["cwd"].as_str().unwrap());
+        tokio::time::timeout(Duration::from_secs(3), async {
+            while cwd.exists() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let pid = std::fs::read_to_string(t.path().join("fixture/pid")).unwrap();
+        let ps = std::process::Command::new("ps")
+            .args(["-o", "stat=", "-p", pid.trim()])
+            .output()
+            .unwrap();
+        let state = String::from_utf8_lossy(&ps.stdout);
+        assert!(
+            state.trim().is_empty() || state.trim().starts_with('Z'),
+            "helper still running: {state}"
+        );
     }
 }

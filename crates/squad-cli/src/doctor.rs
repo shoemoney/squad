@@ -324,6 +324,43 @@ async fn seat_checks(
     None
 }
 
+/// Re-proof is fail-closed until the shared prover can return a complete D7 verdict.
+pub async fn run_with_proof(
+    options: &LoadOptions,
+    env: &BTreeMap<String, String>,
+    online: bool,
+    seats: bool,
+    prove: Option<&str>,
+) -> (String, u8) {
+    let Some(name) = prove else {
+        return run_with_seats(options, env, online, seats).await;
+    };
+    let result = config::load(options, env);
+    let detail = match result {
+        Ok(cfg) if cfg.cli.off => {
+            "CLI seats are off; no proof, spawn or configuration write is allowed".to_string()
+        }
+        Ok(_) => match crate::cli_seats::CliKind::parse(name) {
+            None => format!("Unknown CLI kind: {name}"),
+            Some(kind) => format!(
+                "{}: complete D7 proof is unavailable. The shared developer prover supplies inspection only; inspection cannot persist PROVEN",
+                kind.bin_name()
+            ),
+        },
+        Err(errors) => errors
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("; "),
+    };
+    (
+        format!(
+            "Squad doctor\nFAIL CLI proof: {detail}. Nothing was sent.\nNext: 1. Keep OpenRouter (recommended). 2. Inspect with the developer prover. 3. Exit.\n"
+        ),
+        1,
+    )
+}
+
 #[cfg(test)]
 mod seat_tests {
     use super::*;

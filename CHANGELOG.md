@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Optional CLI writers gain a fake-only harness, supervised streaming, nonce answer extraction, zero-dollar plans, live seat state, backend-first quotes and TUI failure choices. Production admission stays closed. Re-proof commands refuse incomplete inspection evidence; automatic paid fallback remains deferred.
+
 ### Added
 
 - CLI-seat admission work adds an explicit private-home prover example and atomic daily spawn counting. Codex 0.177.3 fails patch-tool removal; Muse Code 1.4.28 requires a schema-versioned owned profile. No kind is enabled by inspection: Phase 2 writer routing remains blocked on complete admission proofs.

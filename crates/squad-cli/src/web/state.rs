@@ -1621,7 +1621,26 @@ impl Inner {
             Ev::Rule(ev) => self.rule_ev(ev),
             Ev::Debate(ev) => self.debate_ev(ev),
             Ev::Pack(info) => self.pack(info),
-            Ev::QuoteNote(lines) => self.notes_pending = lines,
+            Ev::Seats(seats) => self.notes_pending.push(format!(
+                "{} seats on your plans · $0 OpenRouter · spends plan quota",
+                seats.cli.len()
+            )),
+            Ev::SeatIssue { kind, problems } => {
+                let message = problems
+                    .iter()
+                    .map(|p| {
+                        format!(
+                            "{}: {:?}. Next: {}",
+                            p.who,
+                            p.outcome,
+                            p.options(false).join(" / ")
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                self.failed(cfg, kind, message);
+            }
+            Ev::QuoteNote(lines) => self.notes_pending.extend(lines),
             Ev::Fit(report) => self.fit(report),
             Ev::Estimate { .. } => {}
         }

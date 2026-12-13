@@ -198,6 +198,9 @@ pub enum Command {
         /// Inspect optional CLI seat configuration without model calls.
         #[arg(long)]
         seats: bool,
+        /// Prove a pinned CLI version (spends plan quota only after consent).
+        #[arg(long, requires = "seats", value_name = "KIND")]
+        prove: Option<String>,
     },
     /// Run the MCP server so coding agents (Claude Code, Codex, Cursor) can use every mode.
     #[command(after_help = MCP_AFTER)]

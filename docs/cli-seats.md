@@ -1,10 +1,10 @@
 # Optional CLI seats
 
-The application remains at the foundations gate; OpenRouter stays the default.
-Every kind is unadmitted. Setting a seat key records intent but does not route a
-writer to a CLI. Phase 2 is blocked at admission. Inspection is available as an explicit developer
-example; writer dispatch, seat choices and local re-proof persistence are pending
-an admitted kind. There is no login flow.
+OpenRouter stays the default. Every production kind remains unadmitted: a seat key
+records intent and preflight reports its missing proofs. The writer pipeline is
+implemented behind this gate and tested with synthetic CLIs; no fake admission
+switch exists in a release binary. There is no login flow. Admission and a real
+mixed run remain required before enabling a kind.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
 flag/auth state and today's CLI count. Unadmitted seats explain the missing proof.
@@ -176,13 +176,44 @@ Muse subscription content may be used for training with Contributor mode. Future
 admission must prove the per-call `--contributor-mode off` control and explain it
 before use. Squad must preserve account settings. No Muse model call is enabled.
 
-## Later phases
+## Writer pipeline and current limits
 
-Writer routing, leader routing, dollar-free CLI plans, counting spawns, failure
-choices, local re-proof, setup/TUI/web pickers, debate and consented MCP remain
-future work. Remote web and MCP are explicitly off already; TUI/local web do not
-force the off flag, but no CLI kind can run. Format repair and Design Review stay
-on OpenRouter. No savings claim has been measured.
+Writer calls use private homes, pinned interpreters, an empty child environment,
+per-kind queues and daily spawn counting. Cancellation keeps the supervisor alive
+through process-group cleanup, pin rechecks and login cleanup. Prompt data travels
+through stdin or a private file, never command-line arguments. Total call budget
+starts after the queue; structured stdout also has an idle budget. Output limits
+are 32 MiB stdout, 1 MiB per structured event and 64 KiB stderr. Tool events discard
+the answer. Every answer requires exactly one fresh 16-hex nonce marker pair;
+ordinary markers in a pack cannot select an answer.
+
+Writer quotes resolve seat backends before OpenRouter context-window checks.
+CLI lines are separate from OpenRouter money. A missing catalogue baseline is
+unavailable, not zero. OpenRouter remains required for catalogue, format repair
+and explicitly priced choices. Failed CLI calls settle at zero OpenRouter dollars;
+the CLI count is never refunded. Only timeout and unknown exit are retried.
+`ask` and `fail` never continue into a paid generation chain. Configured automatic
+paid fallback policies remain deferred to Phase 3.
+
+The engine holds live seat state and supports choosing OpenRouter, member-only
+Skip before writers, Check again, pin confirmation and reload. Re-proof command
+names are wired, but fail closed: the current shared prover supplies inspection,
+not a complete D7 verdict, so it cannot save `_PROVEN` or enable a version.
+`doctor --seats --prove KIND` explains this without spawning or writing.
+
+### TUI choice checklist
+
+- Seat problems pause YOLO and preselect the recommended option.
+- Arrow keys select; Enter acts; Esc returns without sending anything.
+- OpenRouter choices always open a new price before approval, including with YOLO.
+- Leave this seat out appears only for members before writers start.
+- API billing offers plan sign-in instructions, priced OpenRouter, and Back.
+- Call-cap refusal offers priced OpenRouter and Back, without a CLI retry.
+- Seat lines identify the kind, version and model and say plan quota is consumed.
+
+Complete setup/overlay path and model pickers, leader/debate routing, persisted
+run savings, automatic paid fallback policies and measured savings are later work.
+Web and MCP remain gated as documented above. No measured savings claim is made.
 
 ## Rollback and retained data
 
@@ -193,9 +224,9 @@ workspaces may contain repository context; login copies must always be removed.
 
 ## Status and deviations
 
-Phase 1 is dark: every kind remains unadmitted. No live login, model, tool-denial,
-refresh or system-isolation proof has been performed. Later phases own routing,
-consent pickers, counting spawns and admission.
+Every kind remains unadmitted. Writer execution is tested only with synthetic
+CLIs; real admission evidence is recorded in Admission inspection above. Local
+re-proof persistence still requires a complete shared D7 verdict.
 
 - Surface gating lives in `Backend::new` for MCP and `web::start` for local/remote
   web, rather than `main.rs`. These entry points also protect embedded callers;

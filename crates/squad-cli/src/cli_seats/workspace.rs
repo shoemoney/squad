@@ -278,7 +278,7 @@ impl Workspace {
         if settings.off {
             return Err(Error::new(CliOutcome::NotAdmitted, "CLI seats are off"));
         }
-        if login && !kind.admitted() {
+        if login && !super::admitted(kind, settings) {
             return Err(Error::new(CliOutcome::NotAdmitted, kind.missing_proof()));
         }
         let home = env.get("HOME").map(PathBuf::from).ok_or_else(|| {
