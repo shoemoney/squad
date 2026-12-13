@@ -48,6 +48,17 @@ pub enum Kind {
     Retry(usize),
 }
 
+impl Kind {
+    pub(crate) fn record_key(self) -> String {
+        match self {
+            Self::Members => "members".into(),
+            Self::Combine => "combine".into(),
+            Self::Blow => "blow".into(),
+            Self::Retry(index) => format!("retry:{index}"),
+        }
+    }
+}
+
 /// From the screen to the engine.
 #[derive(Debug)]
 pub enum Cmd {
@@ -990,16 +1001,19 @@ impl Shared {
             SeatCommand::FewerWriters => {
                 if !started {
                     {
-                        let mut skipped = shared.seat_skip.lock().unwrap();
                         let active: Vec<_> = shared
                             .cfg
                             .members
                             .iter()
+                            .filter(|m| !shared.writer_skipped(m))
                             .map(|m| cli_seats::member_seat(&m.nick))
-                            .filter(|seat| !skipped.contains(seat))
                             .collect();
                         if active.len() > 2 {
-                            skipped.insert(active.last().unwrap().clone());
+                            shared
+                                .seat_skip
+                                .lock()
+                                .unwrap()
+                                .insert(active.last().unwrap().clone());
                         }
                     }
                     *pending = None;
@@ -1786,7 +1800,7 @@ impl Shared {
         let mut problems = Vec::new();
         for (index, member) in self.cfg.members.iter().enumerate() {
             let seat = cli_seats::member_seat(&member.nick);
-            if self.seat_kind(&seat).is_none() || self.seat_skip.lock().unwrap().contains(&seat) {
+            if self.seat_kind(&seat).is_none() || self.writer_skipped(member) {
                 continue;
             }
             match self
@@ -1810,27 +1824,14 @@ impl Shared {
                 .cfg
                 .members
                 .iter()
-                .filter(|m| {
-                    !self
-                        .seat_skip
-                        .lock()
-                        .unwrap()
-                        .contains(&cli_seats::member_seat(&m.nick))
-                })
+                .filter(|m| !self.writer_skipped(m))
                 .count();
             let sample = "x".repeat(cli_seats::plan::expected_writer_chars(self.mode()));
             let plans = vec![sample.as_str(); count];
             let user = self.leader_user(idea, &plans);
             let size = self.seat_size(kind, &system, &user, COMBINE_MAX_OUTPUT_TOKENS);
-            let allowance = if kind == cli_seats::CliKind::Muse {
-                4096
-            } else {
-                MEMBER_FIT_OUTPUT_TOKENS
-            };
-            let input = size.est_tokens.saturating_sub(allowance);
-            let estimate = input.saturating_add(money::TYPICAL_COMBINE_OUT);
-            if !cli_seats::plan::combine_fits(input, size.bytes, size.limit_tokens, size.cap_bytes)
-            {
+            let estimate = size.est_tokens;
+            if size.est_tokens > size.limit_tokens || size.bytes > size.cap_bytes {
                 let price = catalog
                     .priced(&self.leader_model())
                     .ok()
@@ -1871,7 +1872,7 @@ impl Shared {
         let warm = self.warm.lock().unwrap().clone();
         for (index, member) in self.cfg.members.iter().enumerate() {
             let seat = cli_seats::member_seat(&member.nick);
-            if self.seat_skip.lock().unwrap().contains(&seat) {
+            if self.writer_skipped(member) {
                 continue;
             }
             let is_cli = self.seat_kind(&seat).is_some();
@@ -1934,11 +1935,7 @@ impl Shared {
                 .iter()
                 .filter_map(|m| {
                     if self.seat_kind(&cli_seats::member_seat(&m.nick)).is_some()
-                        || self
-                            .seat_skip
-                            .lock()
-                            .unwrap()
-                            .contains(&cli_seats::member_seat(&m.nick))
+                        || self.writer_skipped(m)
                     {
                         return None;
                     }
@@ -1971,12 +1968,7 @@ impl Shared {
         };
         let mut readers: Vec<(&ModelInfo, Micros, u64)> = Vec::new();
         for (index, member) in self.cfg.members.iter().enumerate() {
-            if self
-                .seat_skip
-                .lock()
-                .unwrap()
-                .contains(&cli_seats::member_seat(&member.nick))
-            {
+            if self.writer_skipped(member) {
                 skipped.push((member.nick.clone(), "Left out by you".into()));
                 continue;
             }
@@ -3143,13 +3135,7 @@ impl Shared {
             .cfg
             .members
             .iter()
-            .filter(|m| {
-                !self
-                    .seat_skip
-                    .lock()
-                    .unwrap()
-                    .contains(&cli_seats::member_seat(&m.nick))
-            })
+            .filter(|m| !self.writer_skipped(m))
             .count() as u64;
         let leader_model = self.leader_model();
         let Ok(leader) = catalog.priced(&leader_model) else {
@@ -3159,13 +3145,7 @@ impl Shared {
             .cfg
             .members
             .iter()
-            .filter(|m| {
-                !self
-                    .seat_skip
-                    .lock()
-                    .unwrap()
-                    .contains(&cli_seats::member_seat(&m.nick))
-            })
+            .filter(|m| !self.writer_skipped(m))
             .filter_map(|m| catalog.priced(&self.swapped(&m.model)).ok())
             .collect();
         let leader_hot = member_infos.iter().any(|i| i.id == leader.id);
@@ -3204,13 +3184,7 @@ impl Shared {
         self.cfg
             .members
             .iter()
-            .filter(|m| {
-                !self
-                    .seat_skip
-                    .lock()
-                    .unwrap()
-                    .contains(&cli_seats::member_seat(&m.nick))
-            })
+            .filter(|m| !self.writer_skipped(m))
             .map(|m| (format!("{} ({})", m.nick, m.model), text.clone()))
             .collect()
     }
@@ -3229,13 +3203,7 @@ impl Shared {
             .cfg
             .members
             .iter()
-            .filter(|m| {
-                !self
-                    .seat_skip
-                    .lock()
-                    .unwrap()
-                    .contains(&cli_seats::member_seat(&m.nick))
-            })
+            .filter(|m| !self.writer_skipped(m))
             .map(|m| (format!("{} ({})", m.nick, m.model), text.clone()))
             .collect();
         let says = |e: QuoteErr| match e {
@@ -3595,12 +3563,7 @@ impl Shared {
         let (mut attackers, mut skipped) = (Vec::new(), Vec::new());
         let mut unfit: Vec<FitRow> = Vec::new();
         for (index, member) in self.cfg.members.iter().enumerate() {
-            if self
-                .seat_skip
-                .lock()
-                .unwrap()
-                .contains(&cli_seats::member_seat(&member.nick))
-            {
+            if self.writer_skipped(member) {
                 continue;
             }
             // A member whose PRD came from a fallback attacks with that same working model.

@@ -1341,7 +1341,8 @@ async fn choosing_openrouter_for_retry_prices_one_member_in_the_same_folder() {
             ..
         } = event(&mut rx).await
         {
-            assert!(quote.lines.iter().any(|l| l.model == "vendor/own"));
+            assert_eq!(quote.lines[0].model, "vendor/own");
+            assert!(quote.lines[0].label.contains("fake"), "{:?}", quote.lines);
             break;
         }
     }
@@ -3114,7 +3115,7 @@ async fn phase3_routed_member_does_not_warm_openrouter_leader_baseline() {
         .seat_baseline
         .lock()
         .unwrap()
-        .get("Combine")
+        .get("combine")
         .unwrap()
         .clone();
     assert_eq!(estimate.counterfactual, Some(expected));
@@ -3420,4 +3421,131 @@ async fn phase3_default_idea_capacity_routes_before_any_writer() {
     }
     assert!(!t.path().join("fixture/spawns").exists());
     assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn phase3_muse_capacity_estimate_matches_actual_gate_at_boundary() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let (s, _) = shared_fixture(
+        phase3_config(t.path(), &server.base_url, "success"),
+        t.path(),
+    );
+    let system = s.system_for();
+    let sample = "x".repeat(cli_seats::plan::expected_writer_chars(
+        crate::modes::Mode::Plan,
+    ));
+    for count in [3, 4, 5] {
+        let plans = vec![sample.as_str(); count];
+        let user = s.leader_user("idea", &plans);
+        let size = s.seat_size(CliKind::Muse, &system, &user, COMBINE_MAX_OUTPUT_TOKENS);
+        let input = size.est_tokens - cli_seats::plan::MUSE_ANSWER_RESERVE;
+        let upfront =
+            cli_seats::plan::combine_fits(CliKind::Muse, input, size.bytes, 60_000, size.cap_bytes);
+        assert_eq!(upfront, size.est_tokens <= 60_000);
+        assert_eq!(upfront, count <= 4, "{count}: {}", size.est_tokens);
+        assert!(cli_seats::plan::combine_fits(
+            CliKind::Muse,
+            input,
+            size.bytes,
+            size.est_tokens,
+            size.cap_bytes
+        ));
+        assert!(!cli_seats::plan::combine_fits(
+            CliKind::Muse,
+            input,
+            size.bytes,
+            size.est_tokens - 1,
+            size.cap_bytes
+        ));
+    }
+    // r3-pair-11.json B.attempts: 61,897 total = 57,801 input + 4,096 answer.
+    assert!(!cli_seats::plan::combine_fits(
+        CliKind::Muse,
+        57_801,
+        173_465,
+        60_000,
+        16_777_216
+    ));
+    assert!(cli_seats::plan::combine_fits(
+        CliKind::Muse,
+        57_801,
+        173_465,
+        61_897,
+        16_777_216
+    ));
+}
+
+#[tokio::test]
+async fn phase3_upfront_admission_allows_actual_combine_for_same_estimate() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let (s, _) = shared_fixture(
+        phase3_config(t.path(), &server.base_url, "success"),
+        t.path(),
+    );
+    let sample = "x".repeat(cli_seats::plan::expected_writer_chars(s.mode()));
+    let system = s.system_for();
+    let user = s.leader_user("idea", &[&sample, &sample]);
+    let size = s.seat_size(CliKind::Codex, &system, &user, COMBINE_MAX_OUTPUT_TOKENS);
+    s.seats
+        .write()
+        .unwrap()
+        .settings
+        .token_limits
+        .insert(CliKind::Codex, size.est_tokens);
+    s.quote_members("idea").await.unwrap();
+    s.quote_combine(
+        "idea",
+        vec![("a".into(), sample.clone()), ("b".into(), sample.clone())],
+        false,
+    )
+    .await
+    .unwrap();
+    s.seats
+        .write()
+        .unwrap()
+        .settings
+        .token_limits
+        .insert(CliKind::Codex, size.est_tokens - 1);
+    assert!(matches!(
+        s.quote_members("idea").await,
+        Err(QuoteErr::Seat(_))
+    ));
+    assert!(matches!(
+        s.quote_combine(
+            "idea",
+            vec![("a".into(), sample.clone()), ("b".into(), sample)],
+            false
+        )
+        .await,
+        Err(QuoteErr::Seat(_))
+    ));
+    assert!(!t.path().join("fixture/spawns").exists());
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn phase3_combine_and_ruling_fallback_quotes_name_squad_leader() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.cli.on_failure = FailurePolicy::OpenRouter;
+    let (s, _) = shared_fixture(cfg, t.path());
+    let (combine, _) = s
+        .quote_combine("idea", vec![("a".into(), "plan".into())], false)
+        .await
+        .unwrap();
+    let (blow, _, _) = s
+        .quote_blow("idea", &support::full_prd("Ultimate", 100), false)
+        .await
+        .unwrap();
+    for quote in [combine, blow] {
+        let label = quote.extra.unwrap().label;
+        assert!(label.contains("Squad Leader's OpenRouter model"), "{label}");
+        assert!(!label.contains("this seat"), "{label}");
+    }
 }

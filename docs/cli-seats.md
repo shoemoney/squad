@@ -522,9 +522,18 @@ No prompt is silently shortened to fit.
 
 ### Run measurements and A/B evidence
 
+The default roster has **3 complete pairs**, rather than the plan's 10. This is a
+recorded Phase 3 deviation: the available Muse budget and measured capacity
+limited the default-roster sample. The **≥10 default-roster pairs** run in
+Phase 4 with the Claude Code Squad Leader, after its admission proofs. The
+measured quality finding stands: OpenRouter scored higher than Muse;
+Muse-routed Squad is near $0 OpenRouter but lower quality on these tasks.
+
 Routed `run.json` records add `seats`, `openrouterMicros`,
 `counterfactualTypicalMicros`, `estimatedSavingPct`, `cliCalls`, `seatFallbacks`
-and `turns`. `stageEstimates` aggregates approved stages only; declined or
+and `turns`. `stageEstimates` uses stable stage names `members`, `combine`, `blow`, and
+`retry:<zero-based writer index>`. Legacy `Members`, `Combine`, `Blow`, and
+`Retry(N)` names still read and normalize to these names. It aggregates approved stages only; declined or
 refused quotes do not change the run's counterfactual, and the saving percentage
 is weighted across those stages. Each turn records dispatch, end time, outcome, token/cost usage
 when reported, and cache-read/write tokens. Missing cache information remains
@@ -558,15 +567,17 @@ explicitly. Each task and
 source pack comes from that pair's saved input. Credentials enter only through
 the environment. Raw evidence belongs outside the repository.
 
-Before starting writers, Squad sizes idea PRDs with the 16,000-token writer fit
-allowance; the measured five-writer idea bundle exceeded the earlier typical
-assumption. Code modes use their 4,600-token typical writer allowance. Doctor
-and the engine share these sizes and the combine-capacity function. If it will not fit, the typed capacity
-issue offers the Squad Leader and ruling on OpenRouter (recommended, priced),
-fewer writers (or Back to edit the cap at the two-writer minimum), and Cancel.
-The numbered explanation uses the same options as the menu. Actual output is
-checked again before combine. Doctor uses the same capacity function and offers
-OpenRouter, fewer writers, or a lower configured roster.
+Before starting writers, Squad uses calibrated mean writer allowances of 36,000
+idea / 24,000 feature / 22,000 review characters, with margin over the committed
+B-arm word counts ([calibration](benchmarks/cli-seats-p3/README.md)). Muse reserves
+4,096 answer tokens at both the upfront gate and actual dispatch. Doctor uses
+the same allowances and reserve. If the expected combine will not fit, the typed
+capacity issue offers the Squad Leader and ruling on OpenRouter (recommended,
+priced), fewer writers (or Back to the request at the two-writer minimum), and
+Cancel. The numbered explanation uses the same options as the menu. Actual
+output is checked again before combine. Doctor tells you to remove or change
+`SQUAD_LEADER_SEAT` in `~/.config/squad/seats.env`, reduce the member roster in
+settings and check again, or keep the settings and exit doctor.
 
 `cli-seats.json` uses one shared builder for each seat's `seat`, `kind`,
 `version`, `model`, `flags_ok`, and `auth`. Flags and login type come from the

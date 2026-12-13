@@ -30,7 +30,7 @@ impl SeatProblem {
         vec![
             "Squad Leader and ruling on OpenRouter (recommended; upper bound shown above)".into(),
             if writers <= 2 {
-                "Back to edit the CLI cap (two writers is the minimum)".into()
+                "Back to the request (two writers is the minimum)".into()
             } else {
                 "Use fewer writers and price again".into()
             },
@@ -255,6 +255,12 @@ impl Shared {
             openrouter_model: model.into(),
         }
     }
+    pub(super) fn writer_skipped(&self, member: &crate::config::Member) -> bool {
+        self.seat_skip
+            .lock()
+            .unwrap()
+            .contains(&cli_seats::member_seat(&member.nick))
+    }
     pub(super) fn seat_size(&self, kind: CliKind, system: &str, user: &str, out: u64) -> SeatSize {
         let state = self.seats.read().unwrap();
         let ctx = self.ctx();
@@ -269,7 +275,7 @@ impl Shared {
                 + money::input_tokens(system.chars().count() + user.chars().count())
                 // CLI argv has no OpenRouter max_tokens flag. Reserve the
                 // writer fit allowance, rather than the API's 64k hard ceiling.
-                + out.min(if kind == CliKind::Muse { 4096 } else { MEMBER_FIT_OUTPUT_TOKENS }),
+                + cli_seats::plan::answer_reserve(kind, out),
             limit_tokens: state
                 .settings
                 .token_limits
@@ -417,7 +423,7 @@ impl Shared {
         if self.estimating.load(std::sync::atomic::Ordering::Relaxed) {
             return;
         }
-        let key = format!("{stage:?}");
+        let key = stage.record_key();
         self.seat_baseline.lock().unwrap().insert(
             key.clone(),
             cli_seats::record::StageEstimate {
@@ -468,7 +474,7 @@ impl Shared {
             .seat_baseline
             .lock()
             .unwrap()
-            .get(&format!("{stage:?}"))
+            .get(&stage.record_key())
             .cloned();
         if let Some(estimate) = estimate {
             crate::files::update_cli_record(folder, |r| r.approve_estimate(estimate));
@@ -559,8 +565,18 @@ impl Shared {
         if !extra.label.is_empty() {
             extra.label.push_str("; ");
         }
+        let seat = plan
+            .cli
+            .as_ref()
+            .map(|call| call.seat.as_str())
+            .unwrap_or("");
+        let who = if seat == "leader" {
+            "Squad Leader"
+        } else {
+            seat.strip_prefix("member:").unwrap_or(seat)
+        };
         extra.label.push_str(&format!(
-            "If a plan CLI fails: this seat's OpenRouter model, up to 3 tries ({own})"
+            "If {who}'s plan CLI fails: {who}'s OpenRouter model, up to 3 tries ({own})"
         ));
         if steps.len() > 1 {
             extra.label.push_str("; then ");
@@ -690,13 +706,7 @@ impl Shared {
             .cfg
             .members
             .iter()
-            .filter(|m| {
-                !self
-                    .seat_skip
-                    .lock()
-                    .unwrap()
-                    .contains(&cli_seats::member_seat(&m.nick))
-            })
+            .filter(|m| !self.writer_skipped(m))
             .map(|m| {
                 (
                     self.swapped(&m.model),

@@ -1,5 +1,12 @@
 # CLI seats: Phase 3 full-pipeline measurement
 
+The default roster has **3 complete pairs**, rather than the plan's 10. This is a
+recorded Phase 3 deviation: the available Muse budget and measured capacity
+limited the default-roster sample. The **≥10 default-roster pairs** run in
+Phase 4 with the Claude Code Squad Leader, after its admission proofs. The
+measured quality finding stands: OpenRouter scored higher than Muse;
+Muse-routed Squad is near $0 OpenRouter but lower quality on these tasks.
+
 Ten historical two-writer pairs and three new default five-writer pairs are reported separately. Every arm runs writers, combine, Blow it up attacks and ruling. A retained v1 counts as a completed pipeline, not as a successful rewrite or a passing document. This measures OpenRouter bills; subscription fees, plan quota and elapsed time are not assigned dollar values. Quality is scored independently and reported alongside billing. Scope: these synthetic flag/counter tasks use small saved source packs; the results apply to those tasks and selected rosters.
 
 **Default-roster aggregate saving: 70.17%**, below the 80–95% target. The idea arm is mixed after the real capacity choice. Small-roster aggregate saving is 100.00%.
@@ -34,6 +41,17 @@ Complete-run saving: median **100.00%**, range **100.00–100.00%**; aggregate `
 Complete-run saving: median **100.00%**, range **45.26–100.00%**; aggregate `1 − sum(B)/sum(A)` = **70.17%**. B final documents passing required sections: **3/3**. A/B totals: **$4.895292/$1.460299**.
 
 The first default idea attempt stopped before combine: 173,465 bytes and 61,897 estimated tokens exceeded the 60,000-token Muse cap. The fresh full attempt used the conservative 16,000-token idea writer allowance, selected the real up-front “Squad Leader and ruling on OpenRouter” recommendation, and retained all five Muse writers and attackers. Its mixed bill includes the original $0.010531 writer-format repair; both attempt folders and every turn remain counted.
+
+The current preflight is calibrated from the committed B-arm `wordCounts` in
+`r3-pair-11.json`, `r3-pair-12.json` and `r3-pair-13.json`: mean writer sizes are
+5,698.4 idea words, 3,277.2 feature words and 3,000.6 review words. At six
+characters per word, allowances of 36,000 / 24,000 / 22,000 characters retain
+about 5% / 22% / 22% margin over those roster means. They estimate a bundle,
+not each writer's maximum. The same 4,096-token Muse answer reserve applies
+before writers and at actual combine dispatch. Three or four idea writers fit
+the empty-pack estimate; five do not. Actual prompts remain checked, including
+the recorded five-writer refusal at 61,897 tokens. Historical records above
+retain the original 16,000-token allowance and 120,337-token estimate.
 
 ## Independent quality judgments on plan-billed CLIs
 

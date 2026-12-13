@@ -75,22 +75,39 @@ impl SeatQuote {
         notes
     }
 }
-/// Idea PRDs have thirteen sections and the measured default bundle exceeded
-/// the typical-output assumption. Reserve the writer fit allowance for ideas;
-/// code modes retain their measured typical size and recheck actual outputs.
-pub fn expected_writer_chars(mode: crate::modes::Mode) -> usize {
-    let tokens = if mode == crate::modes::Mode::Plan {
-        crate::engine::MEMBER_FIT_OUTPUT_TOKENS
+/// Muse has no max-output argv flag; use the same answer allowance at every gate.
+pub const MUSE_ANSWER_RESERVE: u64 = 4_096;
+
+pub fn answer_reserve(kind: CliKind, out: u64) -> u64 {
+    out.min(if kind == CliKind::Muse {
+        MUSE_ANSWER_RESERVE
     } else {
-        crate::money::TYPICAL_WRITER_OUT
-    };
-    tokens as usize * 4
+        crate::engine::MEMBER_FIT_OUTPUT_TOKENS
+    })
 }
 
-/// The same full-combine capacity decision is used by doctor and preflight.
-/// `input_tokens` includes the pack and the complete rendered combine prompt.
-pub fn combine_fits(input_tokens: u64, bytes: usize, token_limit: u64, byte_limit: usize) -> bool {
-    input_tokens.saturating_add(crate::money::TYPICAL_COMBINE_OUT) <= token_limit
+/// Calibrated from B writer wordCounts in committed r3-pair-11/12/13.json:
+/// idea mean 5,698.4 words, feature 3,277.2, review 3,000.6. At six
+/// characters/word, 36k/24k/22k chars leave ~5%/22%/22% margin respectively.
+/// These are roster averages, not per-writer maxima; actual prompts are rechecked.
+pub fn expected_writer_chars(mode: crate::modes::Mode) -> usize {
+    match mode {
+        crate::modes::Mode::Plan => 36_000,
+        crate::modes::Mode::Feature => 24_000,
+        crate::modes::Mode::Review => 22_000,
+        crate::modes::Mode::Design => 24_000,
+    }
+}
+
+/// Shared by doctor and preflight; input includes pack and rendered prompt.
+pub fn combine_fits(
+    kind: CliKind,
+    input_tokens: u64,
+    bytes: usize,
+    token_limit: u64,
+    byte_limit: usize,
+) -> bool {
+    input_tokens.saturating_add(answer_reserve(kind, u64::MAX)) <= token_limit
         && bytes <= byte_limit
 }
 

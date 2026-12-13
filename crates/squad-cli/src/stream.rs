@@ -504,6 +504,37 @@ mod tests {
     }
 
     #[test]
+    fn cli_fallback_takeover_rendering_keeps_seat_outcome_model_and_price() {
+        let note = "Squad Leader on muse: plan quota unavailable. vendor/fallback takes over on OpenRouter (up to 3 tries, upper bound $0.18).";
+        let mut transcript = Transcript::default();
+        transcript.begin("Combining", "cli:muse", None, "idea");
+        transcript.note(false, note);
+        let mut styles = styles();
+        styles.show_details = false;
+        let lines = view(
+            &mut transcript,
+            &mut ViewState::default(),
+            160,
+            60,
+            false,
+            &styles,
+        );
+        let rendered = lines
+            .iter()
+            .flat_map(|line| line.spans.iter().map(|span| span.content.as_ref()))
+            .collect::<String>();
+        for expected in [
+            "Squad Leader on muse",
+            "plan quota unavailable",
+            "vendor/fallback",
+            "upper bound $0.18",
+        ] {
+            assert!(rendered.contains(expected), "{rendered}");
+        }
+        assert!(!rendered.contains("HTTP 0"));
+    }
+
+    #[test]
     fn long_words_and_lines_wrap_inside_the_width() {
         let mut t = StreamText::new("alpha beta gamma delta\n\nsupercalifragilistic end\r\nlast");
         let got = rows(&mut t, 11);

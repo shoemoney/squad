@@ -331,6 +331,7 @@ async fn seat_checks(
                 let tokens =
                     crate::money::input_tokens(system.chars().count() + user.chars().count());
                 crate::cli_seats::plan::combine_fits(
+                    *kind,
                     tokens,
                     crate::cli_seats::run::body_bytes(None, &system, &user),
                     cfg.cli
@@ -342,7 +343,7 @@ async fn seat_checks(
                 )
             }
         {
-            "Warning: this Squad Leader cap cannot fit an expected default combine for an idea. 1. Route the Squad Leader and ruling to OpenRouter (recommended; price before approval); 2. Use fewer writers; 3. Lower the roster in settings".into()
+            "Warning: this Squad Leader cap cannot fit an expected default combine for an idea. 1. Remove the SQUAD_LEADER_SEAT line from ~/.config/squad/seats.env or change it to SQUAD_LEADER_SEAT=openrouter to route the Squad Leader and ruling to OpenRouter (recommended; price before approval); 2. Reduce the member roster in settings, then run squad doctor --seats again; 3. Keep the settings and exit doctor".into()
         } else if ready {
             "No action needed; keep this plan seat, or remove the seat line to use OpenRouter"
                 .into()
@@ -1035,10 +1036,17 @@ mod seat_tests {
             text.contains("Squad Leader cap cannot fit an expected default combine"),
             "{text}"
         );
-        assert!(
-            text.contains("Route the Squad Leader and ruling to OpenRouter (recommended"),
-            "{text}"
-        );
+        for action in [
+            "Remove the SQUAD_LEADER_SEAT line",
+            "~/.config/squad/seats.env",
+            "SQUAD_LEADER_SEAT=openrouter",
+            "OpenRouter (recommended",
+            "Reduce the member roster in settings",
+            "Keep the settings and exit doctor",
+        ] {
+            assert!(text.contains(action), "{text}");
+        }
+        assert!(!text.contains("Cancel the run"), "{text}");
         assert!(!text.contains("No action needed"), "{text}");
         assert!(!t.path().join("fixture/spawns").exists());
     }

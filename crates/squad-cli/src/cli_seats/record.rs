@@ -12,9 +12,25 @@ use std::{
         atomic::{AtomicBool, AtomicU8, Ordering},
     },
 };
+// Accept the original Debug spelling while writing stable public stage names.
+fn read_stage<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    let value = String::deserialize(d)?;
+    Ok(match value.as_str() {
+        "Members" => "members".into(),
+        "Combine" => "combine".into(),
+        "Blow" => "blow".into(),
+        _ => value
+            .strip_prefix("Retry(")
+            .and_then(|s| s.strip_suffix(')'))
+            .and_then(|s| s.parse::<usize>().ok())
+            .map(|i| format!("retry:{i}"))
+            .unwrap_or(value),
+    })
+}
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StageEstimate {
+    #[serde(deserialize_with = "read_stage")]
     pub stage: String,
     pub counterfactual: Option<u64>,
     pub openrouter_typical: u64,
@@ -164,5 +180,35 @@ impl Turn {
             }
             record.turns.push(turn);
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn stage_estimates_round_trip_and_read_legacy_debug_names() {
+        for (kind, old, stable) in [
+            (crate::engine::Kind::Members, "Members", "members"),
+            (crate::engine::Kind::Combine, "Combine", "combine"),
+            (crate::engine::Kind::Blow, "Blow", "blow"),
+            (crate::engine::Kind::Retry(1), "Retry(1)", "retry:1"),
+        ] {
+            assert_eq!(kind.record_key(), stable);
+            let old_json =
+                serde_json::json!({"stage":old,"counterfactual":123,"openrouterTypical":0});
+            let estimate: StageEstimate = serde_json::from_value(old_json).unwrap();
+            assert_eq!(estimate.stage, stable);
+            let saved = serde_json::to_value(&estimate).unwrap();
+            assert_eq!(saved["stage"], stable);
+            assert_eq!(
+                serde_json::from_value::<StageEstimate>(saved).unwrap(),
+                estimate
+            );
+            let mut run = RunRecord::default();
+            run.approve_estimate(estimate.clone());
+            run.approve_estimate(estimate);
+            assert_eq!(run.stage_estimates.len(), 1);
+        }
     }
 }

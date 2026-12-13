@@ -114,6 +114,8 @@ def clean(text):
 
 def cli_command(alias, prompt_name):
     if alias == 'gemini':
+        # Dev-only judge: --skip-trust avoids the headless Gemini folder-trust
+        # prompt. It is never a product seat flag or an admission proof.
         return ['gemini', '--skip-trust', '--approval-mode', 'plan', '-m', 'gemini-3.8-flash', '-p', '@' + prompt_name, '--output-format', 'json']
     return ['codex', 'exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '--json', '-m', 'gpt-6.1-sol', '-c', 'model_reasoning_effort="low"', '-c', 'forced_login_method="chatgpt"', '-']
 

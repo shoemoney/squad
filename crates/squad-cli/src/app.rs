@@ -7556,7 +7556,7 @@ mod seat_tests {
             );
             app.engine(Ev::SeatIssue {
                 kind: Kind::Members,
-                problems: vec![p],
+                problems: vec![p.clone()],
             });
             let options = app.seat_options();
             assert_eq!(options.len(), 3);
@@ -7565,6 +7565,16 @@ mod seat_tests {
                 assert!(options[1].starts_with("Back"));
             } else {
                 assert!(options[1].contains("fewer writers"));
+            }
+            if writers == 2 {
+                app.key_seat(KeyEvent::new(KeyCode::Char('2'), KeyModifiers::NONE));
+                assert!(app.seat_issue.is_none());
+                assert!(matches!(app.screen, Screen::Idea));
+                assert!(rx.try_recv().is_err());
+                app.engine(Ev::SeatIssue {
+                    kind: Kind::Members,
+                    problems: vec![p],
+                });
             }
             app.key_seat(KeyEvent::new(KeyCode::Char('3'), KeyModifiers::NONE));
             assert!(matches!(rx.try_recv().unwrap(), Cmd::Cancel));

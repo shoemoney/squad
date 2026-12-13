@@ -6,6 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Calibrate leader-capacity estimates from recorded idea/feature/review writers and share the Muse answer reserve across preflight and dispatch. Consolidate skipped-writer filtering, save stable stage names with legacy reads, and clarify capacity recovery and named Squad Leader fallback quotes.
+- Record the Phase 3 default-roster deviation: 3 complete pairs instead of 10; ≥10 default-roster pairs move to Phase 4 with the Claude Code Squad Leader. OpenRouter scored higher than Muse; Muse-routed Squad is near $0 but lower quality in the measured tasks.
+
 - Restore umask-controlled run-file permissions and the original no-seat leader catalog error. Use CLI-specific priced fallback takeover notes, omit MCP counterfactuals when seats are off, exclude skipped writers from later prices, and share typed leader-capacity recovery between doctor and the engine.
 - Fix remembered CLI overflow at the complete-prompt check, count paid fallback only after dispatch, and count re-approved combine estimates once. Build each paid fallback chain once.
 - Finish CLI/OpenRouter turn records explicitly after cleanup, including cancellation; recover poisoned record-write locks. Record checked flag/login values through one seat-record builder. Preserve the original no-seat errors and run-file permissions.
