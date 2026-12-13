@@ -117,13 +117,13 @@ def main():
                 turns = muse_turns(root) if args.claude else read(count_path).get('calls', 0) if count_path.exists() else 0
                 projected = 2 * len(pair['members']) + (0 if args.claude else 2)
                 if arm == 'B' and turns + projected > args.turn_cap:
-                    raise SystemExit('Muse turn projection exceeds cap; inspect evidence or exit.')
+                    raise SystemExit('Muse turn projection exceeds the cap. Next: 1. Inspect saved calls (recommended); 2. Export completed pairs with cli-savings-export.py --phase4; 3. Exit without new calls.')
                 if not pair['arms']:
                     usage = subprocess.run([str(args.muse), 'usage'], capture_output=True, text=True)
                     (root / f"usage-before-pair-{pair['pair']}.txt").write_text(usage.stdout + usage.stderr)
                     weekly = re.search(r'Weekly:\s*(\d+)%', usage.stdout)
                     if usage.returncode or not weekly or int(weekly[1]) > 85:
-                        raise SystemExit('Weekly guard refused new pair; inspect usage or exit.')
+                        raise SystemExit('Weekly guard refused a new pair. Next: 1. Finish only already-started pairs with --pairs (recommended); 2. Check muse usage after the weekly reset before starting new pairs; 3. Exit with the saved state.')
                 prior = previous.get('priorAttempts', []) + [previous['summary']] if repair else []
                 suffix = f'-attempt-{len(prior)+1}' if prior else ''
                 dest = root / f"pair-{pair['pair']}-{arm}{suffix}"
@@ -153,7 +153,7 @@ def main():
                         request = urllib.request.Request(os.environ['AIGATE_URL'] + '/api/events/limit', data=json.dumps({'account': selected['account'], 'host': socket.gethostname().split('.')[0]}).encode(), headers={'Authorization': 'Bearer ' + os.environ['AIGATE_TOKEN'], 'Content-Type': 'application/json'})
                         with urllib.request.urlopen(request, timeout=20) as response:
                             response.read()
-                    raise SystemExit('Pipeline stopped; retain attempt and inspect summary before repair.')
+                    raise SystemExit(f"Pipeline stopped; the attempt is retained. Next: 1. Inspect pair-{pair['pair']}-{arm}/summary.json (recommended); 2. Repair the reported cause, then rerun with --repair-pair {pair['pair']}; 3. Exit with the saved state.")
         if not pending:
             break
         time.sleep(5)
