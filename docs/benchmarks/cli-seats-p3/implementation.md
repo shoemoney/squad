@@ -2,13 +2,13 @@
 
 Branch `feat/cli-seats-p3`. Evidence for this fix round is outside the repository
 at `/data/cache/cli-seats/evidence-p3-r2/`. The previous attempted-pair records
-remain historical evidence; the new benchmark results will supersede their
+remain historical evidence; the ten new complete-pipeline pairs supersede their
 incomplete-run comparison.
 
 | Finding | Implementation and verification |
 | --- | --- |
 | P1 | The late complete-prompt check consults remembered provider overflow. `phase3_late_check_remembers_provider_overflow_below_token_limit` uses a real fake-provider Overflow and a complete ruling prompt with findings below the configured limit. |
-| P2 | A paid transition counts after hold reservation and actual dispatch. `phase3_fallback_count_requires_hold_and_dispatch` covers refused holds and skipped calls. |
+| P2 | A paid transition counts after hold reservation and actual dispatch. `phase3_fallback_count_requires_hold_and_dispatch` covers refused holds, skipped calls and one actually dispatched paid fallback. |
 | P3 | Re-approving a stage replaces its saved estimate. `phase3_run_estimates_accumulate_approved_stages_only` approves combine twice and checks the record stays identical. |
 | P4 | Callers construct each approved paid chain once; `run_chain` walks that chain. Member, combine and attack/ruling policy tests exercise real dispatch. CLI step labels remain distinct from the paid own-model step. |
 | P5 | Keep the later-stage counterfactual and expose `stages.laterCounterfactualTypicalUsd` in the MCP estimate only when seats are configured. It describes the estimate required by the plan without changing no-seat responses. |
@@ -43,3 +43,28 @@ starts its washout from the repaired arm's final actual call, not its first
 failed attempt. Ruling retries use the normal Blow flow and rerun the attacks.
 
 At the minimum two-writer roster the capacity menu offers Back to change the CLI cap, rather than an ineffective fewer-writers action. `phase3_upfront_capacity_cancel_and_minimum_roster_have_working_exits` checks both that boundary and Cancel.
+
+## Complete-pipeline measurement (P12–P14)
+
+P12: Ten matched pairs completed, four idea, three feature and three code review.
+Each arm ran two writers, combine, attacks and ruling. Every second-arm start
+was over one hour after the first arm’s last pack call/end; pair JSON records
+both starts, matched task/pack hashes, stage costs and every call. Total paid
+spend including judges was $9.771703; 74 Muse turns include eight capacity
+proofs. All-Muse routing was used, not a mixed leader arm. The two-writer scope
+is explicit and does not establish the default five-writer result.
+
+P13: Twenty anonymous judge calls compared writers and effective final
+Ultimates in both swapped label orders. Mean A/B scores were 7.95/7.85 for both
+sets; orders agreed on five of ten pairs. Eighteen arms saved v2. Two Muse arms
+retained v1 after rejected rewrites and failed the required idea-master section
+check. Feature’s 11-section check passed 24/24 primary documents. Word counts,
+missing sections, repairs and every failure are retained; no quality-equivalence
+claim is made.
+
+P14: The benchmark README, root README and CHANGELOG are rebuilt from raw
+records. `r2-pair-1.json` through `r2-pair-10.json` contain sanitized receipts;
+raw PRDs, logs and judging bodies remain exclusively outside git. Cache nulls
+mean unreported, not zero. The final evidence/diff secret scan found zero hits;
+eight golden fixtures remain byte-identical and all Rust source hashes match
+the tested code at `f6ad42011`.

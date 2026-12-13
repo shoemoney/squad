@@ -1,0 +1,484 @@
+{
+  "schemaVersion": 2,
+  "round": 2,
+  "pair": 5,
+  "mode": "feature",
+  "task": "notes",
+  "taskInput": {
+    "pair": 5,
+    "ideaSha256": "27972b088e8fb5feb66b28b33f0adff8428ff493d9ca4b49ac68bd7e16f7ba05",
+    "files": {
+      "README.md": "fe4d726dc2d4874489e22b3094adca32751cb8762fae5dce8ddf5aa73c9d7b95",
+      "app.py": "257761c6dcce67bb8cd188cb870276036c10764030edb451d826ad9e3158aa64"
+    }
+  },
+  "firstArm": "A",
+  "roster": "two writers: first two default OpenRouter members; default leader; B routes all to Muse",
+  "leader": "~anthropic/claude-opus-latest",
+  "openrouterMembers": [
+    "~google/gemini-neon-latest",
+    "~openai/gpt-sol-latest"
+  ],
+  "cliVersion": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+  "cliPromptTokenLimit": 60000,
+  "arms": {
+    "A": {
+      "label": "OpenRouter",
+      "startedAt": "2026-12-13T14:50:46.335108467+00:00",
+      "coordinatorStartedAt": "2026-12-13T14:50:46.332814+00:00",
+      "endedAt": "2026-12-13T14:55:35.131985809+00:00",
+      "lastPackCallEndedAt": "2026-12-13T14:55:35.127885357+00:00",
+      "lastCallEndedAt": "2026-12-13T14:55:35.127885357+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 849131,
+      "maxUsd": 8,
+      "stageMicros": {
+        "writers": 158926,
+        "combine": 329480,
+        "attacks": 130801,
+        "ruling": 229924
+      },
+      "stageUsd": {
+        "writers": 0.158926,
+        "combine": 0.32948,
+        "attacks": 0.130801,
+        "ruling": 0.229924
+      },
+      "cliCalls": 0,
+      "openrouterCalls": 6,
+      "seatFallbacks": 0,
+      "failures": [],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 0,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [],
+      "resumedAttempts": 0,
+      "wordCounts": {
+        "add-a-rename-command-for-a-local-note-newfeature-gemini.prd.md": 2523,
+        "add-a-rename-command-for-a-local-note-newfeature-gpt.prd.md": 2945,
+        "add-a-rename-command-for-a-local-note-newfeature-ultimate-v2.prd.md": 3633,
+        "add-a-rename-command-for-a-local-note-newfeature-ultimate.prd.md": 3106,
+        "add-a-rename-command-for-a-local-note-newfeature.prd.md": 3633
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 2523
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 2945
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 3633
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-ultimate.prd.md",
+          "missingSections": [],
+          "words": 3106
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature.prd.md",
+          "missingSections": [],
+          "words": 3633
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 2523
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 2945
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature.prd.md",
+          "missingSections": [],
+          "words": 3633
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 3633
+        }
+      ],
+      "turns": [
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 50116,
+          "promptTokens": 1359,
+          "completionTokens": 4672,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 1356,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:51:39.672235451+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 108810,
+          "promptTokens": 1455,
+          "completionTokens": 6963,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:51:48.413034677+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 329480,
+          "promptTokens": 17525,
+          "completionTokens": 12969,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:53:36.824478460+00:00"
+        },
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 30259,
+          "promptTokens": 6668,
+          "completionTokens": 1359,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 6665,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:53:52.443923642+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 100542,
+          "promptTokens": 7189,
+          "completionTokens": 5265,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:54:32.995270474+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 229924,
+          "promptTokens": 13386,
+          "completionTokens": 8819,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:55:35.127885357+00:00"
+        }
+      ],
+      "actualIdeaSha256": "27972b088e8fb5feb66b28b33f0adff8428ff493d9ca4b49ac68bd7e16f7ba05",
+      "packSha256": "bcee7722b013467e14bee34ef1fbbd82e99a473bde56edd715f51478515b051a",
+      "unknownCostStages": [],
+      "stopReason": "completed"
+    },
+    "B": {
+      "label": "Muse writers, attackers and leader",
+      "startedAt": "2026-12-13T16:12:04.057967089+00:00",
+      "coordinatorStartedAt": "2026-12-13T16:12:04.054535+00:00",
+      "endedAt": "2026-12-13T16:15:30.535492337+00:00",
+      "lastPackCallEndedAt": "2026-12-13T16:15:30.525330615+00:00",
+      "lastCallEndedAt": "2026-12-13T16:15:30.525330615+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 0,
+      "maxUsd": 8,
+      "stageMicros": {
+        "writers": 0,
+        "combine": 0,
+        "attacks": 0,
+        "ruling": 0
+      },
+      "stageUsd": {
+        "writers": 0.0,
+        "combine": 0.0,
+        "attacks": 0.0,
+        "ruling": 0.0
+      },
+      "cliCalls": 6,
+      "openrouterCalls": 0,
+      "seatFallbacks": 0,
+      "failures": [],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 0,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [],
+      "resumedAttempts": 0,
+      "wordCounts": {
+        "add-a-rename-command-for-a-local-note-newfeature-gemini.prd.md": 5098,
+        "add-a-rename-command-for-a-local-note-newfeature-gpt.prd.md": 3226,
+        "add-a-rename-command-for-a-local-note-newfeature-ultimate-v2.prd.md": 6775,
+        "add-a-rename-command-for-a-local-note-newfeature-ultimate.prd.md": 5632,
+        "add-a-rename-command-for-a-local-note-newfeature.prd.md": 6775
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 5098
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 3226
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 6775
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-ultimate.prd.md",
+          "missingSections": [],
+          "words": 5632
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature.prd.md",
+          "missingSections": [],
+          "words": 6775
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 5098
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 3226
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature.prd.md",
+          "missingSections": [],
+          "words": 6775
+        },
+        {
+          "complete": true,
+          "file": "add-a-rename-command-for-a-local-note-newfeature-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 6775
+        }
+      ],
+      "turns": [
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 20215,
+          "completionTokens": 6428,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:12:31.920533345+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 20210,
+          "completionTokens": 9150,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:13:07.203525402+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "leader",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 34235,
+          "completionTokens": 16427,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:14:04.622551593+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 29710,
+          "completionTokens": 3495,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:14:33.181813138+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 29707,
+          "completionTokens": 4485,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:14:55.912398210+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "leader",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 33150,
+          "completionTokens": 13861,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:15:30.525330615+00:00",
+          "framing": "valid"
+        }
+      ],
+      "actualIdeaSha256": "27972b088e8fb5feb66b28b33f0adff8428ff493d9ca4b49ac68bd7e16f7ba05",
+      "packSha256": "bcee7722b013467e14bee34ef1fbbd82e99a473bde56edd715f51478515b051a",
+      "unknownCostStages": [],
+      "stopReason": "completed"
+    }
+  },
+  "washoutSeconds": 4588.930082,
+  "washoutFrom": "last pack call",
+  "sameSavedPack": true,
+  "sameSavedIdea": true,
+  "comparableCompletePipeline": true,
+  "bothFinalArtifactsPassSections": true,
+  "completePipelineSavingPct": 100.0,
+  "blindQuality": {
+    "status": "judged",
+    "averageScores": {
+      "A": {
+        "writers": 8.5,
+        "ultimate": 8.5
+      },
+      "B": {
+        "writers": 7.5,
+        "ultimate": 7.5
+      }
+    },
+    "orderAgreement": {
+      "writer": true,
+      "ultimate": true
+    },
+    "costMicros": 13284,
+    "judgeModel": "google/gemini-2.5-flash-lite",
+    "orders": [
+      {
+        "model": "google/gemini-2.5-flash-lite",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "costMicros": 6647,
+        "startedAt": "2026-12-13T16:15:37.045204+00:00",
+        "endedAt": "2026-12-13T16:15:38.123348+00:00",
+        "scoresAndWinners": {
+          "X": {
+            "writers": 8,
+            "ultimate": 8
+          },
+          "Y": {
+            "writers": 7,
+            "ultimate": 7
+          },
+          "writerWinner": "X",
+          "ultimateWinner": "X"
+        }
+      },
+      {
+        "model": "google/gemini-2.5-flash-lite",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "costMicros": 6637,
+        "startedAt": "2026-12-13T16:15:38.136690+00:00",
+        "endedAt": "2026-12-13T16:15:39.221221+00:00",
+        "scoresAndWinners": {
+          "X": {
+            "writers": 8,
+            "ultimate": 8
+          },
+          "Y": {
+            "writers": 9,
+            "ultimate": 9
+          },
+          "writerWinner": "Y",
+          "ultimateWinner": "Y"
+        }
+      }
+    ]
+  }
+}

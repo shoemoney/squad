@@ -1,91 +1,83 @@
-# CLI seats Phase 3 measurement — 2026-12-13
+# Phase 3: complete-pipeline CLI-seat benchmark
 
-Two alternating A/B pairs measured **attempted OpenRouter spend**, writer output
-and blind PRD quality. **No complete-run savings rate is established:** every
-benchmark arm stopped at a limit, and the arms completed different later stages.
+10 matched pairs completed the full pipeline: 4 idea, 3 feature and 3 code-review pairs. Each arm ran writers, combine, Blow it up attacks and ruling. The roster was **two writers and the default leader**, fixed in both arms to retain room for full-pipeline retries under the 140-turn round cap. This is a spend-and-quality comparison for that roster; it does not establish a five-writer result.
 
-A uses Squad's default five OpenRouter members and Opus leader. B uses the same
-requested roster, routing all five fitting writers and the leader to Muse Code
-1.4.28-R10562.1, with Contributor mode off. Both receive the same small offline
-Python habit-tracker pack and feature request. Every run has a $5 ceiling.
+18 of 20 arms saved Ultimate v2. Required-section failures and rejected rewrites are reported below. Completing the requested stages does not establish equal document quality.
 
-| Pair/order | A spend | B spend | Attempt-spend reduction | Writer words A / B | PRDs produced A / B | Blind preference (A / B score) |
-|---|---:|---:|---:|---:|---:|---|
-| 1 (A first) | $0.833135 | $0.000000 | 100% | 15,851 / 18,539 | 5/5 / 4/5 | A (9 / 7) |
-| 2 (B first) | $0.885656 | $0.000000 | 100% | 16,044 / 21,928 | 5/5 / 5/5 | B (7 / 9) |
+## Method
 
-Every produced writer PRD passes all **11 required section checks**. This is a
-structural check, separate from semantic quality. Pair 1 B produced four of the
-five requested PRDs: the `gpt` seat's Muse turn failed nonce framing. The exact
-malformed framing shape was not retained. No automatic retry or paid repair
-followed that failure. Both A arms also saved complete 11-section Ultimate PRDs,
-with 4,631 and 4,337 words. Neither B arm could combine its source PRDs.
+- A: no CLI routes; the harness now also explicitly sets `SQUAD_SEATS_OFF=1`. First-wave A receipts independently confirm zero CLI calls. First two default OpenRouter writers (`~google/gemini-neon-latest`, `~openai/gpt-sol-latest`) and leader (`~anthropic/claude-opus-latest`). B: those writer/attacker seats and the leader on Muse; default CLI model, version `1.4.28-R10562.1`, Contributor mode off. Built-in paid repair/fallback calls, when made, are included in dollars and receipts.
+- Ten different small tasks were used, four idea, three feature and three code-review. The saved idea and code-pack hashes match within every pair. Pair JSON contains both non-null start times, alternating first-arm order and the exact wait.
+- Each second arm started strictly more than one hour after its first arm’s last pack call. Idea mode has no code pack, so its wait starts from the first arm’s end. Pairs overlap in time. A delay is a timing control, not proof that every provider prefix is cold.
+- OpenRouter arms have an $8 per-arm ceiling. All bills and in-flight remaining ceilings are bounded under the $30 round cap. Muse usage is checked before new pairs; the weekly threshold is 85%. A shared guarded counter carries the prior 43 model spawns forward and refuses calls above the 140-turn round limit.
+- Framing failures use bounded normal engine retries; successful writer PRDs are retained. Ruling retries repeat the attacks through the ordinary Blow flow. Every original failure and extra call remains counted. Changed CLI nonce instructions make each retry a fresh framed request.
+- The benchmark measures spend and document quality, not latency. Early runs used debug integrity hashing; later runs used an optimized runner. Receipt and recovery instrumentation was repaired during the first-arm wave. Prompt builders and no-seat request goldens remained unchanged. Earlier framing refusals with missing usage retain null fields.
 
-The outside review used `google/gemini-2.5-flash-lite` through OpenRouter, with
-randomized X/Y labels, source names removed and instructions not to reward length
-alone. It judged **available completed writer PRDs**, not pipeline completion.
-Pair 1 compared five A documents with four B documents; pair 2 compared five each.
-The ranking split: A won pair 1 (9–7), B won pair 2 (9–7). This small evaluation
-does not establish quality equivalence or a consistent winner. The judge charged
-$0.0070964 and $0.0075048, both below the $0.10 per-pair ceiling.
+## Per-pair results
 
-Aggregate observations:
+Scores are averages of two blind judgments with anonymous X/Y labels swapped. Agreement is whether both orders selected the same winner (ties included). Every row links its sanitized call receipts, stage costs, word counts and section diagnostics.
 
-- Attempted run spend: **$1.718791 A → $0.000000 B**, a 100% observed reduction.
-  A completed writers and combine; B stopped before combine. This is **not a
-  matched complete-pipeline saving**.
-- Writer-stage spend: **$0.604719 A → $0.000000 B**. B returned nine PRDs from ten
-  writer turns; A returned ten from ten. This is not an equal-completion claim.
-- Produced writer PRDs: 31,895 words in ten A files versus 40,467 words in nine B
-  files (averages about 3,190 and 4,496). Muse outputs were longer on this feature
-  task; the shorter idea-mode outputs observed in Phase 2 did not recur here.
-- **Complete-run reduction: unavailable**, because neither pair has two completed
-  pipelines. There is no basis for claiming the 80–95% full-run target.
+| Pair | Mode | Order | Wait (s) | A USD | B USD | B CLI calls | Writer scores A/B | Ultimate scores A/B | Agreement writer/Ultimate |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| [1](r2-pair-1.json) | idea | A first | 3601.801 | $1.401480 | $0.000000 | 7 | 7.50/7.50 | 7.50/7.50 | no/no |
+| [2](r2-pair-2.json) | feature | B first | 3602.780 | $0.798755 | $0.000000 | 6 | 7.50/8.50 | 7.50/8.50 | yes/yes |
+| [3](r2-pair-3.json) | review | A first | 5372.226 | $0.522231 | $0.000000 | 6 | 7.50/7.50 | 7.50/7.50 | no/no |
+| [4](r2-pair-4.json) | idea | B first | 3784.406 | $1.446061 | $0.000000 | 7 | 8.50/7.50 | 8.50/7.50 | yes/yes |
+| [5](r2-pair-5.json) | feature | A first | 4588.930 | $0.849131 | $0.000000 | 6 | 8.50/7.50 | 8.50/7.50 | yes/yes |
+| [6](r2-pair-6.json) | review | B first | 3604.610 | $0.441862 | $0.000000 | 7 | 7.50/8.50 | 7.50/8.50 | yes/yes |
+| [7](r2-pair-7.json) | idea | A first | 3653.499 | $1.400411 | $0.000000 | 6 | 8.50/8.50 | 8.50/8.50 | no/no |
+| [8](r2-pair-8.json) | feature | B first | 3681.813 | $0.778929 | $0.000000 | 9 | 8.50/7.50 | 8.50/7.50 | yes/yes |
+| [9](r2-pair-9.json) | review | A first | 3771.621 | $0.503989 | $0.000000 | 6 | 7.50/7.50 | 7.50/7.50 | no/no |
+| [10](r2-pair-10.json) | idea | B first | 3712.677 | $1.508612 | $0.000000 | 6 | 8.00/8.00 | 8.00/8.00 | no/no |
 
-The washouts were 3605.134874 and 3602.141835 seconds after the first arms'
-last dispatched pack calls. Both exceed one hour. Both arms' pack SHA-256 is
-`6fccb7541f640eddaddb3b3b5754227359ddc3bbffabeba370b5c11f3b9764e2`.
-Every OpenRouter pack call reported zero cache-read and cache-write tokens on
-this small pack. CLI cache tokens are unavailable/not applicable to OpenRouter.
-Per-call values, timestamps, outcomes and every attempt remain in
-[pair-1.json](pair-1.json) and [pair-2.json](pair-2.json), including failed arms.
+Complete-pipeline aggregate spend reduction (`1 − sum(B)/sum(A)`): **100.00%**. Median pair reduction: **100.00%**, range **100.00%–100.00%**. This prices OpenRouter calls only; it does not price subscription fees, plan quota, time or equal-quality delivery.
 
-Observed stop conditions:
+Total paid spend, including both-order judges: **$9.771703**. Muse model turns used: **74/140**, including **8 capacity proofs**; benchmark CLI calls: **66**. Paid fallback transitions and every per-stage dollar amount are in the pair records.
 
-- A1 and A2 spent $0.833135 and $0.885656, then refused Blow it up holds of about
-  $4.22 because the sum would exceed $5. No attack or ruling request was sent.
-- B1 and B2 spent $0 OpenRouter, then refused estimated combine prompts of 44,801
-  and 51,307 tokens against the proven 8,192-token limit. Limits were not raised;
-  prompts were not truncated and no paid combine was substituted.
-- Separate real role smokes saved a Muse Ultimate PRD (all 16 master sections),
-  and then findings plus v2 through two Muse attacks and a Muse ruling on a
-  bounded seeded v1. They prove those routes, rather than default-roster completion.
+## Blind quality and document checks
 
-| Run | OpenRouter calls | Muse turns | OpenRouter cost | Result |
-|---|---:|---:|---:|---|
-| Pair 1 A | 6 | 0 | $0.833135 | Writers + combine; dollar hold stopped Blow |
-| Pair 1 B | 0 | 5 | $0.000000 | Four PRDs; one framing failure; combine too big |
-| Pair 2 B | 0 | 5 | $0.000000 | Five PRDs; combine too big |
-| Pair 2 A | 6 | 0 | $0.885656 | Writers + combine; dollar hold stopped Blow |
-| Leader smoke | 0 | 1 | $0.000000 | Ultimate saved; later attack input too big |
-| Attack/ruling smoke | 0 | 3 | $0.000000 | Findings and v2 saved from seeded v1 |
-| Pair 1 blind review | 1 | 0 | $0.0070964 | A preferred |
-| Pair 2 blind review | 1 | 0 | $0.0075048 | B preferred |
+The same cheap OpenRouter judge, `google/gemini-2.5-flash-lite`, judged 10 pairs twice. Each request compared both the writer bundle and final Ultimate. Labels were randomized per pair, then reversed. Raw requests, responses and mappings remain outside git. The effective final document is v2 when accepted; retained v1 is explicitly labeled.
 
-Paid total: **$1.7333922**, below $30. Each benchmark/smoke run's ceiling was
-$5; each blind review's ceiling was $0.10. The phase used **14 Muse turns** of
-80 allowed; 13 had valid framing and one had invalid framing (92.86% valid).
-The daily counter agrees with those 14 recorded turns. No login/logout or manual
-login-folder edit was performed. The private evidence keeps before/after login
-hashes and guarded CLI write-back is the only login-writing path used here.
+| Metric | A | B | Both orders agreed |
+| --- | ---: | ---: | ---: |
+| Writer quality, mean /10 | 7.95 | 7.85 | 5/10 pairs |
+| Ultimate quality, mean /10 | 7.95 | 7.85 | 5/10 pairs |
 
-Code validation: fmt and strict workspace/all-target Clippy clean; **894 tests
-passed, zero failed, seven existing skips**. Four Python measurement checks pass.
-All six no-seat golden tests pass and eight golden fixture files remain
-byte-identical to main. Native macOS was not run; hosted CI was not inspected. No PR was opened.
+| Words: median (range) | A | B |
+| --- | ---: | ---: |
+| Writer PRDs | 2,846.0 (1,496–4,062) | 5,001.5 (2,406–7,251) |
+| Effective final Ultimate | 3,655.5 (1,648–7,557) | 6,750.0 (4,796–16,233) |
 
-[Implementation and carry-over report](implementation.md) records each 3.1–3.6
-step, verification and deviations. The first and second benchmark arms span
-record/diagnostic fixes; prompt builders and default request bodies remain
-unchanged. Raw PRDs, logs and blinded review inputs/responses stay outside the
-repository under the private Phase 3 evidence directory.
+The **11-section feature check passed 24/24** primary documents. Idea writers use 13 required sections and their master Ultimate uses 16; code review uses 9. The mode-appropriate check passed **70/72** writer/final documents. Per-file counts, including intermediate v1 and v2, are committed in each pair JSON. Routed effective final Ultimates passing their mode’s required-section check: **8/10**. No missing section is treated as a pass.
+
+## Failures and repairs
+
+- Pair 1 B: member:gpt — answer format not recognized; dispatched=true, framing=invalid.
+- Pair 1 B: rewrite rejected; No changed section could be applied to v1. Effective final: v1 retained.
+- Pair 1 B: `an-offline-cli-stores-one-boolean-ultimate.prd.md` is missing required sections [9, 10].
+- Pair 4 B: member:gpt — answer format not recognized; dispatched=true, framing=invalid.
+- Pair 6 B: member:gpt — answer format not recognized; dispatched=true, framing=invalid.
+- Pair 8 B: leader — answer format not recognized; dispatched=true, framing=invalid.
+- Pair 10 B: rewrite rejected; v2 is missing section(s) 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13. Effective final: v1 retained.
+- Pair 10 B: `plan-a-single-user-offline-envelope-ultimate.prd.md` is missing required sections [9, 10].
+
+- A first partial-folder resume stopped before a model call because the product opener intentionally requires two PRDs. The measurement helper now restores a selected failed writer directly, without inventing a second PRD or weakening the product opener. The first no-call resume log was overwritten by the subsequent resume; the coordinator’s no-progress event and observed error are retained in the evidence/provenance note.
+- Earlier measurement saves lost code metadata. Before resuming those code arms, the helper verified the source pack was byte-identical to the saved pack and reconstructed only that metadata. New saves preserve it.
+- One roughly 65k-input capacity call returned valid markers and 6,851 words, below its requested 8,800-word minimum. It remains failed length evidence. The passing roughly 100k-input proof produced 13,040 words / 15,809 output tokens. All eight capacity calls, including short-answer repeats, are in the [admission record](muse-cap-admission.json).
+
+## Cache accounting
+
+Per-call cache-read and cache-write values are included exactly when available. Null means missing evidence; zero means an explicit reported zero. CLI turns do not inherently mean a cold provider cache. Some first-arm framing failures lost usage in the earlier receipt path; the repaired path retains reported usage on framing rejection. Missing old values were not reconstructed.
+
+| Route | Calls | Read reported | Known read-token subtotal | Write reported | Known write-token subtotal |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OpenRouter | 60 | 60/60 | 521 | 60/60 | 89,758 |
+| Muse | 66 | 63/66 | 632,256 | 0/66 | 0 |
+
+## Verification and evidence
+
+Linux: `cargo fmt --check` and strict workspace/all-target Clippy pass. Nextest: **905 passed, zero failed, seven existing skips**. Two measurement-recovery tests pass. All eight no-seat golden fixtures remain byte-identical to origin/main. Evidence and branch diff secret scans returned zero hits. Native macOS and hosted CI were not rerun; no PR or merge was created.
+
+Raw PRDs, calls, proofs, judge bodies, source packs and logs live only in `/data/cache/cli-seats/evidence-p3-r2/`. No key, env file or login file is stored there or committed. Keys entered through environment variables, never argv. No CLI login/logout or manual login-file edits were performed. Model calls used the guarded copy/write-back path.
+
+The earlier [pair 1](pair-1.json) and [pair 2](pair-2.json) were incomplete attempts under the old 8,192-token / $5 limits. They remain historical evidence and are excluded from this complete-pipeline comparison.
