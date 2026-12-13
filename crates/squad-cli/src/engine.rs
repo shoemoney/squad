@@ -70,6 +70,7 @@ pub enum Cmd {
     SeatProve {
         kind: Kind,
         cli: cli_seats::CliKind,
+        seat: String,
     },
     SeatsReload,
     /// The idea, exactly as typed.
@@ -78,6 +79,8 @@ pub enum Cmd {
     Approve,
     /// Drop the last quote.
     Decline,
+    /// Cancel an in-progress local proof or pending quote.
+    Cancel,
     /// Ask what combining the finished PRDs would cost.
     PrepareCombine,
     /// Ask what calling one failed member again would cost. Nothing is sent until `Approve`.
@@ -162,6 +165,7 @@ pub struct FitReport {
     pub tests_cut: usize,
 }
 
+#[derive(Debug)]
 pub(crate) enum QuoteErr {
     Msg(String),
     Fit(Box<FitReport>),
@@ -406,6 +410,13 @@ pub(crate) struct Chain {
     pub(crate) cost: Cost,
 }
 impl Chain {
+    fn skipped(mut errors: Vec<String>, cost: Cost, cli: bool) -> Self {
+        if cli {
+            errors.clear();
+        }
+        errors.push(SKIPPED.to_owned());
+        Self::failed(errors, cost)
+    }
     fn failed(errors: Vec<String>, cost: Cost) -> Self {
         let reason = if errors.len() == 1 {
             errors[0].clone()
@@ -501,7 +512,7 @@ pub(crate) struct Shared {
     seat_off: Mutex<std::collections::HashSet<String>>,
     seat_skip: Mutex<std::collections::HashSet<String>>,
     cli_overflowed: Mutex<std::collections::HashMap<String, usize>>,
-    cli_permits: std::collections::BTreeMap<cli_seats::CliKind, Arc<tokio::sync::Semaphore>>,
+    cli_permits: Mutex<std::collections::BTreeMap<cli_seats::CliKind, Arc<tokio::sync::Semaphore>>>,
     tuning: Tuning,
     pub(crate) cfg: Config,
     http: reqwest::Client,
@@ -547,49 +558,7 @@ pub fn spawn_tuned(
 ) -> Result<(UnboundedSender<Cmd>, UnboundedReceiver<Ev>), String> {
     let (cmd_tx, mut cmd_rx) = unbounded_channel::<Cmd>();
     let (tx, rx) = unbounded_channel::<Ev>();
-    let shared = Arc::new(Shared {
-        cli_health: Mutex::new(cli_seats::health::Cache::default()),
-        seats: std::sync::RwLock::new(cli_seats::SeatState {
-            router: cli_seats::SeatRouter {
-                seats: cfg.seats.clone(),
-                settings: cfg.cli.clone(),
-            },
-            settings: cfg.cli.clone(),
-        }),
-        seat_off: Mutex::new(Default::default()),
-        seat_skip: Mutex::new(Default::default()),
-        cli_overflowed: Mutex::new(Default::default()),
-        cli_permits: cli_seats::CliKind::ALL
-            .into_iter()
-            .map(|k| {
-                (
-                    k,
-                    Arc::new(tokio::sync::Semaphore::new(
-                        cli_seats::CliKind::resolved_concurrency(
-                            cfg.cli.concurrency.get(&k).copied().unwrap_or(1),
-                            k.rotating(),
-                        ) as usize,
-                    )),
-                )
-            })
-            .collect(),
-        tuning,
-        http: openrouter::http_client()?,
-        cfg,
-        ledger,
-        tx,
-        cwd,
-        catalog: Mutex::new(None),
-        used: Mutex::new(Default::default()),
-        skips: Mutex::new(Default::default()),
-        code: Mutex::new(None),
-        swaps: Mutex::new(Default::default()),
-        proposed: Mutex::new(Vec::new()),
-        citations: Mutex::new(Vec::new()),
-        warm: Mutex::new(Default::default()),
-        unusable: Mutex::new(None),
-        overflowed: Mutex::new(std::collections::HashMap::new()),
-    });
+    let shared = make_shared(cfg, cwd, ledger, tuning, tx)?;
     let debate_tx = crate::debate::runner::spawn(shared.clone());
     tokio::spawn(async move {
         let mut idea = String::new();
@@ -605,6 +574,7 @@ pub fn spawn_tuned(
         // PRDs finish on their own tasks; this channel carries them back for combining.
         let (done_tx, mut done_rx) = unbounded_channel::<(usize, String)>();
         let (ult_tx, mut ult_rx) = unbounded_channel::<String>();
+        let mut queued = std::collections::VecDeque::new();
         loop {
             tokio::select! {
                 biased;
@@ -615,87 +585,14 @@ pub fn spawn_tuned(
                     }
                     plans[index] = Some(text);
                 }
-                cmd = cmd_rx.recv() => {
+                cmd = async { match queued.pop_front() { Some(cmd) => Some(cmd), None => cmd_rx.recv().await } } => {
                     let Some(cmd) = cmd else { break };
-                    let seat_skip_command = matches!(&cmd, Cmd::SeatSkip { .. });
+                    if matches!(&cmd, Cmd::SeatUseOpenRouter { .. } | Cmd::SeatSkip { .. } | Cmd::SeatRecheck { .. } | Cmd::SeatsReload | Cmd::SeatPin { .. } | Cmd::SeatProve { .. }) {
+                        shared.handle_seat_command(cmd, &idea, dir.is_some(), &mut pending, &mut retry, &mut fit, &mut cmd_rx, &mut queued).await;
+                        continue;
+                    }
                     match cmd {
-                        Cmd::SeatUseOpenRouter { kind, seat } | Cmd::SeatSkip { kind, seat } => {
-                            let skip = seat_skip_command;
-                            if skip {
-                                if kind != Kind::Members || dir.is_some() || !shared.cfg.members.iter().any(|m|cli_seats::member_seat(&m.nick)==seat) {
-                                    let _ = shared.tx.send(Ev::Failed {kind,message:"Leave this seat out is available only for members before writers start. Next: use OpenRouter, check again, or Back.".into()}); continue;
-                                }
-                                shared.seat_skip.lock().unwrap().insert(seat);
-                            } else { shared.seat_off.lock().unwrap().insert(seat); }
-                            pending = None; retry = None;
-                            match kind {
-                                Kind::Members => shared.announce_members(&idea,&mut pending,&mut fit).await,
-                                Kind::Retry(index) => match shared.quote_retry(index,&idea,dir.is_some()).await {
-                                    Ok((quote,prepared)) => { retry = Some(prepared); let _ = shared.tx.send(Ev::Quote {kind,quote,skipped:vec![]}); }
-                                    Err(e) => shared.quote_failed(kind,e,&mut fit),
-                                },
-                                _ => { let _ = shared.tx.send(Ev::Failed {kind,message:"Writer seats only in this phase. Next: Back.".into()}); }
-                            }
-                        }
-                        Cmd::SeatRecheck { kind } => {
-                            shared.cli_health.lock().unwrap().clear();
-                            if shared.seats.read().unwrap().settings.off { let _ = shared.tx.send(Ev::Failed {kind,message:"CLI seats are off. Next: Back.".into()}); continue; }
-                            match kind {
-                                Kind::Members => shared.announce_members(&idea,&mut pending,&mut fit).await,
-                                Kind::Retry(index) => match shared.quote_retry(index,&idea,dir.is_some()).await {
-                                    Ok((quote,prepared)) => { retry = Some(prepared); let _ = shared.tx.send(Ev::Quote {kind,quote,skipped:vec![]}); }
-                                    Err(e) => shared.quote_failed(kind,e,&mut fit),
-                                },
-                                _ => {}
-                            }
-                        }
-                        Cmd::SeatsReload => {
-                            match shared.reload_seats() {
-                                Ok(()) => shared.announce_members(&idea,&mut pending,&mut fit).await,
-                                Err(message) => { let _ = shared.tx.send(Ev::Failed {kind:Kind::Members,message}); }
-                            }
-                        }
-                        Cmd::SeatPin { kind, cli, path } => {
-                            let settings = shared.seats.read().unwrap().settings.clone();
-                            let result = cli_seats::detect::confirm(cli,&path,&shared.cwd,&settings,&shared.seat_env()).await;
-                            let result = match result {
-                                Ok(pin) => shared.persist_pin(cli,&pin),
-                                Err(e) => Err(e.to_string()),
-                            };
-                            match result {
-                                Ok(()) => match kind {
-                                    Kind::Retry(index) => match shared.quote_retry(index,&idea,dir.is_some()).await {Ok((quote,prepared))=>{retry=Some(prepared);let _=shared.tx.send(Ev::Quote {kind,quote,skipped:vec![]});},Err(e)=>shared.quote_failed(kind,e,&mut fit)},
-                                    _ => shared.announce_members(&idea,&mut pending,&mut fit).await,
-                                },
-                                Err(message) => { let _ = shared.tx.send(Ev::Failed {kind,message}); }
-                            }
-                        }
-                        Cmd::SeatProve { kind, cli } => {
-                            let settings = shared.seats.read().unwrap().settings.clone();
-                            let cancel=tokio_util::sync::CancellationToken::new();
-                            let env=shared.seat_env();
-                            let work=async {
-                                let pin=settings.pins.get(&cli).ok_or_else(||"Confirm the CLI path first".to_owned())?;
-                                cli_seats::prove::complete(cli,pin,&env,&settings,&cancel).await.map_err(|e|e.message)
-                            };
-                            tokio::pin!(work);
-                            let proof=tokio::select! {
-                                biased;
-                                _=cmd_rx.recv()=>{cancel.cancel(); let _=work.await; Err("Proof cancelled; no proof saved".to_owned())},
-                                result=&mut work=>result,
-                            };
-                            let result=proof.and_then(|proof|shared.persist_seat_lines(&[(format!("SQUAD_CLI_{}_PROVEN",cli.env_name()),proof.binding())]));
-                            match result {
-                                Ok(()) => match kind {
-                                    Kind::Retry(index) => match shared.quote_retry(index,&idea,dir.is_some()).await {Ok((quote,prepared))=>{retry=Some(prepared);let _=shared.tx.send(Ev::Quote {kind,quote,skipped:vec![]});},Err(e)=>shared.quote_failed(kind,e,&mut fit)},
-                                    _ => shared.announce_members(&idea,&mut pending,&mut fit).await,
-                                },
-                                Err(detail) => {
-                                    let p=shared.seat_problem("proof","",cli,cli_seats::health::CliOutcome::NotAdmitted,format!("{detail}. Next: keep OpenRouter (recommended), check the proof failure, or Back."));
-                                    let _=shared.tx.send(Ev::SeatIssue {kind,problems:vec![p]});
-                                }
-                            }
-                        }
+                        Cmd::SeatUseOpenRouter { .. } | Cmd::SeatSkip { .. } | Cmd::SeatRecheck { .. } | Cmd::SeatsReload | Cmd::SeatPin { .. } | Cmd::SeatProve { .. } => unreachable!(),
                         Cmd::Submit(text) => {
                             idea = text;
                             pending = None;
@@ -848,7 +745,7 @@ pub fn spawn_tuned(
                                 let _ = flag.send(true);
                             }
                         }
-                        Cmd::Decline => {
+                        Cmd::Decline | Cmd::Cancel => {
                             fit = None;
                             blow = None;
                             pending = None;
@@ -935,9 +832,249 @@ pub fn spawn_tuned(
     Ok((cmd_tx, rx))
 }
 
+fn make_shared(
+    cfg: Config,
+    cwd: PathBuf,
+    ledger: SharedLedger,
+    tuning: Tuning,
+    tx: UnboundedSender<Ev>,
+) -> Result<Arc<Shared>, String> {
+    Ok(Arc::new(Shared {
+        cli_health: Mutex::new(cli_seats::health::Cache::default()),
+        seats: std::sync::RwLock::new(cli_seats::SeatState {
+            router: cli_seats::SeatRouter {
+                seats: cfg.seats.clone(),
+                settings: cfg.cli.clone(),
+            },
+            settings: cfg.cli.clone(),
+        }),
+        seat_off: Mutex::new(Default::default()),
+        seat_skip: Mutex::new(Default::default()),
+        cli_overflowed: Mutex::new(Default::default()),
+        cli_permits: Mutex::new(
+            cli_seats::CliKind::ALL
+                .into_iter()
+                .map(|k| {
+                    (
+                        k,
+                        Arc::new(tokio::sync::Semaphore::new(
+                            cli_seats::CliKind::resolved_concurrency(
+                                cfg.cli.concurrency.get(&k).copied().unwrap_or(1),
+                                k.rotating(),
+                            ) as usize,
+                        )),
+                    )
+                })
+                .collect(),
+        ),
+        tuning,
+        http: openrouter::http_client()?,
+        cfg,
+        ledger,
+        tx,
+        cwd,
+        catalog: Mutex::new(None),
+        used: Mutex::new(Default::default()),
+        skips: Mutex::new(Default::default()),
+        code: Mutex::new(None),
+        swaps: Mutex::new(Default::default()),
+        proposed: Mutex::new(Vec::new()),
+        citations: Mutex::new(Vec::new()),
+        warm: Mutex::new(Default::default()),
+        unusable: Mutex::new(None),
+        overflowed: Mutex::new(std::collections::HashMap::new()),
+    }))
+}
+
 impl Shared {
+    async fn reprice_seat(
+        &self,
+        kind: Kind,
+        idea: &str,
+        started: bool,
+        pending: &mut Option<PendingMembers>,
+        retry: &mut Option<PendingRetry>,
+        fit: &mut Option<Kind>,
+    ) {
+        match kind {
+            Kind::Members => self.announce_members(idea, pending, fit).await,
+            Kind::Retry(index) => match self.quote_retry(index, idea, started).await {
+                Ok((quote, prepared)) => {
+                    *retry = Some(prepared);
+                    let _ = self.tx.send(Ev::Quote {
+                        kind,
+                        quote,
+                        skipped: vec![],
+                    });
+                }
+                Err(e) => self.quote_failed(kind, e, fit),
+            },
+            _ => {
+                let _ = self.tx.send(Ev::Failed {
+                    kind,
+                    message: "Writer seats only in this phase. Next: Back.".into(),
+                });
+            }
+        }
+    }
+    #[allow(clippy::too_many_arguments)]
+    async fn handle_seat_command(
+        &self,
+        cmd: Cmd,
+        idea: &str,
+        started: bool,
+        pending: &mut Option<PendingMembers>,
+        retry: &mut Option<PendingRetry>,
+        fit: &mut Option<Kind>,
+        cmd_rx: &mut UnboundedReceiver<Cmd>,
+        queued: &mut std::collections::VecDeque<Cmd>,
+    ) {
+        let shared = self;
+        let seat_skip_command = matches!(&cmd, Cmd::SeatSkip { .. });
+        match cmd {
+            Cmd::SeatUseOpenRouter { kind, seat } | Cmd::SeatSkip { kind, seat } => {
+                let skip = seat_skip_command;
+                if skip {
+                    if kind != Kind::Members
+                        || started
+                        || !shared
+                            .cfg
+                            .members
+                            .iter()
+                            .any(|m| cli_seats::member_seat(&m.nick) == seat)
+                    {
+                        let _ = shared.tx.send(Ev::Failed {kind,message:"Leave this seat out is available only for members before writers start. Next: use OpenRouter, check again, or Back.".into()});
+                        return;
+                    }
+                    shared.seat_skip.lock().unwrap().insert(seat);
+                } else {
+                    shared.seat_off.lock().unwrap().insert(seat);
+                }
+                *pending = None;
+                *retry = None;
+                shared
+                    .reprice_seat(kind, idea, started, pending, retry, fit)
+                    .await
+            }
+            Cmd::SeatRecheck { kind } => {
+                shared.cli_health.lock().unwrap().clear();
+                if shared.seats.read().unwrap().settings.off {
+                    let _ = shared.tx.send(Ev::Failed {
+                        kind,
+                        message: "CLI seats are off. Next: Back.".into(),
+                    });
+                    return;
+                }
+                shared
+                    .reprice_seat(kind, idea, started, pending, retry, fit)
+                    .await
+            }
+            Cmd::SeatsReload => match shared.reload_seats() {
+                Ok(()) => shared.announce_members(idea, pending, fit).await,
+                Err(message) => {
+                    let _ = shared.tx.send(Ev::Failed {
+                        kind: Kind::Members,
+                        message,
+                    });
+                }
+            },
+            Cmd::SeatPin { kind, cli, path } => {
+                let settings = shared.seats.read().unwrap().settings.clone();
+                let result = cli_seats::detect::confirm(
+                    cli,
+                    &path,
+                    &shared.cwd,
+                    &settings,
+                    &shared.seat_env(),
+                )
+                .await;
+                let result = match result {
+                    Ok(pin) => shared.persist_pin(cli, &pin),
+                    Err(e) => Err(e.to_string()),
+                };
+                match result {
+                    Ok(()) => {
+                        shared
+                            .reprice_seat(kind, idea, started, pending, retry, fit)
+                            .await
+                    }
+                    Err(message) => {
+                        let _ = shared.tx.send(Ev::Failed { kind, message });
+                    }
+                }
+            }
+            Cmd::SeatProve { kind, cli, seat } => {
+                let settings = shared.seats.read().unwrap().settings.clone();
+                let cancel = tokio_util::sync::CancellationToken::new();
+                let env = shared.seat_env();
+                let work = async {
+                    let pin = settings
+                        .pins
+                        .get(&cli)
+                        .ok_or_else(|| "Confirm the CLI path first".to_owned())?;
+                    cli_seats::prove::complete(cli, pin, &env, &settings, &cancel)
+                        .await
+                        .map_err(|e| e.message)
+                };
+                tokio::pin!(work);
+                let proof = loop {
+                    tokio::select! {
+                        biased;
+                        command = cmd_rx.recv() => match command {
+                            Some(Cmd::Cancel) | None => {
+                                cancel.cancel();
+                                let _ = work.await;
+                                break Err("Proof cancelled; no proof saved".to_owned());
+                            }
+                            Some(other) => queued.push_back(other),
+                        },
+                        result = &mut work => break result,
+                    }
+                };
+                let result = proof.and_then(|proof| {
+                    shared.persist_seat_lines(&[(
+                        format!("SQUAD_CLI_{}_PROVEN", cli.env_name()),
+                        proof.binding(),
+                    )])
+                });
+                match result {
+                    Ok(()) => {
+                        shared
+                            .reprice_seat(kind, idea, started, pending, retry, fit)
+                            .await
+                    }
+                    Err(detail) => {
+                        let model = shared
+                            .cfg
+                            .members
+                            .iter()
+                            .find(|m| cli_seats::member_seat(&m.nick) == seat)
+                            .map(|m| m.model.as_str())
+                            .unwrap_or_default();
+                        let mut p = shared.seat_problem(
+                            &seat,
+                            model,
+                            cli,
+                            cli_seats::health::CliOutcome::NotAdmitted,
+                            detail,
+                        );
+                        p.proof = true;
+                        let _ = shared.tx.send(Ev::SeatIssue {
+                            kind,
+                            problems: vec![p],
+                        });
+                    }
+                }
+            }
+            _ => unreachable!(),
+        }
+    }
+
     /// Forget the code pack of an earlier run (a new idea, or a reopened plan).
     fn forget_code(&self) {
+        self.seat_skip.lock().unwrap().clear();
+        self.seat_off.lock().unwrap().clear();
+        self.cli_overflowed.lock().unwrap().clear();
         if let Ok(mut c) = self.code.lock() {
             *c = None;
         }
@@ -1614,6 +1751,7 @@ impl Shared {
         let mut cli_lines = Vec::new();
         let mut baseline = Some(0u64);
         let mut baseline_typical = Some(0u64);
+        let mut cli_typical = Some(0u64);
         let mut openrouter_typical = 0u64;
         let mut baseline_seen = Vec::new();
         let mut openrouter_seen = Vec::new();
@@ -1644,6 +1782,9 @@ impl Shared {
                 .min(plan.max_micros);
                 baseline = baseline.map(|n| n.saturating_add(plan.max_micros));
                 baseline_typical = baseline_typical.map(|n| n.saturating_add(typical));
+                if is_cli {
+                    cli_typical = cli_typical.map(|n| n.saturating_add(typical));
+                }
                 if !is_cli {
                     let actual_hot = openrouter_seen.contains(&model)
                         || warm
@@ -1663,6 +1804,7 @@ impl Shared {
             } else if is_cli {
                 baseline = None;
                 baseline_typical = None;
+                cli_typical = None;
             }
             if is_cli {
                 let (plan, line) = self.plan_seat(&seat, &model, info, &system, &user).await?;
@@ -1809,6 +1951,7 @@ impl Shared {
             baseline,
             baseline_typical,
             openrouter_typical,
+            cli_typical,
             &quote,
         )
         .await;
@@ -1973,25 +2116,27 @@ impl Shared {
             });
         }
         quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), chars, true, true);
+        let typical = info.map(|i| {
+            money::usd_up(money::typical_call_usd(
+                i,
+                money::input_tokens(chars),
+                self.ctx().map_or(0, |c| c.tokens),
+                self.warm
+                    .lock()
+                    .unwrap()
+                    .get(&i.id)
+                    .is_some_and(|t| t.elapsed() < i.cache_lifetime()),
+                money::TYPICAL_WRITER_OUT,
+            ))
+        });
         self.baseline_notes(
             Kind::Retry(index),
             line.into_iter().collect(),
             info.and_then(|i| self.plan_member(i, chars).ok())
                 .map(|p| p.max_micros),
-            info.map(|i| {
-                money::usd_up(money::typical_call_usd(
-                    i,
-                    money::input_tokens(chars),
-                    self.ctx().map_or(0, |c| c.tokens),
-                    self.warm
-                        .lock()
-                        .unwrap()
-                        .get(&i.id)
-                        .is_some_and(|t| t.elapsed() < i.cache_lifetime()),
-                    money::TYPICAL_WRITER_OUT,
-                ))
-            }),
+            typical,
             if routed { 0 } else { plan.max_micros },
+            typical,
             &quote,
         )
         .await;
@@ -2111,7 +2256,7 @@ impl Shared {
         plan: &CallPlan,
         system: Option<String>,
         user: String,
-        dispatched: Option<&std::sync::atomic::AtomicBool>,
+        dispatched: Option<&Arc<std::sync::atomic::AtomicBool>>,
         nonce: Option<&str>,
         on_delta: impl FnMut(Delta),
     ) -> Result<Completion, CallError> {
@@ -2124,6 +2269,7 @@ impl Shared {
             } else {
                 env
             };
+            let permit = self.cli_permits.lock().unwrap()[&call.kind].clone();
             let result = cli_seats::run::call_with_nonce(
                 call,
                 plan.prefix.as_deref().map(String::as_str),
@@ -2132,9 +2278,10 @@ impl Shared {
                 plan.max_tokens,
                 &settings,
                 &env,
-                self.cli_permits[&call.kind].clone(),
+                permit,
                 &self.cfg.api_key,
                 nonce,
+                dispatched.cloned(),
                 on_delta,
             )
             .await;
@@ -2146,7 +2293,12 @@ impl Shared {
         let request = plan.request(system, user);
         let total = Duration::from_millis(openrouter::entry_generation_timeout_ms(plan.max_tokens));
         let result = openrouter::stream_chat_flagged(
-            &self.http, &self.cfg, &request, total, dispatched, on_delta,
+            &self.http,
+            &self.cfg,
+            &request,
+            total,
+            dispatched.map(AsRef::as_ref),
+            on_delta,
         )
         .await;
         if plan.prefix.is_some()
@@ -2290,10 +2442,9 @@ impl Shared {
                     && *rx.borrow()
                 {
                     self.release(step.plan.max_micros);
-                    errors.push(SKIPPED.to_owned());
-                    return Chain::failed(errors, cost);
+                    return Chain::skipped(errors, cost, step.plan.cli.is_some());
                 }
-                let dispatched = std::sync::atomic::AtomicBool::new(false);
+                let dispatched = Arc::new(std::sync::atomic::AtomicBool::new(false));
                 let call = self.call_flagged(
                     &step.plan,
                     system.clone(),
@@ -2327,8 +2478,7 @@ impl Shared {
                 cost.unknown |= spent.unknown;
                 if was_skipped {
                     cost.unknown |= spent.micros > 0;
-                    errors.push(SKIPPED.to_owned());
-                    return Chain::failed(errors, cost);
+                    return Chain::skipped(errors, cost, step.plan.cli.is_some());
                 }
                 let error = match result {
                     Ok(completion) => {
@@ -2421,8 +2571,7 @@ impl Shared {
                             Some(rx) => tokio::select! {
                                 () = nap => {}
                                 () = skipped(rx) => {
-                                    errors.push(SKIPPED.to_owned());
-                                    return Chain::failed(errors, cost);
+                                    return Chain::skipped(errors, cost, step.plan.cli.is_some());
                                 }
                             },
                             None => nap.await,
@@ -2541,7 +2690,9 @@ impl Shared {
                     reason: reason.clone(),
                     cost,
                 });
-                if let Some(call) = &run.plan.cli {
+                if reason != SKIPPED
+                    && let Some(call) = &run.plan.cli
+                {
                     let p = self.seat_problem(
                         &call.seat,
                         &run.member.model,

@@ -357,7 +357,7 @@ async fn seat_checks(
     None
 }
 
-/// Re-proof is fail-closed until the shared prover can return a complete D7 verdict.
+/// Explicit, consented re-proof using the complete shared D7 suite.
 pub async fn run_with_proof(
     options: &LoadOptions,
     env: &BTreeMap<String, String>,
@@ -376,7 +376,7 @@ pub async fn run_with_proof(
         let pin=cfg.cli.pins.get(&kind).ok_or_else(||"Confirm the CLI path first".to_owned())?;
         let path=cfg.seats_file.as_ref().ok_or_else(||"No seats.env path".to_owned())?;
         use std::io::{IsTerminal,Write};
-        eprintln!("{}\nSave location: {}\n1. Keep OpenRouter (recommended; Enter)\n2. Prove this version (type prove)\n3. Exit (Esc or EOF)",crate::cli_seats::prove::COMPLETE_NOTICE,path.display());
+        eprintln!("{}\nSave location: {}\n1. Keep OpenRouter (recommended; Enter)\n2. Prove this version (type prove)\n3. Exit (Ctrl-D, or any other text then Enter)",crate::cli_seats::prove::COMPLETE_NOTICE,path.display());
         if !std::io::stdin().is_terminal() { return Err("Proof needs interactive consent; rerun this command in a terminal".to_owned()); }
         let _=std::io::stderr().flush();
         let mut answer=String::new();

@@ -396,6 +396,9 @@ struct Reader {
 pub struct App {
     seat_issue: Option<(Kind, crate::engine::SeatProblem)>,
     seat_selected: usize,
+    seat_proving: bool,
+    seat_problems: Vec<(Kind, crate::engine::SeatProblem)>,
+    seat_problem_at: usize,
     seat_path: Option<String>,
     look: Look,
     cmd: UnboundedSender<Cmd>,
@@ -596,6 +599,9 @@ impl App {
             fit: None,
             seat_issue: None,
             seat_selected: 0,
+            seat_proving: false,
+            seat_problems: vec![],
+            seat_problem_at: 0,
             seat_path: None,
             code_info: None,
             pending_notes: Vec::new(),
@@ -1363,42 +1369,14 @@ impl App {
                     tokens: info.tokens,
                 });
             }
-            Ev::Seats(seats) => {
-                self.pending_notes.push(format!(
-                    "{} seats on your plans · $0 OpenRouter · spends plan quota",
-                    seats.cli.len()
-                ));
-                self.pending_notes
-                    .push(match seats.savings.baseline_typical {
-                        Some(n) => format!(
-                            "If these seats were OpenRouter: about {} typical",
-                            crate::money::fmt_usd(n)
-                        ),
-                        None => "OpenRouter baseline unavailable".into(),
-                    });
-                if let Some(baseline) = seats.savings.baseline_typical {
-                    self.pending_notes.push(format!(
-                        "Estimated OpenRouter saving: {} ({}%)",
-                        crate::money::fmt_usd(
-                            baseline.saturating_sub(seats.savings.openrouter_typical)
-                        ),
-                        seats.savings.pct.unwrap_or(0)
-                    ));
-                }
-                for line in seats.cli {
-                    self.pending_notes.push(format!(
-                        "{}: {} · {} · {}",
-                        line.who,
-                        line.kind.bin_name(),
-                        line.model,
-                        line.version
-                    ));
-                }
-            }
+            Ev::Seats(seats) => self.pending_notes.extend(seats.notes()),
             Ev::SeatIssue { kind, problems } => {
+                self.seat_proving = false;
                 self.yolo_run = false;
                 self.yolo_paused = true;
-                self.seat_issue = problems.into_iter().next().map(|p| (kind, p));
+                self.seat_problems = problems.into_iter().map(|p| (kind, p)).collect();
+                self.seat_problem_at = 0;
+                self.seat_issue = self.seat_problems.first().cloned();
                 self.seat_selected = 0;
                 self.screen = Screen::SeatIssue;
             }
@@ -1411,6 +1389,7 @@ impl App {
                 quote,
                 skipped,
             } => {
+                self.seat_proving = false;
                 self.quote_notes = std::mem::take(&mut self.pending_notes);
                 if kind == Kind::Members {
                     self.prices = quote
@@ -2235,7 +2214,12 @@ impl App {
                 // Enter and 1 keep waiting (the recommended step); Esc and 2 cancel.
                 if matches!(key.code, KeyCode::Esc | KeyCode::Char('2')) {
                     self.clear_yolo_run();
-                    self.send(Cmd::Decline);
+                    self.send(if self.seat_proving {
+                        Cmd::Cancel
+                    } else {
+                        Cmd::Decline
+                    });
+                    self.seat_proving = false;
                     self.screen = self.input_screen();
                 }
             }
@@ -3816,6 +3800,25 @@ impl App {
             return;
         }
         match key.code {
+            KeyCode::Tab | KeyCode::BackTab if self.seat_problems.len() > 1 => {
+                let len = self.seat_problems.len();
+                self.seat_problem_at = (self.seat_problem_at
+                    + if key.code == KeyCode::BackTab {
+                        len - 1
+                    } else {
+                        1
+                    })
+                    % len;
+                self.seat_issue = Some(self.seat_problems[self.seat_problem_at].clone());
+                self.seat_selected = 0;
+            }
+            KeyCode::Char(c) if ('1'..='9').contains(&c) => {
+                let index = (c as u8 - b'1') as usize;
+                if index < options.len() {
+                    self.seat_selected = index;
+                    self.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+                }
+            }
             KeyCode::Up => self.seat_selected = self.seat_selected.saturating_sub(1),
             KeyCode::Down => self.seat_selected = (self.seat_selected + 1).min(options.len() - 1),
             KeyCode::Esc => {
@@ -3831,10 +3834,21 @@ impl App {
                     return;
                 };
                 let option = &options[self.seat_selected];
-                let cmd = if option.starts_with("Use this seat") {
+                let cmd = if option.starts_with("Use this seat")
+                    || option.starts_with("Keep this seat on OpenRouter")
+                {
                     Some(Cmd::SeatUseOpenRouter {
                         kind,
                         seat: p.seat.clone(),
+                    })
+                } else if option.starts_with("Use ")
+                    && p.outcome == crate::cli_seats::health::CliOutcome::Unconfirmed
+                    && p.candidate.is_some()
+                {
+                    Some(Cmd::SeatPin {
+                        kind,
+                        cli: p.kind,
+                        path: p.candidate.clone().unwrap(),
                     })
                 } else if option.starts_with("Leave this seat out") {
                     Some(Cmd::SeatSkip {
@@ -3845,8 +3859,14 @@ impl App {
                     || option.starts_with("Try the CLI again")
                 {
                     Some(Cmd::SeatRecheck { kind })
-                } else if option.starts_with("Prove this version") {
-                    Some(Cmd::SeatProve { kind, cli: p.kind })
+                } else if option.starts_with("Prove this version")
+                    || option.starts_with("Retry the proof")
+                {
+                    Some(Cmd::SeatProve {
+                        kind,
+                        cli: p.kind,
+                        seat: p.seat.clone(),
+                    })
                 } else if option.starts_with("Leave out the tests") {
                     Some(Cmd::FitNoTests)
                 } else if option.starts_with("Limit to some folders") {
@@ -3875,17 +3895,19 @@ impl App {
                     None
                 };
                 if let Some(cmd) = cmd {
+                    self.seat_proving = matches!(&cmd, Cmd::SeatProve { .. });
                     self.seat_issue = None;
                     self.send(cmd);
                     self.screen = Screen::Pricing(kind);
-                } else if option.starts_with("Back") {
+                } else if option.starts_with("Back") || option == "Leave it failed" {
                     self.seat_issue = None;
                     self.screen = if self.folder.is_some() {
                         Screen::Results
                     } else {
                         self.input_screen()
                     };
-                } else if option.starts_with("Confirm the CLI")
+                } else if option.starts_with("Use ")
+                    || option.starts_with("Confirm the CLI")
                     || option.starts_with("Confirm another")
                     || option.starts_with("Enter another path")
                     || option.starts_with("Enter the path")
@@ -3898,12 +3920,12 @@ impl App {
                     );
                 } else if option.starts_with("Sign in with your plan") {
                     self.notice = Some(format!(
-                        "Run this yourself: {}. Then choose Check again. OpenRouter and Back remain available.",
+                        "Run this yourself: {}. Then go Back and price again. OpenRouter remains available.",
                         p.kind.login_command()
                     ));
                 } else {
                     self.notice = Some(format!(
-                        "{} Next: remove the named file yourself, choose Check again, or Back.",
+                        "{} Next: remove the named file yourself, go Back and price again, or choose OpenRouter.",
                         p.detail
                     ));
                 }
@@ -3918,7 +3940,12 @@ impl App {
             area,
             buf,
             "Squad · CLI seat needs attention",
-            &[("↑/↓", "Choose"), ("Enter", "Select"), ("Esc", "Back")],
+            &[
+                ("↑/↓ or 1–9", "Choose"),
+                ("Enter", "Select"),
+                ("Tab", "Next seat"),
+                ("Esc", "Back"),
+            ],
         );
         let mut lines = Vec::new();
         if let Some(path) = &self.seat_path {
@@ -3933,13 +3960,22 @@ impl App {
                 .render(body, buf);
             return;
         }
-        if let Some((_, p)) = &self.seat_issue {
+        if self.seat_problems.len() > 1 {
             lines.push(Line::raw(format!(
-                "{} on {}: {}",
-                p.who,
-                p.kind.bin_name(),
-                p.outcome.label()
+                "Seat {} of {} · Tab / Shift+Tab: next / previous seat",
+                self.seat_problem_at + 1,
+                self.seat_problems.len()
             )));
+        }
+        if let Some((_, p)) = &self.seat_issue {
+            if p.proof {
+                lines.push(Line::raw("The proof did not pass; no proof was saved."));
+            }
+            lines.push(Line::raw(if p.proof {
+                format!("Proof for {} on {} did not pass", p.who, p.kind.bin_name())
+            } else {
+                format!("{} on {}: {}", p.who, p.kind.bin_name(), p.outcome.label())
+            }));
             lines.push(Line::raw(p.detail.clone()));
             if p.outcome == crate::cli_seats::health::CliOutcome::Unproven {
                 lines.push(Line::raw(crate::cli_seats::prove::COMPLETE_NOTICE));
@@ -7132,12 +7168,138 @@ mod cost_text_tests {
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    fn problem(who: &str) -> crate::engine::SeatProblem {
+        crate::engine::SeatProblem {
+            proof: false,
+            seat: format!("member:{who}"),
+            who: who.into(),
+            kind: crate::cli_seats::CliKind::Muse,
+            outcome: crate::cli_seats::health::CliOutcome::Quota,
+            detail: "plan quota unavailable".into(),
+            candidate: None,
+            size: None,
+            openrouter_model: "vendor/own".into(),
+            openrouter_worst: None,
+        }
+    }
+    #[test]
+    fn plan_recovery_rows_name_paths_and_keep_back_separate() {
+        use crate::cli_seats::health::CliOutcome;
+        let mut p = problem("writer");
+        for outcome in [CliOutcome::ApiBilling, CliOutcome::UnsafeRoot] {
+            p.outcome = outcome;
+            let options = p.options(false);
+            assert_eq!(options.len(), 3);
+            assert!(!options.iter().any(|o| o.starts_with("Check again")));
+            assert_eq!(options[2], "Back");
+        }
+        p.outcome = CliOutcome::Quota;
+        let options = p.options(false);
+        assert_eq!(&options[options.len() - 2..], ["Leave it failed", "Back"]);
+        p.outcome = CliOutcome::CallCap;
+        assert_eq!(p.options(false).len(), 2);
+        p.outcome = CliOutcome::Unconfirmed;
+        p.candidate = Some(PathBuf::from("/private/var/a path/muse"));
+        assert!(p.options(false)[0].contains(
+            "Use /private/var/a path/muse (its version is checked next) and remember it"
+        ));
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.engine(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: vec![p],
+        });
+        app.key_seat(KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE));
+        assert!(
+            matches!(rx.try_recv().unwrap(),Cmd::SeatPin {path,..} if path.as_path()==Path::new("/private/var/a path/muse"))
+        );
+    }
+    #[test]
+    fn pricing_cancel_targets_only_a_running_proof_and_preserves_default_decline() {
+        for proving in [false, true] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            app.screen = Screen::Pricing(Kind::Members);
+            app.seat_proving = proving;
+            app.key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+            let command = rx.try_recv().unwrap();
+            assert!(if proving {
+                matches!(command, Cmd::Cancel)
+            } else {
+                matches!(command, Cmd::Decline)
+            });
+        }
+    }
+    #[test]
+    fn every_seat_problem_is_reachable_and_digits_execute_its_numbered_option() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.engine(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: vec![problem("one"), problem("two"), problem("three")],
+        });
+        assert_eq!(app.seat_problems.len(), 3);
+        for expected in ["two", "three", "one"] {
+            app.key_seat(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+            assert_eq!(app.seat_issue.as_ref().unwrap().1.who, expected);
+        }
+        app.key_seat(KeyEvent::new(KeyCode::BackTab, KeyModifiers::SHIFT));
+        app.key_seat(KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE));
+        assert!(
+            matches!(rx.try_recv().unwrap(),Cmd::SeatUseOpenRouter {seat,..} if seat=="member:three")
+        );
+        assert!(matches!(app.screen, Screen::Pricing(Kind::Members)));
+    }
+    #[test]
+    fn proof_choices_retry_the_same_writer_or_keep_its_openrouter_model() {
+        for number in ['1', '2', '3'] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            let mut p = problem("writer");
+            p.proof = true;
+            app.engine(Ev::SeatIssue {
+                kind: Kind::Retry(2),
+                problems: vec![p],
+            });
+            app.key_seat(KeyEvent::new(KeyCode::Char(number), KeyModifiers::NONE));
+            match number {
+                '1' => assert!(
+                    matches!(rx.try_recv().unwrap(),Cmd::SeatProve {kind:Kind::Retry(2),seat,cli:crate::cli_seats::CliKind::Muse} if seat=="member:writer")
+                ),
+                '2' => assert!(
+                    matches!(rx.try_recv().unwrap(),Cmd::SeatUseOpenRouter {seat,..} if seat=="member:writer")
+                ),
+                _ => assert!(rx.try_recv().is_err()),
+            }
+        }
+    }
+    #[test]
+    fn quote_note_batches_keep_seat_and_cap_disclosures_and_are_consumed_once() {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.engine(Ev::QuoteNote(vec!["pack/typical".into()]));
+        app.engine(Ev::QuoteNote(vec!["CLI cap: 2 left".into()]));
+        app.engine(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+        });
+        assert_eq!(app.quote_notes, vec!["pack/typical", "CLI cap: 2 left"]);
+        app.engine(Ev::QuoteNote(vec!["next quote".into()]));
+        app.engine(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+        });
+        assert_eq!(app.quote_notes, vec!["next quote"]);
+    }
     #[test]
     fn seat_issue_pauses_yolo_and_openrouter_always_reprices() {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let mut app = App::new(Look::plain(), vec![], tx);
         app.yolo_run = true;
         let p = crate::engine::SeatProblem {
+            proof: false,
             seat: "member:fake".into(),
             who: "fake".into(),
             kind: crate::cli_seats::CliKind::Codex,
@@ -7188,6 +7350,7 @@ mod phase2_seat_choices {
         app.seat_issue = Some((
             Kind::Members,
             crate::engine::SeatProblem {
+                proof: false,
                 seat: "member:muse".into(),
                 who: "muse".into(),
                 kind: crate::cli_seats::CliKind::Muse,
@@ -7218,6 +7381,7 @@ mod phase2_seat_choices {
         app.seat_issue = Some((
             Kind::Members,
             crate::engine::SeatProblem {
+                proof: false,
                 seat: "member:muse".into(),
                 who: "muse".into(),
                 kind: crate::cli_seats::CliKind::Muse,

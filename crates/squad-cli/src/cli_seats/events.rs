@@ -18,6 +18,7 @@ pub struct Parsed {
     pub served_model: Option<String>,
     pub tool_call: bool,
     pub error: Option<String>,
+    pub protocol: bool,
 }
 pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
     if shape == EventShape::PlainText {
@@ -64,12 +65,19 @@ fn muse_line(raw: &str) -> Parsed {
     let Ok(v) = serde_json::from_str::<Value>(raw) else {
         return Parsed {
             error: Some("Malformed Muse event".into()),
+            protocol: true,
             ..Default::default()
         };
     };
-    if v["schema_version"] != 1 || v["payload_schema_version"] != 1 {
+    if v["schema_version"] != 1
+        || v["payload_schema_version"] != 1
+        || !v["payload_type"].is_string()
+        || !v["payload"].is_object()
+        || (v["payload_type"] == "run.output.delta" && !v["payload"]["text"].is_string())
+    {
         return Parsed {
             error: Some("Unsupported Muse event schema".into()),
+            protocol: true,
             ..Default::default()
         };
     }
@@ -101,6 +109,21 @@ fn muse_line(raw: &str) -> Parsed {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn malformed_or_unsupported_muse_envelopes_are_protocol_failures() {
+        for text in [
+            "bad JSON",
+            r#"{"schema_version":2,"payload_schema_version":1,"payload_type":"run.output.delta","payload":{"text":"bad"}}"#,
+            r#"{"schema_version":1,"payload_schema_version":1}"#,
+            r#"{"schema_version":1,"payload_schema_version":1,"payload_type":"run.output.delta","payload":{"text":7}}"#,
+        ] {
+            let event = line(EventShape::MuseJson, text).unwrap();
+            assert!(event.protocol);
+            assert!(event.error.is_some());
+            assert!(event.text.is_empty());
+        }
+        assert!(!line(EventShape::MuseJson,r#"{"schema_version":1,"payload_schema_version":1,"payload_type":"future.event","payload":{}}"#).unwrap().protocol);
+    }
     #[test]
     fn muse_recorded_fixture_yields_only_streamed_answer() {
         let fixture = include_str!("../../tests/fixtures/cli/muse/1.4.28-R10562.1/clean.jsonl");

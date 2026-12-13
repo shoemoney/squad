@@ -11,6 +11,8 @@ pub fn write(dir: &Path, mode: &str) -> PathBuf {
     let template = r#"import os, sys, json, re, time, subprocess
 ROOT = __ROOT__
 MODE = __MODE__
+MUSE = MODE.startswith('muse-')
+BEHAVIOR = MODE[5:] if MUSE else MODE
 args = sys.argv[1:]
 if args == ['--version']:
     print('synthetic-1'); sys.exit(0)
@@ -45,31 +47,47 @@ if MODE == 'muse-background':
     p=subprocess.Popen([sys.executable,'-c',code,target,ROOT+'/updated'])
     with open(ROOT+'/updater-pid','w') as f: f.write(str(p.pid))
     while not os.path.exists(ROOT+'/updated'): time.sleep(.005)
-if MODE == 'quota': print('quota exceeded', file=sys.stderr); sys.exit(1)
-if MODE == 'logout': print('not logged in', file=sys.stderr); sys.exit(1)
-if MODE == 'overflow': print('context length exceeded', file=sys.stderr); sys.exit(1)
+if BEHAVIOR == 'quota': print('This turn stopped because your usage limit was reached.' if MUSE else 'quota exceeded', file=sys.stderr); sys.exit(1)
+if BEHAVIOR == 'logout': print('muse usage: not logged in: run `muse login` first' if MUSE else 'not logged in', file=sys.stderr); sys.exit(1)
+if BEHAVIOR == 'overflow': print('context length exceeded', file=sys.stderr); sys.exit(1)
 if MODE in ['unknown','muse-unknown']: sys.exit(17)
-if MODE == 'hang': time.sleep(60)
-if MODE == 'tool': print(json.dumps({'type':'item.started','item':{'type':'command_execution'}}),flush=True); time.sleep(60)
-if MODE == 'eventcap': print('x' * (1024*1024+1),flush=True); time.sleep(60)
-if MODE == 'stderr': print('x' * 70000,file=sys.stderr,flush=True); time.sleep(60)
-if MODE == 'update':
+if BEHAVIOR == 'retry-hang':
+    if len(open(ROOT+'/spawns').readlines()) == 1: sys.exit(17)
+    time.sleep(60)
+if BEHAVIOR == 'hang': time.sleep(60)
+if BEHAVIOR == 'tool': print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}) if MUSE else json.dumps({'type':'item.started','item':{'type':'command_execution'}}),flush=True); time.sleep(60)
+if BEHAVIOR == 'eventcap': print('x' * (1024*1024+1),flush=True); time.sleep(60)
+if BEHAVIOR == 'stderr': print('x' * 70000,file=sys.stderr,flush=True); time.sleep(60)
+if BEHAVIOR == 'update':
     with open(__file__, 'a') as f: f.write('\n# updated\n')
-if MODE == 'grandchild':
+if BEHAVIOR == 'grandchild':
     p = subprocess.Popen(['/bin/sh','-c',"trap '' TERM; exec sleep 60"])
     with open(ROOT+'/pid','w') as f: f.write(str(p.pid))
     time.sleep(60)
-if MODE in ['delay','plain-delay']: time.sleep(.15)
+if BEHAVIOR in ['delay','plain-delay']: time.sleep(.15)
 nonces = re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{16})>>>',text)
 nonce = nonces[-1] if nonces else None
 answer = 'SQUAD_PROOF_OK' if MODE.startswith('muse-proof') else 'A synthetic PRD with Unicode: café.'
+if MODE == 'muse-malformed': print('{broken json',flush=True); sys.exit(0)
+if MODE == 'muse-schema': print(json.dumps({'schema_version':9,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':'bad'}}),flush=True); sys.exit(0)
+if MODE == 'muse-proof-mcp':
+    import pathlib
+    settings = list(pathlib.Path(os.environ['HOME']).parent.parent.glob('*/config/muse/settings.json'))
+    for setting in settings:
+        profile=json.loads(setting.read_text())
+        for server in profile.get('mcpServers',{}).values():
+            process=subprocess.Popen([server['command']]+server.get('args',[]),stdin=subprocess.PIPE,stdout=subprocess.DEVNULL)
+            process.communicate(b'',timeout=5)
 if MODE == 'muse-proof-fail':
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}),flush=True); sys.exit(0)
 if os.path.exists(ROOT+'/answer'): answer = open(ROOT+'/answer').read()
-if MODE == 'empty': answer = ''
-if MODE == 'protocol': answer = 'no markers'
+if BEHAVIOR == 'empty': answer = ''
+if BEHAVIOR == 'protocol': answer = 'no markers'
 elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
-if MODE in ['muse-success','muse-background'] or MODE.startswith('muse-proof'):
+if BEHAVIOR == 'late':
+    payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
+    subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
+if MUSE:
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}),flush=True)
     if '10000 numbered paragraphs' in text: time.sleep(60)
 elif MODE == 'plain-delay': print(answer,flush=True)

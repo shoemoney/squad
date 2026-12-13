@@ -34,6 +34,12 @@ pub struct Savings {
     pub baseline_worst: Option<Micros>,
     pub baseline_typical: Option<Micros>,
     pub pct: Option<u8>,
+    pub cli_typical: Option<Micros>,
+}
+impl Savings {
+    pub fn cli_typical(&self) -> Option<Micros> {
+        self.cli_typical
+    }
 }
 #[derive(Clone, Debug)]
 pub struct SeatQuote {
@@ -41,9 +47,78 @@ pub struct SeatQuote {
     pub cli: Vec<CliLine>,
     pub savings: Savings,
 }
+impl SeatQuote {
+    pub fn notes(&self) -> Vec<String> {
+        let count = self.cli.len();
+        let mut notes = vec![format!(
+            "{count} {} on your plans · $0 OpenRouter · spends plan quota",
+            if count == 1 { "seat" } else { "seats" }
+        )];
+        notes.push(match self.savings.cli_typical() {
+            Some(n) => format!(
+                "If these seats were OpenRouter: about {} typical",
+                crate::money::fmt_usd(n)
+            ),
+            None => "OpenRouter baseline unavailable".into(),
+        });
+        if let Some(n) = self.savings.cli_typical() {
+            notes.push(format!(
+                "Estimated OpenRouter saving: {} ({}%)",
+                crate::money::fmt_usd(n),
+                self.savings.pct.unwrap_or(0)
+            ));
+        }
+        for line in &self.cli {
+            notes.push(format!(
+                "{}: {} · {} · {}",
+                line.who,
+                line.kind.bin_name(),
+                line.model,
+                line.version
+            ));
+        }
+        notes
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn notes_show_only_cli_counterfactual_and_singular_or_plural() {
+        for count in [1, 2] {
+            let quote = SeatQuote {
+                kind: Kind::Members,
+                cli: (0..count)
+                    .map(|i| CliLine {
+                        seat: format!("member:{i}"),
+                        who: i.to_string(),
+                        kind: CliKind::Muse,
+                        model: "default".into(),
+                        version: "fixture".into(),
+                    })
+                    .collect(),
+                savings: Savings {
+                    baseline_typical: Some(37_300),
+                    openrouter_typical: 23_700,
+                    cli_typical: Some(13_600),
+                    pct: Some(36),
+                    ..Default::default()
+                },
+            };
+            let notes = quote.notes();
+            assert!(notes[0].starts_with(if count == 1 {
+                "1 seat on"
+            } else {
+                "2 seats on"
+            }));
+            assert!(notes[1].contains("$0.0136"));
+            assert!(!notes[1].contains("$0.0373"));
+            assert!(notes[2].contains("$0.0136"));
+            let mut unavailable = quote.clone();
+            unavailable.savings.cli_typical = None;
+            assert_eq!(unavailable.notes()[1], "OpenRouter baseline unavailable");
+        }
+    }
     #[test]
     fn savings_match_all_cold_warm_hand_arithmetic_cells_and_mixed_roster() {
         let rows: serde_json::Value = serde_json::from_str(include_str!(

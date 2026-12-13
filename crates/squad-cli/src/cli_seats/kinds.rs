@@ -229,7 +229,7 @@ impl CliKind {
             Self::Opencode => &[],
         }
     }
-    /// Phase 2 placeholder: conservative shared examples, not a complete per-kind contract.
+    /// Muse uses its admitted deny list; held kinds retain conservative bypass exclusions.
     /// Admission must replace this with the verified matrix before generation is enabled.
     pub fn forbidden_flags(self) -> &'static [&'static str] {
         if self == Self::Muse {
@@ -396,8 +396,9 @@ impl CliKind {
             Self::Muse => &[
                 "/etc/muse",
                 "/Library/Application Support/Muse",
-                // Observed in both 1.4.28-R10562.1 payloads. This is a
-                // qualification gate, not proof of a complete managed inventory.
+                // This qualification-gate path covers only that gate file.
+                // Muse's enterprise inventory preflight is the real guard
+                // for macOS managed preferences and enterprise configuration.
                 "/Library/Application Support/com.meta.musecode.qualification/gates.json",
             ],
             Self::Opencode => &["/etc/opencode", "/Library/Application Support/opencode"],

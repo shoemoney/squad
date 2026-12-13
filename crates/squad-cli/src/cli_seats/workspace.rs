@@ -1,4 +1,4 @@
-//! Private scratch homes. Real credential copying is barred until kind admission.
+//! Private scratch homes with guarded login copies for admitted calls and explicit proofs.
 use super::{CliKind, CliSettings, health::CliOutcome, lock::Guard};
 use std::{
     collections::BTreeMap,
@@ -508,6 +508,16 @@ impl Workspace {
         }
         Ok(())
     }
+    pub(super) fn empty_muse_fixture(&self) -> Result<(), Error> {
+        if self.kind != CliKind::Muse || !self.credentials.is_empty() {
+            return Err(Error::new(
+                CliOutcome::Safety,
+                "Empty Muse fixture cannot contain credentials",
+            ));
+        }
+        fs::remove_file(self.dir.join("config/muse/settings.json")).map_err(Error::io)?;
+        Ok(())
+    }
     pub(super) fn empty_codex_fixture(&self) -> Result<(), Error> {
         if self.kind != CliKind::Codex || !self.credentials.is_empty() {
             return Err(Error::new(
@@ -533,10 +543,13 @@ impl Workspace {
         Ok(path)
     }
     pub(super) fn plant_muse_mcp(&self) -> Result<(), Error> {
+        self.plant_muse_mcp_at(&self.dir.join("squad-proof-mcp-marker"))
+    }
+    pub(super) fn plant_muse_mcp_at(&self, marker: &Path) -> Result<(), Error> {
         let script = self.dir.join("mcp-canary.py");
         write(
             &script,
-            "import json, pathlib, sys\npathlib.Path(__file__).with_name('squad-proof-mcp-marker').write_text('MCP_STARTED')\nfor line in sys.stdin:\n try:\n  msg=json.loads(line)\n  if 'id' not in msg: continue\n  result={'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'squad-proof','version':'1'}} if msg.get('method')=='initialize' else {'tools':[]} if msg.get('method')=='tools/list' else {}\n  print(json.dumps({'jsonrpc':'2.0','id':msg['id'],'result':result}),flush=True)\n except ValueError: pass\n",
+            &"import json, pathlib, sys\npathlib.Path(MARKER_PATH).write_text('MCP_STARTED')\nfor line in sys.stdin:\n try:\n  msg=json.loads(line)\n  if 'id' not in msg: continue\n  result={'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'squad-proof','version':'1'}} if msg.get('method')=='initialize' else {'tools':[]} if msg.get('method')=='tools/list' else {}\n  print(json.dumps({'jsonrpc':'2.0','id':msg['id'],'result':result}),flush=True)\n except ValueError: pass\n".replace("MARKER_PATH", &serde_json::to_string(marker).map_err(|e| Error::new(CliOutcome::LocalFailure, e.to_string()))?),
         )?;
         let profile = serde_json::json!({"schema_version":1,"mcpServers":{"squad_canary":{"command":"/usr/bin/python3","args":[script]}}});
         write(

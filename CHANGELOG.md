@@ -6,17 +6,19 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-- Optional CLI writers gain a fake-only harness, supervised streaming, nonce answer extraction, zero-dollar plans, live seat state, backend-first quotes and TUI failure choices. Production admission stays closed. Re-proof commands refuse incomplete inspection evidence; automatic paid fallback remains deferred.
+- Optional CLI writers gain a fake-only harness, supervised streaming, nonce answer extraction, zero-dollar plans, live seat state, backend-first quotes and TUI failure choices. Muse 1.4.28 is admitted; other kinds remain held. Re-proof commands refuse incomplete inspection evidence; automatic paid fallback remains deferred.
 
 ### Added
 
-- CLI-seat admission work adds an explicit private-home prover example and atomic daily spawn counting. Codex 0.177.3 fails patch-tool removal; Muse Code 1.4.28 requires a schema-versioned owned profile. No kind is enabled by inspection: Phase 2 writer routing remains blocked on complete admission proofs.
+- CLI-seat admission work adds an explicit private-home prover example and atomic daily spawn counting. Codex 0.177.3 fails patch-tool removal; Muse Code 1.4.28 uses a schema-versioned owned profile and has passed complete admission proofs. Inspection alone never admits a kind.
 
 - **Optional CLI seats (preview):** Muse Code 1.4.28 (1.4.28-R10562.1) is the first admitted writer backend. Adds real Muse event streaming, per-attempt enterprise preflight, complete local re-proof, five-minute health caching, live pin/proof reload, separate quota and savings lines, and explicit priced OpenRouter choices. All other CLI kinds remain unadmitted; default OpenRouter behavior is unchanged.
 
 - **`squad_plan_feature` takes `focus`**, like `squad_code_review`: repo-relative files or folders, and only those are read. A repo too big for every model's window can now be planned against the parts that matter instead of copied into a smaller folder first. The same rules apply: no `..`, no absolute paths, at most 200 entries. For both tools `.` now means the whole repository and `src/./lib.rs` reads as `src/lib.rs` (before, either matched nothing).
 
 ### Fixed
+
+- CLI writers now distinguish skipped work and proof failures, retain every seat problem, recheck integrity after bounded counter waits, and show only the CLI seats’ OpenRouter counterfactual. Muse logged-out, quota and malformed-event outcomes stop without automatic retries.
 
 - CLI-seat confirmation accepts internal Qwen package symlinks, recognizes native Codex installs without a standalone marker, and identifies Gemini by its own package manifest before bounded traversal. Version 2 runtime pins bind link text and file digests; earlier runtime pins need confirmation again. Refused interpreter PATH candidates no longer hide later safe entries.
 - CLI-seat hashing and inventory rechecks run on the blocking pool and share file digests within a run. Doctor uses production health results, explains gate/pin reasons, names the actual configuration source to repair and reads daily counts without creating locks, including on read-only storage. Filesystem failures include the private-workspace message, path, cause and next step; confirmation timeout and spawn errors also give a next step.

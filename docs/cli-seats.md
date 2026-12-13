@@ -21,8 +21,7 @@ Next choices:
 
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
 verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Other kinds remain
-unadmitted. This admission record supersedes the older Phase 1 admission claims
-elsewhere in this guide. Writer dispatch and live seat choices now use this admission.
+unadmitted. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
 owned settings and an empty private working directory. It copies only login
@@ -131,8 +130,10 @@ help, real plugin installation and syscall traces supplied the fixture inventory
 | Grok 1.0.106 | Held: copied-login inspection reports logged out |
 | Claude, Gemini, Kimi, opencode | Held: their remaining D7 proofs are not established here |
 
-Codex's committed logged-out fixture comes from an empty-home prover. Its quota
-fixture is explicitly synthetic classifier evidence, not a natural quota event.
+Muse’s committed logged-out fixture comes from `usage --json` in an empty private
+home/config with no copied login. Its quota fixture is synthetic, using the exact
+usage-limit sentence from the pinned Muse binary; see the fixture’s source note.
+Codex also retains its earlier logged-out and synthetic quota fixtures.
 Admission alone establishes neither mixed writer routing nor measured savings.
 
 Next choices:
@@ -388,3 +389,32 @@ git worktree remove --force "$capture"
 A successful capture runs six tests and `diff` prints nothing. The temporary
 worktree is removed by the final command. Identical source answers keep the anonymizing
 shuffle stable; only the temporary repository path in review/feature is normalized.
+
+## Phase 2 review decisions
+
+- `doctor --seats --prove muse` keeps the typed `prove` confirmation instead of
+  y/N. This is a deliberate deviation: the explicit word distinguishes a paid-in-quota
+  model proof from ordinary quota-free doctor checks. Enter declines; EOF exits.
+- Process-group signalling uses rustix `kill_process_group` instead of launching
+  `/bin/kill` or `/usr/bin/kill`. It avoids another executable, PATH/argv portability
+  differences, and a child process during teardown; Unix process-group support and
+  TERM/KILL/reap checks remain mandatory. macOS zombie-group EPERM is handled.
+- The macOS qualification-gate file covers only that gate. Muse’s own enterprise
+  inventory, including managed preferences, is the actual per-attempt guard.
+- Quote notes accumulate because one routed quote emits separate pack/typical,
+  seat and daily-cap notes. Replacing the last batch would hide earlier disclosures.
+  The no-seat engine emits one batch; default rendered/request/money goldens remain
+  unchanged. A displayed quote consumes the pending batches once.
+- API billing and unsafe-root menus follow §4.10 with no extra Check again row.
+  After repair/sign-in, Back and price again. Failed writers have separate Leave it
+  failed and Back entries. Proof failures keep the requesting writer and offer
+  Retry the proof / Keep this seat on OpenRouter / Back.
+- Multiple seat problems are retained: Tab/Shift+Tab cycles the labelled “N of M”
+  list; 1–9 performs the numbered option, as does Enter on the highlighted row. Esc returns.
+- Local web reports every failure in plain words and explicitly directs seat
+  recovery to the terminal app. The full web seat picker remains a later phase.
+- Counter-lock waits are cancellable and bounded at two seconds. After acquiring
+  the lock, Muse enterprise inventory, workspace/system and all pin checks run
+  again before counting and spawning. The lock is released immediately after spawn.
+  Final output drains for up to two seconds after leader exit, within the call’s
+  overall deadline and cancellation boundary.

@@ -34,3 +34,96 @@ fn fake_cli_writes_assert_json() {
     );
     assert!(record["env"]["OPENROUTER_API_KEY"].is_null());
 }
+
+#[test]
+fn case_23b_doctor_seats_prove_requires_typed_consent_and_saves_only_a_complete_pass() {
+    use squad::cli_seats::{CliKind, Pin, detect, prove, workspace};
+    use std::{collections::BTreeMap, path::PathBuf};
+    for (mode, answer, passed) in [
+        ("muse-proof", "prove\n", true),
+        ("muse-proof", "\n", false),
+        ("muse-proof-fail", "prove\n", false),
+    ] {
+        let t = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(t.path()).unwrap();
+        let bin = fakecli::write(&root.join("fixture"), mode);
+        let mut env = fakecli::env(&root);
+        env.insert("OPENROUTER_API_KEY".into(), "synthetic-doctor".into());
+        env.insert(
+            "XDG_CONFIG_HOME".into(),
+            root.join("config").display().to_string(),
+        );
+        env.insert(
+            "SQUAD_DATA_DIR".into(),
+            root.join("data").display().to_string(),
+        );
+        let home = PathBuf::from(&env["XDG_CONFIG_HOME"]);
+        std::fs::create_dir_all(home.join("muse")).unwrap();
+        squad::config::write_private(
+            &home.join("muse/auth.json"),
+            r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+        )
+        .unwrap();
+        let interp = fakecli::interpreter();
+        let pin = Pin {
+            bin: bin.clone(),
+            sha256: detect::hash(&bin).unwrap(),
+            version: "synthetic-1".into(),
+            runtime_sha256: None,
+            interp_sha256: detect::hash(&interp),
+            interp: Some(interp),
+        };
+        let seat_file = squad::config::seats_file(&env).unwrap();
+        squad::config::save_seat_lines(&seat_file, &detect::pin_lines(CliKind::Muse, &pin))
+            .unwrap();
+        let before = std::fs::read(&seat_file).unwrap();
+        let mut child_env: BTreeMap<String, String> = env;
+        child_env.insert("PATH".into(), "/usr/bin:/bin".into());
+        let output = std::process::Command::new(fakecli::interpreter())
+            .args(["-c",r#"
+import os,sys,subprocess,select,time,errno
+master,slave=os.openpty()
+p=subprocess.Popen([sys.argv[1],'doctor','--seats','--prove','muse'],stdin=slave,stdout=slave,stderr=slave,cwd=sys.argv[2])
+os.close(slave)
+data=b'';sent=False;deadline=time.monotonic()+20
+while time.monotonic()<deadline:
+ if select.select([master],[],[],.1)[0]:
+  try: chunk=os.read(master,65536)
+  except OSError as e:
+   if e.errno==errno.EIO: break
+   raise
+  if not chunk: break
+  data+=chunk
+  if b'type prove' in data and not sent:
+   os.write(master,sys.argv[3].encode());sent=True
+os.close(master)
+sys.stdout.buffer.write(data)
+try: status=p.wait(timeout=2)
+except subprocess.TimeoutExpired:
+ p.kill();p.wait();raise RuntimeError('doctor proof timed out')
+sys.exit(status)
+"#,env!("CARGO_BIN_EXE_squad"),root.to_str().unwrap(),answer])
+            .env_clear().envs(child_env).output().unwrap();
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(text.contains("type prove"), "{text}");
+        assert_eq!(output.status.success(), passed, "{text}");
+        if passed {
+            assert!(text.contains("Complete proof passed"), "{text}");
+            assert!(
+                std::fs::read_to_string(&seat_file)
+                    .unwrap()
+                    .contains(&prove::binding(&pin))
+            );
+        } else {
+            assert_eq!(std::fs::read(&seat_file).unwrap(), before);
+        }
+        if answer == "\n" {
+            assert!(!root.join("fixture/spawns").exists());
+        }
+        assert!(workspace::check_private(&root.join("runtime")).is_ok());
+    }
+}

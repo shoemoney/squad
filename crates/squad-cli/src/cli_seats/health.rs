@@ -128,7 +128,7 @@ pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
     if s.contains("api key") || s.contains("api_key") {
         return Auth::ApiKey;
     }
-    // No plan-login status shape is admitted yet.
+    // Other kinds have no admitted plan-login status shape.
     let _ = kind;
     Auth::Unknown
 }
@@ -143,6 +143,28 @@ pub(super) fn muse_auth(stdout: &[u8], oauth: bool) -> Auth {
         || (v["schemaVersion"]==1 && v.get("allowance").is_some_and(serde_json::Value::is_null) && v["reason"]=="server_sent_no_usage")
     });
     if plan { Auth::Plan } else { Auth::Unknown }
+}
+
+#[cfg(test)]
+mod admitted_outcome_fixtures {
+    use super::*;
+    #[test]
+    fn muse_logged_out_and_quota_fixtures_are_terminal() {
+        for (text, outcome) in [
+            (
+                include_str!("../../tests/fixtures/cli/muse/1.4.28-R10562.1/logged-out.txt"),
+                CliOutcome::LoggedOut,
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/muse/1.4.28-R10562.1/quota-synthetic.txt"),
+                CliOutcome::Quota,
+            ),
+        ] {
+            let got = classify(CliKind::Muse, Some(1), text);
+            assert_eq!(got, outcome);
+            assert!(!retryable(&got));
+        }
+    }
 }
 
 pub fn flag_contract(kind: CliKind, help: &str) -> Vec<String> {

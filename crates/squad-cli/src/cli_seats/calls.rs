@@ -10,11 +10,13 @@ pub enum CallRefusal {
     Cap { used: u64, cap: u64 },
     Storage,
     Cancelled,
+    Timeout,
 }
 impl std::fmt::Display for CallRefusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Cap { used, cap } => write!(f, "This would pass your daily CLI call cap: {used} used today, cap {cap} (SQUAD_CLI_DAILY_MAX_CALLS); it resets tomorrow. Nothing was sent."),
+            Self::Timeout => f.write_str("Timed out waiting for the CLI call counter. Nothing was sent; try again or Back."),
             Self::Storage => f.write_str("Squad cannot save its daily CLI call record, so it will not start a CLI. Nothing was sent."),
             Self::Cancelled => f.write_str("CLI call cancelled before dispatch. Nothing was sent."),
         }
@@ -40,6 +42,13 @@ impl CallCounter {
         cap: u64,
         cancel: &CancellationToken,
     ) -> Result<u64, CallRefusal> {
+        let _guard = self.spawn_guard(cancel).await?;
+        self.count_locked(cap, cancel).await
+    }
+    pub(super) async fn spawn_guard(
+        &self,
+        cancel: &CancellationToken,
+    ) -> Result<super::lock::Guard, CallRefusal> {
         let parent = self.path.parent().ok_or(CallRefusal::Storage)?;
         let mut directories = std::fs::DirBuilder::new();
         directories.recursive(true);
@@ -51,12 +60,23 @@ impl CallCounter {
         directories
             .create(parent)
             .map_err(|_| CallRefusal::Storage)?;
-        let _guard = super::lock::Guard::acquire(&parent.join("cli-calls.lock"), cancel)
-            .await
-            .map_err(|e| match e {
-                super::lock::LockError::Cancelled => CallRefusal::Cancelled,
-                super::lock::LockError::Storage(_) => CallRefusal::Storage,
-            })?;
+        tokio::time::timeout(
+            std::time::Duration::from_secs(2),
+            super::lock::Guard::acquire(&parent.join("cli-calls.lock"), cancel),
+        )
+        .await
+        .map_err(|_| CallRefusal::Timeout)?
+        .map_err(|e| match e {
+            super::lock::LockError::Cancelled => CallRefusal::Cancelled,
+            super::lock::LockError::Storage(_) => CallRefusal::Storage,
+        })
+    }
+    pub(super) async fn count_locked(
+        &self,
+        cap: u64,
+        cancel: &CancellationToken,
+    ) -> Result<u64, CallRefusal> {
+        let parent = self.path.parent().ok_or(CallRefusal::Storage)?;
         let used = self.today(cancel).await?;
         if used >= cap {
             return Err(CallRefusal::Cap { used, cap });

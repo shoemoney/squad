@@ -39,11 +39,7 @@ async fn execute(cancel: &CancellationToken) -> Result<(), String> {
             ));
         }
     }
-    if args
-        .iter()
-        .any(|s| s == "--patch-probe" || s == "--logged-out")
-        && kind != CliKind::Codex
-    {
+    if args.iter().any(|s| s == "--patch-probe") && kind != CliKind::Codex {
         return Err("The patch-feature proof is Codex-only; Next: inspect this kind (recommended), inspect Codex, or exit".into());
     }
     let env: BTreeMap<_, _> = std::env::vars().collect();
@@ -88,7 +84,7 @@ async fn execute(cancel: &CancellationToken) -> Result<(), String> {
         pin.interp_sha256.as_deref().unwrap_or("")
     );
     let report = if args.iter().any(|s| s == "--logged-out") {
-        prove::logged_out(&pin, &env, &settings, cancel).await
+        prove::logged_out_kind(kind, &pin, &env, &settings, cancel).await
     } else if args.iter().any(|s| s == "--patch-probe") {
         prove::patch_probe(&pin, &env, &settings, cancel).await
     } else {

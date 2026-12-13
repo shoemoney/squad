@@ -1621,19 +1621,17 @@ impl Inner {
             Ev::Rule(ev) => self.rule_ev(ev),
             Ev::Debate(ev) => self.debate_ev(ev),
             Ev::Pack(info) => self.pack(info),
-            Ev::Seats(seats) => self.notes_pending.push(format!(
-                "{} seats on your plans · $0 OpenRouter · spends plan quota",
-                seats.cli.len()
-            )),
+            Ev::Seats(seats) => self.notes_pending.extend(seats.notes()),
             Ev::SeatIssue { kind, problems } => {
                 let message = problems
                     .iter()
                     .map(|p| {
                         format!(
-                            "{}: {:?}. Next: {}",
+                            "{} on {}: {}. {} Next: use the terminal app to retry the proof, choose OpenRouter, or go Back. Seat choices are available in the terminal app.",
                             p.who,
-                            p.outcome,
-                            p.options(false).join(" / ")
+                            p.kind.bin_name(),
+                            if p.proof { "proof did not pass" } else { p.outcome.label() },
+                            p.detail
                         )
                     })
                     .collect::<Vec<_>>()
@@ -2220,5 +2218,108 @@ impl StageEv {
             },
             TurnEv::Failed { reason, cost, .. } => Self::Failed { reason, cost },
         }
+    }
+}
+
+#[cfg(test)]
+mod seat_review_tests {
+    use super::*;
+    use crate::{
+        cli_seats::{
+            CliKind,
+            health::CliOutcome,
+            plan::{CliLine, Savings, SeatQuote},
+        },
+        engine::SeatProblem,
+        money::Ledger,
+    };
+    #[tokio::test]
+    async fn web_keeps_note_batches_and_reports_every_seat_in_plain_words() {
+        let t = tempfile::tempdir().unwrap();
+        let cfg = HubConfig {
+            members: vec![],
+            base: t.path().into(),
+            cap_usd: 3.0,
+            yolo_file: None,
+            env_file: None,
+            allow: vec![],
+        };
+        let (cmd, _) = tokio::sync::mpsc::unbounded_channel();
+        let (_, events) = tokio::sync::mpsc::unbounded_channel();
+        let hub = WebHub::start(
+            cfg,
+            cmd,
+            events,
+            Arc::new(Mutex::new(Ledger::in_memory())),
+            false,
+            false,
+        );
+        hub.apply(Ev::QuoteNote(vec!["pack note".into()]));
+        hub.apply(Ev::Seats(SeatQuote {
+            kind: Kind::Members,
+            cli: vec![CliLine {
+                seat: "member:muse".into(),
+                who: "muse".into(),
+                kind: CliKind::Muse,
+                model: "default".into(),
+                version: "fixture".into(),
+            }],
+            savings: Savings {
+                baseline_typical: Some(37_300),
+                openrouter_typical: 23_700,
+                cli_typical: Some(13_600),
+                ..Default::default()
+            },
+        }));
+        hub.apply(Ev::QuoteNote(vec!["2 calls left".into()]));
+        hub.apply(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+        });
+        let snapshot = hub.snapshot().to_string();
+        for expected in [
+            "pack note",
+            "2 calls left",
+            "1 seat on your plans",
+            "about $0.0136 typical",
+        ] {
+            assert!(snapshot.contains(expected), "{snapshot}");
+        }
+        assert!(!snapshot.contains("about $0.0373 typical"));
+        hub.apply(Ev::QuoteNote(vec!["fresh quote".into()]));
+        hub.apply(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+        });
+        assert!(!hub.snapshot().to_string().contains("pack note"));
+        hub.apply(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: ["one", "two", "three"]
+                .into_iter()
+                .map(|who| SeatProblem {
+                    proof: false,
+                    seat: format!("member:{who}"),
+                    who: who.into(),
+                    kind: CliKind::Muse,
+                    outcome: CliOutcome::Unproven,
+                    detail: "complete proof required".into(),
+                    candidate: None,
+                    size: None,
+                    openrouter_model: "vendor/own".into(),
+                    openrouter_worst: None,
+                })
+                .collect(),
+        });
+        let snapshot = hub.snapshot().to_string();
+        for who in ["one", "two", "three"] {
+            assert!(
+                snapshot.contains(&format!("{who} on muse: version needs proof")),
+                "{snapshot}"
+            );
+        }
+        assert!(snapshot.contains("terminal app"));
+        assert!(!snapshot.contains("Unproven"));
     }
 }

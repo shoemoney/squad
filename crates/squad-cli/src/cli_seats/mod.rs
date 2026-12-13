@@ -1,4 +1,4 @@
-//! Dark foundations for optional plan-backed CLI seats. No kind is admitted yet.
+//! Optional plan-backed CLI seats. Muse is admitted for writer routing.
 pub mod calls;
 pub mod configure;
 pub mod detect;

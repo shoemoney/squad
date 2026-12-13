@@ -143,6 +143,7 @@ struct WriterStream {
     shape: super::events::EventShape,
     tx: tokio::sync::mpsc::UnboundedSender<crate::openrouter::Delta>,
     key: crate::config::ApiKey,
+    dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 }
 /// Complete-proof cancellation challenge: wait for actual answer output, cancel
 /// the supervisor and require its group-reap/cleanup path to settle promptly.
@@ -166,6 +167,7 @@ pub(super) async fn cancel_proof(
         shape: super::events::EventShape::MuseJson,
         tx,
         key: crate::config::ApiKey::new(String::new()),
+        dispatched: None,
     };
     let work = supervise(
         pin,
@@ -251,6 +253,12 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
 }
 fn emit_event(stream: &WriterStream, bytes: &[u8]) -> std::io::Result<()> {
     if let Some(p) = super::events::line(stream.shape, &String::from_utf8_lossy(bytes)) {
+        if p.protocol {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "unsupported or malformed CLI event",
+            ));
+        }
         if p.tool_call {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
@@ -296,7 +304,7 @@ pub async fn call(
     on_delta: impl FnMut(crate::openrouter::Delta),
 ) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
     call_with_nonce(
-        call, prefix, system, user, max_tokens, settings, env, semaphore, key, None, on_delta,
+        call, prefix, system, user, max_tokens, settings, env, semaphore, key, None, None, on_delta,
     )
     .await
 }
@@ -312,6 +320,7 @@ pub(crate) async fn call_with_nonce(
     semaphore: std::sync::Arc<tokio::sync::Semaphore>,
     key: &crate::config::ApiKey,
     nonce: Option<&str>,
+    dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     mut on_delta: impl FnMut(crate::openrouter::Delta),
 ) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
     if settings.off || !super::admitted(call.kind, settings) {
@@ -364,7 +373,7 @@ pub(crate) async fn call_with_nonce(
                 if !ws.muse_oauth() {
                     return Err(workspace::Error::new(if ws.muse_api_key() {CliOutcome::ApiBilling} else {CliOutcome::AuthUnknown},"Muse needs its plan OAuth login; the copied login changed or uses API billing. Nothing was sent."));
                 }
-                super::prove::muse_preflight(&call.pin, &ws, &settings, &stop).await?;
+
             }
             let args = writer_args(&call, &ws, &settings)?;
             ws.write_prompt(&input)?;
@@ -391,6 +400,7 @@ pub(crate) async fn call_with_nonce(
                 shape,
                 tx,
                 key: key.clone(),
+                dispatched,
             };
             let budget = call.budget.min(settings.timeout).min(Duration::from_millis(
                 crate::openrouter::entry_generation_timeout_ms(max_tokens),
@@ -431,7 +441,7 @@ pub(crate) async fn call_with_nonce(
                     }
                     if let Some(error) = p.error {
                         return Err(workspace::Error::new(
-                            super::health::classify(call.kind, None, &error),
+                            if p.protocol { CliOutcome::Protocol } else { super::health::classify(call.kind, None, &error) },
                             error,
                         ));
                     }
@@ -590,9 +600,54 @@ async fn supervise(
         CliOutcome::NotAdmitted,
         "CLI seats are not available on this system",
     ));
+    // Keep the lock through validation, accounting and spawn. A queued caller
+    // cannot use checks made before it waited for another process.
+    let _spawn_guard = match counter {
+        Some(c) => Some(
+            c.spawn_guard(cancel)
+                .await
+                .map_err(super::prove::spawn_error)?,
+        ),
+        None => None,
+    };
+    if counter.is_some() && ws.kind == super::CliKind::Muse {
+        let inventory = Box::pin(supervise(
+            pin,
+            super::prove::muse_enterprise_args(),
+            ws,
+            settings,
+            cancel,
+            Duration::from_secs(10),
+            integrity,
+            None,
+            None,
+            None,
+        ))
+        .await?;
+        if !inventory.status.success() {
+            return Err(workspace::Error::new(
+                CliOutcome::UnsafeRoot,
+                "Muse enterprise inventory failed; no model call authorized",
+            ));
+        }
+        super::prove::judge_muse_enterprise(&inventory.stdout, cfg!(target_os = "macos"))?;
+    }
+    ws.recheck()?;
+    if !integrity.unchanged_async().await {
+        return Err(workspace::Error::new(
+            CliOutcome::Unconfirmed,
+            "CLI pin changed; confirm again",
+        ));
+    }
+    if cancel.is_cancelled() {
+        return Err(workspace::Error::new(
+            CliOutcome::Cancelled,
+            "CLI cancelled before dispatch",
+        ));
+    }
     if let Some(counter) = counter {
         counter
-            .count_spawn(settings.daily_max_calls, cancel)
+            .count_locked(settings.daily_max_calls, cancel)
             .await
             .map_err(super::prove::spawn_error)?;
     }
@@ -602,6 +657,10 @@ async fn supervise(
             format!("Could not start CLI {}: {e}", pin.bin.display()),
         )
     })?;
+    drop(_spawn_guard);
+    if let Some(flag) = stream.and_then(|s| s.dispatched.as_ref()) {
+        flag.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
     let pid = child.id().ok_or_else(|| {
         workspace::Error::new(CliOutcome::LocalFailure, "CLI probe has no process id")
     })?;
@@ -652,7 +711,7 @@ async fn supervise(
                 r = leader_exited(group.pid) => {
                     r?;
                     // A background helper may retain the pipes after its leader exits.
-                    if let Ok(r) = tokio::time::timeout(Duration::from_millis(100), &mut streams).await { r?; }
+                    if let Ok(r) = tokio::time::timeout(Duration::from_secs(2), &mut streams).await { r?; }
                 }
             }
         }
@@ -664,7 +723,7 @@ async fn supervise(
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI emitted a tool event; answer discarded")),
-            Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, "CLI probe output exceeded its cap")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, "CLI output was malformed, unsupported or exceeded its cap")),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
         }
@@ -1190,7 +1249,7 @@ mod cleanup_tests {
                     if path == "timeout" {
                         Duration::from_millis(80)
                     } else {
-                        Duration::from_secs(2)
+                        Duration::from_secs(5)
                     },
                 )
                 .await
@@ -1207,7 +1266,8 @@ mod cleanup_tests {
             match path {
                 "exit" => {
                     assert!(out.unwrap().unwrap().status.success());
-                    assert!(started.elapsed() < Duration::from_secs(1));
+                    assert!(started.elapsed() >= Duration::from_secs(2));
+                    assert!(started.elapsed() < Duration::from_secs(3));
                 }
                 "timeout" => assert_eq!(out.unwrap().unwrap_err().outcome, CliOutcome::Timeout),
                 "cancel" => assert_eq!(out.unwrap().unwrap_err().outcome, CliOutcome::Cancelled),
@@ -1267,6 +1327,203 @@ pub(crate) mod writer_tests {
             );
             let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
             assert!(!root.exists() || std::fs::read_dir(root).unwrap().next().is_none());
+        }
+    }
+    #[tokio::test]
+    async fn complete_proof_detects_execution_of_its_user_mcp_fixture() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-proof-mcp");
+        let error =
+            super::super::prove::complete(CliKind::Muse, &c.pin, &e, &s, &CancellationToken::new())
+                .await
+                .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Safety);
+        assert!(
+            error.message.contains("user configuration MCP"),
+            "{error:?}"
+        );
+        assert!(!t.path().join("seats.env").exists());
+        let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
+        assert!(std::fs::read_dir(root).unwrap().next().is_none());
+    }
+    #[tokio::test]
+    async fn complete_proof_mid_stage_cancellation_cleans_both_homes_without_saving() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-proof");
+        let cancel = CancellationToken::new();
+        let work = super::super::prove::complete(CliKind::Muse, &c.pin, &e, &s, &cancel);
+        tokio::pin!(work);
+        let spawns = t.path().join("fixture/spawns");
+        tokio::select! {
+            result = &mut work => panic!("proof finished before cancellation: {result:?}"),
+            _ = async { while !spawns.exists() { tokio::time::sleep(Duration::from_millis(5)).await; } } => {}
+        }
+        cancel.cancel();
+        assert_eq!(work.await.unwrap_err().outcome, CliOutcome::Cancelled);
+        assert!(!t.path().join("seats.env").exists());
+        let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
+        assert!(std::fs::read_dir(root).unwrap().next().is_none());
+    }
+    #[tokio::test]
+    async fn counter_queue_timeout_and_mutations_refuse_before_count_or_spawn() {
+        for mutation in 0..6 {
+            let t = workspace::test_dir();
+            let (c, s, e, paths) = three_pin_fixture(t.path(), "muse-success");
+            let data = crate::config::data_dir(&e).unwrap();
+            std::fs::create_dir_all(&data).unwrap();
+            let guard = super::super::lock::Guard::acquire(
+                &data.join("cli-calls.lock"),
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+            let work = invoke(&c, &s, &e, None);
+            tokio::pin!(work);
+            assert!(
+                tokio::time::timeout(Duration::from_millis(150), &mut work)
+                    .await
+                    .is_err()
+            );
+            if mutation < 3 {
+                use std::io::Write;
+                std::fs::OpenOptions::new()
+                    .append(true)
+                    .open(&paths[mutation])
+                    .unwrap()
+                    .write_all(b"\nchanged")
+                    .unwrap();
+            } else if mutation == 3 {
+                std::fs::write(t.path().join("fixture/deny-preflight"), "deny").unwrap();
+            } else if mutation == 4 {
+                std::fs::write(
+                    std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("AGENTS.md"),
+                    "unsafe ancestor",
+                )
+                .unwrap();
+            }
+            if mutation != 5 {
+                drop(guard);
+            }
+            let expected = match mutation {
+                0..=2 => CliOutcome::Unconfirmed,
+                3 | 4 => CliOutcome::UnsafeRoot,
+                _ => CliOutcome::Timeout,
+            };
+            assert_eq!(
+                work.await.unwrap_err().cli,
+                Some(expected),
+                "mutation {mutation}"
+            );
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert_eq!(
+                super::super::calls::CallCounter::open(&data)
+                    .today(&CancellationToken::new())
+                    .await,
+                Ok(0)
+            );
+        }
+    }
+    #[tokio::test]
+    async fn muse_generic_pipeline_outcomes_are_classified_and_each_attempt_counts_once() {
+        for (mode, expected) in [
+            ("quota", CliOutcome::Quota),
+            ("logout", CliOutcome::LoggedOut),
+            ("unknown", CliOutcome::Failed(17)),
+            ("tool", CliOutcome::Safety),
+            ("empty", CliOutcome::NoText),
+            ("protocol", CliOutcome::Protocol),
+            ("malformed", CliOutcome::Protocol),
+            ("schema", CliOutcome::Protocol),
+            ("update", CliOutcome::Unconfirmed),
+            ("eventcap", CliOutcome::Protocol),
+            ("stderr", CliOutcome::Protocol),
+        ] {
+            let t = workspace::test_dir();
+            let (c, s, e) = muse_fixture(t.path(), &format!("muse-{mode}"));
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(expected),
+                "{mode}"
+            );
+            assert_eq!(
+                super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                    .today(&CancellationToken::new())
+                    .await,
+                Ok(1)
+            );
+        }
+    }
+    #[tokio::test]
+    async fn final_jsonl_after_leader_exit_gets_a_bounded_drain_grace() {
+        for muse in [false, true] {
+            let t = workspace::test_dir();
+            let (c, s, e) = if muse {
+                muse_fixture(t.path(), "muse-late")
+            } else {
+                fixture(t.path(), "late")
+            };
+            let started = std::time::Instant::now();
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap().text,
+                "A synthetic PRD with Unicode: café."
+            );
+            assert!(started.elapsed() >= Duration::from_millis(350));
+            assert!(started.elapsed() < Duration::from_secs(3));
+        }
+    }
+    #[tokio::test]
+    async fn dispatched_flag_changes_only_when_a_cli_process_actually_starts() {
+        for muse in [false, true] {
+            let t = workspace::test_dir();
+            let (c, s, e) = if muse {
+                muse_fixture(t.path(), "muse-success")
+            } else {
+                fixture(t.path(), "success")
+            };
+            let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
+            let key = crate::config::ApiKey::new("synthetic".into());
+            {
+                let waiting = call_with_nonce(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    16000,
+                    &s,
+                    &e,
+                    sem.clone(),
+                    &key,
+                    None,
+                    Some(flag.clone()),
+                    |_| {},
+                );
+                tokio::pin!(waiting);
+                assert!(
+                    tokio::time::timeout(Duration::from_millis(30), &mut waiting)
+                        .await
+                        .is_err()
+                );
+                assert!(!flag.load(std::sync::atomic::Ordering::SeqCst));
+            }
+            sem.add_permits(1);
+            call_with_nonce(
+                &c,
+                None,
+                "system",
+                "user",
+                16000,
+                &s,
+                &e,
+                sem,
+                &key,
+                None,
+                Some(flag.clone()),
+                |_| assert!(flag.load(std::sync::atomic::Ordering::SeqCst)),
+            )
+            .await
+            .unwrap();
+            assert!(flag.load(std::sync::atomic::Ordering::SeqCst));
         }
     }
     pub(crate) fn three_pin_fixture(
@@ -1774,99 +2031,117 @@ pub(crate) mod writer_tests {
     }
     #[tokio::test]
     async fn queued_cancel_counts_nothing_and_queue_time_is_not_budget() {
-        let t = workspace::test_dir();
-        let (c, s, e) = fixture(t.path(), "success");
-        let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
-        let key = crate::config::ApiKey::new("synthetic-key".into());
-        {
-            let future = call(
-                &c,
-                None,
-                "system",
-                "user",
-                16000,
-                &s,
-                &e,
-                sem.clone(),
-                &key,
-                |_| {},
-            );
-            tokio::pin!(future);
-            assert!(
-                tokio::time::timeout(Duration::from_millis(30), &mut future)
+        for muse in [false, true] {
+            let t = workspace::test_dir();
+            let (c, s, e) = if muse {
+                muse_fixture(t.path(), "muse-success")
+            } else {
+                fixture(t.path(), "success")
+            };
+            let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
+            let key = crate::config::ApiKey::new("synthetic-key".into());
+            {
+                let future = call(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    16000,
+                    &s,
+                    &e,
+                    sem.clone(),
+                    &key,
+                    |_| {},
+                );
+                tokio::pin!(future);
+                assert!(
+                    tokio::time::timeout(Duration::from_millis(30), &mut future)
+                        .await
+                        .is_err()
+                );
+            }
+            sem.add_permits(1);
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert_eq!(
+                super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
+                    .today(&CancellationToken::new())
                     .await
-                    .is_err()
+                    .unwrap(),
+                0
             );
         }
-        sem.add_permits(1);
-        tokio::time::sleep(Duration::from_millis(30)).await;
-        assert!(!t.path().join("fixture/spawns").exists());
-        assert_eq!(
-            super::super::calls::CallCounter::open(&crate::config::data_dir(&e).unwrap())
-                .today(&CancellationToken::new())
-                .await
-                .unwrap(),
-            0
-        );
     }
     #[tokio::test]
     async fn one_kind_serializes_calls_and_queue_wait_does_not_use_call_budget() {
-        let t = workspace::test_dir();
-        let (c, s, e) = fixture(t.path(), "delay");
-        let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(1));
-        let key = crate::config::ApiKey::new("synthetic-key".into());
-        let (a, b) = tokio::join!(
-            call(
-                &c,
-                None,
-                "system",
-                "user",
-                16000,
-                &s,
-                &e,
-                sem.clone(),
-                &key,
-                |_| {}
-            ),
-            call(
-                &c,
-                None,
-                "system",
-                "user",
-                16000,
-                &s,
-                &e,
-                sem.clone(),
-                &key,
-                |_| {}
-            )
-        );
-        a.unwrap();
-        b.unwrap();
-        let lines = std::fs::read_to_string(t.path().join("fixture/timeline")).unwrap();
-        let events: Vec<serde_json::Value> = lines
-            .lines()
-            .map(|l| serde_json::from_str(l).unwrap())
-            .collect();
-        assert_eq!(
-            events
-                .iter()
-                .map(|v| v["event"].as_str().unwrap())
-                .collect::<Vec<_>>(),
-            ["start", "end", "start", "end"]
-        );
-        assert!(events[2]["at"].as_f64().unwrap() >= events[1]["at"].as_f64().unwrap());
-        let t = workspace::test_dir();
-        let (mut c, s, e) = fixture(t.path(), "success");
-        c.budget = Duration::from_millis(150);
-        let held = sem.clone().acquire_owned().await.unwrap();
-        let future = call(&c, None, "system", "user", 16000, &s, &e, sem, &key, |_| {});
-        let release = async {
-            tokio::time::sleep(Duration::from_millis(200)).await;
-            drop(held);
-        };
-        let (result, ()) = tokio::join!(future, release);
-        result.unwrap();
+        for muse in [false, true] {
+            let t = workspace::test_dir();
+            let (c, s, e) = if muse {
+                muse_fixture(t.path(), "muse-delay")
+            } else {
+                fixture(t.path(), "delay")
+            };
+            let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(1));
+            let key = crate::config::ApiKey::new("synthetic-key".into());
+            let (a, b) = tokio::join!(
+                call(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    16000,
+                    &s,
+                    &e,
+                    sem.clone(),
+                    &key,
+                    |_| {}
+                ),
+                call(
+                    &c,
+                    None,
+                    "system",
+                    "user",
+                    16000,
+                    &s,
+                    &e,
+                    sem.clone(),
+                    &key,
+                    |_| {}
+                )
+            );
+            a.unwrap();
+            b.unwrap();
+            let lines = std::fs::read_to_string(t.path().join("fixture/timeline")).unwrap();
+            let events: Vec<serde_json::Value> = lines
+                .lines()
+                .map(|l| serde_json::from_str(l).unwrap())
+                .collect();
+            assert_eq!(
+                events
+                    .iter()
+                    .map(|v| v["event"].as_str().unwrap())
+                    .collect::<Vec<_>>(),
+                ["start", "end", "start", "end"]
+            );
+            assert!(events[2]["at"].as_f64().unwrap() >= events[1]["at"].as_f64().unwrap());
+            let t = workspace::test_dir();
+            let (mut c, s, e) = if muse {
+                muse_fixture(t.path(), "muse-success")
+            } else {
+                fixture(t.path(), "success")
+            };
+            // Keep queue time longer than the entire call budget. Leave enough
+            // execution time for process startup on a loaded test machine.
+            c.budget = Duration::from_secs(1);
+            let held = sem.clone().acquire_owned().await.unwrap();
+            let future = call(&c, None, "system", "user", 16000, &s, &e, sem, &key, |_| {});
+            let release = async {
+                tokio::time::sleep(Duration::from_millis(1500)).await;
+                drop(held);
+            };
+            let (result, ()) = tokio::join!(future, release);
+            result.unwrap();
+        }
     }
     #[tokio::test]
     async fn streaming_idle_times_out_but_silent_plain_text_can_finish() {
@@ -1887,21 +2162,27 @@ pub(crate) mod writer_tests {
     }
     #[tokio::test]
     async fn byte_cap_and_cap_refusal_spawn_nothing() {
-        let t = workspace::test_dir();
-        let (c, mut s, e) = fixture(t.path(), "success");
-        s.max_prompt_bytes = body_bytes(None, "system", "user") - 1;
-        assert_eq!(
-            invoke(&c, &s, &e, None).await.unwrap_err().cli,
-            Some(CliOutcome::TooBig)
-        );
-        s.max_prompt_bytes = usize::MAX;
-        s.daily_max_calls = 0;
-        assert_eq!(
-            invoke(&c, &s, &e, None).await.unwrap_err().cli,
-            Some(CliOutcome::CallCap)
-        );
-        assert!(!t.path().join("fixture/spawns").exists());
-        assert_eq!(body_bytes(None, "é", "界") - body_bytes(None, "e", "x"), 3);
+        for muse in [false, true] {
+            let t = workspace::test_dir();
+            let (c, mut s, e) = if muse {
+                muse_fixture(t.path(), "muse-success")
+            } else {
+                fixture(t.path(), "success")
+            };
+            s.max_prompt_bytes = body_bytes(None, "system", "user") - 1;
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(CliOutcome::TooBig)
+            );
+            s.max_prompt_bytes = usize::MAX;
+            s.daily_max_calls = 0;
+            assert_eq!(
+                invoke(&c, &s, &e, None).await.unwrap_err().cli,
+                Some(CliOutcome::CallCap)
+            );
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert_eq!(body_bytes(None, "é", "界") - body_bytes(None, "e", "x"), 3);
+        }
     }
 }
 
