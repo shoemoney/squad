@@ -2200,6 +2200,14 @@ async fn phase3_member_paid_policy_and_bound_are_once_per_seat() {
         let paid = s
             .seat_paid_steps(&catalog, plan, "vendor/own", chars)
             .unwrap();
+        if !paid.is_empty() {
+            let label = &q.extra.as_ref().unwrap().label;
+            assert!(!label.starts_with(';') && label.contains("vendor/own"));
+            if policy == FailurePolicy::Fallbacks {
+                assert!(label.contains("vendor/fallback") && label.contains("each up to 3 tries"));
+            }
+        }
+
         assert_eq!(
             paid.len(),
             match policy {
@@ -2631,4 +2639,76 @@ async fn phase3_estimate_refusal_names_the_seat_and_available_action() {
     );
     assert!(server.chat_bodies().is_empty());
     assert!(!t.path().join("fixture/spawns").exists());
+}
+#[tokio::test]
+async fn phase3_requested_unpriced_paid_fallback_refuses_before_any_dispatch() {
+    for policy in [FailurePolicy::OpenRouter, FailurePolicy::Fallbacks] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(if policy == FailurePolicy::OpenRouter {
+            &["vendor/repair"]
+        } else {
+            &["vendor/own", "vendor/repair"]
+        })
+        .await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        cfg.cli.on_failure = policy;
+        let (s, _) = shared_fixture(cfg, t.path());
+        assert!(
+            matches!(s.quote_members("idea").await, Err(QuoteErr::Msg(message)) if message.contains("fallback you asked for cannot be priced") && message.contains("nothing was sent"))
+        );
+        assert!(server.chat_bodies().is_empty());
+        assert!(!t.path().join("fixture/spawns").exists());
+    }
+}
+#[tokio::test]
+async fn phase3_retry_and_blow_quotes_hold_routed_paid_bounds_once() {
+    for policy in [FailurePolicy::OpenRouter, FailurePolicy::Fallbacks] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&[
+            "vendor/own",
+            "vendor/peer",
+            "vendor/repair",
+            "vendor/fallback",
+        ])
+        .await;
+        let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+        cfg.cli.on_failure = policy;
+        let mut all_or = cfg.clone();
+        all_or.seats.clear();
+        if policy == FailurePolicy::OpenRouter {
+            all_or.fallback_models.clear();
+        }
+        let (api, _) = shared_fixture(all_or, t.path());
+        let (expected_blow, _, _) = api.quote_blow("idea", "Ultimate", false).await.unwrap();
+        let mut ask = cfg.clone();
+        ask.cli.on_failure = FailurePolicy::Ask;
+        let (ask, _) = shared_fixture(ask, t.path());
+        let (ask_retry, _) = ask.quote_retry(0, "idea", true).await.unwrap();
+        let (s, _) = shared_fixture(cfg, t.path());
+        let (blow, _, _) = s.quote_blow("idea", "Ultimate", false).await.unwrap();
+        assert!(blow.lines.is_empty());
+        assert_eq!(
+            blow.total(),
+            expected_blow.total(),
+            "same approved paid worst case as the equivalent API chain"
+        );
+        let (retry, _) = s.quote_retry(0, "idea", true).await.unwrap();
+        let catalog = s.catalog().await.unwrap();
+        let chars = s.system_for().chars().count() + s.member_user("idea").chars().count();
+        let mut expected = s
+            .plan_member(catalog.priced("vendor/own").unwrap(), chars)
+            .unwrap()
+            .max_micros
+            * 3;
+        if policy == FailurePolicy::Fallbacks {
+            expected += s
+                .plan_member(catalog.priced("vendor/fallback").unwrap(), chars)
+                .unwrap()
+                .max_micros
+                * 3;
+        }
+        assert_eq!(retry.total() - ask_retry.total(), expected);
+        assert!(server.chat_bodies().is_empty());
+        assert!(!t.path().join("fixture/spawns").exists());
+    }
 }

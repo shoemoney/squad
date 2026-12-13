@@ -531,9 +531,24 @@ impl Shared {
             micros: 0,
         });
         extra.micros += bound;
-        extra
-            .label
-            .push_str("; if a plan CLI fails: this seat's OpenRouter model, up to 3 tries");
+        if !extra.label.is_empty() {
+            extra.label.push_str("; ");
+        }
+        extra.label.push_str(&format!(
+            "If a plan CLI fails: this seat's OpenRouter model, up to 3 tries ({own})"
+        ));
+        if steps.len() > 1 {
+            extra.label.push_str("; then ");
+            extra.label.push_str(
+                &steps
+                    .iter()
+                    .skip(1)
+                    .map(|s| s.model.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", then "),
+            );
+            extra.label.push_str(" (each up to 3 tries)");
+        }
         Ok(())
     }
     pub(super) fn own_seat_model(&self, seat: &str) -> String {
