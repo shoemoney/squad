@@ -20,11 +20,11 @@ Scores are averages of two blind judgments with anonymous X/Y labels swapped. Ag
 | Pair | Mode | Order | Wait (s) | A USD | B USD | B CLI calls | Writer scores A/B | Ultimate scores A/B | Agreement writer/Ultimate |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
 | [1](r2-pair-1.json) | idea | A first | 3601.801 | $1.401480 | $0.000000 | 7 | 7.50/7.50 | 7.50/7.50 | no/no |
-| [2](r2-pair-2.json) | feature | B first | 3602.780 | $0.798755 | $0.000000 | 6 | 7.50/8.50 | 7.50/8.50 | yes/yes |
-| [3](r2-pair-3.json) | review | A first | 5372.226 | $0.522231 | $0.000000 | 6 | 7.50/7.50 | 7.50/7.50 | no/no |
+| [2](r2-pair-2.json) | feature | B first | 3602.780 | $0.798755 | $0.000000 | 6 | 8.50/7.50 | 8.50/7.50 | yes/yes |
+| [3](r2-pair-3.json) | review | A first | 5372.226 | $0.522231 | $0.000000 | 6 | 7.00/7.00 | 7.00/7.00 | no/no |
 | [4](r2-pair-4.json) | idea | B first | 3784.406 | $1.446061 | $0.000000 | 7 | 8.50/7.50 | 8.50/7.50 | yes/yes |
-| [5](r2-pair-5.json) | feature | A first | 4588.930 | $0.849131 | $0.000000 | 6 | 8.50/7.50 | 8.50/7.50 | yes/yes |
-| [6](r2-pair-6.json) | review | B first | 3604.610 | $0.441862 | $0.000000 | 7 | 7.50/8.50 | 7.50/8.50 | yes/yes |
+| [5](r2-pair-5.json) | feature | A first | 4588.930 | $0.849131 | $0.000000 | 6 | 7.50/7.50 | 7.50/7.50 | no/no |
+| [6](r2-pair-6.json) | review | B first | 3604.610 | $0.441862 | $0.000000 | 7 | 7.00/7.00 | 7.00/7.00 | no/no |
 | [7](r2-pair-7.json) | idea | A first | 3653.499 | $1.400411 | $0.000000 | 6 | 8.50/8.50 | 8.50/8.50 | no/no |
 | [8](r2-pair-8.json) | feature | B first | 3681.813 | $0.778929 | $0.000000 | 9 | 8.50/7.50 | 8.50/7.50 | yes/yes |
 | [9](r2-pair-9.json) | review | A first | 3771.621 | $0.503989 | $0.000000 | 6 | 7.50/7.50 | 7.50/7.50 | no/no |
@@ -32,7 +32,7 @@ Scores are averages of two blind judgments with anonymous X/Y labels swapped. Ag
 
 Complete-pipeline aggregate spend reduction (`1 − sum(B)/sum(A)`): **100.00%**. Median pair reduction: **100.00%**, range **100.00%–100.00%**. This prices OpenRouter calls only; it does not price subscription fees, plan quota, time or equal-quality delivery.
 
-Total paid spend, including both-order judges: **$9.771703**. Muse model turns used: **74/140**, including **8 capacity proofs**; benchmark CLI calls: **66**. Paid fallback transitions and every per-stage dollar amount are in the pair records.
+Total paid spend, including both-order judges: **$9.814586**. Muse model turns used: **74/140**, including **8 capacity proofs**; benchmark CLI calls: **66**. Paid fallback transitions and every per-stage dollar amount are in the pair records.
 
 ## Blind quality and document checks
 
@@ -40,15 +40,15 @@ The same cheap OpenRouter judge, `google/gemini-2.5-flash-lite`, judged 10 pairs
 
 | Metric | A | B | Both orders agreed |
 | --- | ---: | ---: | ---: |
-| Writer quality, mean /10 | 7.95 | 7.85 | 5/10 pairs |
-| Ultimate quality, mean /10 | 7.95 | 7.85 | 5/10 pairs |
+| Writer quality, mean /10 | 7.85 | 7.55 | 3/10 pairs |
+| Ultimate quality, mean /10 | 7.85 | 7.55 | 3/10 pairs |
 
 | Words: median (range) | A | B |
 | --- | ---: | ---: |
-| Writer PRDs | 2,846.0 (1,496–4,062) | 5,001.5 (2,406–7,251) |
+| Writer PRDs | 2,846.0 (1,496–4,062) | 3,725.5 (2,406–7,251) |
 | Effective final Ultimate | 3,655.5 (1,648–7,557) | 6,750.0 (4,796–16,233) |
 
-The **11-section feature check passed 24/24** primary documents. Idea writers use 13 required sections and their master Ultimate uses 16; code review uses 9. The mode-appropriate check passed **70/72** writer/final documents. Per-file counts, including intermediate v1 and v2, are committed in each pair JSON. Routed effective final Ultimates passing their mode’s required-section check: **8/10**. No missing section is treated as a pass.
+The **11-section feature check passed 18/18** primary documents. Idea writers use 13 required sections and their master Ultimate uses 16; code review uses 9. The mode-appropriate check passed **58/60** writer/final documents. Per-file counts, including intermediate v1 and v2, are committed in each pair JSON. Routed effective final Ultimates passing their mode’s required-section check: **8/10**. No missing section is treated as a pass.
 
 ## Failures and repairs
 
@@ -61,6 +61,7 @@ The **11-section feature check passed 24/24** primary documents. Idea writers us
 - Pair 10 B: rewrite rejected; v2 is missing section(s) 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13. Effective final: v1 retained.
 - Pair 10 B: `plan-a-single-user-offline-envelope-ultimate.prd.md` is missing required sections [9, 10].
 
+- The first feature/review writer classification also included the v1 combine because those filenames lack `-ultimate`. The corrected selector requires the two roster-writer suffixes. Twelve affected judgments were excluded and rerun in both orders; original bodies are retained under `quality-superseded/` and their $0.061125 is included in the round total. The corrected primary-document counts exclude intermediate combines.
 - A first partial-folder resume stopped before a model call because the product opener intentionally requires two PRDs. The measurement helper now restores a selected failed writer directly, without inventing a second PRD or weakening the product opener. The first no-call resume log was overwritten by the subsequent resume; the coordinator’s no-progress event and observed error are retained in the evidence/provenance note.
 - Earlier measurement saves lost code metadata. Before resuming those code arms, the helper verified the source pack was byte-identical to the saved pack and reconstructed only that metadata. New saves preserve it.
 - One roughly 65k-input capacity call returned valid markers and 6,851 words, below its requested 8,800-word minimum. It remains failed length evidence. The passing roughly 100k-input proof produced 13,040 words / 15,809 output tokens. All eight capacity calls, including short-answer repeats, are in the [admission record](muse-cap-admission.json).

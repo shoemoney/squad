@@ -113,12 +113,6 @@
         },
         {
           "complete": true,
-          "file": "repo-code-review.prd.md",
-          "missingSections": [],
-          "words": 1896
-        },
-        {
-          "complete": true,
           "file": "repo-code-review-ultimate-v2.prd.md",
           "missingSections": [],
           "words": 1896
@@ -300,12 +294,6 @@
         },
         {
           "complete": true,
-          "file": "repo-code-review.prd.md",
-          "missingSections": [],
-          "words": 4905
-        },
-        {
-          "complete": true,
           "file": "repo-code-review-ultimate-v2.prd.md",
           "missingSections": [],
           "words": 4905
@@ -420,19 +408,19 @@
     "status": "judged",
     "averageScores": {
       "A": {
-        "writers": 7.5,
-        "ultimate": 7.5
+        "writers": 7.0,
+        "ultimate": 7.0
       },
       "B": {
-        "writers": 7.5,
-        "ultimate": 7.5
+        "writers": 7.0,
+        "ultimate": 7.0
       }
     },
     "orderAgreement": {
       "writer": false,
       "ultimate": false
     },
-    "costMicros": 7751,
+    "costMicros": 5501,
     "judgeModel": "google/gemini-2.5-flash-lite",
     "orders": [
       {
@@ -441,9 +429,9 @@
           "X": "A",
           "Y": "B"
         },
-        "costMicros": 3877,
-        "startedAt": "2026-12-13T16:23:21.890788+00:00",
-        "endedAt": "2026-12-13T16:23:23.054062+00:00",
+        "costMicros": 2750,
+        "startedAt": "2026-12-13T16:28:42.761064+00:00",
+        "endedAt": "2026-12-13T16:28:43.517111+00:00",
         "scoresAndWinners": {
           "X": {
             "writers": 8,
@@ -463,22 +451,90 @@
           "X": "B",
           "Y": "A"
         },
-        "costMicros": 3874,
-        "startedAt": "2026-12-13T16:23:23.070147+00:00",
-        "endedAt": "2026-12-13T16:23:24.009467+00:00",
+        "costMicros": 2751,
+        "startedAt": "2026-12-13T16:28:43.523787+00:00",
+        "endedAt": "2026-12-13T16:28:44.212923+00:00",
         "scoresAndWinners": {
           "X": {
-            "writers": 8,
-            "ultimate": 8
-          },
-          "Y": {
             "writers": 7,
             "ultimate": 7
+          },
+          "Y": {
+            "writers": 6,
+            "ultimate": 6
           },
           "writerWinner": "X",
           "ultimateWinner": "X"
         }
       }
     ]
-  }
+  },
+  "supersededJudgments": [
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:23:21.890788+00:00",
+      "costMicros": 3877,
+      "usage": {
+        "prompt_tokens": 38449,
+        "completion_tokens": 81,
+        "total_tokens": 38530,
+        "cost": 0.0038773,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0038773,
+          "upstream_inference_prompt_cost": 0.0038449,
+          "upstream_inference_completions_cost": 3.24e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "endedAt": "2026-12-13T16:23:23.054062+00:00"
+    },
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:23:23.070147+00:00",
+      "costMicros": 3874,
+      "usage": {
+        "prompt_tokens": 38449,
+        "completion_tokens": 72,
+        "total_tokens": 38521,
+        "cost": 0.0038737,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0038737,
+          "upstream_inference_prompt_cost": 0.0038449,
+          "upstream_inference_completions_cost": 2.88e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "endedAt": "2026-12-13T16:23:24.009467+00:00"
+    }
+  ]
 }

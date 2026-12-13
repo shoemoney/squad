@@ -50,15 +50,15 @@ P12: Ten matched pairs completed, four idea, three feature and three code review
 Each arm ran two writers, combine, attacks and ruling. Every second-arm start
 was over one hour after the first arm’s last pack call/end; pair JSON records
 both starts, matched task/pack hashes, stage costs and every call. Total paid
-spend including judges was $9.771703; 74 Muse turns include eight capacity
+spend including judges was $9.814586; 74 Muse turns include eight capacity
 proofs. All-Muse routing was used, not a mixed leader arm. The two-writer scope
 is explicit and does not establish the default five-writer result.
 
-P13: Twenty anonymous judge calls compared writers and effective final
-Ultimates in both swapped label orders. Mean A/B scores were 7.95/7.85 for both
-sets; orders agreed on five of ten pairs. Eighteen arms saved v2. Two Muse arms
+P13: Twenty retained anonymous judge calls compared writers and effective final
+Ultimates in both swapped label orders. Mean A/B scores were 7.85/7.55 for both
+sets; orders agreed on three of ten pairs. Eighteen arms saved v2. Two Muse arms
 retained v1 after rejected rewrites and failed the required idea-master section
-check. Feature’s 11-section check passed 24/24 primary documents. Word counts,
+check. Feature’s 11-section check passed 18/18 primary documents. Word counts,
 missing sections, repairs and every failure are retained; no quality-equivalence
 claim is made.
 
@@ -68,3 +68,7 @@ raw PRDs, logs and judging bodies remain exclusively outside git. Cache nulls
 mean unreported, not zero. The final evidence/diff secret scan found zero hits;
 eight golden fixtures remain byte-identical and all Rust source hashes match
 the tested code at `f6ad42011`.
+
+Twelve earlier judgments with an extra intermediate combine in the writer bundle
+were superseded, preserved and billed. The corrected selector requires exactly
+the two roster writers; all affected both-order judgments were rerun.

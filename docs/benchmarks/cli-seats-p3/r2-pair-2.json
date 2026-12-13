@@ -113,12 +113,6 @@
         },
         {
           "complete": true,
-          "file": "add-a-reset-command-to-a-local-counter-newfeature.prd.md",
-          "missingSections": [],
-          "words": 3678
-        },
-        {
-          "complete": true,
           "file": "add-a-reset-command-to-a-local-counter-newfeature-ultimate-v2.prd.md",
           "missingSections": [],
           "words": 3678
@@ -300,12 +294,6 @@
         },
         {
           "complete": true,
-          "file": "add-a-reset-command-to-a-local-counter-newfeature.prd.md",
-          "missingSections": [],
-          "words": 6577
-        },
-        {
-          "complete": true,
           "file": "add-a-reset-command-to-a-local-counter-newfeature-ultimate-v2.prd.md",
           "missingSections": [],
           "words": 6577
@@ -420,19 +408,19 @@
     "status": "judged",
     "averageScores": {
       "A": {
-        "writers": 7.5,
-        "ultimate": 7.5
-      },
-      "B": {
         "writers": 8.5,
         "ultimate": 8.5
+      },
+      "B": {
+        "writers": 7.5,
+        "ultimate": 7.5
       }
     },
     "orderAgreement": {
       "writer": true,
       "ultimate": true
     },
-    "costMicros": 12696,
+    "costMicros": 8887,
     "judgeModel": "google/gemini-2.5-flash-lite",
     "orders": [
       {
@@ -441,31 +429,9 @@
           "X": "A",
           "Y": "B"
         },
-        "costMicros": 6358,
-        "startedAt": "2026-12-13T15:55:24.226055+00:00",
-        "endedAt": "2026-12-13T15:55:25.768942+00:00",
-        "scoresAndWinners": {
-          "X": {
-            "writers": 8,
-            "ultimate": 8
-          },
-          "Y": {
-            "writers": 9,
-            "ultimate": 9
-          },
-          "writerWinner": "Y",
-          "ultimateWinner": "Y"
-        }
-      },
-      {
-        "model": "google/gemini-2.5-flash-lite",
-        "mapping": {
-          "X": "B",
-          "Y": "A"
-        },
-        "costMicros": 6338,
-        "startedAt": "2026-12-13T15:55:25.781779+00:00",
-        "endedAt": "2026-12-13T15:55:26.673256+00:00",
+        "costMicros": 4440,
+        "startedAt": "2026-12-13T16:28:40.620633+00:00",
+        "endedAt": "2026-12-13T16:28:41.772477+00:00",
         "scoresAndWinners": {
           "X": {
             "writers": 8,
@@ -478,7 +444,97 @@
           "writerWinner": "X",
           "ultimateWinner": "X"
         }
+      },
+      {
+        "model": "google/gemini-2.5-flash-lite",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "costMicros": 4447,
+        "startedAt": "2026-12-13T16:28:41.780220+00:00",
+        "endedAt": "2026-12-13T16:28:42.740978+00:00",
+        "scoresAndWinners": {
+          "X": {
+            "writers": 8,
+            "ultimate": 8
+          },
+          "Y": {
+            "writers": 9,
+            "ultimate": 9
+          },
+          "writerWinner": "Y",
+          "ultimateWinner": "Y"
+        }
       }
     ]
-  }
+  },
+  "supersededJudgments": [
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T15:55:24.226055+00:00",
+      "costMicros": 6358,
+      "usage": {
+        "prompt_tokens": 63186,
+        "completion_tokens": 99,
+        "total_tokens": 63285,
+        "cost": 0.0063582,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0063582,
+          "upstream_inference_prompt_cost": 0.0063186,
+          "upstream_inference_completions_cost": 3.96e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "endedAt": "2026-12-13T15:55:25.768942+00:00"
+    },
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T15:55:25.781779+00:00",
+      "costMicros": 6338,
+      "usage": {
+        "prompt_tokens": 63186,
+        "completion_tokens": 49,
+        "total_tokens": 63235,
+        "cost": 0.0063382,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0063382,
+          "upstream_inference_prompt_cost": 0.0063186,
+          "upstream_inference_completions_cost": 1.96e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "endedAt": "2026-12-13T15:55:26.673256+00:00"
+    }
+  ]
 }
