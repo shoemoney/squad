@@ -550,7 +550,11 @@ before each new pair, alternates first arms and enforces a strict one-hour
 washout after the first arm's last pack call (or its end for an idea without a
 pack). `cli-savings-export.py` deterministically exports sanitized records;
 `cli-savings-quality.py` scores writers and final Ultimate PRDs in separate
-calls, both randomized label orders, with two model companies. Each task and
+calls, both randomized label orders, with Gemini CLI (`gemini-3.8-flash`, read-only plan mode) and Codex CLI
+(`gpt-6.1-sol`, low reasoning, read-only sandbox). Their CLI names and versions
+identify the judges. Judging consumes plan quota and costs $0 OpenRouter; a
+failed CLI comparison may use one cheap OpenRouter judge for that slot, recorded
+explicitly. Each task and
 source pack comes from that pair's saved input. Credentials enter only through
 the environment. Raw evidence belongs outside the repository.
 

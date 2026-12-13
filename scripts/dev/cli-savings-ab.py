@@ -54,7 +54,7 @@ def paid(root):
     # Costs are counted even if a process died before writing its summary.
     runs = list(root.glob('pair-*/squad-prds/*/run.json'))
     total = sum(max(r.get('total_micros', 0), sum(t.get('costMicros') or 0 for t in r.get('turns', []))) for r in map(read, runs))
-    return total + sum(read(p).get('costMicros', 0) for p in root.glob('quality-pair-*/*-receipt.json'))
+    return total + sum(read(p).get('costMicros', 0) for p in root.rglob('*-receipt.json'))
 
 
 def main():

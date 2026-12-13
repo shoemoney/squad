@@ -4,6 +4,9 @@ from pathlib import Path
 import unittest
 import json
 import tempfile
+import os
+import subprocess
+from unittest.mock import patch
 
 
 def load(name, file):
@@ -120,6 +123,54 @@ class QualityGate(unittest.TestCase):
 
     def test_json_with_extra_prose_is_recovered_without_paid_retry(self):
         self.assertEqual(judge.parse_verdict('{"X":8,"Y":7,"winner":"X"}\nExplanation.' )['X'], 8)
+
+
+class PlanCliJudgeGate(unittest.TestCase):
+    def test_cli_commands_are_read_only_and_gemini_uses_local_prompt_file(self):
+        gemini = judge.cli_command('gemini', 'prompt.txt')
+        self.assertIn('--skip-trust', gemini)
+        self.assertEqual(gemini[gemini.index('--approval-mode') + 1], 'plan')
+        self.assertEqual(gemini[gemini.index('-p') + 1], '@prompt.txt')
+        codex = judge.cli_command('codex', 'prompt.txt')
+        self.assertEqual(codex[codex.index('--sandbox') + 1], 'read-only')
+        self.assertIn('model_reasoning_effort="low"', codex)
+        self.assertIn('forced_login_method="chatgpt"', codex)
+        self.assertIn('gpt-6.1-sol', codex)
+        self.assertEqual(codex[-1], '-')
+
+    def test_native_cli_json_extraction_is_separate_from_transport_events(self):
+        text, usage = judge.cli_text('gemini', json.dumps({'response':'{"X":8,"Y":7}', 'stats':{'tokens':123}}))
+        self.assertEqual(judge.parse_verdict(text), {'X':8,'Y':7})
+        self.assertEqual(usage, {'tokens':123})
+        stdout = '\n'.join(json.dumps(e) for e in [
+            {'type':'thread.started','thread_id':'synthetic'},
+            {'type':'item.completed','item':{'type':'agent_message','text':'{"X":7,"Y":9}'}},
+            {'type':'turn.completed','usage':{'input_tokens':432}},
+        ])
+        text, usage = judge.cli_text('codex', stdout)
+        self.assertEqual(judge.parse_verdict(text), {'X':7,'Y':9})
+        self.assertEqual(usage, {'input_tokens':432})
+
+    def test_judge_child_receives_no_api_billing_keys(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary) / 'judge'
+            result = subprocess.CompletedProcess([], 0, json.dumps({'response':'{"X":8,"Y":7}'}), '')
+            with patch.dict(os.environ, {'OPENAI_API_KEY':'synthetic-openai-billing', 'GOOGLE_API_KEY':'synthetic-google-billing', 'OPENROUTER_API_KEY':'synthetic-router-billing'}), patch.object(judge, 'native_run', return_value=result) as run:
+                verdict, _, _ = judge.run_cli('gemini', 'one stage only', work)
+                self.assertEqual(verdict, {'X':8,'Y':7})
+                call = run.call_args
+                self.assertEqual(call.kwargs['cwd'], work)
+                self.assertEqual((work/'prompt.txt').read_text(), 'one stage only')
+                for key in ['OPENAI_API_KEY','GOOGLE_API_KEY','OPENROUTER_API_KEY']:
+                    self.assertNotIn(key, call.kwargs['env'])
+
+    def test_superseded_receipts_stay_in_the_paid_total(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            receipt = root/'quality-openrouter-superseded/quality-pair-1/old-receipt.json'
+            receipt.parent.mkdir(parents=True)
+            receipt.write_text(json.dumps({'costMicros':123}))
+            self.assertEqual(ab.paid(root),123)
 
 
 if __name__ == '__main__':

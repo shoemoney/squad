@@ -70,6 +70,8 @@ def records(root, legacy):
   record['rosterOption']='small'
   record['roster']=[{'nick':n,'model':m} for n,m in zip(['gemini','gpt'],record['openrouterMembers'])]
   record['blindQuality']=read(root/f"quality-pair-{record['pair']}"/'result.json')
+  record['supersededRound3Judgments']=[{k:v for k,v in receipt.items() if k in ['model','stage','mapping','costMicros','startedAt','endedAt','usage']} for path in sorted((root/f"quality-pair-{record['pair']}").glob('*-receipt.json')) if not (receipt:=read(path)).get('judgeId')]
+
   all_records.append(record)
  E=root
  for pair in read(root/'benchmark-state.json'):
