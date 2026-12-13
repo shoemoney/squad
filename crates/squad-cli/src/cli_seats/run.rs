@@ -1865,9 +1865,12 @@ pub(crate) mod writer_tests {
     async fn two_muse_seats_do_slow_inventory_outside_the_shared_counter_lock() {
         let a = workspace::test_dir();
         let b = workspace::test_dir();
-        let (ca, sa, ea) = muse_fixture(a.path(), "muse-slow-inventory");
+        let (ca, sa, mut ea) = muse_fixture(a.path(), "muse-slow-inventory");
         let (cb, sb, mut eb) = muse_fixture(b.path(), "muse-slow-inventory");
-        eb.insert("XDG_DATA_HOME".into(), ea["XDG_DATA_HOME"].clone());
+        // Share one data dir on every OS: macOS ignores XDG_DATA_HOME for data_dir.
+        let shared = a.path().join("shared-data").display().to_string();
+        ea.insert("SQUAD_DATA_DIR".into(), shared.clone());
+        eb.insert("SQUAD_DATA_DIR".into(), shared);
         let (ra, rb) = tokio::join!(invoke(&ca, &sa, &ea, None), invoke(&cb, &sb, &eb, None));
         assert!(ra.is_ok(), "{ra:?}");
         assert!(rb.is_ok(), "{rb:?}");
