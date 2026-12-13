@@ -462,8 +462,8 @@ mod synthetic_tests {
         );
     }
     #[tokio::test]
-    async fn production_unadmitted_health_never_spawns_for_any_kind() {
-        for kind in CliKind::ALL {
+    async fn production_unadmitted_health_never_spawns_for_any_held_kind() {
+        for kind in CliKind::ALL.into_iter().filter(|kind| !kind.admitted()) {
             let (t, pin, env) = fixture("echo unexpected");
             let health = check(kind, &pin, &env, &CliSettings::default()).await;
             assert_eq!(

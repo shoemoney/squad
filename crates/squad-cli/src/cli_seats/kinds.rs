@@ -67,10 +67,13 @@ impl CliKind {
         self.bin_name()
     }
     pub fn admitted(self) -> bool {
-        false
+        self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos"))
     }
     pub fn admitted_versions(self) -> &'static [&'static str] {
-        &[]
+        match self {
+            Self::Muse => &["Muse Code 1.4.28 (1.4.28-R10562.1)"],
+            _ => &[],
+        }
     }
     pub fn missing_proof(self) -> &'static str {
         "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
@@ -86,7 +89,10 @@ impl CliKind {
     fn login_rotates(self) -> Option<bool> {
         match self {
             Self::Kimi | Self::Qwen | Self::Grok => Some(true),
-            Self::Codex | Self::Claude | Self::Gemini | Self::Muse | Self::Opencode => None,
+            // This release's OAuth file has access_token/api_key and no refresh
+            // token. Workspace still locks every copy/write-back transaction.
+            Self::Muse => Some(false),
+            Self::Codex | Self::Claude | Self::Gemini | Self::Opencode => None,
         }
     }
     pub(crate) fn resolved_concurrency(requested: u8, rotating: bool) -> u8 {
@@ -226,6 +232,22 @@ impl CliKind {
     /// Phase 2 placeholder: conservative shared examples, not a complete per-kind contract.
     /// Admission must replace this with the verified matrix before generation is enabled.
     pub fn forbidden_flags(self) -> &'static [&'static str] {
+        if self == Self::Muse {
+            return &[
+                "--yolo",
+                "--disable-approval",
+                "--disable-sandbox",
+                "--trust-workspace",
+                "--enable-shell-tool",
+                "--workspace",
+                "--allow-workspace-switch",
+                "--user-input-auto-resolve",
+                "--api-key-stdin",
+                "--base-url",
+                "--config",
+                "-c",
+            ];
+        }
         &[
             "--dangerously-bypass-approvals-and-sandbox",
             "--yolo",
@@ -237,11 +259,27 @@ impl CliKind {
             "--worktree",
         ]
     }
-    /// Phase 2 placeholder. Zero bars generation; no verified kind limit exists yet.
+    /// Muse uses a conservative cap backed by a real 98,455-byte file proof;
+    /// held kinds retain zero so generation stays barred.
     pub fn prompt_token_limit(self) -> u64 {
-        0
+        if self == Self::Muse && self.admitted() {
+            8192
+        } else {
+            0
+        }
     }
-    pub fn argv(self, _call: &CliCall, _ws: &Path) -> Result<(Vec<OsString>, PromptPath), String> {
+    pub fn argv(self, call: &CliCall, ws: &Path) -> Result<(Vec<OsString>, PromptPath), String> {
+        if self == Self::Muse && self.admitted() {
+            if call.kind != Self::Muse {
+                return Err("Muse argv requires a Muse call".into());
+            }
+            let prompt = ws.join("prompt.md");
+            let args = super::prove::muse_model_args(&prompt, call.model.as_deref())?;
+            return Ok((
+                args.into_iter().map(OsString::from).collect(),
+                PromptPath::File(prompt),
+            ));
+        }
         Err(format!(
             "{} is not admitted: {}",
             self.bin_name(),
@@ -646,8 +684,9 @@ mod tests {
             assert_eq!(CliKind::resolved_concurrency(n, false), n);
         }
         for kind in CliKind::ALL {
-            assert!(kind.rotating());
+            assert_eq!(kind.rotating(), kind != CliKind::Muse);
         }
+        assert_eq!(CliKind::Muse.login_rotates(), Some(false));
         assert_eq!(CliKind::Kimi.login_rotates(), Some(true));
         assert_eq!(CliKind::Codex.login_rotates(), None);
     }
@@ -733,7 +772,7 @@ mod tests {
     }
     #[test]
     fn an_unadmitted_kind_has_no_argv() {
-        for k in CliKind::ALL {
+        for k in CliKind::ALL.into_iter().filter(|kind| !kind.admitted()) {
             assert!(!k.admitted());
             let pin = super::super::Pin {
                 bin: "/bin/echo".into(),
@@ -796,7 +835,7 @@ mod tests {
         }
     }
     #[test]
-    fn every_kind_has_conservative_system_paths_and_stays_unadmitted() {
+    fn every_kind_has_conservative_system_paths_and_only_muse_is_admitted() {
         for kind in CliKind::ALL {
             assert!(!kind.system_config_paths().is_empty(), "{kind:?}");
             assert!(
@@ -804,7 +843,73 @@ mod tests {
                     .iter()
                     .all(|p| Path::new(p).is_absolute())
             );
+            assert_eq!(
+                kind.admitted(),
+                kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos"))
+            );
+        }
+    }
+    #[test]
+    fn admitted_muse_uses_only_the_verified_file_command_and_model() {
+        if !CliKind::Muse.admitted() {
+            return;
+        }
+        let mut call = CliCall {
+            kind: CliKind::Muse,
+            seat: "member:gpt".into(),
+            bin: "/absolute/muse".into(),
+            pin: super::super::Pin {
+                bin: "/absolute/muse".into(),
+                sha256: String::new(),
+                version: "Muse Code 1.4.28 (1.4.28-R10562.1)".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            },
+            model: Some("muse-wonder-1.0".into()),
+            budget: std::time::Duration::from_secs(60),
+        };
+        let root = Path::new("/private/squad-proof");
+        let (args, transport) = CliKind::Muse.argv(&call, root).unwrap();
+        let args: Vec<String> = args
+            .into_iter()
+            .map(|arg| arg.into_string().unwrap())
+            .collect();
+        assert_eq!(
+            args,
+            super::super::prove::muse_model_args(&root.join("prompt.md"), call.model.as_deref())
+                .unwrap()
+        );
+        assert!(matches!(transport,PromptPath::File(path) if path == root.join("prompt.md")));
+        for pair in [
+            ["--provider", "meta"],
+            ["--preset", "empty"],
+            ["--contributor-mode", "off"],
+            ["--worktree", "off"],
+            ["--approval-mode", "untrusted"],
+            ["--max-model-steps", "1"],
+        ] {
+            assert!(args.windows(2).any(|actual| actual == pair));
+        }
+        for forbidden in CliKind::Muse.forbidden_flags() {
+            assert!(!args.iter().any(|arg| arg == forbidden));
+        }
+        assert_eq!(
+            CliKind::Muse.admitted_versions(),
+            ["Muse Code 1.4.28 (1.4.28-R10562.1)"]
+        );
+        assert_eq!(CliKind::Muse.prompt_token_limit(), 8192);
+        assert!(!CliKind::Muse.rotating());
+        for model in ["", "--yolo", "two words", "bad\nmodel", "bad\0model"] {
+            call.model = Some(model.into());
+            assert!(CliKind::Muse.argv(&call, root).is_err());
+        }
+        for kind in CliKind::ALL
+            .into_iter()
+            .filter(|kind| *kind != CliKind::Muse)
+        {
             assert!(!kind.admitted());
+            assert!(kind.admitted_versions().is_empty());
         }
     }
 }
