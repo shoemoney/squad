@@ -69,6 +69,7 @@ impl CliKind {
     pub fn admitted(self) -> bool {
         self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos"))
     }
+    #[cfg(test)]
     pub fn admitted_versions(self) -> &'static [&'static str] {
         match self {
             Self::Muse => &["Muse Code 1.4.28 (1.4.28-R10562.1)"],
@@ -103,7 +104,7 @@ impl CliKind {
         matches!(
             bin.extension().and_then(|s| s.to_str()),
             Some("js" | "mjs" | "cjs")
-        ) || (self == Self::Muse && bin.file_name().is_some_and(|n| n == "muse"))
+        ) || self == Self::Muse
     }
     /// Inventories known package layouts from the offline surface evidence.
     /// Unknown layouts remain unadmitted; a launcher digest is not bundle proof.
@@ -132,7 +133,32 @@ impl CliKind {
             files.dedup();
             return files;
         }
-        if self == Self::Muse && bin.file_name().is_some_and(|n| n == "muse") {
+        if self == Self::Muse {
+            // Bind Meta's launcher layout by content, even when the file is renamed.
+            // Unknown delegates cannot establish which external code will execute.
+            use std::io::Read;
+            let mut content = Vec::new();
+            let mut options = std::fs::OpenOptions::new();
+            options.read(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                options.custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW);
+            }
+            let known = options
+                .open(bin)
+                .and_then(|f| {
+                    if !f.metadata()?.is_file() {
+                        return Err(std::io::Error::other("not a file"));
+                    }
+                    f.take(128 * 1024).read_to_end(&mut content)
+                })
+                .is_ok()
+                && String::from_utf8_lossy(&content)
+                    .contains("https://api.meta.ai/muse-launcher.sh");
+            if !known {
+                return Vec::new();
+            }
             let mut files = vec![parent.join(".muse-version")];
             // Inventory all adjacent versioned payloads rather than trusting the
             // mutable selector. Missing/linked/unreadable files fail pin checks.
@@ -753,6 +779,7 @@ mod tests {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, name).unwrap();
         }
+        std::fs::write(root.join("muse"), "https://api.meta.ai/muse-launcher.sh").unwrap();
         assert_eq!(
             CliKind::Muse.runtime_files(&root.join("muse")),
             [

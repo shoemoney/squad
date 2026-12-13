@@ -348,6 +348,9 @@ where
             (Auth::Unknown, true) => Some(CliOutcome::AuthUnknown),
         };
     }
+    if h.outcome == Some(CliOutcome::ApiBilling) {
+        h.detail = "The CLI login uses API-key billing rather than your plan subscription. Squad refuses per-token CLI billing; sign in with your plan or choose OpenRouter.".into();
+    }
     if let Err(e) = result {
         h.outcome = Some(if e.outcome == CliOutcome::Timeout {
             CliOutcome::AuthUnknown
@@ -655,6 +658,13 @@ mod synthetic_tests {
                 &detect::HashCache::default(),
             )
             .await;
+            if expected == CliOutcome::ApiBilling {
+                assert!(
+                    health
+                        .detail
+                        .contains("API-key billing rather than your plan subscription")
+                );
+            }
             assert_eq!(health.outcome, Some(expected));
             assert!(health.flags_ok);
             assert_ne!(health.auth, Auth::Plan);

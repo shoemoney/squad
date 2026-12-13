@@ -37,7 +37,7 @@ fn fake_cli_writes_assert_json() {
 
 #[test]
 fn case_23b_doctor_seats_prove_requires_typed_consent_and_saves_only_a_complete_pass() {
-    use squad::cli_seats::{CliKind, Pin, detect, prove, workspace};
+    use squad::cli_seats::{CliKind, CliSettings, detect, prove, workspace};
     use std::{collections::BTreeMap, path::PathBuf};
     for (mode, answer, passed) in [
         ("muse-proof", "prove\n", true),
@@ -64,15 +64,18 @@ fn case_23b_doctor_seats_prove_requires_typed_consent_and_saves_only_a_complete_
             r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
         )
         .unwrap();
-        let interp = fakecli::interpreter();
-        let pin = Pin {
-            bin: bin.clone(),
-            sha256: detect::hash(&bin).unwrap(),
-            version: "synthetic-1".into(),
-            runtime_sha256: None,
-            interp_sha256: detect::hash(&interp),
-            interp: Some(interp),
-        };
+        let launch = root.join("launch");
+        std::fs::create_dir(&launch).unwrap();
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let pin = runtime
+            .block_on(detect::confirm(
+                CliKind::Muse,
+                &bin,
+                &launch,
+                &CliSettings::default(),
+                &env,
+            ))
+            .unwrap();
         let seat_file = squad::config::seats_file(&env).unwrap();
         squad::config::save_seat_lines(&seat_file, &detect::pin_lines(CliKind::Muse, &pin))
             .unwrap();

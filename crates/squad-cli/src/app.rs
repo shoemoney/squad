@@ -1382,14 +1382,32 @@ impl App {
                 self.seat_proving = false;
                 self.yolo_run = false;
                 self.yolo_paused = true;
-                // Independent failures remain reachable until resolved or repriced.
+                // Keep the active form stable when another writer fails.
+                let active = (self.screen == Screen::SeatIssue)
+                    .then(|| self.seat_issue.as_ref().map(|(_, p)| p.seat.clone()))
+                    .flatten();
+                let mut replaced_active = false;
                 for problem in problems {
-                    self.seat_problems.retain(|(_, p)| p.seat != problem.seat);
-                    self.seat_problems.push((kind, problem));
+                    replaced_active |= active.as_ref() == Some(&problem.seat);
+                    if let Some(existing) = self
+                        .seat_problems
+                        .iter_mut()
+                        .find(|(_, p)| p.seat == problem.seat)
+                    {
+                        *existing = (kind, problem);
+                    } else {
+                        self.seat_problems.push((kind, problem));
+                    }
                 }
-                self.seat_problem_at = 0;
-                self.seat_issue = self.seat_problems.first().cloned();
-                self.seat_selected = 0;
+                self.seat_problem_at = active
+                    .as_ref()
+                    .and_then(|seat| self.seat_problems.iter().position(|(_, p)| &p.seat == seat))
+                    .unwrap_or(0);
+                self.seat_issue = self.seat_problems.get(self.seat_problem_at).cloned();
+                if active.is_none() || replaced_active {
+                    self.seat_selected = 0;
+                    self.seat_path = None;
+                }
                 self.screen = Screen::SeatIssue;
             }
             Ev::QuoteNote(lines) => self.pending_notes.extend(lines),
@@ -3879,6 +3897,7 @@ impl App {
                     Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { kind }))
                 } else if option.starts_with("Prove this version")
                     || option.starts_with("Retry the proof")
+                    || option.starts_with("Prove again")
                 {
                     Some(Cmd::Seat(crate::engine::SeatCommand::Prove {
                         kind,
@@ -4001,7 +4020,9 @@ impl App {
                     format!("{} on {}: {}", p.who, p.kind.bin_name(), p.outcome.label())
                 },
             ));
-            lines.push(Line::raw(p.detail.clone()));
+            if !(p.proof && p.outcome == crate::cli_seats::health::CliOutcome::Cancelled) {
+                lines.push(Line::raw(p.detail.clone()));
+            }
             if p.outcome == crate::cli_seats::health::CliOutcome::Unproven {
                 lines.push(Line::raw(crate::cli_seats::prove::COMPLETE_NOTICE));
             }
@@ -7220,9 +7241,44 @@ mod seat_tests {
             outcome: crate::cli_seats::health::CliOutcome::Quota,
             detail: "plan quota unavailable".into(),
             candidate: None,
-            size: None,
             openrouter_model: "vendor/own".into(),
-            openrouter_worst: None,
+        }
+    }
+    #[test]
+    fn new_seat_failure_preserves_active_problem_selection_and_path_entry() {
+        for typing in [false, true] {
+            let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            app.engine(Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![problem("first"), problem("active")],
+            });
+            app.key_seat(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+            app.key_seat(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+            let selection = app.seat_selected;
+            if typing {
+                app.seat_path = Some("/private/var/my chosen path/mus".into());
+            }
+            let path = app.seat_path.clone();
+            app.engine(Ev::SeatIssue {
+                kind: Kind::Retry(2),
+                problems: vec![problem("new")],
+            });
+            assert_eq!(app.seat_issue.as_ref().unwrap().1.who, "active");
+            assert_eq!(app.seat_selected, selection);
+            assert_eq!(app.seat_path, path);
+            assert_eq!(app.seat_problem_at, 1);
+            assert_eq!(app.seat_problems.len(), 3);
+            if typing {
+                app.key_seat(KeyEvent::new(KeyCode::Char('e'), KeyModifiers::NONE));
+                assert_eq!(
+                    app.seat_path.as_deref(),
+                    Some("/private/var/my chosen path/muse")
+                );
+            } else {
+                app.key_seat(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+                assert_eq!(app.seat_issue.as_ref().unwrap().1.who, "new");
+            }
         }
     }
     #[test]
@@ -7349,9 +7405,7 @@ mod seat_tests {
             outcome: crate::cli_seats::health::CliOutcome::Quota,
             detail: "quota".into(),
             candidate: None,
-            size: None,
             openrouter_model: "v/m".into(),
-            openrouter_worst: None,
         };
         app.engine(Ev::SeatIssue {
             kind: Kind::Retry(0),
@@ -7400,9 +7454,7 @@ mod phase2_seat_choices {
                 outcome: crate::cli_seats::health::CliOutcome::Missing,
                 detail: "missing".into(),
                 candidate: None,
-                size: None,
                 openrouter_model: "vendor/own".into(),
-                openrouter_worst: None,
             },
         ));
         app.seat_path = Some(format!("{}/muse-f", t.path().display()));
@@ -7433,9 +7485,7 @@ mod phase2_seat_choices {
                 outcome: crate::cli_seats::health::CliOutcome::TooBig,
                 detail: "too big".into(),
                 candidate: None,
-                size: None,
                 openrouter_model: "vendor/own".into(),
-                openrouter_worst: None,
             },
         ));
         let options = app.seat_options();

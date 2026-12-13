@@ -1029,13 +1029,13 @@ impl Shared {
                 let cancel = tokio_util::sync::CancellationToken::new();
                 let env = shared.seat_env();
                 let work = async {
-                    let pin = settings
-                        .pins
-                        .get(&cli)
-                        .ok_or_else(|| "Confirm the CLI path first".to_owned())?;
-                    cli_seats::prove::complete(cli, pin, &env, &settings, &cancel)
-                        .await
-                        .map_err(|e| e.message)
+                    let pin = settings.pins.get(&cli).ok_or_else(|| {
+                        cli_seats::workspace::Error::new(
+                            cli_seats::health::CliOutcome::Unconfirmed,
+                            "Confirm the CLI path first",
+                        )
+                    })?;
+                    cli_seats::prove::complete(cli, pin, &env, &settings, &cancel).await
                 };
                 tokio::pin!(work);
                 let proof = loop {
@@ -1045,7 +1045,7 @@ impl Shared {
                             Some(Cmd::Cancel) | None => {
                                 cancel.cancel();
                                 let _ = work.await;
-                                break Err("Proof cancelled; nothing saved".to_owned());
+                                break Err(cli_seats::workspace::Error::new(cli_seats::health::CliOutcome::Cancelled, "Proof cancelled; nothing saved"));
                             }
                             Some(other) => queued.push_back(other),
                         },
@@ -1053,10 +1053,17 @@ impl Shared {
                     }
                 };
                 let result = proof.and_then(|proof| {
-                    shared.persist_seat_lines(&[(
-                        format!("SQUAD_CLI_{}_PROVEN", cli.env_name()),
-                        proof.binding(),
-                    )])
+                    shared
+                        .persist_seat_lines(&[(
+                            format!("SQUAD_CLI_{}_PROVEN", cli.env_name()),
+                            proof.binding(),
+                        )])
+                        .map_err(|e| {
+                            cli_seats::workspace::Error::new(
+                                cli_seats::health::CliOutcome::LocalFailure,
+                                e,
+                            )
+                        })
                 });
                 match result {
                     Ok(()) => {
@@ -1072,17 +1079,8 @@ impl Shared {
                             .find(|m| cli_seats::member_seat(&m.nick) == seat)
                             .map(|m| m.model.as_str())
                             .unwrap_or_default();
-                        let mut p = shared.seat_problem(
-                            &seat,
-                            model,
-                            cli,
-                            if detail == "Proof cancelled; nothing saved" {
-                                cli_seats::health::CliOutcome::Cancelled
-                            } else {
-                                cli_seats::health::CliOutcome::NotAdmitted
-                            },
-                            detail,
-                        );
+                        let mut p =
+                            shared.seat_problem(&seat, model, cli, detail.outcome, detail.message);
                         p.proof = true;
                         let _ = shared.tx.send(Ev::SeatIssue {
                             kind,
@@ -1750,31 +1748,35 @@ impl Shared {
         &self,
         idea: &str,
     ) -> Result<(Quote, Vec<(String, String)>, PendingMembers), QuoteErr> {
-        // Admission errors precede catalogue and context-window checks.
-        for member in &self.cfg.members {
-            let seat = cli_seats::member_seat(&member.nick);
-            if let Some(kind) = self.seat_kind(&seat)
-                && !cli_seats::admitted(kind, &self.seats.read().unwrap().settings)
-                && !self.seat_skip.lock().unwrap().contains(&seat)
-            {
-                return Err(QuoteErr::Seat(vec![self.seat_problem(
-                    &seat,
-                    &member.model,
-                    kind,
-                    cli_seats::health::CliOutcome::NotAdmitted,
-                    kind.missing_proof(),
-                )]));
-            }
-        }
-        let catalog = self.catalog().await?;
         let system = self.system_for();
         let user = self.member_user(idea);
+        // Validate every routed seat before catalogue/window errors can hide one.
+        let mut seat_plans = std::collections::HashMap::new();
+        let mut problems = Vec::new();
+        for (index, member) in self.cfg.members.iter().enumerate() {
+            let seat = cli_seats::member_seat(&member.nick);
+            if self.seat_kind(&seat).is_none() || self.seat_skip.lock().unwrap().contains(&seat) {
+                continue;
+            }
+            match self
+                .plan_seat(&seat, &self.swapped(&member.model), None, &system, &user)
+                .await
+            {
+                Ok(plan) => {
+                    seat_plans.insert(index, plan);
+                }
+                Err(QuoteErr::Seat(mut issues)) => problems.append(&mut issues),
+                Err(other) => return Err(other),
+            }
+        }
+        if !problems.is_empty() {
+            return Err(QuoteErr::Seat(problems));
+        }
+        let catalog = self.catalog().await?;
         let chars = system.chars().count() + user.chars().count();
         let repair_plan = self.repair_plan(&catalog);
-        let mut problems = Vec::new();
         let mut routed = std::collections::HashMap::new();
         let mut cli_lines = Vec::new();
-        let mut baseline = Some(0u64);
         let mut baseline_typical = Some(0u64);
         let mut cli_typical = Some(0u64);
         let mut openrouter_typical = 0u64;
@@ -1805,7 +1807,6 @@ impl Shared {
                     money::TYPICAL_WRITER_OUT,
                 ))
                 .min(plan.max_micros);
-                baseline = baseline.map(|n| n.saturating_add(plan.max_micros));
                 baseline_typical = baseline_typical.map(|n| n.saturating_add(typical));
                 if is_cli {
                     cli_typical = cli_typical.map(|n| n.saturating_add(typical));
@@ -1827,27 +1828,16 @@ impl Shared {
                     openrouter_typical = openrouter_typical.saturating_add(actual);
                 }
             } else if is_cli {
-                baseline = None;
                 baseline_typical = None;
                 cli_typical = None;
             }
             if is_cli {
-                let (plan, line) = match self.plan_seat(&seat, &model, info, &system, &user).await {
-                    Ok(planned) => planned,
-                    Err(QuoteErr::Seat(mut issues)) => {
-                        problems.append(&mut issues);
-                        continue;
-                    }
-                    Err(other) => return Err(other),
-                };
+                let (plan, line) = seat_plans.remove(&index).expect("validated routed seat");
                 if let Some(line) = line {
                     cli_lines.push(line);
                 }
                 routed.insert(index, plan);
             }
-        }
-        if !problems.is_empty() {
-            return Err(QuoteErr::Seat(problems));
         }
         // Code modes: every writer reads the whole pack, so a model whose window is too small
         // is a choice for the user, never a silent skip.
@@ -1980,16 +1970,8 @@ impl Shared {
             true,
             true,
         );
-        self.baseline_notes(
-            Kind::Members,
-            cli_lines,
-            baseline,
-            baseline_typical,
-            openrouter_typical,
-            cli_typical,
-            &quote,
-        )
-        .await;
+        self.baseline_notes(cli_lines, baseline_typical, openrouter_typical, cli_typical)
+            .await;
         let total = quote.base_total();
         self.send_notes(self.cache_notes(
             &readers,
@@ -2165,14 +2147,10 @@ impl Shared {
             ))
         });
         self.baseline_notes(
-            Kind::Retry(index),
             line.into_iter().collect(),
-            info.and_then(|i| self.plan_member(i, chars).ok())
-                .map(|p| p.max_micros),
             typical,
             if routed { 0 } else { plan.max_micros },
             typical,
-            &quote,
         )
         .await;
         let total = quote.base_total();
@@ -2578,7 +2556,11 @@ impl Shared {
                         crate::plain::ellipsize(&message, 200)
                     );
                 }
-                errors.push(format!("{} attempt {attempt}: {message}", step.model));
+                errors.push(if step.plan.cli.is_some() {
+                    message.clone()
+                } else {
+                    format!("{} attempt {attempt}: {message}", step.model)
+                });
                 let lead = match error.status {
                     Some(status) => format!("OpenRouter returned HTTP {status}: {message}"),
                     None => message.clone(),

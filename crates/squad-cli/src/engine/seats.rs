@@ -21,12 +21,17 @@ pub struct SeatProblem {
     pub outcome: CliOutcome,
     pub detail: String,
     pub candidate: Option<PathBuf>,
-    pub size: Option<SeatSize>,
     pub openrouter_model: String,
-    pub openrouter_worst: Option<Micros>,
 }
 impl SeatProblem {
     pub fn options(&self, can_skip: bool) -> Vec<String> {
+        if self.proof && self.outcome == CliOutcome::Cancelled {
+            return vec![
+                "Back (recommended)".into(),
+                "Prove again (spends up to 4 plan calls)".into(),
+                "Use this seat's OpenRouter model (price shown next)".into(),
+            ];
+        }
         if self.proof {
             return vec![
                 "Retry the proof (spends about 4 plan calls) (recommended)".into(),
@@ -158,9 +163,7 @@ impl Shared {
                 .pins
                 .get(&kind)
                 .map(|p| p.bin.clone()),
-            size: None,
             openrouter_model: model.into(),
-            openrouter_worst: None,
         }
     }
     pub(super) fn seat_size(&self, kind: CliKind, system: &str, user: &str, out: u64) -> SeatSize {
@@ -265,7 +268,7 @@ impl Shared {
             .get(seat)
             .is_some_and(|at| size.bytes >= *at);
         if size.bytes > size.cap_bytes || size.est_tokens > size.limit_tokens || overflow {
-            let mut p = self.seat_problem(
+            let p = self.seat_problem(
                 seat,
                 model,
                 kind,
@@ -275,7 +278,6 @@ impl Shared {
                     size.bytes, size.cap_bytes, size.est_tokens, size.limit_tokens
                 ),
             );
-            p.size = Some(size);
             return Err(QuoteErr::Seat(vec![p]));
         }
         let call = CliCall {
@@ -287,7 +289,6 @@ impl Shared {
             budget: settings.timeout,
         };
         let line = CliLine {
-            seat: seat.into(),
             who: seat.strip_prefix("member:").unwrap_or(seat).into(),
             kind,
             model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
@@ -305,18 +306,14 @@ impl Shared {
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn baseline_notes(
         &self,
-        kind: Kind,
         cli: Vec<CliLine>,
-        baseline: Option<Micros>,
         typical: Option<Micros>,
         openrouter_typical: Micros,
         cli_typical: Option<Micros>,
-        quote: &Quote,
     ) {
         if cli.is_empty() || self.estimating.load(std::sync::atomic::Ordering::Relaxed) {
             return;
         }
-        let worst: u64 = quote.lines.iter().map(|l| l.micros).sum();
         let saving = typical.map(|n| n.saturating_sub(openrouter_typical));
         let pct = typical
             .filter(|n| *n > 0)
@@ -324,12 +321,9 @@ impl Shared {
             .map(|(n, share)| (share.saturating_mul(100).saturating_add(n / 2) / n).min(100) as u8);
         let cli_count = cli.len();
         let _ = self.tx.send(Ev::Seats(SeatQuote {
-            kind,
             cli,
             savings: Savings {
-                openrouter_worst: worst,
                 openrouter_typical,
-                baseline_worst: baseline,
                 baseline_typical: typical,
                 pct,
                 cli_typical,

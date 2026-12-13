@@ -602,8 +602,16 @@ async fn supervise(
     ));
     // Enterprise inventory may take ten seconds: never hold the shared counter
     // lock across it. Full integrity and workspace checks follow the lock wait.
+    let mut inventory_attempts = 0;
     let _spawn_guard = loop {
         if counter.is_some() && ws.kind == super::CliKind::Muse {
+            if inventory_attempts == 3 {
+                return Err(workspace::Error::new(
+                    CliOutcome::Timeout,
+                    "Muse dispatch timed out after 3 inventory checks because the call counter stayed busy. Nothing was sent; try again or Back.",
+                ));
+            }
+            inventory_attempts += 1;
             Box::pin(super::prove::muse_preflight(pin, ws, settings, cancel)).await?;
         }
         let guard = match counter {
@@ -1303,8 +1311,9 @@ pub(crate) mod writer_tests {
                 proof.save(&file).unwrap();
                 let saved = std::fs::read_to_string(file).unwrap();
                 assert!(saved.contains(&format!(
-                    "synthetic-1:{}::{}",
+                    "synthetic-1:{}:{}:{}",
                     c.pin.sha256,
+                    c.pin.runtime_sha256.as_ref().unwrap(),
                     c.pin.interp_sha256.as_ref().unwrap()
                 )));
             } else {
@@ -1852,6 +1861,7 @@ pub(crate) mod writer_tests {
     ) {
         let (mut c, s, e) = fixture(t, mode);
         c.kind = CliKind::Muse;
+        c.pin.runtime_sha256 = detect::runtime_hash(CliKind::Muse, &c.bin);
         let home = std::path::PathBuf::from(&e["HOME"]);
         std::fs::create_dir_all(home.join(".config/muse")).unwrap();
         std::fs::write(
@@ -1860,6 +1870,106 @@ pub(crate) mod writer_tests {
         )
         .unwrap();
         (c, s, e)
+    }
+    #[tokio::test]
+    async fn muse_inventory_contention_is_bounded_and_cancellable_without_spawning() {
+        for cancel_wait in [false, true] {
+            let t = workspace::test_dir();
+            let (c, s, mut e) = muse_fixture(t.path(), "muse-contended-inventory");
+            let data = t.path().join("shared-data");
+            std::fs::create_dir(&data).unwrap();
+            e.insert("SQUAD_DATA_DIR".into(), data.display().to_string());
+            let lock = data.join("cli-calls.lock");
+            let cancel = CancellationToken::new();
+            let controller = async {
+                for attempt in 1..=if cancel_wait { 1 } else { 3 } {
+                    tokio::time::timeout(Duration::from_secs(4), async {
+                        loop {
+                            let count =
+                                std::fs::read_to_string(t.path().join("fixture/preflights"))
+                                    .unwrap_or_default()
+                                    .lines()
+                                    .count();
+                            if count == attempt {
+                                break;
+                            }
+                            tokio::time::sleep(Duration::from_millis(5)).await;
+                        }
+                    })
+                    .await
+                    .unwrap();
+                    let guard =
+                        super::super::lock::Guard::acquire(&lock, &CancellationToken::new())
+                            .await
+                            .unwrap();
+                    std::fs::write(
+                        t.path().join(format!("fixture/inventory-go-{attempt}")),
+                        "go",
+                    )
+                    .unwrap();
+                    // Let the real supervisor finish its inventory and contend.
+                    tokio::time::sleep(Duration::from_millis(150)).await;
+                    if cancel_wait {
+                        cancel.cancel();
+                    }
+                    drop(guard);
+                }
+            };
+            let ws = std::sync::Arc::new(
+                Workspace::for_proof(CliKind::Muse, &e, &s, true, &cancel)
+                    .await
+                    .unwrap(),
+            );
+            let integrity = detect::Integrity::check(CliKind::Muse, &c.pin)
+                .await
+                .unwrap();
+            let work = proof(
+                &c.pin,
+                super::super::prove::Command::Benign,
+                &ws,
+                &s,
+                &cancel,
+                Some("prompt".into()),
+                integrity,
+                Some(data.clone()),
+            );
+            let (result, ()) = tokio::time::timeout(Duration::from_secs(8), async {
+                tokio::join!(work, controller)
+            })
+            .await
+            .unwrap();
+            let error = result.unwrap_err();
+            assert_eq!(
+                error.outcome,
+                if cancel_wait {
+                    CliOutcome::Cancelled
+                } else {
+                    CliOutcome::Timeout
+                }
+            );
+            Workspace::finish_shared(ws).unwrap();
+            if !cancel_wait {
+                assert!(
+                    error.message.contains("after 3 inventory checks"),
+                    "{}",
+                    error.message
+                );
+            }
+            assert_eq!(
+                std::fs::read_to_string(t.path().join("fixture/preflights"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                if cancel_wait { 1 } else { 3 }
+            );
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert_eq!(
+                super::super::calls::CallCounter::open(&data)
+                    .today(&CancellationToken::new())
+                    .await,
+                Ok(0)
+            );
+        }
     }
     #[tokio::test]
     async fn two_muse_seats_do_slow_inventory_outside_the_shared_counter_lock() {

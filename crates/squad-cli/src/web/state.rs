@@ -2278,9 +2278,7 @@ mod seat_review_tests {
         );
         hub.apply(Ev::QuoteNote(vec!["pack note".into()]));
         hub.apply(Ev::Seats(SeatQuote {
-            kind: Kind::Members,
             cli: vec![CliLine {
-                seat: "member:muse".into(),
                 who: "muse".into(),
                 kind: CliKind::Muse,
                 model: "default".into(),
@@ -2328,9 +2326,7 @@ mod seat_review_tests {
                     outcome: CliOutcome::Unproven,
                     detail: "complete proof required".into(),
                     candidate: None,
-                    size: None,
                     openrouter_model: "vendor/own".into(),
-                    openrouter_worst: None,
                 })
                 .collect(),
         });

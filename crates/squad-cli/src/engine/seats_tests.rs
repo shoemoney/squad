@@ -26,7 +26,7 @@ fn config(t: &std::path::Path, base: &str, mode: &str) -> Config {
             bin: bin.clone(),
             sha256: cli_seats::detect::hash(&bin).unwrap(),
             version: "synthetic-1".into(),
-            runtime_sha256: None,
+            runtime_sha256: cli_seats::detect::runtime_hash(CliKind::Muse, &bin),
             interp_sha256: cli_seats::detect::hash(&interp),
             interp: Some(interp),
         },
@@ -123,7 +123,11 @@ async fn proof_failure_and_cancel_keep_the_member_and_queue_other_commands() {
         assert_eq!(p.seat, "member:fake");
         assert_eq!(p.kind, CliKind::Muse);
         assert_eq!(p.openrouter_model, "vendor/own");
-        assert!(p.options(false)[0].starts_with("Retry the proof"));
+        assert!(p.options(false)[0].starts_with(if cancel_midway {
+            "Back (recommended)"
+        } else {
+            "Retry the proof"
+        }));
         assert!(matches!(
             queue.pop_front(),
             Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { .. }))
@@ -169,6 +173,11 @@ async fn admitted_kind_terminal_outcomes_never_automatically_retry() {
                 }
                 Ev::SeatIssue { problems, .. } => {
                     assert!(!cli_seats::health::retryable(&problems[0].outcome));
+                    assert!(
+                        !problems[0].detail.contains("cli:muse attempt"),
+                        "{}",
+                        problems[0].detail
+                    );
                     break;
                 }
                 _ => {}
@@ -463,7 +472,7 @@ async fn case_12_quote_at_198_calls_warns_three_seats_have_two_left() {
     )
     .unwrap();
     let (s, mut rx) = shared_fixture(cfg, t.path());
-    let (quote, _, _) = s.quote_members("idea").await.unwrap();
+    let _ = s.quote_members("idea").await.unwrap();
     let mut seat_quote = None;
     while let Ok(ev) = rx.try_recv() {
         if let Ev::Seats(q) = ev {
@@ -472,8 +481,7 @@ async fn case_12_quote_at_198_calls_warns_three_seats_have_two_left() {
     }
     let mut lines = seat_quote.unwrap().cli;
     lines.extend([lines[0].clone(), lines[0].clone()]);
-    s.baseline_notes(Kind::Members, lines, Some(1), Some(1), 0, Some(1), &quote)
-        .await;
+    s.baseline_notes(lines, Some(1), 0, Some(1)).await;
     let mut found = false;
     while let Ok(ev) = rx.try_recv() {
         if let Ev::QuoteNote(notes) = ev {
@@ -1017,8 +1025,14 @@ async fn byte_and_token_limits_refuse_before_spawning() {
         loop {
             if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
                 assert_eq!(problems[0].outcome, CliOutcome::TooBig);
-                let size = problems[0].size.as_ref().unwrap();
-                assert!(size.bytes > 0 && size.est_tokens > 0);
+                let detail = &problems[0].detail;
+                assert!(
+                    detail.starts_with("CLI prompt: ") && !detail.starts_with("CLI prompt: 0 ")
+                );
+                assert!(
+                    detail.contains(" tokens including answer (limit ")
+                        && !detail.contains("about 0 tokens")
+                );
                 break;
             }
         }
@@ -1320,9 +1334,7 @@ fn leaders_never_offer_skip_and_api_billing_names_plan_login() {
         outcome: CliOutcome::ApiBilling,
         detail: "API key".into(),
         candidate: None,
-        size: None,
         openrouter_model: "v/m".into(),
-        openrouter_worst: None,
     };
     assert!(p.options(false)[0].contains("Sign in with your plan"));
     assert!(
@@ -1765,7 +1777,10 @@ async fn real_unproven_seat_proof_ui_spends_notice_and_cancel_are_specific() {
             break;
         }
     }
-    assert!(screen_text(&mut app).contains("spends about 4 plan calls"));
+    let notice = screen_text(&mut app);
+    assert!(notice.contains("spends about 4 plan calls"));
+    assert!(notice.contains("Contributor mode") && notice.contains("Meta may train"));
+    assert!(notice.contains("--contributor-mode off"));
     app.update(Msg::Key(KeyEvent::new(
         KeyCode::Char('2'),
         KeyModifiers::NONE,
@@ -1791,6 +1806,16 @@ async fn real_unproven_seat_proof_ui_spends_notice_and_cancel_are_specific() {
     let cancelled = screen_text(&mut app);
     assert!(
         cancelled.contains("Proof cancelled; nothing saved"),
+        "{cancelled}"
+    );
+    assert_eq!(
+        cancelled.matches("Proof cancelled; nothing saved").count(),
+        1
+    );
+    assert!(cancelled.contains("▶ 1. Back (recommended)"), "{cancelled}");
+    assert!(cancelled.contains("Prove again"), "{cancelled}");
+    assert!(
+        cancelled.contains("Use this seat's OpenRouter model"),
         "{cancelled}"
     );
     assert!(!cancelled.contains("did not pass"), "{cancelled}");
@@ -1895,5 +1920,90 @@ async fn real_engine_reload_lower_limit_keeps_new_writers_out_while_old_call_run
             .count(),
         2
     );
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn held_kind_and_another_bad_seat_are_both_reported_before_catalog() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://127.0.0.1:1/", "success");
+    cfg.cli.fake = false;
+    cfg.members.push(Member {
+        nick: "other".into(),
+        model: "vendor/other".into(),
+    });
+    cfg.seats.insert("member:other".into(), CliKind::Muse);
+    let (s, _) = shared_fixture(cfg, t.path());
+    let error = s
+        .quote_members("all problems")
+        .await
+        .err()
+        .expect("seat failure");
+    let QuoteErr::Seat(problems) = error else {
+        panic!("expected every seat problem");
+    };
+    assert_eq!(problems.len(), 2);
+    assert_eq!(problems[0].seat, "member:fake");
+    assert_eq!(problems[0].outcome, CliOutcome::NotAdmitted);
+    assert_eq!(problems[1].seat, "member:other");
+    assert_eq!(problems[1].outcome, CliOutcome::Unconfirmed);
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+
+#[tokio::test]
+async fn muse_cap_screen_names_count_and_reset_once_without_internal_attempt_prefix() {
+    use crate::app::{App, Look, Msg};
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "muse-success");
+    let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    cfg.cli.pins.insert(CliKind::Muse, pin);
+    cfg.seats.insert("member:fake".into(), CliKind::Muse);
+    cfg.cli.daily_max_calls = 0;
+    let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+    std::fs::create_dir_all(home.join(".config/muse")).unwrap();
+    std::fs::write(
+        home.join(".config/muse/auth.json"),
+        r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
+    )
+    .unwrap();
+    let members = cfg.members.clone();
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    let mut app = App::new(Look::plain(), members, cmd.clone());
+    cmd.send(Cmd::Submit("cap".into())).unwrap();
+    loop {
+        let ev = event(&mut rx).await;
+        let quoted = matches!(ev, Ev::Quote { .. });
+        app.update(Msg::Engine(ev));
+        if quoted {
+            break;
+        }
+    }
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        let ev = event(&mut rx).await;
+        let issue = matches!(ev, Ev::SeatIssue { .. });
+        app.update(Msg::Engine(ev));
+        if issue {
+            break;
+        }
+    }
+    let text = screen_text(&mut app);
+    assert_eq!(
+        text.matches("daily CLI call cap reached").count(),
+        1,
+        "{text}"
+    );
+    assert!(
+        text.contains("0 calls used today, limit 0") && text.contains("00:00 local time tomorrow"),
+        "{text}"
+    );
+    assert!(!text.contains("cli:muse attempt"), "{text}");
+    assert!(!t.path().join("fixture/spawns").exists());
     assert!(server.chat_bodies().is_empty());
 }

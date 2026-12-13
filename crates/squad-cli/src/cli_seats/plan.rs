@@ -1,9 +1,6 @@
 //! Dollar-free call plans and separate OpenRouter counterfactuals.
 use super::{CliCall, CliKind};
-use crate::{
-    engine::Kind,
-    money::{CallPlan, Micros},
-};
+use crate::money::{CallPlan, Micros};
 use std::sync::Arc;
 pub fn cli_plan(call: CliCall, prefix: Option<Arc<String>>, max_tokens: u64) -> CallPlan {
     CallPlan {
@@ -21,7 +18,6 @@ pub fn cli_plan(call: CliCall, prefix: Option<Arc<String>>, max_tokens: u64) -> 
 }
 #[derive(Clone, Debug)]
 pub struct CliLine {
-    pub seat: String,
     pub who: String,
     pub kind: CliKind,
     pub model: String,
@@ -29,16 +25,13 @@ pub struct CliLine {
 }
 #[derive(Clone, Debug, Default)]
 pub struct Savings {
-    pub openrouter_worst: Micros,
     pub openrouter_typical: Micros,
-    pub baseline_worst: Option<Micros>,
     pub baseline_typical: Option<Micros>,
     pub pct: Option<u8>,
     pub cli_typical: Option<Micros>,
 }
 #[derive(Clone, Debug)]
 pub struct SeatQuote {
-    pub kind: Kind,
     pub cli: Vec<CliLine>,
     pub savings: Savings,
 }
@@ -67,6 +60,9 @@ impl SeatQuote {
                 self.savings.pct.unwrap_or(0)
             ));
         }
+        if self.cli.iter().any(|line| line.kind == CliKind::Muse) {
+            notes.push(super::prove::MUSE_CONSENT.into());
+        }
         for line in &self.cli {
             notes.push(format!(
                 "{}: {} · {} · {}",
@@ -86,10 +82,8 @@ mod tests {
     fn notes_show_only_cli_counterfactual_and_singular_or_plural() {
         for count in [1, 2] {
             let quote = SeatQuote {
-                kind: Kind::Members,
                 cli: (0..count)
                     .map(|i| CliLine {
-                        seat: format!("member:{i}"),
                         who: i.to_string(),
                         kind: CliKind::Muse,
                         model: "default".into(),
@@ -101,10 +95,23 @@ mod tests {
                     openrouter_typical: 23_700,
                     cli_typical: Some(13_600),
                     pct: Some(36),
-                    ..Default::default()
                 },
             };
             let notes = quote.notes();
+            let disclosure = notes.join("\n");
+            for phrase in [
+                "Contributor mode",
+                "Meta may train",
+                "code, files, context and responses",
+                "--contributor-mode off",
+                "every model call",
+            ] {
+                assert!(disclosure.contains(phrase), "{disclosure}");
+                assert!(
+                    include_str!("../../../../docs/cli-seats.md").contains(phrase),
+                    "guide missing {phrase}"
+                );
+            }
             assert!(notes[0].starts_with(if count == 1 {
                 "1 seat on"
             } else {

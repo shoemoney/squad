@@ -15,7 +15,7 @@ pub enum CallRefusal {
 impl std::fmt::Display for CallRefusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Cap { used, cap } => write!(f, "This would pass your daily CLI call cap: {used} used today, cap {cap} (SQUAD_CLI_DAILY_MAX_CALLS); it resets tomorrow. Nothing was sent."),
+            Self::Cap { used, cap } => write!(f, "{used} calls used today, limit {cap} (SQUAD_CLI_DAILY_MAX_CALLS). Resets at 00:00 local time tomorrow. Nothing was sent."),
             Self::Timeout => f.write_str("Timed out waiting for the CLI call counter. Nothing was sent; try again or Back."),
             Self::Storage => f.write_str("Squad cannot save its daily CLI call record, so it will not start a CLI. Nothing was sent."),
             Self::Cancelled => f.write_str("CLI call cancelled before dispatch. Nothing was sent."),
@@ -37,6 +37,7 @@ impl CallCounter {
             path: data.join("cli-calls.json"),
         }
     }
+    #[cfg(test)]
     pub async fn count_spawn(
         &self,
         cap: u64,
@@ -153,10 +154,12 @@ impl Limiter {
         self.changed.notify_waiters();
     }
     #[cfg(test)]
+    #[cfg(test)]
     pub fn available_permits(&self) -> usize {
         let (limit, running) = *self.state.lock().unwrap();
         limit.saturating_sub(running)
     }
+    #[cfg(test)]
     #[cfg(test)]
     pub fn add_permits(&self, n: usize) {
         self.state.lock().unwrap().0 += n;

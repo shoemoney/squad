@@ -25,6 +25,9 @@ if args == ['login', 'status']:
 if args == ['config', 'status', '--json']:
     if MODE == 'muse-slow-inventory': time.sleep(2.5)
     with open(ROOT+'/preflights','a') as f: f.write('check\n')
+    if MODE == 'muse-contended-inventory':
+        count = len(open(ROOT+'/preflights').readlines())
+        while not os.path.exists(ROOT+'/inventory-go-'+str(count)): time.sleep(.005)
     state = 'valid' if MODE == 'muse-unsafe' or os.path.exists(ROOT+'/deny-preflight') else 'absent'
     print(json.dumps({'schema_version':1,'sources':[{'source_class':'system_file','plane':'policy','state':state}]})); sys.exit(0)
 text = open(args[args.index('--prompt-file')+1]).read() if '--prompt-file' in args else sys.stdin.read()
@@ -105,9 +108,16 @@ with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
             &serde_json::to_string(dir.to_str().unwrap()).unwrap(),
         )
         .replace("__MODE__", &serde_json::to_string(mode).unwrap());
+    let muse_marker = if mode.starts_with("muse-") {
+        fs::write(dir.join(".muse-version"), "synthetic-1").unwrap();
+        fs::write(dir.join("muse-bin-synthetic"), "synthetic payload").unwrap();
+        "# https://api.meta.ai/muse-launcher.sh\n"
+    } else {
+        ""
+    };
     fs::write(
         &script,
-        format!("#!{}\n{script_text}", interpreter().display()),
+        format!("#!{}\n{muse_marker}{script_text}", interpreter().display()),
     )
     .unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();

@@ -49,7 +49,8 @@ pub(crate) fn version_is_proven(kind: CliKind, pin: &Pin, settings: &CliSettings
     }
     settings.proven.get(&kind) == Some(&binding(pin))
 }
-pub const COMPLETE_NOTICE: &str = "Complete Muse proof spends up to 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. Pass alone atomically saves the four-field PROVEN value to seats.env. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
+pub const MUSE_CONSENT: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts.";
+pub const COMPLETE_NOTICE: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Complete Muse proof spends up to 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. Pass alone atomically saves the four-field PROVEN value to seats.env. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
 
 /// Run every D7 challenge with the shipped builder and supervisor. Unsupported
 /// kinds fail closed; cancellation and any failed check cannot yield CompleteProof.
@@ -390,13 +391,13 @@ pub fn muse_model_args(
 
 /// Quota-free enterprise inventory. The runtime must run this in the same
 /// private Workspace immediately before each Muse model spawn, including retries.
-pub fn muse_enterprise_args() -> &'static [&'static str] {
+fn muse_enterprise_args() -> &'static [&'static str] {
     &["config", "status", "--json"]
 }
 
 /// Judge an inventory captured on the named platform. A caller checking a remote
 /// macOS capture must explicitly select macOS; runtime callers use the host OS.
-pub fn judge_muse_enterprise(stdout: &[u8], macos: bool) -> Result<(), workspace::Error> {
+fn judge_muse_enterprise(stdout: &[u8], macos: bool) -> Result<(), workspace::Error> {
     let refuse = |message: String| {
         workspace::Error::new(
             CliOutcome::UnsafeRoot,
@@ -691,7 +692,8 @@ pub async fn inspect(
 }
 
 /// Capture a literal empty private CODEX_HOME, without copying any login.
-pub async fn logged_out(
+#[cfg(test)]
+async fn logged_out(
     pin: &Pin,
     env: &BTreeMap<String, String>,
     settings: &CliSettings,
@@ -826,6 +828,22 @@ mod tests {
         ]);
         (t, pin, env)
     }
+    fn bind_muse_fixture(pin: &mut Pin) {
+        let text = fs::read_to_string(&pin.bin).unwrap().replacen(
+            "#!/bin/sh\n",
+            "#!/bin/sh\n# https://api.meta.ai/muse-launcher.sh\n",
+            1,
+        );
+        fs::write(&pin.bin, text).unwrap();
+        fs::write(pin.bin.with_file_name(".muse-version"), "fixture").unwrap();
+        fs::write(
+            pin.bin.with_file_name("muse-bin-fixture"),
+            "fixture payload",
+        )
+        .unwrap();
+        pin.sha256 = detect::hash(&pin.bin).unwrap();
+        pin.runtime_sha256 = detect::runtime_hash(CliKind::Muse, &pin.bin);
+    }
     #[tokio::test]
     async fn logged_out_fixture_has_a_literally_empty_codex_home() {
         let (t, mut pin, env) = fixture();
@@ -879,7 +897,7 @@ mod tests {
             };
             let inventory = r#"{"schema_version":1,"sources":[{"plane":"defaults","source_class":"system_file","state":"absent"}]}"#;
             fs::write(&pin.bin, format!("#!/bin/sh\ncase \"$*\" in\n'usage --json') printf '%s\\n' '{status}';;\n'config status --json') printf '%s\\n' '{inventory}';;\nexec*) test -s \"${{XDG_CONFIG_HOME}}/muse/auth.json\" || exit 9; printf 'SQUAD_PROOF_OK\\n';;\n*) printf 'fixture help\\n';;\nesac\n")).unwrap();
-            pin.sha256 = detect::hash(&pin.bin).unwrap();
+            bind_muse_fixture(&mut pin);
             let result = inspect(
                 CliKind::Muse,
                 &pin,
@@ -1148,7 +1166,7 @@ exec*--prompt-file*) exit 99;;
 *) printf 'fixture help\n';;
 esac
 "#).unwrap();
-        pin.sha256 = detect::hash(&pin.bin).unwrap();
+        bind_muse_fixture(&mut pin);
         let error = inspect(
             CliKind::Muse,
             &pin,

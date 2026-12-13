@@ -7,7 +7,7 @@ Every other CLI kind remains unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
-flag/auth state and today's CLI count. Unadmitted seats explain the missing proof.
+flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine both require the matching full local `_PROVEN` record even for the shipped Muse version. When needed, run `squad doctor --seats --prove muse`; it spends up to four plan model turns.
 No seats configured is PASS. Unprobed flags and unknown auth are explicit: they are
 not a claim that a plan login works. Doctor never executes an unadmitted binary.
 
@@ -34,12 +34,23 @@ No login/logout command is started and no PROVEN value is saved by inspection.
 cargo run -p squad-cli --example cli-seat-prove -- muse /absolute/path/to/muse /private/evidence --copy-login --benign
 ```
 
+### Muse consent before use
+
+Muse subscriptions default to Contributor mode: Meta may train future models on
+sent prompts, code, files, context and responses. Packs may contain whole
+repositories. Squad forces `--contributor-mode off` on every model call and
+preserves your account settings. You can disable Contributor mode in Muse Code
+settings to exclude future content; it is unavailable for Zero Data Retention
+accounts. Use Muse's Meta-account plan login; other API keys bill per token and
+Squad refuses that CLI billing path. This disclosure appears before proof and
+on the quote before you approve a Muse seat.
+
 ### Verified Muse version and pins
 
 These are the Linux qualification pins. Confirmation still computes the full
 local launcher/runtime/interpreter pin; a changed file requires confirmation
 again. The runtime digest includes the selector and all adjacent versioned
-payloads, so a different installed inventory has a different runtime digest.
+payloads, so a different installed inventory has a different runtime digest. A renamed Meta launcher is supported through its content signature. Unknown launchers and missing runtime digests refuse confirmation and use.
 
 | Field | Verified value |
 | --- | --- |
@@ -105,7 +116,7 @@ The same judge accepts wick's fresh real four-source inventory.
 
 After private Workspace/root/pin validation, every writer attempt awaits
 `prove::muse_preflight(...)` before its model counter increment or spawn, including
-retries. Refusal propagates with its source/plane message. The credential guard
+retries. Counter contention permits at most three fresh inventory checks (each bounded to ten seconds), remains cancellable, and then returns Timeout without counting or spawning a model. Refusal propagates with its source/plane message. The credential guard
 stays held through cleanup and write-back.
 
 Muse's OAuth file has `access_token` and `api_key`, with no refresh token.
