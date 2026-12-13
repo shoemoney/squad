@@ -2497,3 +2497,33 @@ async fn status_is_never_running_after_a_cancel() {
         "cancelled"
     );
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn no_seats_design_golden() {
+    let bin = tempfile::tempdir().unwrap();
+    let chrome = fake_chrome(bin.path());
+    let r = rig_with(&[("SQUAD_CHROME", chrome.as_str())], |_| {}).await;
+    design_server(&r.server);
+    // Identical sources keep intentional anonymizing shuffle byte-stable.
+    for (_, model) in MODELS {
+        r.server
+            .behave(model, Reply::Text(design_prd("Source")), 0, Some(0.01));
+    }
+    let args = json!({"url": "localhost:3000"});
+    let q = r.quote("squad_design_review", args.clone()).await;
+    // Receipt and temporary output paths vary; pricing, notes and model requests do not.
+    let quote = json!({"stages": q["stages"], "notes": q["notes"], "worstCaseUsd": q["worstCaseUsd"], "typicalUsd": q["typicalUsd"]});
+    let (_, run) = r
+        .start(
+            Tool::DesignReview,
+            json!({"url":"localhost:3000", "max_usd":100}),
+        )
+        .await
+        .unwrap();
+    let run = run.unwrap();
+    assert_eq!(r.finished(&run.id).await["status"], "completed");
+    let mut bodies = r.server.chat_bodies();
+    bodies.sort_by_key(|b| b["model"].to_string());
+    support::golden("design", json!({"quote":quote,"requests":bodies}));
+}

@@ -1125,3 +1125,50 @@ async fn bare_citations_get_their_full_path_when_the_pack_has_one_such_file_and_
         "{audit}"
     );
 }
+
+/// Baseline captured on 051b66ba1; only the temporary repository path is normalized.
+#[tokio::test]
+async fn no_seats_code_modes_golden() {
+    for mode in [Mode::Review, Mode::Feature] {
+        let server = OfflineServer::start(&ids()).await;
+        for (_, model) in MODELS {
+            let prd = if mode == Mode::Review {
+                review_prd(model)
+            } else {
+                feature_prd(model)
+            };
+            server.behave(model, Reply::Text(prd), 0, Some(0.01));
+        }
+        let (_repo, root) = repo(0, 0);
+        let mut rig = new_rig(&server);
+        rig.cmd
+            .send(Cmd::SubmitCode(CodeJob {
+                mode,
+                repo: root.clone(),
+                opts: PackOptions::default(),
+                feature: "Add dark mode".into(),
+                context: None,
+            }))
+            .unwrap();
+        let events = rig.priced(Kind::Members).await;
+        let (quote, notes) = quote_of(&events);
+        let quote = format!("{quote:?}");
+        rig.writers(6).await;
+        let mut bodies = server.chat_bodies();
+        bodies.sort_by_key(|b| b["model"].to_string());
+        let actual = (serde_json::to_string_pretty(
+            &json!({"quote": quote, "notes": notes, "requests": bodies}),
+        )
+        .unwrap()
+            + "\n")
+            .replace(root.to_str().unwrap(), "<REPO>");
+        let name = if mode == Mode::Review {
+            "review"
+        } else {
+            "feature"
+        };
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("tests/fixtures/golden/{name}.json"));
+        assert_eq!(actual, std::fs::read_to_string(path).unwrap());
+    }
+}

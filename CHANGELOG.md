@@ -8,9 +8,20 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
+- Optional CLI seats: foundations, nothing enabled; OpenRouter stays the default. Adds configuration/trust, private probe and pin foundations, and `squad doctor --seats`; every CLI kind remains unadmitted.
+
 - **`squad_plan_feature` takes `focus`**, like `squad_code_review`: repo-relative files or folders, and only those are read. A repo too big for every model's window can now be planned against the parts that matter instead of copied into a smaller folder first. The same rules apply: no `..`, no absolute paths, at most 200 entries. For both tools `.` now means the whole repository and `src/./lib.rs` reads as `src/lib.rs` (before, either matched nothing).
 
 ### Fixed
+
+- CLI-seat confirmation accepts internal Qwen package symlinks, recognizes native Codex installs without a standalone marker, and identifies Gemini by its own package manifest before bounded traversal. Version 2 runtime pins bind link text and file digests; earlier runtime pins need confirmation again. Refused interpreter PATH candidates no longer hide later safe entries.
+- CLI-seat hashing and inventory rechecks run on the blocking pool and share file digests within a run. Doctor uses production health results, explains gate/pin reasons, names the actual configuration source to repair and reads daily counts without creating locks, including on read-only storage. Filesystem failures include the private-workspace message, path, cause and next step; confirmation timeout and spawn errors also give a next step.
+- Probe cleanup retains the exited leader until group TERM, grace and KILL complete, then reaps it. An idea-mode rendered price-screen golden from unmodified main now protects the user-visible quote text and options.
+
+- CLI-seat integrity checks now cover known package chunks, dependencies and native payloads. Local process failures do not retry as CLI exits; TERM failures still run KILL, reap and integrity checks. Fixed child HOME/PATH values take precedence over pass-through values.
+- Doctor uses one shared seat footer and explains truthy off switches accurately. Pin replacement recognizes tabbed and spaced `export` lines.
+- CLI seat pins now replace earlier launcher/interpreter pins completely, and diagnostics honor seat-off settings. Probe timeouts clean up their process groups and report workspace failures with the affected path.
+- CLI seat configuration names are checked for typos. Doctor explains how to repair seat configuration and reset an unreadable daily count.
 
 - **"Leave out the tests" no longer looks impossible for no reason.** Squad reads at most 6 MB of code and reads tests last, so in a big repo the size limit can cut every test before it is read. The fit check then reported `hasTests: false` and `no_tests: "not possible"`, and the `FIT_PROBLEM` message still suggested `no_tests`. Now the report counts the tests the size limit cut (`testsCutBySize`), `no_tests` says why it cannot help, the message names only the choices that can (a swap when one fits, and `focus`), and the terminal and web fit screens say how many test files the limit already cut (all of them, or some with the rest still removable). `howToChoose`, the start error and the next-step hint no longer suggest `no_tests` when it cannot help.
 

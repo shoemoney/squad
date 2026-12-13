@@ -482,6 +482,7 @@ pub enum Sent {
 }
 #[derive(Clone, Debug)]
 pub struct CallError {
+    pub cli: Option<crate::cli_seats::health::CliOutcome>,
     pub message: String,
     pub sent: Sent,
     /// Dollars reported before the failure, when OpenRouter said.
@@ -494,6 +495,7 @@ pub struct CallError {
 impl CallError {
     fn new(message: impl Into<String>, sent: Sent) -> Self {
         Self {
+            cli: None,
             message: message.into(),
             sent,
             usage: None,
@@ -875,6 +877,14 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn openrouter_errors_have_no_cli_outcome() {
+        assert!(
+            super::CallError::new("fixture", super::Sent::No)
+                .cli
+                .is_none()
+        );
+    }
     #[tokio::test]
     async fn a_stalled_error_body_gives_up_instead_of_hanging() {
         use tokio::io::AsyncWriteExt;

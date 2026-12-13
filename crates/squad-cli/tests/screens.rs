@@ -140,6 +140,25 @@ fn the_price_is_shown_and_declining_sends_nothing() {
     assert_eq!(app.screen, Screen::Idea);
 }
 
+/// Captured from unmodified main 051b66ba1 with this test harness only.
+#[test]
+fn no_seats_idea_rendered_quote_golden() {
+    let (mut app, mut rx) = app();
+    type_text(&mut app, "idea");
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Submit(_))));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Members,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    let actual = screen(&mut app, 100, 30) + "\n";
+    assert_eq!(
+        actual,
+        include_str!("fixtures/golden/idea-quote-screen.txt")
+    );
+}
+
 #[test]
 fn tabs_move_both_ways_and_wrap() {
     let (mut app, mut rx) = app();

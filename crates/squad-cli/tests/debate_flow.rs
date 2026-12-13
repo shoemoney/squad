@@ -578,3 +578,29 @@ async fn a_second_approve_stops_the_first_run_instead_of_orphaning_it() {
         "the replaced run kept going to the end: {finished:?}"
     );
 }
+
+#[tokio::test]
+async fn no_seats_debate_golden() {
+    let mut r = rig(&[], false).await;
+    r.walk_to_price().await;
+    let quote = loop {
+        let ev = r.ev.recv().await.unwrap();
+        let found = match &ev {
+            Ev::Debate(DebateEv::For(_, inner)) => match inner.as_ref() {
+                DebateEv::Quote { quote, .. } => Some(format!("{quote:?}")),
+                _ => None,
+            },
+            _ => None,
+        };
+        r.app.update(Msg::Engine(ev));
+        if let Some(q) = found {
+            break q;
+        }
+    };
+    r.press(KeyCode::Enter);
+    r.phase_is(Phase::Ruling).await;
+    support::golden(
+        "debate",
+        serde_json::json!({"quote": quote, "requests": r.server.chat_bodies()}),
+    );
+}

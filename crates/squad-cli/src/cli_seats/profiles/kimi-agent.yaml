@@ -1,0 +1,7 @@
+---
+name: squad-plan
+description: Tool-less Squad planner
+tools: []
+subagents: []
+---
+Plan using only the supplied evidence. Never use tools.

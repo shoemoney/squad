@@ -57,6 +57,8 @@ pub struct Params {
 
 /// A running server.
 pub struct Running {
+    #[cfg(test)]
+    engine_cli_off: bool,
     pub addrs: Vec<SocketAddr>,
     /// The one-use bootstrap token (`-w local` only).
     pub bootstrap_token: Option<String>,
@@ -96,7 +98,15 @@ fn host_port(host: &str, port: u16) -> String {
 }
 
 /// Check the folder, open the engine, bind and serve. Nothing is bound before every check passed.
-pub async fn start(p: Params) -> Result<Running, String> {
+pub async fn start(mut p: Params) -> Result<Running, String> {
+    crate::cli_seats::gate(
+        &mut p.config.cli,
+        if p.web.bind == WebBind::All {
+            crate::cli_seats::Surface::RemoteWeb
+        } else {
+            crate::cli_seats::Surface::LocalWeb
+        },
+    );
     let web = p.web.clone();
     let tls_config = match &web.tls {
         Some(files) => Some(tls::load_tls_config(&files.cert, &files.key)?),
@@ -122,6 +132,8 @@ pub async fn start(p: Params) -> Result<Running, String> {
     let cap_usd = p.config.daily_max_usd;
     let members = p.config.members.clone();
     let env_file = p.config.env_file.clone();
+    #[cfg(test)]
+    let engine_cli_off = p.config.cli.off;
     let (cmd, events) = engine::spawn_tuned(p.config, cwd.clone(), p.ledger.clone(), p.tuning)?;
     let local = web.bind == WebBind::Local;
     let hub = state::WebHub::start(
@@ -207,6 +219,8 @@ pub async fn start(p: Params) -> Result<Running, String> {
         })
         .collect();
     Ok(Running {
+        #[cfg(test)]
+        engine_cli_off,
         addrs,
         bootstrap_token: bootstrap,
         hub,
@@ -589,5 +603,61 @@ mod tests {
         assert!(slots.acquire(b).is_some());
         drop(held);
         assert!(slots.acquire(a).is_some());
+    }
+}
+
+#[cfg(test)]
+mod seat_gate_tests {
+    use super::*;
+    #[tokio::test]
+    async fn web_start_gates_remote_and_preserves_local_off_setting() {
+        for (bind, off) in [
+            (WebBind::Local, false),
+            (WebBind::Local, true),
+            (WebBind::All, false),
+        ] {
+            let t = tempfile::tempdir().unwrap();
+            let env = [
+                ("OPENROUTER_API_KEY".into(), "synthetic-key-abcdefgh".into()),
+                ("HOME".into(), t.path().display().to_string()),
+                (
+                    "SQUAD_DATA_DIR".into(),
+                    t.path().join("data").display().to_string(),
+                ),
+            ]
+            .into();
+            let mut config = config::from_entries(&[], &env, None).unwrap();
+            config.cli.off = off;
+            let mut web = ValidatedWeb::local(0);
+            web.bind = bind;
+            if bind == WebBind::All {
+                let rcgen::CertifiedKey { cert, key_pair } =
+                    rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+                let cert_path = t.path().join("cert.pem");
+                let key_path = t.path().join("key.pem");
+                std::fs::write(&cert_path, cert.pem()).unwrap();
+                std::fs::write(&key_path, key_pair.serialize_pem()).unwrap();
+                web.tls = Some(opts::TlsFiles {
+                    cert: cert_path,
+                    key: key_path,
+                });
+                web.origin = Some("https://localhost".parse().unwrap());
+                web.token = Some(vec![b'x'; 32]);
+            }
+            let running = start(Params {
+                config,
+                cwd: t.path().into(),
+                ledger: Arc::new(Mutex::new(Ledger::in_memory())),
+                tuning: engine::Tuning::default(),
+                web,
+                yolo_on: false,
+                yolo_file: None,
+                max_connections: 2,
+            })
+            .await
+            .unwrap();
+            assert_eq!(running.engine_cli_off, off || bind == WebBind::All);
+            running.shutdown().await;
+        }
     }
 }

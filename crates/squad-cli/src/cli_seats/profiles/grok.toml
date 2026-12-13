@@ -1,0 +1,9 @@
+[cli]
+auto_update=false
+plugin_auto_update=false
+use_leader=false
+[features]
+managed_config=false
+remote_fetch=false
+[session]
+load_envrc=false

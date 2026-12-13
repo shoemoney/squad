@@ -195,6 +195,9 @@ pub enum Command {
         /// Fetch OpenRouter's model list and check every configured model.
         #[arg(long)]
         online: bool,
+        /// Inspect optional CLI seat configuration without model calls.
+        #[arg(long)]
+        seats: bool,
     },
     /// Run the MCP server so coding agents (Claude Code, Codex, Cursor) can use every mode.
     #[command(after_help = MCP_AFTER)]

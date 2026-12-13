@@ -2507,6 +2507,7 @@ dependencies = [
  "rcgen",
  "reqwest",
  "rmcp",
+ "rustix",
  "rustls",
  "rustls-pemfile",
  "schemars",
