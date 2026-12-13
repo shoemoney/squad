@@ -2813,14 +2813,15 @@ async fn phase3_late_check_remembers_provider_overflow_below_token_limit() {
 }
 #[tokio::test]
 async fn phase3_fallback_count_requires_hold_and_dispatch() {
-    for skip_call in [false, true] {
+    for case in ["refused", "skipped", "dispatched"] {
+        let skip_call = case == "skipped";
         let t = workspace::test_dir();
         let server =
             support::OfflineServer::start(&["vendor/own", "vendor/repair", "vendor/fallback"])
                 .await;
         let mut cfg = config(t.path(), &server.base_url, "quota");
         cfg.cli.on_failure = FailurePolicy::OpenRouter;
-        if !skip_call {
+        if case == "refused" {
             cfg.daily_max_usd = 0.;
         }
         let (s, _) = shared_fixture(cfg, t.path());
@@ -2864,8 +2865,9 @@ async fn phase3_fallback_count_requires_hold_and_dispatch() {
             .await;
         let costs: files::RunCosts =
             serde_json::from_slice(&std::fs::read(folder.costs_file()).unwrap()).unwrap();
-        assert_eq!(costs.cli.unwrap().seat_fallbacks, 0);
-        assert!(server.chat_bodies().is_empty());
+        let expected = u64::from(case == "dispatched");
+        assert_eq!(costs.cli.unwrap().seat_fallbacks, expected, "{case}");
+        assert_eq!(server.chat_bodies().len() as u64, expected, "{case}");
     }
 }
 #[tokio::test]
