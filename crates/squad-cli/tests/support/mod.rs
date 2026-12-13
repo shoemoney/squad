@@ -377,3 +377,11 @@ pub fn temp_cwd() -> (tempfile::TempDir, PathBuf) {
     let path = dir.path().to_path_buf();
     (dir, path)
 }
+
+/// Golden files captured with the same offline harness against unmodified main.
+pub fn golden(name: &str, value: serde_json::Value) {
+    let actual = serde_json::to_string_pretty(&value).unwrap() + "\n";
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(format!("tests/fixtures/golden/{name}.json"));
+    assert_eq!(actual, std::fs::read_to_string(path).unwrap(), "{name}");
+}

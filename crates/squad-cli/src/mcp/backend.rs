@@ -1785,3 +1785,27 @@ fn saved_result(base: &Path, id: &str) -> Result<Value, McpError> {
 pub fn open_ledger(cfg: &Config) -> SharedLedger {
     Arc::new(Mutex::new(Ledger::open(&cfg.data_dir)))
 }
+
+#[cfg(test)]
+mod cli_seat_gate_tests {
+    use super::*;
+    #[test]
+    fn constructor_forces_cli_seats_off() {
+        let t = tempfile::tempdir().unwrap();
+        let env = [
+            ("OPENROUTER_API_KEY".into(), "fixture-abcdefgh".into()),
+            ("HOME".into(), t.path().display().to_string()),
+        ]
+        .into();
+        let cfg = config::from_entries(&[], &env, None).unwrap();
+        assert!(!cfg.cli.off);
+        let backend = Backend::new(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(crate::money::Ledger::in_memory())),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(backend.cfg.cli.off);
+    }
+}

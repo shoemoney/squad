@@ -149,6 +149,55 @@ impl CliKind {
             Self::Opencode => &[],
         }
     }
+    /// Resolve parent login locations independently from the owned child homes.
+    pub fn login_paths(
+        self,
+        real: &BTreeMap<String, String>,
+        private: &BTreeMap<String, String>,
+    ) -> Vec<(PathBuf, PathBuf)> {
+        let paths = |env: &BTreeMap<String, String>| {
+            let home = PathBuf::from(env.get("HOME").map_or("", String::as_str));
+            let (key, default, names): (&str, PathBuf, &[&str]) = match self {
+                Self::Codex => ("CODEX_HOME", home.join(".codex"), &["auth.json"]),
+                Self::Claude => (
+                    "CLAUDE_CONFIG_DIR",
+                    home.join(".claude"),
+                    &[".credentials.json"],
+                ),
+                Self::Gemini => (
+                    "GEMINI_CLI_HOME",
+                    home,
+                    &[".gemini/oauth_creds.json", ".gemini/google_accounts.json"],
+                ),
+                Self::Qwen => (
+                    "QWEN_HOME",
+                    home.join(".qwen"),
+                    &["subscription_credentials.json", "oauth_creds.json"],
+                ),
+                Self::Grok => ("GROK_HOME", home.join(".grok"), &["auth.json"]),
+                Self::Kimi => (
+                    "KIMI_CODE_HOME",
+                    home.join(".kimi-code"),
+                    &["credentials/kimi-code.json"],
+                ),
+                Self::Muse => {
+                    let config = env
+                        .get("XDG_CONFIG_HOME")
+                        .map(PathBuf::from)
+                        .unwrap_or_else(|| home.join(".config"));
+                    return vec![
+                        env.get("MUSE_AUTH_PATH")
+                            .map(PathBuf::from)
+                            .unwrap_or_else(|| config.join("muse/auth.json")),
+                    ];
+                }
+                Self::Opencode => return vec![],
+            };
+            let root = env.get(key).map(PathBuf::from).unwrap_or(default);
+            names.iter().map(|name| root.join(name)).collect::<Vec<_>>()
+        };
+        paths(real).into_iter().zip(paths(private)).collect()
+    }
     pub fn login_command(self) -> &'static str {
         match self {
             Self::Codex => "codex login",
@@ -169,6 +218,20 @@ impl CliKind {
             _ => &[],
         }
     }
+    pub fn system_path_env(self) -> &'static [&'static str] {
+        match self {
+            Self::Qwen => &[
+                "QWEN_CODE_SYSTEM_SETTINGS_PATH",
+                "QWEN_CODE_SYSTEM_DEFAULTS_PATH",
+            ],
+            Self::Gemini => &[
+                "GEMINI_CLI_SYSTEM_SETTINGS_PATH",
+                "GEMINI_CLI_SYSTEM_DEFAULTS_PATH",
+            ],
+            Self::Opencode => &["OPENCODE_CONFIG"],
+            _ => &[],
+        }
+    }
     pub fn system_config_paths(self) -> &'static [&'static str] {
         match self {
             Self::Codex => &[
@@ -181,13 +244,25 @@ impl CliKind {
                 "/etc/gemini-cli/policies",
                 "/Library/Application Support/GeminiCli/policies",
             ],
-            Self::Qwen => &[],
+            Self::Claude => &[
+                "/etc/claude-code/managed-settings.json",
+                "/etc/claude-code/managed-settings.d",
+                "/Library/Application Support/ClaudeCode/managed-settings.json",
+                "/Library/Application Support/ClaudeCode/managed-settings.d",
+            ],
+            Self::Qwen => &[
+                "/etc/qwen-code/settings.json",
+                "/etc/qwen-code/system-defaults.json",
+                "/Library/Application Support/QwenCode/settings.json",
+                "/Library/Application Support/QwenCode/system-defaults.json",
+            ],
+            Self::Muse => &["/etc/muse", "/Library/Application Support/Muse"],
+            Self::Opencode => &["/etc/opencode", "/Library/Application Support/opencode"],
             Self::Grok => &[
                 "/etc/grok/managed_config.toml",
                 "/etc/grok/requirements.toml",
             ],
             Self::Kimi => &["/etc/kimi/code", "/Library/Application Support/Kimi/Code"],
-            _ => &[], // Unknown system layers bar admission; these are never an exemption.
         }
     }
     pub fn update_off_env(self) -> BTreeMap<String, String> {
@@ -290,16 +365,15 @@ mod tests {
     fn argv_is_allow_listed_for_every_admitted_kind() {
         let args = argv_draft(Some("gpt-sol")).unwrap();
         let help = include_str!("../../tests/fixtures/cli/codex/help-0.177.3.txt");
-        for flag in [
-            "--disable",
-            "--sandbox",
-            "--skip-git-repo-check",
-            "--ephemeral",
-            "--ignore-rules",
-            "--json",
-            "--model",
-        ] {
-            assert!(help.contains(flag), "{flag} must exist in captured help");
+        let documented: std::collections::BTreeSet<_> = help
+            .split(|c: char| c.is_whitespace() || matches!(c, ',' | '[' | ']' | '=' | '<'))
+            .filter(|s| s.starts_with("--"))
+            .collect();
+        for flag in args.iter().filter(|s| s.starts_with("--")) {
+            assert!(
+                documented.contains(flag.as_str()),
+                "{flag} must exist in captured help"
+            );
         }
         assert_eq!(
             args,
@@ -320,6 +394,18 @@ mod tests {
         );
         for f in CliKind::Codex.forbidden_flags() {
             assert!(!args.iter().any(|a| a == f));
+        }
+    }
+    #[test]
+    fn every_kind_has_conservative_system_paths_and_stays_unadmitted() {
+        for kind in CliKind::ALL {
+            assert!(!kind.system_config_paths().is_empty(), "{kind:?}");
+            assert!(
+                kind.system_config_paths()
+                    .iter()
+                    .all(|p| Path::new(p).is_absolute())
+            );
+            assert!(!kind.admitted());
         }
     }
 }

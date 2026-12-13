@@ -117,3 +117,41 @@ Use `SQUAD_SEATS_OFF=1` or remove seats.env. Neither changes OpenRouter models.
 The new optional record is `<data_dir>/cli-calls.json` (`day`, `calls`) with its
 lock. No run record schema changes ship in Phase 1. Future retained scratch
 workspaces may contain repository context; login copies must always be removed.
+
+## Status and deviations
+
+Phase 1 is dark: every kind remains unadmitted. No live login, model, tool-denial,
+refresh or system-isolation proof has been performed. Later phases own routing,
+consent pickers, counting spawns and admission.
+
+- `rustix` is an added dependency for the current uid used by owner checks; `sha2`
+  hashes pins and credential-lock paths. Locks use Rust's file-lock API rather than
+  a separate locking crate or the external `flock` utility.
+- Admission evidence is incomplete for every kind. Runtime inventories currently
+  cover only `.js` launchers themselves, not their full dependency bundles. No
+  extra inherited environment variables are admitted; concurrency resolves to one.
+- The public `from_entries` signature remains compatible; `load` carries launch
+  ceilings through an internal `from_entries_with_limits` entry point. The
+  read-only `CallCounter::today` API is async and returns `Result`, allowing
+  cancellable lock waits and refusing corrupt records instead of inventing zero.
+- All plan-login status formats remain unproven. Production status parsing never
+  accepts synthetic plan JSON; tests inject a classifier and workspace factory.
+- Confirmation and health APIs take injected settings/environment. Confirmation
+  returns a draft without saving; later pickers own consent and persistence.
+- Pin parsing reads only a launcher's shebang to detect extensionless scripts.
+  Discovery, parsing and doctor still never execute a candidate program.
+- Known system paths are refused conservatively, including Qwen defaults even
+  though its child settings are relocated. Claude managed-settings paths are
+  enumerated; Muse `/etc/muse` and `/Library/Application Support/Muse`, and
+  opencode `/etc/opencode` and `/Library/Application Support/opencode` are
+  conservative VERIFY candidates, not a complete inventory. Their unknown system
+  layers continue to bar admission. macOS Codex/Grok managed layers remain unproven.
+- Golden coverage includes member quotes/requests for idea, review and feature,
+  idea notes, the leader combine, debate and design. The added fixtures were
+  captured with test harness changes only against unmodified `origin/main`
+  (`051b66ba1`), then reproduced byte for byte on this branch.
+- Probes drain pipes for 100 ms after the leader exits, then terminate its process
+  group so inherited pipes cannot consume the remaining ten-second probe budget.
+- Phase 1 keeps shared workspace references through supervisor cleanup. A dropped
+  caller has no receiver for cleanup errors; awaited health/confirmation paths
+  always report cleanup errors, combined with any probe failure.

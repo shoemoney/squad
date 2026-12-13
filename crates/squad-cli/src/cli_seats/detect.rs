@@ -102,14 +102,16 @@ fn runtime_hash(kind: CliKind, bin: &Path) -> Option<String> {
     }
     Some(format!("{:x}", h.finalize()))
 }
-fn shebang(bin: &Path) -> Option<String> {
-    use std::io::Read;
-    let mut b = [0; 4096];
-    let n = fs::File::open(bin).ok()?.read(&mut b).ok()?;
-    std::str::from_utf8(&b[..n])
+pub(crate) fn shebang(bin: &Path) -> Option<String> {
+    use std::io::{BufRead, BufReader};
+    let mut line = Vec::new();
+    let mut reader = BufReader::new(fs::File::open(bin).ok()?);
+    if !reader.fill_buf().ok()?.starts_with(b"#!") {
+        return None;
+    }
+    reader.read_until(b'\n', &mut line).ok()?;
+    std::str::from_utf8(&line)
         .ok()?
-        .lines()
-        .next()?
         .strip_prefix("#!")
         .map(|s| s.trim().to_owned())
 }
@@ -149,7 +151,7 @@ pub fn interpreter(
         check_path(Path::new(parts[0]), launch).map(Some)
     }
 }
-pub fn pin_matches(pin: &Pin) -> bool {
+pub fn pin_matches(kind: CliKind, pin: &Pin) -> bool {
     if pin.version.is_empty() || hash(&pin.bin).as_deref() != Some(&pin.sha256) {
         return false;
     }
@@ -161,22 +163,30 @@ pub fn pin_matches(pin: &Pin) -> bool {
         (None, None) => {}
         _ => return false,
     }
-    // Runtime coverage is inferred from the launcher suffix until a kind's bundle is admitted.
-    let kind = CliKind::ALL
-        .into_iter()
-        .find(|k| pin.bin.file_name().is_some_and(|n| n == k.bin_name()))
-        .unwrap_or(CliKind::Codex);
     runtime_hash(kind, &pin.bin) == pin.runtime_sha256
 }
-pub async fn confirm(kind: CliKind, bin: &Path, launch: &Path) -> Result<Pin, String> {
+pub struct ProbeControl<'a> {
+    pub cancel: &'a CancellationToken,
+    pub budget: Duration,
+}
+pub async fn confirm(
+    kind: CliKind,
+    bin: &Path,
+    launch: &Path,
+    settings: &CliSettings,
+    env: &BTreeMap<String, String>,
+) -> Result<Pin, String> {
     confirm_with(
         kind,
         bin,
         launch,
-        &crate::config::process_env(),
+        env,
+        settings,
         None,
-        &CancellationToken::new(),
-        Duration::from_secs(10),
+        ProbeControl {
+            cancel: &CancellationToken::new(),
+            budget: Duration::from_secs(10),
+        },
     )
     .await
 }
@@ -185,10 +195,14 @@ pub async fn confirm_with(
     bin: &Path,
     launch: &Path,
     env: &BTreeMap<String, String>,
+    settings: &CliSettings,
     replacement: Option<&Path>,
-    cancel: &CancellationToken,
-    budget: Duration,
+    control: ProbeControl<'_>,
 ) -> Result<Pin, String> {
+    let ProbeControl { cancel, budget } = control;
+    if settings.off {
+        return Err("CLI seats are off; no probe was run".into());
+    }
     let bin = check_path(bin, launch)?;
     let interp = interpreter(&bin, launch, env, replacement)?;
     let sha256 = hash(&bin).ok_or("Cannot hash CLI binary")?;
@@ -204,15 +218,13 @@ pub async fn confirm_with(
         interp,
         interp_sha256,
     };
-    let settings = CliSettings::default();
-    let ws = workspace::Workspace::create(kind, "confirm", env, &settings, false, cancel)
+    let ws = workspace::Workspace::create(kind, "confirm", env, settings, false, cancel)
         .await
         .map_err(|e| e.message)?;
     let ws = std::sync::Arc::new(ws);
-    let result = run::probe(&pin, &["--version"], &ws, &settings, cancel, budget).await;
-    let clean = workspace::Workspace::finish_shared(ws).map_err(|e| e.message);
-    let out = result.map_err(|e| e.message)?;
-    clean?;
+    let result = run::probe(&pin, &["--version"], &ws, settings, cancel, budget).await;
+    let clean = workspace::Workspace::finish_shared(ws);
+    let out = workspace::combine_finish(result, clean).map_err(|e| e.message)?;
     if !out.status.success() {
         return Err("CLI --version failed; nothing was pinned".into());
     }
@@ -307,9 +319,12 @@ mod tests {
                 &b,
                 t.path(),
                 &env(&t),
+                &CliSettings::default(),
                 None,
-                &CancellationToken::new(),
-                Duration::from_secs(1)
+                ProbeControl {
+                    cancel: &CancellationToken::new(),
+                    budget: Duration::from_secs(1)
+                },
             )
             .await
             .is_err()
@@ -336,14 +351,17 @@ mod tests {
             &b,
             &launch,
             &e,
+            &CliSettings::default(),
             None,
-            &CancellationToken::new(),
-            Duration::from_secs(1),
+            ProbeControl {
+                cancel: &CancellationToken::new(),
+                budget: Duration::from_secs(1),
+            },
         )
         .await
         .unwrap();
         assert_eq!(p.interp.as_ref(), Some(&node));
-        assert!(pin_matches(&p));
+        assert!(pin_matches(CliKind::Codex, &p));
         assert_eq!(p.version, "fake-1");
         let lines = pin_lines(CliKind::Codex, &p);
         let save = t.path().join("seats.env");
@@ -353,7 +371,7 @@ mod tests {
         let (_, s) = super::super::configure::parse(&values, &[], Default::default()).unwrap();
         assert_eq!(s.pins[&CliKind::Codex], p);
         fs::write(node, "changed").unwrap();
-        assert!(!pin_matches(&p));
+        assert!(!pin_matches(CliKind::Codex, &p));
     }
     #[test]
     fn repo_interpreters_fail() {
@@ -376,9 +394,9 @@ mod tests {
             interp: None,
             interp_sha256: None,
         };
-        assert!(pin_matches(&p));
+        assert!(pin_matches(CliKind::Codex, &p));
         fs::write(b, "changed").unwrap();
-        assert!(!pin_matches(&p));
+        assert!(!pin_matches(CliKind::Codex, &p));
     }
     #[tokio::test]
     async fn hanging_version_times_out_and_reaps_group() {
@@ -392,14 +410,102 @@ mod tests {
             &b,
             &launch,
             &env(&t),
+            &CliSettings::default(),
             None,
-            &CancellationToken::new(),
-            Duration::from_millis(70),
+            ProbeControl {
+                cancel: &CancellationToken::new(),
+                budget: Duration::from_millis(70),
+            },
         )
         .await
         .unwrap_err();
         assert!(e.contains("timed out"));
         assert!(start.elapsed() < Duration::from_secs(2));
         assert_eq!(fs::read_dir(t.path().join("squad-cli")).unwrap().count(), 0);
+    }
+    #[test]
+    fn shebang_ignores_non_utf8_body_and_split_multibyte() {
+        let t = tempfile::tempdir().unwrap();
+        for body in [vec![0xff; 5000], {
+            let mut b = vec![b'x'; 4096 - b"#!/usr/bin/env node\n".len() - 1];
+            b.extend_from_slice("é".as_bytes());
+            b
+        }] {
+            let b = binary(&t, "");
+            let mut bytes = b"#!/usr/bin/env node\n".to_vec();
+            bytes.extend(body);
+            fs::write(&b, bytes).unwrap();
+            assert_eq!(shebang(&b).as_deref(), Some("/usr/bin/env node"));
+            let launch = t.path().join("repo");
+            fs::create_dir_all(&launch).unwrap();
+            let node = t.path().join("node");
+            fs::copy("/bin/sh", &node).unwrap();
+            let mut e = env(&t);
+            e.insert("PATH".into(), t.path().display().to_string());
+            assert_eq!(interpreter(&b, &launch, &e, None).unwrap(), Some(node));
+        }
+    }
+    #[tokio::test]
+    async fn off_settings_prevent_confirmation_and_typed_interpreter_works() {
+        let t = tempfile::tempdir().unwrap();
+        let b = binary(&t, "#!/usr/bin/env absent-runtime\necho fake-1\n");
+        let launch = t.path().join("repo");
+        fs::create_dir(&launch).unwrap();
+        let mut settings = CliSettings {
+            off: true,
+            ..Default::default()
+        };
+        let cancel = CancellationToken::new();
+        assert!(
+            confirm(CliKind::Codex, &b, &launch, &settings, &env(&t))
+                .await
+                .unwrap_err()
+                .contains("off")
+        );
+        settings.off = false;
+        let p = confirm_with(
+            CliKind::Codex,
+            &b,
+            &launch,
+            &env(&t),
+            &settings,
+            Some(Path::new("/bin/sh")),
+            ProbeControl {
+                cancel: &cancel,
+                budget: Duration::from_secs(1),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(p.version, "fake-1");
+        assert_eq!(p.interp, Some(fs::canonicalize("/bin/sh").unwrap()));
+    }
+    #[test]
+    fn pin_fields_fail_independently_and_kind_is_explicit() {
+        let t = tempfile::tempdir().unwrap();
+        let bin = t.path().join("arbitrary.js");
+        fs::write(&bin, "#!/bin/sh\n").unwrap();
+        let interp = fs::canonicalize("/bin/sh").unwrap();
+        let pin = Pin {
+            bin: bin.clone(),
+            sha256: hash(&bin).unwrap(),
+            version: "1".into(),
+            runtime_sha256: runtime_hash(CliKind::Codex, &bin),
+            interp_sha256: hash(&interp),
+            interp: Some(interp),
+        };
+        assert!(pin_matches(CliKind::Codex, &pin));
+        for n in 0..3 {
+            let mut p = pin.clone();
+            match n {
+                0 => p.version.clear(),
+                1 => p.runtime_sha256 = None,
+                _ => {
+                    p.interp = None;
+                    p.interp_sha256 = None;
+                }
+            }
+            assert!(!pin_matches(CliKind::Codex, &p));
+        }
     }
 }

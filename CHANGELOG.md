@@ -1,5 +1,31 @@
 # Changelog
 
+### CLI seats Phase 1 review fixes
+
+Preserve seat assignments when saving pins; pin extensionless launchers and their
+interpreters, honor off gates, check probe exits, bound inherited-pipe draining,
+and report credential cleanup/write-back failures. Login locations honor kind
+homes, Qwen legacy credentials and Muse's XDG auth path. Doctor reports actionable
+failures and actual paths. Default-path goldens now cover combine, debate, design
+and idea notes, captured against unmodified main.
+
+Status and deviations: all kinds remain unadmitted and no live model/login proof
+is claimed. New dependency `rustix` supplies uid checks; `sha2` supplies hashes;
+locks use Rust file locks rather than a lock crate/external flock. Runtime bundle
+inventories cover only JS launchers, extra env pass-through is empty, and
+concurrency is conservatively one. Test classifiers/workspaces are injected;
+production plan-status formats remain unproven. Confirmation returns unsaved
+drafts; parsing reads shebang headers, and UI consent/routing/counting remain
+later-phase work. System-path inventories are incomplete: Muse/opencode paths
+are conservative VERIFY candidates, macOS Codex/Grok managed layers remain
+unproven, and Qwen defaults are refused even with relocated child settings.
+The compatible public `from_entries` wrapper delegates launch limits internally;
+`CallCounter::today` is async/fallible for cancellation and corruption refusal.
+Probes allow 100 ms to drain after leader exit. Awaited cleanup failures are
+reported; dropped callers cannot receive an error. Full details:
+[Status and deviations](docs/cli-seats.md#status-and-deviations).
+
+
 All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).

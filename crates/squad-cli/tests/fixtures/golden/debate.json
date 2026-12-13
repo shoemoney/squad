@@ -1,0 +1,243 @@
+{
+  "quote": "Quote { title: \"Model Debate: 3 rounds, GPT Sol vs Gemini Neon\", lines: [QuoteLine { label: \"Debater A · 3 turns\", model: \"~openai/gpt-sol-latest\", micros: 55358 }, QuoteLine { label: \"Debater B · 3 turns\", model: \"~google/gemini-neon-latest\", micros: 64380 }, QuoteLine { label: \"Judge\", model: \"~anthropic/claude-opus-latest\", micros: 42457 }], contingent: [], extra: Some(QuoteLine { label: \"If a call fails: up to 3 tries each\", model: \"\", micros: 324390 }) }",
+  "requests": [
+    {
+      "max_tokens": 3000,
+      "messages": [
+        {
+          "content": "You are Debater A in a structured two-sided debate. A neutral judge scores it.\n\nThe debate question: Tabs or spaces?\nYour position: Tabs is the better choice, so you argue for Tabs and against spaces.\nDebater B argues the other side.\n\nRules:\n- Argue your assigned side to win, even if you would privately lean the other way. Never switch sides and never settle for \"both are good\".\n- Be concrete: specific facts, numbers, examples and trade-offs. No filler, no flattery, no preamble.\n- Write at most 400 words in a turn. Anything longer is cut off, and the judge marks padding down.\n- Answer your opponent's last argument directly when there is one, then press your strongest new point.\n- Do not repeat points already made, by you or by your opponent. Answer the opponent's latest turn and advance the argument with something new.\n- Plain text with at most light markdown. No headings.\n- Do not say which AI model you or your opponent is.",
+          "role": "system"
+        },
+        {
+          "content": "DEBATE QUESTION:\nTabs or spaces?\n\nTHE DEBATE SO FAR:\nNothing has been said yet.\n\nYOUR TURN: round 1 of 3, Debater A. Open the debate: state your position and make your strongest case. At most 400 words.",
+          "role": "user"
+        }
+      ],
+      "model": "~openai/gpt-sol-latest",
+      "plugins": [
+        {
+          "enabled": false,
+          "id": "web"
+        }
+      ],
+      "provider": {
+        "max_price": {
+          "completion": 4.0,
+          "prompt": 1.0,
+          "request": 0.0
+        }
+      },
+      "reasoning": {
+        "effort": "low"
+      },
+      "stream": true,
+      "usage": {
+        "include": true
+      }
+    },
+    {
+      "max_tokens": 3000,
+      "messages": [
+        {
+          "content": "You are Debater B in a structured two-sided debate. A neutral judge scores it.\n\nThe debate question: Tabs or spaces?\nYour position: spaces is the better choice, so you argue for spaces and against Tabs.\nDebater A argues the other side.\n\nRules:\n- Argue your assigned side to win, even if you would privately lean the other way. Never switch sides and never settle for \"both are good\".\n- Be concrete: specific facts, numbers, examples and trade-offs. No filler, no flattery, no preamble.\n- Write at most 400 words in a turn. Anything longer is cut off, and the judge marks padding down.\n- Answer your opponent's last argument directly when there is one, then press your strongest new point.\n- Do not repeat points already made, by you or by your opponent. Answer the opponent's latest turn and advance the argument with something new.\n- Plain text with at most light markdown. No headings.\n- Do not say which AI model you or your opponent is.",
+          "role": "system"
+        },
+        {
+          "content": "DEBATE QUESTION:\nTabs or spaces?\n\nTHE DEBATE SO FAR:\n[Round 1 · Debater A]\nTabs are accessible and flexible.\n\nYOUR TURN: round 1 of 3, Debater B. Make your own opening case, and answer Debater A's argument. At most 400 words.",
+          "role": "user"
+        }
+      ],
+      "model": "~google/gemini-neon-latest",
+      "plugins": [
+        {
+          "enabled": false,
+          "id": "web"
+        }
+      ],
+      "provider": {
+        "max_price": {
+          "completion": 4.0,
+          "prompt": 1.0,
+          "request": 0.0
+        }
+      },
+      "reasoning": {
+        "effort": "low"
+      },
+      "stream": true,
+      "usage": {
+        "include": true
+      }
+    },
+    {
+      "max_tokens": 3000,
+      "messages": [
+        {
+          "content": "You are Debater A in a structured two-sided debate. A neutral judge scores it.\n\nThe debate question: Tabs or spaces?\nYour position: Tabs is the better choice, so you argue for Tabs and against spaces.\nDebater B argues the other side.\n\nRules:\n- Argue your assigned side to win, even if you would privately lean the other way. Never switch sides and never settle for \"both are good\".\n- Be concrete: specific facts, numbers, examples and trade-offs. No filler, no flattery, no preamble.\n- Write at most 400 words in a turn. Anything longer is cut off, and the judge marks padding down.\n- Answer your opponent's last argument directly when there is one, then press your strongest new point.\n- Do not repeat points already made, by you or by your opponent. Answer the opponent's latest turn and advance the argument with something new.\n- Plain text with at most light markdown. No headings.\n- Do not say which AI model you or your opponent is.",
+          "role": "system"
+        },
+        {
+          "content": "DEBATE QUESTION:\nTabs or spaces?\n\nTHE DEBATE SO FAR:\n[Round 1 · Debater A]\nTabs are accessible and flexible.\n\n[Round 1 · Debater B]\nSpaces look identical everywhere.\n\nYOUR TURN: round 2 of 3, Debater A. Rebut Debater B's last argument, then press your strongest new point. Do not repeat anything already said. At most 400 words.",
+          "role": "user"
+        }
+      ],
+      "model": "~openai/gpt-sol-latest",
+      "plugins": [
+        {
+          "enabled": false,
+          "id": "web"
+        }
+      ],
+      "provider": {
+        "max_price": {
+          "completion": 4.0,
+          "prompt": 1.0,
+          "request": 0.0
+        }
+      },
+      "reasoning": {
+        "effort": "low"
+      },
+      "stream": true,
+      "usage": {
+        "include": true
+      }
+    },
+    {
+      "max_tokens": 3000,
+      "messages": [
+        {
+          "content": "You are Debater B in a structured two-sided debate. A neutral judge scores it.\n\nThe debate question: Tabs or spaces?\nYour position: spaces is the better choice, so you argue for spaces and against Tabs.\nDebater A argues the other side.\n\nRules:\n- Argue your assigned side to win, even if you would privately lean the other way. Never switch sides and never settle for \"both are good\".\n- Be concrete: specific facts, numbers, examples and trade-offs. No filler, no flattery, no preamble.\n- Write at most 400 words in a turn. Anything longer is cut off, and the judge marks padding down.\n- Answer your opponent's last argument directly when there is one, then press your strongest new point.\n- Do not repeat points already made, by you or by your opponent. Answer the opponent's latest turn and advance the argument with something new.\n- Plain text with at most light markdown. No headings.\n- Do not say which AI model you or your opponent is.",
+          "role": "system"
+        },
+        {
+          "content": "DEBATE QUESTION:\nTabs or spaces?\n\nTHE DEBATE SO FAR:\n[Round 1 · Debater A]\nTabs are accessible and flexible.\n\n[Round 1 · Debater B]\nSpaces look identical everywhere.\n\n[Round 2 · Debater A]\nTabs are accessible and flexible.\n\nYOUR TURN: round 2 of 3, Debater B. Rebut Debater A's last argument, then press your strongest new point. Do not repeat anything already said. At most 400 words.",
+          "role": "user"
+        }
+      ],
+      "model": "~google/gemini-neon-latest",
+      "plugins": [
+        {
+          "enabled": false,
+          "id": "web"
+        }
+      ],
+      "provider": {
+        "max_price": {
+          "completion": 4.0,
+          "prompt": 1.0,
+          "request": 0.0
+        }
+      },
+      "reasoning": {
+        "effort": "low"
+      },
+      "stream": true,
+      "usage": {
+        "include": true
+      }
+    },
+    {
+      "max_tokens": 3000,
+      "messages": [
+        {
+          "content": "You are Debater A in a structured two-sided debate. A neutral judge scores it.\n\nThe debate question: Tabs or spaces?\nYour position: Tabs is the better choice, so you argue for Tabs and against spaces.\nDebater B argues the other side.\n\nRules:\n- Argue your assigned side to win, even if you would privately lean the other way. Never switch sides and never settle for \"both are good\".\n- Be concrete: specific facts, numbers, examples and trade-offs. No filler, no flattery, no preamble.\n- Write at most 400 words in a turn. Anything longer is cut off, and the judge marks padding down.\n- Answer your opponent's last argument directly when there is one, then press your strongest new point.\n- Do not repeat points already made, by you or by your opponent. Answer the opponent's latest turn and advance the argument with something new.\n- Plain text with at most light markdown. No headings.\n- Do not say which AI model you or your opponent is.",
+          "role": "system"
+        },
+        {
+          "content": "DEBATE QUESTION:\nTabs or spaces?\n\nTHE DEBATE SO FAR:\n[Round 1 · Debater A]\nTabs are accessible and flexible.\n\n[Round 1 · Debater B]\nSpaces look identical everywhere.\n\n[Round 2 · Debater A]\nTabs are accessible and flexible.\n\n[Round 2 · Debater B]\nSpaces look identical everywhere.\n\nYOUR TURN: round 3 of 3, Debater A. Rebut Debater B's last argument, then press your strongest new point. Do not repeat anything already said. At most 400 words.",
+          "role": "user"
+        }
+      ],
+      "model": "~openai/gpt-sol-latest",
+      "plugins": [
+        {
+          "enabled": false,
+          "id": "web"
+        }
+      ],
+      "provider": {
+        "max_price": {
+          "completion": 4.0,
+          "prompt": 1.0,
+          "request": 0.0
+        }
+      },
+      "reasoning": {
+        "effort": "low"
+      },
+      "stream": true,
+      "usage": {
+        "include": true
+      }
+    },
+    {
+      "max_tokens": 3000,
+      "messages": [
+        {
+          "content": "You are Debater B in a structured two-sided debate. A neutral judge scores it.\n\nThe debate question: Tabs or spaces?\nYour position: spaces is the better choice, so you argue for spaces and against Tabs.\nDebater A argues the other side.\n\nRules:\n- Argue your assigned side to win, even if you would privately lean the other way. Never switch sides and never settle for \"both are good\".\n- Be concrete: specific facts, numbers, examples and trade-offs. No filler, no flattery, no preamble.\n- Write at most 400 words in a turn. Anything longer is cut off, and the judge marks padding down.\n- Answer your opponent's last argument directly when there is one, then press your strongest new point.\n- Do not repeat points already made, by you or by your opponent. Answer the opponent's latest turn and advance the argument with something new.\n- Plain text with at most light markdown. No headings.\n- Do not say which AI model you or your opponent is.",
+          "role": "system"
+        },
+        {
+          "content": "DEBATE QUESTION:\nTabs or spaces?\n\nTHE DEBATE SO FAR:\n[Round 1 · Debater A]\nTabs are accessible and flexible.\n\n[Round 1 · Debater B]\nSpaces look identical everywhere.\n\n[Round 2 · Debater A]\nTabs are accessible and flexible.\n\n[Round 2 · Debater B]\nSpaces look identical everywhere.\n\n[Round 3 · Debater A]\nTabs are accessible and flexible.\n\nYOUR TURN: round 3 of 3, Debater B. Rebut Debater A's last argument, then press your strongest new point. Do not repeat anything already said. This is the final turn of the debate: land your closing argument. At most 400 words.",
+          "role": "user"
+        }
+      ],
+      "model": "~google/gemini-neon-latest",
+      "plugins": [
+        {
+          "enabled": false,
+          "id": "web"
+        }
+      ],
+      "provider": {
+        "max_price": {
+          "completion": 4.0,
+          "prompt": 1.0,
+          "request": 0.0
+        }
+      },
+      "reasoning": {
+        "effort": "low"
+      },
+      "stream": true,
+      "usage": {
+        "include": true
+      }
+    },
+    {
+      "max_tokens": 6000,
+      "messages": [
+        {
+          "content": "You are the neutral judge of a two-sided debate. You see the debaters only as Debater A and Debater B; you do not know who they are and must not guess. Judge only the quality of the argument: evidence, reasoning, direct answers to the other side's points and honesty about trade-offs. Weigh factual accuracy: a confident claim that is factually wrong counts against the side that made it. Ignore style, length and tone, and do not favour the side you would personally pick.\n\nAnswer in exactly this format, one item per line, with nothing before or after it:\nWINNER: A or B or TIE\nROUND 1: A=<0 to 10> B=<0 to 10>\n(one ROUND line for every round)\nSTRONGEST_A: the best argument Debater A made, in one or two sentences\nSTRONGEST_B: the best argument Debater B made, in one or two sentences\nWOULD_CHANGE: what evidence or argument would change the outcome, in one or two sentences\nREASON: why the winner won, in two to four sentences; name any claim from either side that is factually wrong",
+          "role": "system"
+        },
+        {
+          "content": "JUDGE THIS DEBATE\n\nDEBATE QUESTION:\nTabs or spaces?\n\nDebater A defended: Tabs\nDebater B defended: spaces\n\nTHE DEBATE:\n[Round 1 · Debater A]\nTabs are accessible and flexible.\n\n[Round 1 · Debater B]\nSpaces look identical everywhere.\n\n[Round 2 · Debater A]\nTabs are accessible and flexible.\n\n[Round 2 · Debater B]\nSpaces look identical everywhere.\n\n[Round 3 · Debater A]\nTabs are accessible and flexible.\n\n[Round 3 · Debater B]\nSpaces look identical everywhere.\n\nGive 3 ROUND lines and the rest of the format.",
+          "role": "user"
+        }
+      ],
+      "model": "~anthropic/claude-opus-latest",
+      "plugins": [
+        {
+          "enabled": false,
+          "id": "web"
+        }
+      ],
+      "provider": {
+        "max_price": {
+          "completion": 4.0,
+          "prompt": 1.0,
+          "request": 0.0
+        }
+      },
+      "reasoning": {
+        "effort": "low"
+      },
+      "stream": true,
+      "usage": {
+        "include": true
+      }
+    }
+  ]
+}

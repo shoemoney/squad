@@ -44,6 +44,9 @@ pub async fn run_with_seats(
         ),
         Err(error) => line("Env file", Some(false), error.to_string()),
     }
+    if seats && let Some(path) = config::seats_file(env) {
+        line("Seat configuration file", None, path.display().to_string());
+    }
     let loaded = config::load(options, env);
     let cfg = match &loaded {
         Ok(cfg) => Some(cfg),
@@ -119,7 +122,7 @@ pub async fn run_with_seats(
         "Overall: PASS\n"
     });
     if seats {
-        text.push_str("Next: Keep OpenRouter (recommended): run squad. Inspect again: squad doctor --seats. Exit: this command has finished.\n");
+        text.push_str(if failed { "Next: Fix the failure (recommended): squad setup. Inspect again: squad doctor --seats. Exit: this command has finished.\n" } else { "Next: Keep OpenRouter (recommended): run squad. Inspect again: squad doctor --seats. Exit: this command has finished.\n" });
     }
     (text, u8::from(failed))
 }
@@ -187,7 +190,7 @@ async fn seat_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, Str
     for (seat, kind) in &cfg.seats {
         let (pin, version) = match cfg.cli.pins.get(kind) {
             Some(p) => (
-                if detect::pin_matches(p) {
+                if detect::pin_matches(*kind, p) {
                     "confirmed"
                 } else {
                     "unconfirmed"
@@ -197,7 +200,16 @@ async fn seat_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, Str
             None => ("unconfirmed", "not pinned"),
         };
         line(
-            seat,
+            &seat
+                .strip_prefix("member:")
+                .map(|n| format!("Member {n}"))
+                .unwrap_or_else(|| match seat.as_str() {
+                    "leader" => "Squad Leader".into(),
+                    "debate_a" => "Debater A".into(),
+                    "debate_b" => "Debater B".into(),
+                    "debate_judge" => "Debate judge".into(),
+                    _ => seat.clone(),
+                }),
             None,
             format!(
                 "{} (configured); effective backend OpenRouter; pin {pin}; version {version}; flags not probed; auth unknown; not admitted: {}",
@@ -221,8 +233,10 @@ async fn seat_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, Str
         Err(_) => line(
             "CLI calls today",
             Some(false),
-            "record unreadable; CLI work is refused. Restore cli-calls.json or keep OpenRouter."
-                .into(),
+            format!(
+                "record unreadable; CLI work is refused. Restore {} (recommended), keep OpenRouter, or exit.",
+                cfg.data_dir.join("cli-calls.json").display()
+            ),
         ),
     }
 }
@@ -259,11 +273,30 @@ mod seat_tests {
         env.insert("SQUAD_SEATS_OFF".into(), "1".into());
         let (text, code) = run_with_seats(&opts, &env, false, true).await;
         assert_eq!(code, 0);
-        assert!(text.contains("member:gpt: codex"));
+        assert!(text.contains("Member gpt: codex"));
         assert!(text.contains("not admitted:"));
         assert!(text.contains("auth unknown"));
         assert!(text.contains("flags not probed"));
         assert!(text.contains("0 of 200"));
         assert!(!t.path().join("data").exists());
+    }
+    #[tokio::test]
+    async fn failure_recommends_setup_and_names_real_seat_path() {
+        let t = tempfile::tempdir().unwrap();
+        let env = [("HOME".into(), t.path().display().to_string())].into();
+        let (text, code) = run_with_seats(
+            &LoadOptions {
+                working_dir: t.path().into(),
+                env_file: None,
+            },
+            &env,
+            false,
+            true,
+        )
+        .await;
+        assert_eq!(code, 1);
+        assert!(text.contains("Next: Fix the failure (recommended): squad setup."));
+        assert!(text.contains(config::seats_file(&env).unwrap().to_str().unwrap()));
+        assert!(text.contains("Exit:"));
     }
 }

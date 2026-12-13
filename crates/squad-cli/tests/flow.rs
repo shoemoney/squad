@@ -2248,3 +2248,55 @@ async fn no_seats_idea_golden() {
         + "\n";
     assert_eq!(actual, include_str!("fixtures/golden/idea.json"));
 }
+
+/// Captured by this harness against unmodified origin/main 051b66ba1.
+#[tokio::test]
+async fn no_seats_idea_notes_and_combine_golden() {
+    let server = OfflineServer::start(&ids()).await;
+    for (_, model) in MODELS {
+        server.behave(model, Reply::Text(full_prd("Source", 130)), 0, Some(0.01));
+    }
+    server.behave(
+        LEADER,
+        Reply::Text(full_prd("Ultimate", 130)),
+        0,
+        Some(0.05),
+    );
+    let mut rig = new_rig(config(&server, &[]));
+    rig.cmd.send(Cmd::Submit(IDEA.into())).unwrap();
+    let mut notes = Vec::new();
+    loop {
+        match rig.next().await {
+            Ev::Quote { .. } => break,
+            Ev::QuoteNote(note) => notes.extend(note),
+            _ => {}
+        }
+    }
+    support::golden("idea-notes", serde_json::json!(notes));
+    rig.run_members(6).await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    let quote = loop {
+        if let Ev::Quote {
+            kind: Kind::Combine,
+            quote,
+            ..
+        } = rig.next().await
+        {
+            break quote;
+        }
+    };
+    rig.cmd.send(Cmd::Approve).unwrap();
+    loop {
+        match rig.next().await {
+            Ev::Combine(CombineEv::Done { .. }) => break,
+            Ev::Combine(CombineEv::Failed { reason, .. }) => panic!("{reason}"),
+            _ => {}
+        }
+    }
+    let bodies = server.chat_bodies();
+    let leader = bodies.iter().find(|b| b["model"] == LEADER).unwrap();
+    support::golden(
+        "combine",
+        serde_json::json!({"quote": format!("{quote:?}"), "request": leader}),
+    );
+}

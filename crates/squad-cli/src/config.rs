@@ -104,6 +104,21 @@ pub enum ConfigError {
     CliModel(String),
     CliSetting(String),
 }
+fn cli_setting_help(key: &str) -> &'static str {
+    if key == "SQUAD_CLI_ON_FAILURE" {
+        "accepted values: ask, fail, openrouter, fallbacks"
+    } else if key.ends_with("CONCURRENCY") {
+        "accepted range: 1..=4 (rotating logins use 1)"
+    } else if key.ends_with("PROVEN") {
+        "expected version:binary-sha256:runtime-sha256:interpreter-sha256"
+    } else if key.ends_with("SHA256") {
+        "expected 64 hexadecimal characters"
+    } else if key.ends_with("MAX_PROMPT_TOKENS") {
+        "expected a positive integer"
+    } else {
+        "expected a non-negative integer; see docs/cli-seats.md for this setting"
+    }
+}
 impl fmt::Display for ConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -111,7 +126,7 @@ impl fmt::Display for ConfigError {
             Self::BadSeat(k) => write!(f, "{k}: seat name does not match a configured member."),
             Self::CliBin(k) => write!(f, "{k}: use an absolute binary or interpreter path."),
             Self::CliModel(k) => write!(f, "{k}: CLI model must not start with a dash or contain whitespace/control characters."),
-            Self::CliSetting(k) => write!(f, "{k}: invalid CLI setting; see docs/cli-seats.md."),
+            Self::CliSetting(k) => write!(f, "{k}: invalid CLI setting; {}.", cli_setting_help(k)),
             Self::EnvFileNotFound(p) => write!(f, "Environment file not found: {}.", p.display()),
             Self::EnvFileUnreadable(p) => {
                 write!(f, "Environment file cannot be read: {}.", p.display())
@@ -496,10 +511,14 @@ pub fn load(
                 && k != "SQUAD_CLI_DAILY_MAX_CALLS"
             {
                 notes.push(format!(
-                    "Ignored {k} in {}: launch files cannot select CLI programs; use seats.env",
+                    "Ignored {k} in {}: launch files cannot select CLI programs; use {}",
                     selected
                         .as_ref()
-                        .map_or(String::new(), |p| p.display().to_string())
+                        .map_or(String::new(), |p| p.display().to_string()),
+                    seats_file(env).map_or_else(
+                        || "the configuration-folder seats.env".into(),
+                        |p| p.display().to_string()
+                    )
                 ));
             }
         }
@@ -525,7 +544,12 @@ pub fn load(
                     .into_iter()
                     .filter(|(k, _)| configure::is_seat_key(k))
                 {
-                    if entries.iter().any(|(old, _)| old == &k) {
+                    if entries.iter().any(|(old, _)| old == &k)
+                        && !(k == "SQUAD_CLI_DAILY_MAX_CALLS"
+                            && launch
+                                .cap
+                                .is_some_and(|cap| v.parse::<u64>().is_ok_and(|n| cap < n)))
+                    {
                         notes.push(format!(
                             "{k} in {} is shadowed by {}",
                             selected
@@ -541,7 +565,13 @@ pub fn load(
             Err(_) => return Err(vec![ConfigError::EnvFileUnreadable(path)]),
         }
     }
+    let selected_path = selected
+        .as_ref()
+        .map_or(String::new(), |p| p.display().to_string());
     let mut cfg = from_entries_with_limits(&entries, env, selected, launch)?;
+    if let Some(cap) = launch.cap {
+        notes.push(format!("SQUAD_CLI_DAILY_MAX_CALLS: effective cap {}; launch-file cap {cap} from {selected_path} can only lower the configured allowance", cfg.cli.daily_max_calls));
+    }
     cfg.seat_notes = notes;
     cfg.env_trust = trust;
     Ok(cfg)
@@ -1132,15 +1162,46 @@ pub fn safer_calls(v: &str, default: u64) -> bool {
 }
 /// Atomically persist only CLI-seat keys to the caller-selected seats.env.
 pub fn save_seat_lines(path: &Path, lines: &[(String, String)]) -> std::io::Result<()> {
-    let mut text = String::new();
+    let old = match std::fs::read_to_string(path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
+    let mut updates = BTreeMap::new();
     for (k, v) in lines {
-        if !configure::is_seat_key(k) || v.contains(['\n', '\r', '"']) {
+        if !configure::is_seat_key(k)
+            || k.contains(['=', '\n', '\r'])
+            || v.contains(['\n', '\r', '"', '\\'])
+        {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
                 "Invalid seat line",
             ));
         }
-        text.push_str(&format!("{k}=\"{v}\"\n"));
+        updates.insert(k.as_str(), v.as_str());
+    }
+    let mut text = String::new();
+    let mut seen = std::collections::BTreeSet::new();
+    for line in old.lines() {
+        let key = line
+            .trim()
+            .strip_prefix("export ")
+            .unwrap_or(line.trim())
+            .split_once('=')
+            .map(|(k, _)| k.trim());
+        if let Some(key) = key.filter(|k| updates.contains_key(k)) {
+            if seen.insert(key.to_owned()) {
+                text.push_str(&format!("{key}=\"{}\"\n", updates[key]));
+            }
+        } else {
+            text.push_str(line);
+            text.push('\n');
+        }
+    }
+    for (k, v) in updates {
+        if !seen.contains(k) {
+            text.push_str(&format!("{k}=\"{v}\"\n"));
+        }
     }
     write_private(path, &text)
 }
@@ -1363,5 +1424,72 @@ mod seat_tests {
             crate::setup::drop_untrusted_lines(&own, "fixture-key"),
             (own, Vec::new())
         );
+    }
+    #[test]
+    fn saving_pin_lines_preserves_assignments_comments_and_other_pins() {
+        let t = tempfile::tempdir().unwrap();
+        let path = t.path().join("seats.env");
+        std::fs::write(&path, "# choices\nSQUAD_SEAT_GPT=codex\nSQUAD_LEADER_SEAT=claude\nSQUAD_CLI_CODEX_VERSION=old\nSQUAD_CLI_CLAUDE_VERSION=keep\n").unwrap();
+        save_seat_lines(
+            &path,
+            &[
+                ("SQUAD_CLI_CODEX_VERSION".into(), "new".into()),
+                ("SQUAD_CLI_CODEX_SHA256".into(), "hash".into()),
+            ],
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(path).unwrap(),
+            "# choices\nSQUAD_SEAT_GPT=codex\nSQUAD_LEADER_SEAT=claude\nSQUAD_CLI_CODEX_VERSION=\"new\"\nSQUAD_CLI_CLAUDE_VERSION=keep\nSQUAD_CLI_CODEX_SHA256=\"hash\"\n"
+        );
+    }
+    #[test]
+    fn extensionless_shebang_requires_interpreter_pin() {
+        let t = tempfile::tempdir().unwrap();
+        let bin = t.path().join("launcher");
+        std::fs::write(&bin, "#!/bin/sh\n").unwrap();
+        let values = [
+            ("SQUAD_CLI_CODEX_BIN".into(), bin.display().to_string()),
+            ("SQUAD_CLI_CODEX_SHA256".into(), "a".repeat(64)),
+            ("SQUAD_CLI_CODEX_VERSION".into(), "1".into()),
+        ]
+        .into();
+        let (_, cli) = configure::parse(&values, &[], Default::default()).unwrap();
+        assert!(cli.pins.is_empty());
+    }
+    #[test]
+    fn launch_cap_note_names_the_applied_limit() {
+        let c = load_fixture(
+            "SQUAD_CLI_DAILY_MAX_CALLS=5\n",
+            "SQUAD_CLI_DAILY_MAX_CALLS=20\n",
+            &[],
+            false,
+        );
+        assert_eq!(c.cli.daily_max_calls, 5);
+        assert!(
+            c.seat_notes.iter().any(|n| n.contains("cap 5")),
+            "{:?}",
+            c.seat_notes
+        );
+        assert!(
+            !c.seat_notes
+                .iter()
+                .any(|n| n.contains("DAILY_MAX_CALLS") && n.contains("shadowed"))
+        );
+    }
+    #[test]
+    fn invalid_cli_settings_show_the_accepted_values() {
+        for (key, value, expected) in [
+            (
+                "SQUAD_CLI_ON_FAILURE",
+                "banana",
+                "ask, fail, openrouter, fallbacks",
+            ),
+            ("SQUAD_CLI_CODEX_CONCURRENCY", "5", "1..=4"),
+        ] {
+            let values = [(key.into(), value.into())].into();
+            let errors = configure::parse(&values, &[], Default::default()).unwrap_err();
+            assert!(errors.iter().any(|e| e.to_string().contains(expected)));
+        }
     }
 }

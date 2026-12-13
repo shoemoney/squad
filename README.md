@@ -227,6 +227,10 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 - An attempt whose outcome is unknown (a dropped connection) is counted at its maximum.
 - A failed call is tried again on the same model, up to 3 attempts with a 5 s wait, then on each model in `SQUAD_FALLBACK_MODELS` (default `~anthropic/claude-haiku-latest`), 3 tries each. Errors a retry cannot change (HTTP 400, 401, 403, 404, 422) are not retried: the call goes straight to the next fallback with a plain line saying so, while 429, 5xx and timeouts keep their retries. The Squad Leader is tried 3 times and never falls back. The price screen shows the worst case of all of it ("up to $X extra, approved now"), every attempt counts against the daily cap at its real cost (worst case when unknown), and retrying stops if the cap would be passed. A fallback's PRD is saved as `<idea>-<member>-via-<fallback>.prd.md`.
 
+### Optional CLI seats (preview)
+
+Foundations, nothing enabled; OpenRouter stays the default. No CLI kind is admitted and no model call uses a CLI. Inspect the dark configuration with `squad doctor --seats`; see [CLI seats](docs/cli-seats.md).
+
 ## MCP server: every mode for coding agents
 
 `squad mcp` lets Claude Code, Codex, Cursor and any MCP client use Squad. Tools: `squad_plan_idea`,
@@ -266,7 +270,3 @@ cargo nextest run --workspace
 Earlier versions had many more features (modes, `run plan`, sessions). The MCP server is back, rebuilt on this engine. They were removed on purpose and live in git history on the branch `archive/full-squad-1.0`; `docs/steps/parked.md` lists what to bring back. The plan for this version is in `docs/steps/step-1.md`.
 
 License: Apache-2.0.
-
-### Optional CLI seats
-
-Foundations, nothing enabled; OpenRouter stays the default. No CLI kind is admitted and no model call uses a CLI. Inspect the dark configuration with `squad doctor --seats`; see [CLI seats](docs/cli-seats.md).

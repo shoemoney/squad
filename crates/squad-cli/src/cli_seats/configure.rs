@@ -1,4 +1,4 @@
-//! Pure syntax parsing; never inspects a binary or login directory.
+//! Seat syntax and pin completeness; reads launcher headers, never executes a program or reads login directories.
 use super::{CliKind, CliSettings, FailurePolicy, Pin, SeatMap, kinds::valid_model, member_seat};
 use crate::config::{ConfigError, Member, yolo_truthy};
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
@@ -156,11 +156,11 @@ pub fn parse(
             let runtime = field("RUNTIME_SHA256").map(str::to_owned);
             let interp = field("INTERP").map(PathBuf::from);
             let ih = field("INTERP_SHA256").map(str::to_owned);
-            // Filesystem-free parsing: scripts need explicit interpreter pins. Native launchers
-            // may later reveal a shebang, in which case pin_matches refuses an incomplete pin.
-            let script = bin
-                .extension()
-                .is_some_and(|e| matches!(e.to_str(), Some("js" | "py" | "sh")));
+            // Script suffixes and extensionless shebangs need explicit interpreter pins.
+            let script = super::detect::shebang(&bin).is_some()
+                || bin
+                    .extension()
+                    .is_some_and(|e| matches!(e.to_str(), Some("js" | "py" | "sh")));
             if (!script || interp.is_some() && ih.is_some())
                 && (kind.runtime_files(&bin).is_empty() || runtime.is_some())
                 && (interp.is_some() == ih.is_some())

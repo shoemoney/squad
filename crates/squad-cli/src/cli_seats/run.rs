@@ -34,13 +34,16 @@ impl Drop for Group {
             .status();
     }
 }
-async fn drain<R: tokio::io::AsyncRead + Unpin>(mut r: R, cap: usize) -> std::io::Result<Vec<u8>> {
-    let mut data = Vec::new();
+async fn drain<R: tokio::io::AsyncRead + Unpin>(
+    mut r: R,
+    data: &mut Vec<u8>,
+    cap: usize,
+) -> std::io::Result<()> {
     let mut block = [0; 8192];
     loop {
         let n = r.read(&mut block).await?;
         if n == 0 {
-            return Ok(data);
+            return Ok(());
         }
         if data.len() + n > cap {
             return Err(std::io::Error::other("CLI probe output cap exceeded"));
@@ -97,7 +100,7 @@ async fn supervise(
         ));
     }
     ws.recheck()?;
-    if !detect::pin_matches(pin) {
+    if !detect::pin_matches(ws.kind, pin) {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
             "CLI pin changed; confirm again",
@@ -165,11 +168,26 @@ async fn supervise(
         armed: true,
     };
     let work = async {
-        let (status, out, err) = tokio::try_join!(
-            group.child.wait(),
-            drain(stdout, 32 * 1024 * 1024),
-            drain(stderr, 64 * 1024)
-        )?;
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        let status;
+        {
+            let streams = async {
+                tokio::try_join!(
+                    drain(stdout, &mut out, 32 * 1024 * 1024),
+                    drain(stderr, &mut err, 64 * 1024)
+                )
+            };
+            tokio::pin!(streams);
+            tokio::select! {
+                r = &mut streams => { r?; status = group.child.wait().await?; }
+                r = group.child.wait() => {
+                    status = r?;
+                    // A background helper may retain the pipes after its leader exits.
+                    if let Ok(r) = tokio::time::timeout(Duration::from_millis(100), &mut streams).await { r?; }
+                }
+            }
+        }
         Ok::<_, std::io::Error>(Output {
             status,
             stdout: out,
@@ -191,7 +209,7 @@ async fn supervise(
         .await;
     let _ = group.child.wait().await;
     group.armed = false;
-    if !detect::pin_matches(pin) {
+    if !detect::pin_matches(ws.kind, pin) {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
             "CLI changed during the probe; confirm again",
@@ -346,7 +364,14 @@ mod cleanup_tests {
             let child_pid = t.path().join("pid");
             let script = t.path().join("fake-cli");
             let tail = if path == "exit" { "exit 0" } else { "wait" };
-            fs::write(&script,format!("#!/bin/sh\nsh -c 'trap \"\" TERM; exec sleep 60' >/dev/null 2>&1 &\necho $! > '{}'\n{tail}\n",child_pid.display())).unwrap();
+            fs::write(
+                &script,
+                format!(
+                    "#!/bin/sh\nsh -c 'trap \"\" TERM; exec sleep 60' &\necho $! > '{}'\n{tail}\n",
+                    child_pid.display()
+                ),
+            )
+            .unwrap();
             fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
             let interp = fs::canonicalize("/bin/sh").unwrap();
             let pin = Pin {
@@ -386,6 +411,7 @@ mod cleanup_tests {
                 )
                 .await
             });
+            let started = std::time::Instant::now();
             wait_file(&child_pid).await;
             let pid = fs::read_to_string(&child_pid)
                 .unwrap()
@@ -400,7 +426,10 @@ mod cleanup_tests {
             }
             let out = task.await;
             match path {
-                "exit" => assert!(out.unwrap().unwrap().status.success()),
+                "exit" => {
+                    assert!(out.unwrap().unwrap().status.success());
+                    assert!(started.elapsed() < Duration::from_secs(1));
+                }
                 "timeout" => assert_eq!(out.unwrap().unwrap_err().outcome, CliOutcome::Timeout),
                 "cancel" => assert_eq!(out.unwrap().unwrap_err().outcome, CliOutcome::Cancelled),
                 "drop" => assert!(out.unwrap_err().is_cancelled()),

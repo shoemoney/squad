@@ -69,6 +69,12 @@ mod tests {
             return;
         };
         let p = std::path::PathBuf::from(p);
+        let f = File::options().read(true).write(true).open(&p).unwrap();
+        assert!(matches!(
+            f.try_lock(),
+            Err(std::fs::TryLockError::WouldBlock)
+        ));
+        std::fs::write(p.with_extension("waiting"), "waiting").unwrap();
         let _guard = Guard::acquire(&p, &CancellationToken::new())
             .await
             .unwrap_or_else(|_| panic!("child lock"));
@@ -88,7 +94,13 @@ mod tests {
             .kill_on_drop(true)
             .spawn()
             .unwrap();
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        tokio::time::timeout(Duration::from_secs(3), async {
+            while !p.with_extension("waiting").exists() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
         assert!(child.try_wait().unwrap().is_none());
         assert!(!p.with_extension("acquired").exists());
         drop(guard);
