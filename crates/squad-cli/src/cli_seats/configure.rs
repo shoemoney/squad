@@ -100,7 +100,11 @@ pub fn parse(
         {
             errors.push(ConfigError::CliBin(format!("{prefix}INTERP")));
         }
-        if let Some(model) = field("MODEL") {
+        if field("MODEL").is_some() {
+            let model = values
+                .get(&format!("{prefix}MODEL"))
+                .map(String::as_str)
+                .unwrap_or_default();
             if valid_model(model) {
                 cli.models.insert(kind, model.into());
             } else {

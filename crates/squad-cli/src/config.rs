@@ -1282,6 +1282,7 @@ mod seat_tests {
             ("SQUAD_SEAT_NOBODY", "codex", 1),
             ("SQUAD_CLI_CODEX_BIN", "relative", 2),
             ("SQUAD_CLI_CODEX_MODEL", "--yolo", 3),
+            ("SQUAD_CLI_CODEX_MODEL", "model ", 3),
             ("SQUAD_CLI_ENV_PASS", "NODE_OPTIONS", 4),
         ] {
             let err = from_entries(&[(k.into(), v.into())], &env(t.path()), None).unwrap_err();

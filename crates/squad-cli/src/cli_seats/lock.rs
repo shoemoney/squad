@@ -64,27 +64,44 @@ mod tests {
         drop(g);
     }
     #[tokio::test]
+    async fn process_lock_worker() {
+        let Some(p) = std::env::var_os("SQUAD_TEST_LOCK_PATH") else {
+            return;
+        };
+        let p = std::path::PathBuf::from(p);
+        let _guard = Guard::acquire(&p, &CancellationToken::new())
+            .await
+            .unwrap_or_else(|_| panic!("child lock"));
+        std::fs::write(p.with_extension("acquired"), "acquired").unwrap();
+    }
+    #[tokio::test]
     async fn two_processes_serialize() {
-        use tokio::process::Command;
         let t = tempfile::tempdir().unwrap();
         let p = t.path().join("lock");
-        let g = Guard::acquire(&p, &CancellationToken::new())
+        let guard = Guard::acquire(&p, &CancellationToken::new())
             .await
             .unwrap_or_else(|_| panic!("lock"));
-        // The system flock takes the same OS lock as std::fs::File::try_lock.
-        let mut child = Command::new("flock")
-            .arg(&p)
-            .args(["/bin/echo", "acquired"])
-            .stdout(std::process::Stdio::piped())
+        let mut child = tokio::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "cli_seats::lock::tests::process_lock_worker"])
+            .env_clear()
+            .env("SQUAD_TEST_LOCK_PATH", &p)
+            .kill_on_drop(true)
             .spawn()
             .unwrap();
         tokio::time::sleep(Duration::from_millis(50)).await;
         assert!(child.try_wait().unwrap().is_none());
-        drop(g);
-        let out = tokio::time::timeout(Duration::from_secs(2), child.wait_with_output())
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(out.stdout, b"acquired\n");
+        assert!(!p.with_extension("acquired").exists());
+        drop(guard);
+        assert!(
+            tokio::time::timeout(Duration::from_secs(2), child.wait())
+                .await
+                .unwrap()
+                .unwrap()
+                .success()
+        );
+        assert_eq!(
+            std::fs::read(p.with_extension("acquired")).unwrap(),
+            b"acquired"
+        );
     }
 }

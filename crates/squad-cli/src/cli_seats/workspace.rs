@@ -34,11 +34,28 @@ fn unsafe_root(p: &Path) -> Error {
         ),
     )
 }
+// Resolve existing ancestors before appending a new suffix (e.g. macOS /var -> /private/var).
+fn resolved_path(path: &Path) -> Result<PathBuf, Error> {
+    if !path.is_absolute() {
+        return Err(unsafe_root(path));
+    }
+    for ancestor in path.ancestors() {
+        match fs::symlink_metadata(ancestor) {
+            Ok(_) => {
+                let base = fs::canonicalize(ancestor).map_err(|_| unsafe_root(ancestor))?;
+                return Ok(base.join(path.strip_prefix(ancestor).map_err(|_| unsafe_root(path))?));
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Err(unsafe_root(ancestor)),
+        }
+    }
+    Err(unsafe_root(path))
+}
 pub fn check_ancestors(root: &Path, real_home: &Path) -> Result<(), Error> {
     if !root.is_absolute() {
         return Err(unsafe_root(root));
     }
-    let home = fs::canonicalize(real_home).unwrap_or_else(|_| real_home.to_owned());
+    let home = resolved_path(real_home)?;
     if root.starts_with(&home) {
         return Err(unsafe_root(root));
     }
@@ -204,6 +221,11 @@ impl Workspace {
         real_home: &Path,
         keep: bool,
     ) -> Result<Self, Error> {
+        if fs::symlink_metadata(root).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(unsafe_root(root));
+        }
+        let resolved = resolved_path(root)?;
+        let root = resolved.as_path();
         check_ancestors(root, real_home)?;
         check_system(
             &kind

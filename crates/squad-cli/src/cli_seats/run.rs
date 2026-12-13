@@ -26,6 +26,7 @@ impl Drop for Group {
             return;
         }
         let _ = std::process::Command::new(self.kill)
+            .env_clear()
             .args(["-KILL", "--", &format!("-{}", self.pid)])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -178,11 +179,13 @@ async fn supervise(
     let result = tokio::select! {_ = cancel.cancelled()=>Err(workspace::Error::new(CliOutcome::Cancelled,"CLI probe cancelled")),r=tokio::time::timeout(budget,work)=> match r{Ok(Ok(o))=>Ok(o),Ok(Err(_))=>Err(workspace::Error::new(CliOutcome::Protocol,"CLI probe output failed or exceeded its cap")),Err(_)=>Err(workspace::Error::new(CliOutcome::Timeout,"CLI probe timed out"))}};
     let target = format!("-{pid}");
     let _ = Command::new(kill)
+        .env_clear()
         .args(["-TERM", "--", &target])
         .output()
         .await;
     let _ = tokio::time::timeout(Duration::from_millis(150), group.child.wait()).await;
     let _ = Command::new(kill)
+        .env_clear()
         .args(["-KILL", "--", &target])
         .output()
         .await;
@@ -259,6 +262,29 @@ mod tests {
     }
     #[tokio::test]
     async fn direct_spawn_ignores_runtime_path_and_strips_injection() {
+        if std::env::var_os("SQUAD_TEST_INJECTED").is_none() {
+            let out = tokio::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "cli_seats::run::tests::direct_spawn_ignores_runtime_path_and_strips_injection",
+                    "--nocapture",
+                ])
+                .env_clear()
+                .env("SQUAD_TEST_INJECTED", "1")
+                .env("NODE_OPTIONS", "inherited-canary")
+                .env("LD_PRELOAD", "")
+                .env("OPENROUTER_API_KEY", "synthetic-parent-key")
+                .env("PATH", "/usr/bin:/bin")
+                .output()
+                .await
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stdout)
+            );
+            return;
+        }
         let t = tempfile::tempdir().unwrap();
         let w = Workspace::scratch(
             super::super::CliKind::Codex,
@@ -270,7 +296,7 @@ mod tests {
         .unwrap();
         let w = std::sync::Arc::new(w);
         let script = t.path().join("env-cli");
-        fs::write(&script,"#!/usr/bin/env node\nprintf '%s\\n' \"${NODE_OPTIONS-unset}:${LD_PRELOAD-unset}:$PATH\"\n").unwrap();
+        fs::write(&script,"#!/usr/bin/env node\nprintf '%s\\n' \"${NODE_OPTIONS-unset}:${LD_PRELOAD-unset}:${OPENROUTER_API_KEY-unset}:$PATH\"\n").unwrap();
         fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
         let mut p = pin(&script);
         p.interp = Some(fs::canonicalize("/bin/sh").unwrap());
@@ -286,7 +312,7 @@ mod tests {
         .await
         .unwrap();
         let out = String::from_utf8(o.stdout).unwrap();
-        assert!(out.starts_with("unset:unset:"));
+        assert!(out.starts_with("unset:unset:unset:"));
         assert!(out.ends_with("/usr/bin:/bin\n"));
     }
 }

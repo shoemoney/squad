@@ -874,6 +874,14 @@ pub async fn stream_chat_flagged(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn openrouter_errors_have_no_cli_outcome() {
+        assert!(
+            super::CallError::new("fixture", super::Sent::No)
+                .cli
+                .is_none()
+        );
+    }
     use super::*;
     use serde_json::json;
 
