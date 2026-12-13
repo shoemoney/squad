@@ -7351,24 +7351,32 @@ mod seat_tests {
     }
     #[test]
     fn proof_choices_retry_the_same_writer_or_keep_its_openrouter_model() {
-        for number in ['1', '2', '3'] {
-            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-            let mut app = App::new(Look::plain(), vec![], tx);
-            let mut p = problem("writer");
-            p.proof = true;
-            app.engine(Ev::SeatIssue {
-                kind: Kind::Retry(2),
-                problems: vec![p],
-            });
-            app.key_seat(KeyEvent::new(KeyCode::Char(number), KeyModifiers::NONE));
-            match number {
-                '1' => assert!(
-                    matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::Prove {kind:Kind::Retry(2),seat,cli:crate::cli_seats::CliKind::Muse}) if seat=="member:writer")
-                ),
-                '2' => assert!(
-                    matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {seat,..}) if seat=="member:writer")
-                ),
-                _ => assert!(rx.try_recv().is_err()),
+        for cancelled in [false, true] {
+            for number in ['1', '2', '3'] {
+                let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+                let mut app = App::new(Look::plain(), vec![], tx);
+                let mut p = problem("writer");
+                p.proof = true;
+                if cancelled {
+                    p.outcome = crate::cli_seats::health::CliOutcome::Cancelled;
+                }
+                app.engine(Ev::SeatIssue {
+                    kind: Kind::Retry(2),
+                    problems: vec![p],
+                });
+                app.key_seat(KeyEvent::new(KeyCode::Char(number), KeyModifiers::NONE));
+                match (cancelled, number) {
+                    (false, '1') | (true, '2') => assert!(
+                        matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::Prove {kind:Kind::Retry(2),seat,cli:crate::cli_seats::CliKind::Muse}) if seat=="member:writer")
+                    ),
+                    (false, '2') | (true, '3') => assert!(
+                        matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {seat,..}) if seat=="member:writer")
+                    ),
+                    _ => {
+                        assert!(rx.try_recv().is_err());
+                        assert_eq!(app.screen, app.input_screen());
+                    }
+                }
             }
         }
     }
