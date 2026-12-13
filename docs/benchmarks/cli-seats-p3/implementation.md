@@ -1,74 +1,34 @@
 # Phase 3 review fixes
 
-Branch `feat/cli-seats-p3`. Evidence for this fix round is outside the repository
-at `/data/cache/cli-seats/evidence-p3-r2/`. The previous attempted-pair records
-remain historical evidence; the ten new complete-pipeline pairs supersede their
-incomplete-run comparison.
+Branch `feat/cli-seats-p3`. Current raw evidence is exclusively outside the
+repository at `/data/cache/cli-seats/evidence-p3-r3/`; historical evidence remains
+in `evidence-p3-r2/` and `evidence-p3/`. The [measurement report](README.md)
+separates small and default rosters and supersedes the earlier joint-stage
+quality judgments. The original records remain archival evidence.
 
-| Finding | Implementation and verification |
+| Finding | Implementation and check |
 | --- | --- |
-| P1 | The late complete-prompt check consults remembered provider overflow. `phase3_late_check_remembers_provider_overflow_below_token_limit` uses a real fake-provider Overflow and a complete ruling prompt with findings below the configured limit. |
-| P2 | A paid transition counts after hold reservation and actual dispatch. `phase3_fallback_count_requires_hold_and_dispatch` covers refused holds, skipped calls and one actually dispatched paid fallback. |
-| P3 | Re-approving a stage replaces its saved estimate. `phase3_run_estimates_accumulate_approved_stages_only` approves combine twice and checks the record stays identical. |
-| P4 | Callers construct each approved paid chain once; `run_chain` walks that chain. Member, combine and attack/ruling policy tests exercise real dispatch. CLI step labels remain distinct from the paid own-model step. |
-| P5 | Keep the later-stage counterfactual and expose `stages.laterCounterfactualTypicalUsd` in the MCP estimate only when seats are configured. It describes the estimate required by the plan without changing no-seat responses. |
-| P6 | `Turn::finish` explicitly saves after success/error/cancellation cleanup. No record destructor performs file I/O. Record-write locks recover poisoned guards. `phase3_cancelled_cli_turn_is_explicitly_recorded` waits for the saved cancellation. |
-| P7 | `requiredFlagContract` and `planLoginRequired` name approved requirements, rather than claiming a refused call checked them. Dispatch, outcome and framing describe the actual call separately. Metadata contains no prompts, secrets or machine paths. |
-| P8 | Stage baselines use actual OpenRouter cache warmth, not a shared configured member model. `phase3_routed_member_does_not_warm_openrouter_leader_baseline` distinguishes cold and warm prices with a nonempty pack. |
-| P9 | Restore exact catalog-error text and explicit 0644 run-file mode. `phase3_unrouted_run_json_keeps_original_mode`; all eight fixtures in `goldens.json` are byte-identical to origin/main. |
-| P10 | `phase3_later_attack_respects_off_and_overflow_and_unlisted_models` runs real fake-CLI attacks to Overflow, then sends `SeatCommand::UseOpenRouter` through the engine and verifies the peer's remembered overflow on the next Blow quote. No direct choice/overflow-state mutations. |
-| P11 | Guarded Muse proofs, with Contributor mode off, establish the 60,000 combined estimated-token cap. See `muse-cap-admission.json`. Before writers start, expected combine size is checked and a priced leader route, fewer writers and Cancel are offered. `phase3_leader_capacity_choice_precedes_writer_dispatch`, `phase3_fewer_writers_reprices_without_starting_any_writer`, and `phase3_doctor_warns_when_ready_leader_cap_cannot_fit_default_combine` cover the flow. Overrides only lower the cap. |
+| Q1 | `cli-seats-run` requires `default` or `small`, records the complete roster, and changes routing without changing the selected default members. Capacity choices record mixed routing when OpenRouter takes the Squad Leader and ruling. The idea pair retains its failed late-capacity attempt and uses the conservative 16,000-token idea writer allowance to exercise the real up-front OpenRouter choice on a fresh full attempt. Both attempt folders and every cost remain counted. Each new pair has a saved pre-pair Muse usage check; the runner enforces the paid and turn caps and strict washout. See the three default-roster pair records and their raw summaries. |
+| Q2 | The committed quality script judges writers and effective final Ultimate in separate calls, both seeded randomized label orders, using plan-billed Gemini CLI 0.73.0 (`gemini-3.8-flash`, read-only plan mode) and Codex CLI 0.177.4 (`gpt-6.1-sol`, low reasoning, read-only sandbox). CLI name/version identifies the judge; failed CLI calls can use one explicitly recorded cheap OpenRouter replacement. Every call retains task/artifact hashes, labels, usage, scores and bill. The report gives per-pair and aggregate scores, order/judge agreement and the agreed-order subset. `QualityGate` covers task isolation, separate artifacts, label reversal, mapping and agreement. |
+| Q3 | `cli-savings-ab.py`, `cli-savings-export.py` and `cli-savings-quality.py` are the actual scripts used. `historical-reproduction.json` proves all ten r2 records reproduce byte for byte; `reproduction.json` does the same for the thirteen new exports. The report names frozen annotations in the two earliest schema-1 archival files. Seventeen offline Python tests cover washout, input identity, failed-attempt bills, secret-field exclusion and judging. |
+| Q4 | The benchmark report is rebuilt from exported raw records, with separate roster tables, median/range/aggregate savings, per-pair quality, retained v1s and every failure/repair. Root README, CHANGELOG and the CLI guide describe the measured scope, actual runner options and checked seat fields. |
+| Q5 | Remove the unconditional chmod. `phase3_unrouted_run_json_keeps_original_mode` runs isolated test processes under 022 and 077 umasks and compares `run.json` with main's plain `std::fs::write`; 077 yields 0600. |
+| Q6 | An unrouted Squad Leader calls `catalog.priced` before combine prompt construction, preserving main's error and timing. `phase3_no_seats_unpriced_leader_error_matches_catalog_at_combine`; all eight no-seat goldens remain byte-identical to origin/main. |
+| Q7 | A terminal CLI failure names its seat, CLI, outcome, named OpenRouter takeover model and the upper bound for up to three tries. It never invents HTTP 0. `phase3_member_paid_policy_and_bound_are_once_per_seat` checks the actual takeover event and plain rendering; `cli_fallback_takeover_keeps_seat_outcome_model_and_price` covers plain text. |
+| Q8 | Omit `stages.laterCounterfactualTypicalUsd` when MCP forces seats off. `seats_forced_off_quote_omits_later_counterfactual_field` checks the MCP response; `phase3_seats_off_engine_estimate_omits_counterfactual` checks the engine event. |
+| Q9 | Exclude skipped members from combine stand-ins, attack quotes and both later-cost calculations. `phase3_skipped_writer_is_excluded_from_later_estimates` checks lower estimates, excludes the attack and proves a skipped unlisted model cannot poison pricing. |
+| Q10 | Doctor and engine use `cli_seats::plan::combine_fits` and `expected_writer_chars` for the capacity decision. Idea mode uses the 16,000-token writer fit allowance after the measured 61,897-token default combine exceeded the old typical assumption; code modes retain their 4,600-token typical size. Doctor offers Squad Leader/ruling on OpenRouter, fewer writers or a lower configured roster. `phase3_doctor_warns_when_ready_leader_cap_cannot_fit_default_combine` and `phase3_leader_capacity_choice_precedes_writer_dispatch` and `phase3_default_idea_capacity_routes_before_any_writer`. |
+| Q11 | `SeatProblem.leader_capacity_writers` selects capacity recovery; no message matching. One option builder supplies both numbered explanation and real menu, including Back at two writers. The route names Squad Leader **and ruling**; price notes use Squad Leader. `phase3_upfront_capacity_cancel_and_minimum_roster_have_working_exits`, `phase3_leader_options_fit_80x24_with_long_refusals`, and `web_leader_capacity_lists_match_typed_roster_options`. |
+| Q12 | `record::seat_record` is the only per-seat builder. Health provides checked `flags_ok` and `auth`; supervisor refusal outcomes update changed login/flag values. `phase3_combine_uses_framed_cli_parser_and_no_paid_request` checks all three actual seats and the exact six-field contract; `real_approved_cli_run_records_seats_and_old_folders_still_open` covers initial records and old folders. |
+| Q13 | Case 14b runs the same real engine session from a CLI quota failure through consented member Retry, combine and the later OpenRouter attack: `choosing_openrouter_for_retry_prices_one_member_in_the_same_folder`. Case 22b starts with an actual writer Overflow, then refuses the next-stage attack without another spawn: `case_22b_writer_overflow_refuses_next_stage_attack_without_spawn`. The takeover and all-seat contract tests are listed above. |
 
-The cap uses Squad's estimator, not Muse's native count. The largest input proof
-reported 100,955 native input tokens and 15,809 output tokens, with a complete
-13,040-word answer and valid completion/nonce markers. Its input estimates at
-82,208 Squad tokens; the chosen combined cap leaves substantial margin.
+The historical Muse cap proof remains in [muse-cap-admission.json](muse-cap-admission.json).
+Its passing long-answer proof establishes the 60,000 combined Squad-estimated
+limit; overrides only lower it. The failed requested-length repeat remains
+failed evidence. No extra capacity-proof model calls were made this round.
 
-Turn records retain Muse-reported input/output/cache-read usage. Unreported
-cache writes remain null. `phase3_muse_usage_retains_reported_tokens_without_inventing_cache_writes`
-covers this distinction. `muse_reported_usage_survives_rejected_nonce_framing` also preserves reported usage when framing is rejected. Earlier first-arm framing refusals lack usage in their receipts; those fields remain null.
-
-Linux workspace validation currently passes 905 tests, zero failures, seven
-existing skips. Strict workspace/all-target Clippy and fmt pass. Native macOS
-and hosted CI have not been rerun. No PR has been opened.
-
-The benchmark harness can retry one failed writer through the normal engine
-command, retaining successful PRDs and prior costs. Its explicit partial-folder
-loader is separate from the product open action, which still requires two PRDs.
-`partial_repair_restores_one_writer_and_costs_without_inventing_a_prd` and
-`measurement_save_preserves_code_metadata_for_real_engine_restore` cover those
-measurement repairs. A resumed code run verifies that the source and saved pack
-are byte-identical before restoring missing legacy metadata. The coordinator
-starts its washout from the repaired arm's final actual call, not its first
-failed attempt. Ruling retries use the normal Blow flow and rerun the attacks.
-
-At the minimum two-writer roster the capacity menu offers Back to change the CLI cap, rather than an ineffective fewer-writers action. `phase3_upfront_capacity_cancel_and_minimum_roster_have_working_exits` checks both that boundary and Cancel.
-
-## Complete-pipeline measurement (P12–P14)
-
-P12: Ten matched pairs completed, four idea, three feature and three code review.
-Each arm ran two writers, combine, attacks and ruling. Every second-arm start
-was over one hour after the first arm’s last pack call/end; pair JSON records
-both starts, matched task/pack hashes, stage costs and every call. Total paid
-spend including judges was $9.814586; 74 Muse turns include eight capacity
-proofs. All-Muse routing was used, not a mixed leader arm. The two-writer scope
-is explicit and does not establish the default five-writer result.
-
-P13: Twenty retained anonymous judge calls compared writers and effective final
-Ultimates in both swapped label orders. Mean A/B scores were 7.85/7.55 for both
-sets; orders agreed on three of ten pairs. Eighteen arms saved v2. Two Muse arms
-retained v1 after rejected rewrites and failed the required idea-master section
-check. Feature’s 11-section check passed 18/18 primary documents. Word counts,
-missing sections, repairs and every failure are retained; no quality-equivalence
-claim is made.
-
-P14: The benchmark README, root README and CHANGELOG are rebuilt from raw
-records. `r2-pair-1.json` through `r2-pair-10.json` contain sanitized receipts;
-raw PRDs, logs and judging bodies remain exclusively outside git. Cache nulls
-mean unreported, not zero. The final evidence/diff secret scan found zero hits;
-eight golden fixtures remain byte-identical and all Rust source hashes match
-the tested code at `f6ad42011`.
-
-Twelve earlier judgments with an extra intermediate combine in the writer bundle
-were superseded, preserved and billed. The corrected selector requires exactly
-the two roster writers; all affected both-order judgments were rerun.
+Required gates are `cargo fmt --check`, strict workspace/all-target Clippy,
+workspace Nextest, unchanged no-seat goldens, Python tests and a zero-hit live-key
+scan of evidence and diff. Exact logs and source hashes are in the external
+current evidence directory. No tests were weakened to pass. Native macOS and
+hosted CI are outside this Linux gate; no PR was opened.

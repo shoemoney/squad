@@ -1,0 +1,1895 @@
+{
+  "schemaVersion": 3,
+  "round": 2,
+  "pair": 8,
+  "mode": "feature",
+  "task": "todo",
+  "taskInput": {
+    "pair": 8,
+    "ideaSha256": "c535332cf9cd2c2a82a36220c141ecf70d8c5e4c244751cff1adcaf06e6643d8",
+    "files": {
+      "README.md": "95c818067daca9139b22dfeedada4ddd9a70e1ce5568fef4823db563793b9f9d",
+      "app.py": "ee79f319ef7ddf5f8e1a9736895b4e9ed0b23219bbfd4fdb1988d3e2e55c2210"
+    }
+  },
+  "firstArm": "B",
+  "roster": [
+    {
+      "nick": "gemini",
+      "model": "~google/gemini-neon-latest"
+    },
+    {
+      "nick": "gpt",
+      "model": "~openai/gpt-sol-latest"
+    }
+  ],
+  "leader": "~anthropic/claude-opus-latest",
+  "openrouterMembers": [
+    "~google/gemini-neon-latest",
+    "~openai/gpt-sol-latest"
+  ],
+  "cliVersion": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+  "cliPromptTokenLimit": 60000,
+  "arms": {
+    "A": {
+      "label": "OpenRouter",
+      "startedAt": "2026-12-13T16:07:38.900109214+00:00",
+      "coordinatorStartedAt": "2026-12-13T16:07:38.881679+00:00",
+      "endedAt": "2026-12-13T16:11:52.683737682+00:00",
+      "lastPackCallEndedAt": "2026-12-13T16:11:52.682582451+00:00",
+      "lastCallEndedAt": "2026-12-13T16:11:52.682582451+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 778929,
+      "maxUsd": 8,
+      "stageMicros": {
+        "writers": 172614,
+        "combine": 307076,
+        "attacks": 106691,
+        "ruling": 192548
+      },
+      "stageUsd": {
+        "writers": 0.172614,
+        "combine": 0.307076,
+        "attacks": 0.106691,
+        "ruling": 0.192548
+      },
+      "cliCalls": 0,
+      "openrouterCalls": 6,
+      "seatFallbacks": 0,
+      "failures": [],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 0,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [],
+      "resumedAttempts": 0,
+      "wordCounts": {
+        "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md": 2863,
+        "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md": 2522,
+        "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md": 3147,
+        "add-a-mark-done-operation-to-a-local-newfeature-ultimate.prd.md": 2841,
+        "add-a-mark-done-operation-to-a-local-newfeature.prd.md": 3147
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 2863
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 2522
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 3147
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate.prd.md",
+          "missingSections": [],
+          "words": 2841
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature.prd.md",
+          "missingSections": [],
+          "words": 3147
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 2863
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 2522
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 3147
+        }
+      ],
+      "turns": [
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 46236,
+          "promptTokens": 1327,
+          "completionTokens": 4292,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 1324,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:08:27.117505839+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 126378,
+          "promptTokens": 1421,
+          "completionTokens": 8141,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:08:51.741871469+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 307076,
+          "promptTokens": 17699,
+          "completionTokens": 11814,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:10:29.760646928+00:00"
+        },
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 23936,
+          "promptTokens": 6371,
+          "completionTokens": 801,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 6368,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:10:39.845056483+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 82755,
+          "promptTokens": 6845,
+          "completionTokens": 4148,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:11:04.046321473+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 192548,
+          "promptTokens": 12122,
+          "completionTokens": 7203,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T16:11:52.682582451+00:00"
+        }
+      ],
+      "actualIdeaSha256": "c535332cf9cd2c2a82a36220c141ecf70d8c5e4c244751cff1adcaf06e6643d8",
+      "packSha256": "f1d3565c0e5f826109334036c9399d397d73d3f25156b730da026fd33bd665f6",
+      "unknownCostStages": [],
+      "stopReason": "completed"
+    },
+    "B": {
+      "label": "Muse writers, attackers and leader",
+      "startedAt": "2026-12-13T15:00:22.485255950+00:00",
+      "coordinatorStartedAt": "2026-12-13T15:00:22.482626+00:00",
+      "endedAt": "2026-12-13T15:06:17.096470679+00:00",
+      "lastPackCallEndedAt": "2026-12-13T15:06:17.086962285+00:00",
+      "lastCallEndedAt": "2026-12-13T15:06:17.086962285+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 0,
+      "maxUsd": 8,
+      "stageMicros": {
+        "writers": 0,
+        "combine": 0,
+        "attacks": 0,
+        "ruling": 0
+      },
+      "stageUsd": {
+        "writers": 0.0,
+        "combine": 0.0,
+        "attacks": 0.0,
+        "ruling": 0.0
+      },
+      "cliCalls": 9,
+      "openrouterCalls": 0,
+      "seatFallbacks": 0,
+      "failures": [
+        {
+          "model": "cli:muse",
+          "seat": "leader",
+          "outcome": "answer format not recognized",
+          "dispatched": true,
+          "endedAt": "2026-12-13T15:02:54.246435+00:00",
+          "framing": "invalid"
+        }
+      ],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 0,
+        "blowReruns": 1,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [],
+      "resumedAttempts": 1,
+      "wordCounts": {
+        "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md": 3762,
+        "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md": 2859,
+        "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md": 6725,
+        "add-a-mark-done-operation-to-a-local-newfeature-ultimate.prd.md": 5645,
+        "add-a-mark-done-operation-to-a-local-newfeature.prd.md": 6725
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 3762
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 2859
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 6725
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate.prd.md",
+          "missingSections": [],
+          "words": 5645
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature.prd.md",
+          "missingSections": [],
+          "words": 6725
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 3762
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 2859
+        },
+        {
+          "complete": true,
+          "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 6725
+        }
+      ],
+      "turns": [
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 20181,
+          "completionTokens": 5364,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T15:00:45.338188938+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 20178,
+          "completionTokens": 6594,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T15:01:06.487333569+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "leader",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 31525,
+          "completionTokens": 13779,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T15:01:43.456646535+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 29082,
+          "completionTokens": 4830,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T15:02:10.479042068+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 29076,
+          "completionTokens": 4559,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T15:02:31.610335298+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": null,
+          "seat": "leader",
+          "outcome": "answer format not recognized",
+          "costMicros": 0,
+          "promptTokens": null,
+          "completionTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T15:02:54.246435+00:00",
+          "framing": "invalid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 29085,
+          "completionTokens": 3866,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T15:05:23.703129795+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 29079,
+          "completionTokens": 4770,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T15:05:46.392606356+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "leader",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 31702,
+          "completionTokens": 13589,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T15:06:17.086962285+00:00",
+          "framing": "valid"
+        }
+      ],
+      "actualIdeaSha256": "c535332cf9cd2c2a82a36220c141ecf70d8c5e4c244751cff1adcaf06e6643d8",
+      "packSha256": "f1d3565c0e5f826109334036c9399d397d73d3f25156b730da026fd33bd665f6",
+      "unknownCostStages": [],
+      "stopReason": "completed"
+    }
+  },
+  "washoutSeconds": 3681.813147,
+  "washoutFrom": "last pack call",
+  "sameSavedPack": true,
+  "sameSavedIdea": true,
+  "comparableCompletePipeline": true,
+  "bothFinalArtifactsPassSections": true,
+  "completePipelineSavingPct": 100.0,
+  "blindQuality": {
+    "status": "judged",
+    "rows": [
+      {
+        "stage": "writers",
+        "meanScores": {
+          "A": 9.125,
+          "B": 8.0
+        },
+        "perJudgeMeanScores": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": {
+            "A": 9.1,
+            "B": 8.1
+          },
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": {
+            "A": 9.149999999999999,
+            "B": 7.9
+          }
+        },
+        "orderAgreement": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": true,
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": true
+        },
+        "bothJudgesOrderAgreed": true,
+        "judgeAgreement": true,
+        "agreedWinner": "A"
+      },
+      {
+        "stage": "ultimate",
+        "meanScores": {
+          "A": 9.4,
+          "B": 8.5
+        },
+        "perJudgeMeanScores": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": {
+            "A": 9.8,
+            "B": 8.95
+          },
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": {
+            "A": 9.0,
+            "B": 8.05
+          }
+        },
+        "orderAgreement": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": true,
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": true
+        },
+        "bothJudgesOrderAgreed": true,
+        "judgeAgreement": true,
+        "agreedWinner": "A"
+      }
+    ],
+    "costMicros": 0,
+    "receipts": [
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "5977c82b063ace0c2d6e132c21f1b456305dea237f48b53cd73165054076278b",
+        "startedAt": "2026-12-13T17:49:24.577866+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+              "sha256": "cd8365ff56e0ca635b14b6020343d39cfeaf96e7c29f41c09a379a8e9d7c6f83"
+            },
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+              "sha256": "ff23c071adb5198d49e944b100b8c11c75bee6e9c187b3915d7f1ceef744775f"
+            }
+          ],
+          "B": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+              "sha256": "963a24c9232ebfddf388b72c1237ec2ed81c18ed23152ec01774c097a086f14e"
+            },
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+              "sha256": "c8dc1628f61b2aa6aa7408e11972d7ce43eb442e4165a6f04a0bc20246060934"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9,
+          "Y": 8,
+          "winner": "X",
+          "reason": "X delivers higher technical rigor across both alternatives, including atomic replacement edge cases (handle closure and decoder hooks) and fixing ID collisions in add; Y2 leaves add susceptible to duplicate ID collisions and underspecifies atomic temp file generation."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 21930,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 33329,
+                "prompt": 33329,
+                "candidates": 62,
+                "total": 36512,
+                "cached": 0,
+                "thoughts": 3121,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 1,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 21930,
+                  "tokens": {
+                    "input": 33329,
+                    "prompt": 33329,
+                    "candidates": 62,
+                    "total": 36512,
+                    "cached": 0,
+                    "thoughts": 3121,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 0,
+            "totalSuccess": 0,
+            "totalFail": 0,
+            "totalDurationMs": 0,
+            "totalDecisions": {
+              "accept": 0,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {}
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T17:49:53.428364+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "dbdc2e6098e1486d0a34bc3c6b7c339c6e424752b3d2f25b30d536bf723f8a26",
+        "startedAt": "2026-12-13T17:49:53.429591+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+              "sha256": "cd8365ff56e0ca635b14b6020343d39cfeaf96e7c29f41c09a379a8e9d7c6f83"
+            },
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+              "sha256": "ff23c071adb5198d49e944b100b8c11c75bee6e9c187b3915d7f1ceef744775f"
+            }
+          ],
+          "B": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+              "sha256": "963a24c9232ebfddf388b72c1237ec2ed81c18ed23152ec01774c097a086f14e"
+            },
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+              "sha256": "c8dc1628f61b2aa6aa7408e11972d7ce43eb442e4165a6f04a0bc20246060934"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 8.2,
+          "Y": 9.2,
+          "winner": "Y",
+          "reason": "Y's alternatives demonstrate superior engineering rigor; particularly Y Alternative 2, which eliminates the TOCTOU race in load, rejects duplicate JSON keys and constants via parser hooks, and verifies atomic commit boundaries, whereas X Alternative 2 keeps a collision-prone ID generator in add and uses fixed temp file naming."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 49766,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 33305,
+                "prompt": 33305,
+                "candidates": 82,
+                "total": 39691,
+                "cached": 0,
+                "thoughts": 6304,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 1,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 49766,
+                  "tokens": {
+                    "input": 33305,
+                    "prompt": 33305,
+                    "candidates": 82,
+                    "total": 39691,
+                    "cached": 0,
+                    "thoughts": 6304,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 0,
+            "totalSuccess": 0,
+            "totalFail": 0,
+            "totalDurationMs": 0,
+            "totalDecisions": {
+              "accept": 0,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {}
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T17:50:49.415128+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "5977c82b063ace0c2d6e132c21f1b456305dea237f48b53cd73165054076278b",
+        "startedAt": "2026-12-13T17:46:19.800481+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+              "sha256": "cd8365ff56e0ca635b14b6020343d39cfeaf96e7c29f41c09a379a8e9d7c6f83"
+            },
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+              "sha256": "ff23c071adb5198d49e944b100b8c11c75bee6e9c187b3915d7f1ceef744775f"
+            }
+          ],
+          "B": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+              "sha256": "963a24c9232ebfddf388b72c1237ec2ed81c18ed23152ec01774c097a086f14e"
+            },
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+              "sha256": "c8dc1628f61b2aa6aa7408e11972d7ce43eb442e4165a6f04a0bc20246060934"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9.1,
+          "Y": 7.5,
+          "winner": "X",
+          "reason": "X averages stronger correctness, coverage, implementation detail, and testability: it addresses sparse-ID allocation and broader write-failure injection; its second alternative also rejects duplicate JSON keys. Y's first alternative unnecessarily rejects blank titles and omits writer-side validation; its second retains collision-prone ID allocation. Both ground their plans in the provided source."
+        },
+        "usage": {
+          "input_tokens": 37676,
+          "cached_input_tokens": 10240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 153,
+          "reasoning_output_tokens": 59
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T17:46:30.933996+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "dbdc2e6098e1486d0a34bc3c6b7c339c6e424752b3d2f25b30d536bf723f8a26",
+        "startedAt": "2026-12-13T17:46:30.935755+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+              "sha256": "cd8365ff56e0ca635b14b6020343d39cfeaf96e7c29f41c09a379a8e9d7c6f83"
+            },
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+              "sha256": "ff23c071adb5198d49e944b100b8c11c75bee6e9c187b3915d7f1ceef744775f"
+            }
+          ],
+          "B": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+              "sha256": "963a24c9232ebfddf388b72c1237ec2ed81c18ed23152ec01774c097a086f14e"
+            },
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+              "sha256": "c8dc1628f61b2aa6aa7408e11972d7ce43eb442e4165a6f04a0bc20246060934"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 8.3,
+          "Y": 9.2,
+          "winner": "Y",
+          "reason": "Y averages stronger correctness, implementation detail, and testability: its second alternative specifies strict decoding, cleanup-error handling, and commit-boundary tests. X covers the core task well, but adds an unnecessary title restriction in one alternative and retains collision-prone add IDs in the other. Both ground their plans in the supplied code."
+        },
+        "usage": {
+          "input_tokens": 37676,
+          "cached_input_tokens": 12672,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 177,
+          "reasoning_output_tokens": 86
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T17:46:42.725788+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "startedAt": "2026-12-13T17:37:03.301655+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+              "sha256": "9f8a8b46e7f4f7dbb3600c090056ff6c42440f927c601e85895b17a74e0afe18"
+            }
+          ],
+          "B": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+              "sha256": "f20ea709dfacbbeb37c5f7c2d8af50dce7278afd100c0da50d64ea87fc83d2d3"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9,
+          "Y": 10,
+          "winner": "Y",
+          "reason": "Y exhibits superior scope control by avoiding unnecessary symlink/permission handling, implements truly strict JSON validation (rejecting duplicate keys and NaN via parser hooks), and cleanly separates argument errors from schema errors."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 30335,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 28672,
+                "prompt": 28672,
+                "candidates": 63,
+                "total": 33215,
+                "cached": 0,
+                "thoughts": 4480,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 1,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 30335,
+                  "tokens": {
+                    "input": 28672,
+                    "prompt": 28672,
+                    "candidates": 63,
+                    "total": 33215,
+                    "cached": 0,
+                    "thoughts": 4480,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 0,
+            "totalSuccess": 0,
+            "totalFail": 0,
+            "totalDurationMs": 0,
+            "totalDecisions": {
+              "accept": 0,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {}
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T17:37:36.237795+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "startedAt": "2026-12-13T17:37:36.237923+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+              "sha256": "9f8a8b46e7f4f7dbb3600c090056ff6c42440f927c601e85895b17a74e0afe18"
+            }
+          ],
+          "B": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+              "sha256": "f20ea709dfacbbeb37c5f7c2d8af50dce7278afd100c0da50d64ea87fc83d2d3"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9.6,
+          "Y": 8.9,
+          "winner": "X",
+          "reason": "X eliminates the TOCTOU read race in load(), enforces strict JSON parsing against duplicate keys and non-standard constants, and cleanly separates argument validation from schema errors."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 32032,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 28660,
+                "prompt": 28660,
+                "candidates": 53,
+                "total": 32694,
+                "cached": 0,
+                "thoughts": 3981,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 1,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 32032,
+                  "tokens": {
+                    "input": 28660,
+                    "prompt": 28660,
+                    "candidates": 53,
+                    "total": 32694,
+                    "cached": 0,
+                    "thoughts": 3981,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 0,
+            "totalSuccess": 0,
+            "totalFail": 0,
+            "totalDurationMs": 0,
+            "totalDecisions": {
+              "accept": 0,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {}
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-13T17:38:10.922013+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "startedAt": "2026-12-13T17:22:44.269367+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+              "sha256": "9f8a8b46e7f4f7dbb3600c090056ff6c42440f927c601e85895b17a74e0afe18"
+            }
+          ],
+          "B": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+              "sha256": "f20ea709dfacbbeb37c5f7c2d8af50dce7278afd100c0da50d64ea87fc83d2d3"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 8.3,
+          "Y": 9.0,
+          "winner": "Y",
+          "reason": "Both cover ID preservation, idempotence, validated atomic writes and source-grounded integration. Y provides stricter JSON decoding and stronger failure-injection tests across write, fsync and replace. X misses duplicate JSON keys and adds substantial metadata and symlink scope; Y's unsupported schedule estimates are a minor grounding weakness."
+        },
+        "usage": {
+          "input_tokens": 32989,
+          "cached_input_tokens": 12544,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 140,
+          "reasoning_output_tokens": 51
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T17:22:54.866518+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "startedAt": "2026-12-13T17:22:54.867413+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+              "sha256": "9f8a8b46e7f4f7dbb3600c090056ff6c42440f927c601e85895b17a74e0afe18"
+            }
+          ],
+          "B": [
+            {
+              "file": "add-a-mark-done-operation-to-a-local-newfeature-ultimate-v2.prd.md",
+              "sha256": "f20ea709dfacbbeb37c5f7c2d8af50dce7278afd100c0da50d64ea87fc83d2d3"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9,
+          "Y": 7.8,
+          "winner": "X",
+          "reason": "X gives stronger strict validation, explicitly rejecting duplicate JSON keys and nonstandard constants, plus broader failure-injection tests and precise cleanup. Y covers core behavior well but accepts duplicate keys and leaves closing temporary files on early failures unspecified; its permission and symlink additions broaden scope."
+        },
+        "usage": {
+          "input_tokens": 32989,
+          "cached_input_tokens": 10240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 125,
+          "reasoning_output_tokens": 47
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-13T17:23:04.329302+00:00"
+      }
+    ]
+  },
+  "supersededJudgments": [
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:12:03.349392+00:00",
+      "costMicros": 5998,
+      "usage": {
+        "prompt_tokens": 59684,
+        "completion_tokens": 75,
+        "total_tokens": 59759,
+        "cost": 0.0059984,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0059984,
+          "upstream_inference_prompt_cost": 0.0059684,
+          "upstream_inference_completions_cost": 3e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "endedAt": "2026-12-13T16:12:04.336102+00:00"
+    },
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:12:04.342645+00:00",
+      "costMicros": 6009,
+      "usage": {
+        "prompt_tokens": 59684,
+        "completion_tokens": 102,
+        "total_tokens": 59786,
+        "cost": 0.0060092,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0060092,
+          "upstream_inference_prompt_cost": 0.0059684,
+          "upstream_inference_completions_cost": 4.08e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "endedAt": "2026-12-13T16:12:05.297555+00:00"
+    }
+  ],
+  "measurementRound": 2,
+  "judgingRound": 3,
+  "rosterOption": "small",
+  "supersededRound3Judgments": [
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "stage": "ultimate",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:49:15.047428+00:00",
+      "usage": {
+        "prompt_tokens": 18766,
+        "completion_tokens": 64,
+        "total_tokens": 18830,
+        "cost": 0.0019022,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0019022,
+          "upstream_inference_prompt_cost": 0.0018766,
+          "upstream_inference_completions_cost": 2.56e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1902,
+      "endedAt": "2026-12-13T16:49:15.654440+00:00"
+    },
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "stage": "ultimate",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:49:15.660034+00:00",
+      "usage": {
+        "prompt_tokens": 18766,
+        "completion_tokens": 61,
+        "total_tokens": 18827,
+        "cost": 0.001901,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.001901,
+          "upstream_inference_prompt_cost": 0.0018766,
+          "upstream_inference_completions_cost": 2.44e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1901,
+      "endedAt": "2026-12-13T16:49:16.376117+00:00"
+    },
+    {
+      "model": "openai/gpt-4.1-nano",
+      "stage": "ultimate",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:49:16.381264+00:00",
+      "usage": {
+        "prompt_tokens": 17372,
+        "completion_tokens": 82,
+        "total_tokens": 17454,
+        "cost": 0.00177,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00177,
+          "upstream_inference_prompt_cost": 0.0017372,
+          "upstream_inference_completions_cost": 3.28e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1770,
+      "endedAt": "2026-12-13T16:49:18.393312+00:00"
+    },
+    {
+      "model": "openai/gpt-4.1-nano",
+      "stage": "ultimate",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:49:18.398013+00:00",
+      "usage": {
+        "prompt_tokens": 17372,
+        "completion_tokens": 45,
+        "total_tokens": 17417,
+        "cost": 0.0017552,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0017552,
+          "upstream_inference_prompt_cost": 0.0017372,
+          "upstream_inference_completions_cost": 1.8e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 1755,
+      "endedAt": "2026-12-13T16:49:20.574644+00:00"
+    },
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "stage": "writers",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:49:09.591085+00:00",
+      "usage": {
+        "prompt_tokens": 23291,
+        "completion_tokens": 63,
+        "total_tokens": 23354,
+        "cost": 0.0023543,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0023543,
+          "upstream_inference_prompt_cost": 0.0023291,
+          "upstream_inference_completions_cost": 2.52e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 2354,
+      "endedAt": "2026-12-13T16:49:10.259658+00:00"
+    },
+    {
+      "model": "google/gemini-2.5-flash-lite",
+      "stage": "writers",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:49:10.261994+00:00",
+      "usage": {
+        "prompt_tokens": 23291,
+        "completion_tokens": 76,
+        "total_tokens": 23367,
+        "cost": 0.0023595,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0023595,
+          "upstream_inference_prompt_cost": 0.0023291,
+          "upstream_inference_completions_cost": 3.04e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 2360,
+      "endedAt": "2026-12-13T16:49:10.983428+00:00"
+    },
+    {
+      "model": "openai/gpt-4.1-nano",
+      "stage": "writers",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "startedAt": "2026-12-13T16:49:10.987687+00:00",
+      "usage": {
+        "prompt_tokens": 21882,
+        "completion_tokens": 84,
+        "total_tokens": 21966,
+        "cost": 0.0022218,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0022218,
+          "upstream_inference_prompt_cost": 0.0021882,
+          "upstream_inference_completions_cost": 3.36e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 2222,
+      "endedAt": "2026-12-13T16:49:12.900181+00:00"
+    },
+    {
+      "model": "openai/gpt-4.1-nano",
+      "stage": "writers",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "startedAt": "2026-12-13T16:49:12.907348+00:00",
+      "usage": {
+        "prompt_tokens": 21882,
+        "completion_tokens": 69,
+        "total_tokens": 21951,
+        "cost": 0.0022158,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0022158,
+          "upstream_inference_prompt_cost": 0.0021882,
+          "upstream_inference_completions_cost": 2.76e-05
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "costMicros": 2216,
+      "endedAt": "2026-12-13T16:49:15.043451+00:00"
+    }
+  ],
+  "supersededCliWriterJudgments": [
+    {
+      "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+      "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+      "company": "OpenAI",
+      "transport": "plan CLI",
+      "stage": "writers",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "order": 1,
+      "costMicros": 0,
+      "startedAt": "2026-12-13T17:22:23.087408+00:00",
+      "artifacts": {
+        "A": [
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+            "sha256": "cd8365ff56e0ca635b14b6020343d39cfeaf96e7c29f41c09a379a8e9d7c6f83"
+          },
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+            "sha256": "ff23c071adb5198d49e944b100b8c11c75bee6e9c187b3915d7f1ceef744775f"
+          }
+        ],
+        "B": [
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+            "sha256": "963a24c9232ebfddf388b72c1237ec2ed81c18ed23152ec01774c097a086f14e"
+          },
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+            "sha256": "c8dc1628f61b2aa6aa7408e11972d7ce43eb442e4165a6f04a0bc20246060934"
+          }
+        ]
+      },
+      "verdict": {
+        "X": 8,
+        "Y": 6,
+        "winner": "X",
+        "reason": "X provides stronger strict-decoding rules, commit-boundary details, and failure-injection tests, though its duplicated plans conflict on exception names and test locations. Y additionally contradicts itself on empty titles and ID allocation, and specifies weaker write-failure coverage. Both provide plans rather than implemented code or executed evidence."
+      },
+      "usage": {
+        "input_tokens": 37499,
+        "cached_input_tokens": 12544,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 149,
+        "reasoning_output_tokens": 65
+      },
+      "command": [
+        "codex",
+        "exec",
+        "--sandbox",
+        "read-only",
+        "--skip-git-repo-check",
+        "--ephemeral",
+        "--json",
+        "-m",
+        "gpt-6.1-sol",
+        "-c",
+        "model_reasoning_effort=\"low\"",
+        "-c",
+        "forced_login_method=\"chatgpt\"",
+        "-"
+      ],
+      "endedAt": "2026-12-13T17:22:34.792994+00:00"
+    },
+    {
+      "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+      "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+      "company": "OpenAI",
+      "transport": "plan CLI",
+      "stage": "writers",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "order": 2,
+      "costMicros": 0,
+      "startedAt": "2026-12-13T17:22:34.793962+00:00",
+      "artifacts": {
+        "A": [
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+            "sha256": "cd8365ff56e0ca635b14b6020343d39cfeaf96e7c29f41c09a379a8e9d7c6f83"
+          },
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+            "sha256": "ff23c071adb5198d49e944b100b8c11c75bee6e9c187b3915d7f1ceef744775f"
+          }
+        ],
+        "B": [
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+            "sha256": "963a24c9232ebfddf388b72c1237ec2ed81c18ed23152ec01774c097a086f14e"
+          },
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+            "sha256": "c8dc1628f61b2aa6aa7408e11972d7ce43eb442e4165a6f04a0bc20246060934"
+          }
+        ]
+      },
+      "verdict": {
+        "X": 6.8,
+        "Y": 8.2,
+        "winner": "Y",
+        "reason": "Y provides stronger strict decoding, commit-boundary handling, and failure-injection tests. Both contain conflicting duplicate specifications; X additionally contradicts itself on empty titles and sparse-ID allocation, weakening correctness and implementation clarity."
+      },
+      "usage": {
+        "input_tokens": 37499,
+        "cached_input_tokens": 12544,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 109,
+        "reasoning_output_tokens": 41
+      },
+      "command": [
+        "codex",
+        "exec",
+        "--sandbox",
+        "read-only",
+        "--skip-git-repo-check",
+        "--ephemeral",
+        "--json",
+        "-m",
+        "gpt-6.1-sol",
+        "-c",
+        "model_reasoning_effort=\"low\"",
+        "-c",
+        "forced_login_method=\"chatgpt\"",
+        "-"
+      ],
+      "endedAt": "2026-12-13T17:22:44.262005+00:00"
+    },
+    {
+      "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+      "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+      "company": "Google",
+      "transport": "plan CLI",
+      "stage": "writers",
+      "mapping": {
+        "X": "A",
+        "Y": "B"
+      },
+      "order": 1,
+      "costMicros": 0,
+      "startedAt": "2026-12-13T17:35:11.369672+00:00",
+      "artifacts": {
+        "A": [
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+            "sha256": "cd8365ff56e0ca635b14b6020343d39cfeaf96e7c29f41c09a379a8e9d7c6f83"
+          },
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+            "sha256": "ff23c071adb5198d49e944b100b8c11c75bee6e9c187b3915d7f1ceef744775f"
+          }
+        ],
+        "B": [
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+            "sha256": "963a24c9232ebfddf388b72c1237ec2ed81c18ed23152ec01774c097a086f14e"
+          },
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+            "sha256": "c8dc1628f61b2aa6aa7408e11972d7ce43eb442e4165a6f04a0bc20246060934"
+          }
+        ]
+      },
+      "verdict": {
+        "X": 9,
+        "Y": 8,
+        "winner": "X",
+        "reason": "X demonstrates superior technical precision and schema validation (including decoder hooks for duplicate keys and constants) while correctly resolving ID gaps in add. Y contains conflicting decisions across its halves, invents an ungrounded non-empty title constraint, and leaves add susceptible to ID collisions."
+      },
+      "usage": {
+        "models": {
+          "gemini-3.8-flash": {
+            "api": {
+              "totalRequests": 1,
+              "totalErrors": 0,
+              "totalLatencyMs": 29536,
+              "errorsByType": {}
+            },
+            "tokens": {
+              "input": 33209,
+              "prompt": 33209,
+              "candidates": 77,
+              "total": 37841,
+              "cached": 0,
+              "thoughts": 4555,
+              "tool": 0
+            },
+            "roles": {
+              "main": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 29536,
+                "tokens": {
+                  "input": 33209,
+                  "prompt": 33209,
+                  "candidates": 77,
+                  "total": 37841,
+                  "cached": 0,
+                  "thoughts": 4555,
+                  "tool": 0
+                }
+              }
+            }
+          }
+        },
+        "tools": {
+          "totalCalls": 0,
+          "totalSuccess": 0,
+          "totalFail": 0,
+          "totalDurationMs": 0,
+          "totalDecisions": {
+            "accept": 0,
+            "reject": 0,
+            "modify": 0,
+            "auto_accept": 0
+          },
+          "byName": {}
+        },
+        "files": {
+          "totalLinesAdded": 0,
+          "totalLinesRemoved": 0
+        }
+      },
+      "command": [
+        "gemini",
+        "--skip-trust",
+        "--approval-mode",
+        "plan",
+        "-m",
+        "gemini-3.8-flash",
+        "-p",
+        "@prompt.txt",
+        "--output-format",
+        "json"
+      ],
+      "endedAt": "2026-12-13T17:35:42.683907+00:00"
+    },
+    {
+      "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+      "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+      "company": "Google",
+      "transport": "plan CLI",
+      "stage": "writers",
+      "mapping": {
+        "X": "B",
+        "Y": "A"
+      },
+      "order": 2,
+      "costMicros": 0,
+      "startedAt": "2026-12-13T17:35:42.684127+00:00",
+      "artifacts": {
+        "A": [
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+            "sha256": "cd8365ff56e0ca635b14b6020343d39cfeaf96e7c29f41c09a379a8e9d7c6f83"
+          },
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+            "sha256": "ff23c071adb5198d49e944b100b8c11c75bee6e9c187b3915d7f1ceef744775f"
+          }
+        ],
+        "B": [
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gemini.prd.md",
+            "sha256": "963a24c9232ebfddf388b72c1237ec2ed81c18ed23152ec01774c097a086f14e"
+          },
+          {
+            "file": "add-a-mark-done-operation-to-a-local-newfeature-gpt.prd.md",
+            "sha256": "c8dc1628f61b2aa6aa7408e11972d7ce43eb442e4165a6f04a0bc20246060934"
+          }
+        ]
+      },
+      "verdict": {
+        "X": 9,
+        "Y": 8,
+        "winner": "X",
+        "reason": "X provides a more idiomatic architecture with custom exceptions inheriting from LookupError and ValueError, defensive copying on returns, clean atomic file cleanup, and a significantly more rigorous and granular test suite."
+      },
+      "usage": {
+        "models": {
+          "gemini-3.8-flash": {
+            "api": {
+              "totalRequests": 1,
+              "totalErrors": 0,
+              "totalLatencyMs": 77979,
+              "errorsByType": {}
+            },
+            "tokens": {
+              "input": 33185,
+              "prompt": 33185,
+              "candidates": 53,
+              "total": 45341,
+              "cached": 0,
+              "thoughts": 12103,
+              "tool": 0
+            },
+            "roles": {
+              "main": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 77979,
+                "tokens": {
+                  "input": 33185,
+                  "prompt": 33185,
+                  "candidates": 53,
+                  "total": 45341,
+                  "cached": 0,
+                  "thoughts": 12103,
+                  "tool": 0
+                }
+              }
+            }
+          }
+        },
+        "tools": {
+          "totalCalls": 0,
+          "totalSuccess": 0,
+          "totalFail": 0,
+          "totalDurationMs": 0,
+          "totalDecisions": {
+            "accept": 0,
+            "reject": 0,
+            "modify": 0,
+            "auto_accept": 0
+          },
+          "byName": {}
+        },
+        "files": {
+          "totalLinesAdded": 0,
+          "totalLinesRemoved": 0
+        }
+      },
+      "command": [
+        "gemini",
+        "--skip-trust",
+        "--approval-mode",
+        "plan",
+        "-m",
+        "gemini-3.8-flash",
+        "-p",
+        "@prompt.txt",
+        "--output-format",
+        "json"
+      ],
+      "endedAt": "2026-12-13T17:37:03.297536+00:00"
+    }
+  ]
+}
