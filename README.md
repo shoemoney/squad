@@ -270,3 +270,5 @@ cargo nextest run --workspace
 Earlier versions had many more features (modes, `run plan`, sessions). The MCP server is back, rebuilt on this engine. They were removed on purpose and live in git history on the branch `archive/full-squad-1.0`; `docs/steps/parked.md` lists what to bring back. The plan for this version is in `docs/steps/step-1.md`.
 
 License: Apache-2.0.
+
+Two timed A/B pairs recorded $0 OpenRouter on routed attempts, but the 8,192-token Muse cap prevented their combines. Both OpenRouter arms also stopped at the $5 run ceiling before Blow it up. Blind writer-quality rankings split between the arms; **complete-run savings are not established**. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md).

@@ -86,10 +86,14 @@
           "seat": "member:grok"
         }
       ],
-      "quality": null,
+      "quality": {
+        "score": 9,
+        "preferred": true
+      },
       "sectionCompleteness": {
         "writerComplete": 5,
-        "writerTotal": 5,
+        "writerProduced": 5,
+        "writerExpected": 5,
         "ultimate": null
       },
       "wordCounts": {
@@ -135,8 +139,262 @@
           "words": 5104
         }
       ],
-      "packSha256": "6fccb7541f640eddaddb3b3b5754227359ddc3bbffabeba370b5c11f3b9764e2"
+      "packSha256": "6fccb7541f640eddaddb3b3b5754227359ddc3bbffabeba370b5c11f3b9764e2",
+      "costKnown": true,
+      "stageMicros": {
+        "writers": 0,
+        "combine": 0,
+        "attacks": 0,
+        "ruling": 0
+      },
+      "seats": [
+        {
+          "auth": "plan",
+          "flags_ok": true,
+          "kind": "muse",
+          "model": null,
+          "seat": "member:gemini",
+          "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+        },
+        {
+          "auth": "plan",
+          "flags_ok": true,
+          "kind": "muse",
+          "model": null,
+          "seat": "member:gpt",
+          "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+        },
+        {
+          "auth": "plan",
+          "flags_ok": true,
+          "kind": "muse",
+          "model": null,
+          "seat": "member:grok",
+          "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+        },
+        {
+          "auth": "plan",
+          "flags_ok": true,
+          "kind": "muse",
+          "model": null,
+          "seat": "member:haiku",
+          "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+        },
+        {
+          "auth": "plan",
+          "flags_ok": true,
+          "kind": "muse",
+          "model": null,
+          "seat": "member:kimi",
+          "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+        }
+      ],
+      "framing": {
+        "valid": 5,
+        "invalid": 0,
+        "not_checked": 0
+      }
+    },
+    "A": {
+      "complete": false,
+      "actualMicros": 885656,
+      "maxUsd": 5,
+      "startedAt": "2026-12-13T13:58:54.793755879+00:00",
+      "endedAt": "2026-12-13T14:02:56.805769888+00:00",
+      "lastPackCallEndedAt": "2026-12-13T14:02:56.787201433+00:00",
+      "stopReason": "run stopped; see private evidence",
+      "cliCalls": 0,
+      "seatFallbacks": 0,
+      "turns": [
+        {
+          "model": "~anthropic/claude-haiku-latest",
+          "servedModel": "anthropic/claude-haiku-5.5",
+          "outcome": "complete",
+          "costMicros": 4350,
+          "promptTokens": 2030,
+          "completionTokens": 8294,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T13:59:30.581845875+00:00"
+        },
+        {
+          "model": "~moonshotai/kimi-pro-latest",
+          "servedModel": "moonshotai/kimi-k3.1-pro",
+          "outcome": "complete",
+          "costMicros": 68992,
+          "promptTokens": 1522,
+          "completionTokens": 8470,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T13:59:39.743056435+00:00"
+        },
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 51311,
+          "promptTokens": 1425,
+          "completionTokens": 4775,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 1422,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T13:59:48.335629588+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 135741,
+          "promptTokens": 1522,
+          "completionTokens": 8745,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:00:08.121444912+00:00"
+        },
+        {
+          "model": "~x-ai/grok-latest",
+          "servedModel": "x-ai/grok-4.7",
+          "outcome": "complete",
+          "costMicros": 41818,
+          "promptTokens": 2663,
+          "completionTokens": 6370,
+          "cacheReadTokens": 1152,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:00:08.589744388+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 583444,
+          "promptTokens": 45296,
+          "completionTokens": 20113,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": true,
+          "endedAt": "2026-12-13T14:02:56.787201433+00:00"
+        }
+      ],
+      "quality": {
+        "score": 7,
+        "preferred": false
+      },
+      "sectionCompleteness": {
+        "writerComplete": 5,
+        "writerProduced": 5,
+        "writerExpected": 5,
+        "ultimate": true
+      },
+      "wordCounts": {
+        "writers": [
+          3222,
+          2996,
+          3144,
+          2684,
+          3998
+        ],
+        "writerTotal": 16044,
+        "ultimate": 4337
+      },
+      "packSha256": "6fccb7541f640eddaddb3b3b5754227359ddc3bbffabeba370b5c11f3b9764e2",
+      "costKnown": true,
+      "stageMicros": {
+        "writers": 302212,
+        "combine": 583444,
+        "attacks": 0,
+        "ruling": 0
+      },
+      "prdMetrics": [
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-gemini.prd.md",
+          "missingSections": [],
+          "words": 3222
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-gpt.prd.md",
+          "missingSections": [],
+          "words": 2996
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-grok.prd.md",
+          "missingSections": [],
+          "words": 3144
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-haiku.prd.md",
+          "missingSections": [],
+          "words": 2684
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-kimi.prd.md",
+          "missingSections": [],
+          "words": 3998
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature-ultimate.prd.md",
+          "missingSections": [],
+          "words": 4337
+        },
+        {
+          "complete": true,
+          "file": "add-a-daily-check-in-command-to-this-newfeature.prd.md",
+          "missingSections": [],
+          "words": 4337
+        }
+      ],
+      "seats": [],
+      "framing": {
+        "valid": 0,
+        "invalid": 0,
+        "not_checked": 0
+      }
     }
   },
-  "comparableCompleteRun": false
+  "comparableCompleteRun": false,
+  "orderValid": true,
+  "washoutSeconds": 3602.141835,
+  "washoutValid": true,
+  "quality": {
+    "model": "google/gemini-2.5-flash-lite",
+    "blinded": true,
+    "scope": "completed writer bundles only",
+    "winner": "B",
+    "scores": {
+      "B": 9,
+      "A": 7
+    },
+    "actualUsd": 0.0075048,
+    "maxUsd": 0.1,
+    "promptTokens": 72948,
+    "completionTokens": 525,
+    "cacheReadTokens": 0,
+    "cacheWriteTokens": 0,
+    "summary": "B was ranked stronger on edge cases, atomic saving, migration, test coverage and actionable implementation detail; the judge still identified omissions in both bundles."
+  },
+  "requestedModels": {
+    "gemini": "~google/gemini-neon-latest",
+    "gpt": "~openai/gpt-sol-latest",
+    "grok": "~x-ai/grok-latest",
+    "haiku": "~anthropic/claude-haiku-latest",
+    "kimi": "~moonshotai/kimi-pro-latest",
+    "leader": "~anthropic/claude-opus-latest"
+  },
+  "observedAttemptedSpendReductionPct": 100.0,
+  "completeRunReductionPct": null
 }

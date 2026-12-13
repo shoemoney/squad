@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Phase 3 measured two timed A/B pairs with per-call cache tokens and blind writer-quality rankings. Routed attempts spent $0 OpenRouter, but combines exceeded Muse's 8,192-token cap; OpenRouter arms stopped before Blow it up at the $5 ceiling. Rankings split, so no complete-run savings or quality-equivalence claim is made. One real nonce-framing failure is retained in the run record. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md).
+
 - Optional Muse member/leader seats now route combine, attacks and ruling through the existing parsing and revision guards. Paid `openrouter`/`fallbacks` policies are priced before approval; `ask`/`fail` never enter a paid chain automatically. Estimates separate OpenRouter spend from plan-seat counterfactuals.
 - Routed run records include seat metadata, OpenRouter cost, estimated counterfactual/saving, dispatched CLI turns, paid-policy transitions, cache tokens and each turn's framing result. Old folders remain readable.
 - Phase 3 includes an opt-in A/B evidence runner, alternating-order/washout checks and a capped blind external quality comparison. See [measurement records](docs/benchmarks/cli-seats-p3/README.md); incomplete attempts are retained and do not establish complete-run savings.
