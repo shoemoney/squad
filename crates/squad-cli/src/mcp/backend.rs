@@ -363,11 +363,12 @@ pub fn confirm_usd_with(cfg: &Config, process: &dyn Fn(&str) -> Option<String>) 
 
 impl Backend {
     pub fn new(
-        cfg: Config,
+        mut cfg: Config,
         cwd: PathBuf,
         ledger: SharedLedger,
         mut opts: Options,
     ) -> Result<Self, String> {
+        crate::cli_seats::gate(&mut cfg.cli, crate::cli_seats::Surface::Mcp);
         let cwd = cwd
             .canonicalize()
             .map_err(|_| "Cannot resolve the working directory.".to_owned())?;

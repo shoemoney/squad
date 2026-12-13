@@ -1968,6 +1968,7 @@ impl Shared {
                     Some(rx) => tokio::select! {
                         r = call => r,
                         () = skipped(rx) => Err(CallError {
+                            cli: None,
                             message: SKIPPED.to_owned(),
                             // Never polled: nothing left the machine, so it costs nothing.
                             sent: if dispatched.load(std::sync::atomic::Ordering::SeqCst) {

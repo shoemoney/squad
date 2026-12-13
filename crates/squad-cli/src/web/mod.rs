@@ -96,7 +96,15 @@ fn host_port(host: &str, port: u16) -> String {
 }
 
 /// Check the folder, open the engine, bind and serve. Nothing is bound before every check passed.
-pub async fn start(p: Params) -> Result<Running, String> {
+pub async fn start(mut p: Params) -> Result<Running, String> {
+    crate::cli_seats::gate(
+        &mut p.config.cli,
+        if p.web.bind == WebBind::All {
+            crate::cli_seats::Surface::RemoteWeb
+        } else {
+            crate::cli_seats::Surface::LocalWeb
+        },
+    );
     let web = p.web.clone();
     let tls_config = match &web.tls {
         Some(files) => Some(tls::load_tls_config(&files.cert, &files.key)?),

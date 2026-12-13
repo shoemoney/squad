@@ -11,6 +11,15 @@ pub async fn run(
     env: &BTreeMap<String, String>,
     online: bool,
 ) -> (String, u8) {
+    run_with_seats(options, env, online, false).await
+}
+
+pub async fn run_with_seats(
+    options: &LoadOptions,
+    env: &BTreeMap<String, String>,
+    online: bool,
+    seats: bool,
+) -> (String, u8) {
     let mut text = String::from("Squad doctor\n");
     let mut failed = false;
     let mut line = |label: &str, ok: Option<bool>, detail: String| {
@@ -79,6 +88,9 @@ pub async fn run(
         );
         line("Data directory", None, cfg.data_dir.display().to_string());
     }
+    if seats && let Some(cfg) = cfg {
+        seat_checks(cfg, &mut line).await;
+    }
     let presentation = squad_ui::accessibility::Presentation::detect();
     line(
         "Terminal",
@@ -106,6 +118,9 @@ pub async fn run(
     } else {
         "Overall: PASS\n"
     });
+    if seats {
+        text.push_str("Next: Keep OpenRouter (recommended): run squad. Inspect again: squad doctor --seats. Exit: this command has finished.\n");
+    }
     (text, u8::from(failed))
 }
 
@@ -145,5 +160,110 @@ async fn online_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, S
             ),
             Err(error) => line(&format!("Price of {label}"), Some(false), error),
         }
+    }
+}
+
+async fn seat_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, String)) {
+    use crate::cli_seats::{calls::CallCounter, detect};
+    for note in &cfg.seat_notes {
+        line("Seat configuration", None, note.clone());
+    }
+    if cfg.seats.is_empty() {
+        line(
+            "CLI seats",
+            Some(true),
+            "none configured; all seats on OpenRouter".into(),
+        );
+        return;
+    }
+    line(
+        "CLI seats",
+        None,
+        "foundations, nothing enabled; OpenRouter stays the default".into(),
+    );
+    if cfg.cli.off {
+        line("Seat gate", None, "off; no probe or write allowed".into());
+    }
+    for (seat, kind) in &cfg.seats {
+        let (pin, version) = match cfg.cli.pins.get(kind) {
+            Some(p) => (
+                if detect::pin_matches(p) {
+                    "confirmed"
+                } else {
+                    "unconfirmed"
+                },
+                p.version.as_str(),
+            ),
+            None => ("unconfirmed", "not pinned"),
+        };
+        line(
+            seat,
+            None,
+            format!(
+                "{} (configured); effective backend OpenRouter; pin {pin}; version {version}; flags not probed; auth unknown; not admitted: {}",
+                kind.bin_name(),
+                kind.missing_proof()
+            ),
+        );
+    }
+    match CallCounter::open(&cfg.data_dir)
+        .today(&tokio_util::sync::CancellationToken::new())
+        .await
+    {
+        Ok(n) => line(
+            "CLI calls today",
+            None,
+            format!(
+                "{n} of {} (SQUAD_CLI_DAILY_MAX_CALLS)",
+                cfg.cli.daily_max_calls
+            ),
+        ),
+        Err(_) => line(
+            "CLI calls today",
+            Some(false),
+            "record unreadable; CLI work is refused. Restore cli-calls.json or keep OpenRouter."
+                .into(),
+        ),
+    }
+}
+
+#[cfg(test)]
+mod seat_tests {
+    use super::*;
+    #[tokio::test]
+    async fn no_seats_passes_and_fake_config_is_dark() {
+        let t = tempfile::tempdir().unwrap();
+        let mut env: BTreeMap<String, String> = [
+            ("HOME".into(), t.path().join("home").display().to_string()),
+            (
+                "XDG_CONFIG_HOME".into(),
+                t.path().join("config").display().to_string(),
+            ),
+            (
+                "SQUAD_DATA_DIR".into(),
+                t.path().join("data").display().to_string(),
+            ),
+            ("OPENROUTER_API_KEY".into(), "fixture-abcdefgh".into()),
+        ]
+        .into();
+        let opts = LoadOptions {
+            working_dir: t.path().into(),
+            env_file: None,
+        };
+        let (text, code) = run_with_seats(&opts, &env, false, true).await;
+        assert_eq!(code, 0);
+        assert!(text.contains("CLI seats: none configured; all seats on OpenRouter"));
+        assert!(!t.path().join("data").exists());
+        let path = config::seats_file(&env).unwrap();
+        config::save_seat_lines(&path, &[("SQUAD_SEAT_GPT".into(), "codex".into())]).unwrap();
+        env.insert("SQUAD_SEATS_OFF".into(), "1".into());
+        let (text, code) = run_with_seats(&opts, &env, false, true).await;
+        assert_eq!(code, 0);
+        assert!(text.contains("member:gpt: codex"));
+        assert!(text.contains("not admitted:"));
+        assert!(text.contains("auth unknown"));
+        assert!(text.contains("flags not probed"));
+        assert!(text.contains("0 of 200"));
+        assert!(!t.path().join("data").exists());
     }
 }

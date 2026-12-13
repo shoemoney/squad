@@ -266,3 +266,7 @@ cargo nextest run --workspace
 Earlier versions had many more features (modes, `run plan`, sessions). The MCP server is back, rebuilt on this engine. They were removed on purpose and live in git history on the branch `archive/full-squad-1.0`; `docs/steps/parked.md` lists what to bring back. The plan for this version is in `docs/steps/step-1.md`.
 
 License: Apache-2.0.
+
+### Optional CLI seats
+
+Foundations, nothing enabled; OpenRouter stays the default. No CLI kind is admitted and no model call uses a CLI. Inspect the dark configuration with `squad doctor --seats`; see [CLI seats](docs/cli-seats.md).

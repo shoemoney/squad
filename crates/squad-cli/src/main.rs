@@ -89,8 +89,13 @@ fn run(cli: Cli) -> Result<u8, String> {
             }
             Ok(0)
         }
-        Some(Command::Doctor { online }) => {
-            let (text, code) = runtime()?.block_on(doctor::run(&options(&cli)?, &env, *online));
+        Some(Command::Doctor { online, seats }) => {
+            let (text, code) = runtime()?.block_on(doctor::run_with_seats(
+                &options(&cli)?,
+                &env,
+                *online,
+                *seats,
+            ));
             print!("{text}");
             Ok(code)
         }

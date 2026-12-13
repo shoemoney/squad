@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
+- Optional CLI seats: foundations, nothing enabled; OpenRouter stays the default. Adds configuration/trust, private probe and pin foundations, and `squad doctor --seats`; every CLI kind remains unadmitted.
+
 - **`squad_plan_feature` takes `focus`**, like `squad_code_review`: repo-relative files or folders, and only those are read. A repo too big for every model's window can now be planned against the parts that matter instead of copied into a smaller folder first. The same rules apply: no `..`, no absolute paths, at most 200 entries. For both tools `.` now means the whole repository and `src/./lib.rs` reads as `src/lib.rs` (before, either matched nothing).
 
 ### Fixed

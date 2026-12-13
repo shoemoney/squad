@@ -26,7 +26,7 @@ serde_json.workspace = true
 clap.workspace = true
 crossterm.workspace = true
 ratatui = { version = "0.30", features = ["unstable-rendered-line-info"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "net", "io-util"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "net", "io-util", "process"] }
 rmcp = { version = "3.11.0", default-features = false, features = ["server", "macros", "transport-io", "transport-streamable-http-server"] }
 axum = { version = "0.8", features = ["http1", "json", "tokio"] }
 subtle = "2"
@@ -45,9 +45,11 @@ rand = "0.9"
 unicode-width = "0.2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 sha2 = "0.10"
+tempfile.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+rustix = { version = "1", features = ["process"] }
 
 [dev-dependencies]
 tempfile.workspace = true

@@ -130,6 +130,16 @@ pub fn drop_untrusted_lines(old_text: &str, api_key: &str) -> (String, Vec<Strin
             .ok()
             .and_then(|mut e| e.pop());
         let why = entry.as_ref().and_then(|(k, v)| match k.as_str() {
+            "SQUAD_SEATS_OFF" if !config::yolo_truthy(v) => {
+                Some("it would undo the CLI-seat kill switch")
+            }
+            "SQUAD_CLI_DAILY_MAX_CALLS" if !config::safer_calls(v, 200) => {
+                Some("it raises the CLI call cap")
+            }
+            "SQUAD_SEATS_OFF" | "SQUAD_CLI_DAILY_MAX_CALLS" => None,
+            _ if crate::cli_seats::configure::is_seat_key(k) => {
+                Some("it chooses a program Squad would run; put it in seats.env")
+            }
             "SQUAD_CHROME" => Some("it names a program Squad would run"),
             "OPENROUTER_BASE_URL" => Some("it would send your key to another address"),
             "SET_YOLO" if config::yolo_truthy(v) => Some("it would skip the price screens"),

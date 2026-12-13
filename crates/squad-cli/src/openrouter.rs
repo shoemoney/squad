@@ -482,6 +482,7 @@ pub enum Sent {
 }
 #[derive(Clone, Debug)]
 pub struct CallError {
+    pub cli: Option<crate::cli_seats::health::CliOutcome>,
     pub message: String,
     pub sent: Sent,
     /// Dollars reported before the failure, when OpenRouter said.
@@ -494,6 +495,7 @@ pub struct CallError {
 impl CallError {
     fn new(message: impl Into<String>, sent: Sent) -> Self {
         Self {
+            cli: None,
             message: message.into(),
             sent,
             usage: None,

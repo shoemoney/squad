@@ -2,6 +2,7 @@
 pub mod app;
 pub mod auth_token;
 pub mod cli;
+pub mod cli_seats;
 pub mod codepack;
 pub mod codeui;
 pub mod config;

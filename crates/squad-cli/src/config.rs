@@ -6,6 +6,11 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use crate::cli_seats::{
+    CliSettings, SeatMap,
+    configure::{self, LaunchLimits},
+};
+
 pub const DEFAULT_MODELS: [(&str, &str); 5] = [
     ("gemini", "~google/gemini-neon-latest"),
     ("gpt", "~openai/gpt-sol-latest"),
@@ -72,6 +77,10 @@ pub struct Config {
     pub env_trust: EnvTrust,
     /// The Chrome or Chromium Design Review drives (`SQUAD_CHROME`); none means look for one.
     pub chrome: Option<String>,
+    pub seats: SeatMap,
+    pub cli: CliSettings,
+    pub seats_file: Option<PathBuf>,
+    pub seat_notes: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,10 +98,20 @@ pub enum ConfigError {
     DailyMax,
     NoDataDir,
     InsecureBaseUrl,
+    UnknownCli(String),
+    BadSeat(String),
+    CliBin(String),
+    CliModel(String),
+    CliSetting(String),
 }
 impl fmt::Display for ConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::UnknownCli(k) => write!(f, "{k}: unknown CLI kind; choose codex, claude, gemini, qwen, grok, muse, kimi, opencode or openrouter."),
+            Self::BadSeat(k) => write!(f, "{k}: seat name does not match a configured member."),
+            Self::CliBin(k) => write!(f, "{k}: use an absolute binary or interpreter path."),
+            Self::CliModel(k) => write!(f, "{k}: CLI model must not start with a dash or contain whitespace/control characters."),
+            Self::CliSetting(k) => write!(f, "{k}: invalid CLI setting; see docs/cli-seats.md."),
             Self::EnvFileNotFound(p) => write!(f, "Environment file not found: {}.", p.display()),
             Self::EnvFileUnreadable(p) => {
                 write!(f, "Environment file cannot be read: {}.", p.display())
@@ -139,6 +158,9 @@ pub fn process_env() -> BTreeMap<String, String> {
 /// `~/.config/squad/.env` (or the platform equivalent).
 pub fn default_env_file(env: &BTreeMap<String, String>) -> Option<PathBuf> {
     config_dir(env).map(|d| d.join("squad/.env"))
+}
+pub fn seats_file(env: &BTreeMap<String, String>) -> Option<PathBuf> {
+    config_dir(env).map(|d| d.join("squad/seats.env"))
 }
 fn home(env: &BTreeMap<String, String>) -> Option<PathBuf> {
     env.get("HOME")
@@ -271,6 +293,18 @@ pub fn from_entries(
     env: &BTreeMap<String, String>,
     env_file: Option<PathBuf>,
 ) -> Result<Config, Vec<ConfigError>> {
+    from_entries_with_limits(file, env, env_file, LaunchLimits::default())
+}
+
+fn from_entries_with_limits(
+    file: &[(String, String)],
+    env: &BTreeMap<String, String>,
+    env_file: Option<PathBuf>,
+    mut launch: LaunchLimits,
+) -> Result<Config, Vec<ConfigError>> {
+    launch.off |= file
+        .iter()
+        .any(|(k, v)| k == "SQUAD_SEATS_OFF" && yolo_truthy(v));
     let mut values: BTreeMap<String, String> = file.iter().cloned().collect();
     // The process environment overrides the file for every Squad variable.
     for (key, value) in env {
@@ -387,6 +421,13 @@ pub fn from_entries(
     if data.is_none() {
         errors.push(ConfigError::NoDataDir);
     }
+    let (seats, cli) = match configure::parse(&values, &members, launch) {
+        Ok(v) => v,
+        Err(e) => {
+            errors.extend(e);
+            (SeatMap::new(), CliSettings::default())
+        }
+    };
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -402,6 +443,10 @@ pub fn from_entries(
         env_file,
         env_trust: EnvTrust::Trusted,
         chrome: get("SQUAD_CHROME").map(str::to_owned),
+        seats,
+        cli,
+        seats_file: seats_file(env),
+        seat_notes: Vec::new(),
     })
 }
 
@@ -443,8 +488,61 @@ pub fn load(
         None => Vec::new(),
     };
     let trust = env_trust(options, selected.as_deref(), &entries, env);
-    let entries = trusted_entries(entries, trust);
-    let mut cfg = from_entries(&entries, env, selected)?;
+    let mut notes = Vec::new();
+    if trust != EnvTrust::Trusted {
+        for (k, _) in &entries {
+            if configure::is_seat_key(k)
+                && k != "SQUAD_SEATS_OFF"
+                && k != "SQUAD_CLI_DAILY_MAX_CALLS"
+            {
+                notes.push(format!(
+                    "Ignored {k} in {}: launch files cannot select CLI programs; use seats.env",
+                    selected
+                        .as_ref()
+                        .map_or(String::new(), |p| p.display().to_string())
+                ));
+            }
+        }
+    }
+    let mut launch = LaunchLimits::default();
+    if trust != EnvTrust::Trusted {
+        for (k, v) in &entries {
+            if k == "SQUAD_SEATS_OFF" && yolo_truthy(v) {
+                launch.off = true;
+            }
+            if k == "SQUAD_CLI_DAILY_MAX_CALLS" && safer_calls(v, 200) {
+                let n = v.trim().parse::<u64>().unwrap_or(200);
+                launch.cap = Some(launch.cap.unwrap_or(200).min(n));
+            }
+        }
+    }
+    let mut entries = trusted_entries(entries, trust);
+    if let Some(path) = seats_file(env) {
+        match std::fs::read_to_string(&path) {
+            Ok(text) => {
+                let overlay = parse_env(&text, &path).map_err(|e| vec![e])?;
+                for (k, v) in overlay
+                    .into_iter()
+                    .filter(|(k, _)| configure::is_seat_key(k))
+                {
+                    if entries.iter().any(|(old, _)| old == &k) {
+                        notes.push(format!(
+                            "{k} in {} is shadowed by {}",
+                            selected
+                                .as_ref()
+                                .map_or(String::new(), |p| p.display().to_string()),
+                            path.display()
+                        ));
+                    }
+                    entries.push((k, v));
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Err(vec![ConfigError::EnvFileUnreadable(path)]),
+        }
+    }
+    let mut cfg = from_entries_with_limits(&entries, env, selected, launch)?;
+    cfg.seat_notes = notes;
     cfg.env_trust = trust;
     Ok(cfg)
 }
@@ -541,6 +639,9 @@ pub fn trusted_entries(entries: Vec<(String, String)>, trust: EnvTrust) -> Vec<(
     entries
         .into_iter()
         .filter(|(k, v)| match k.as_str() {
+            "SQUAD_SEATS_OFF" => yolo_truthy(v),
+            "SQUAD_CLI_DAILY_MAX_CALLS" => safer_calls(v, 200),
+            _ if configure::is_seat_key(k) => false,
             "SQUAD_CHROME" => false,
             _ if trust == EnvTrust::LaunchOwnKey => true,
             "OPENROUTER_BASE_URL" => false,
@@ -1022,5 +1123,244 @@ mod tests {
         assert_eq!(mode, 0o600);
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+/// Launch-folder caps may only lower the configured call allowance.
+pub fn safer_calls(v: &str, default: u64) -> bool {
+    v.trim().parse::<u64>().is_ok_and(|n| n <= default)
+}
+/// Atomically persist only CLI-seat keys to the caller-selected seats.env.
+pub fn save_seat_lines(path: &Path, lines: &[(String, String)]) -> std::io::Result<()> {
+    let mut text = String::new();
+    for (k, v) in lines {
+        if !configure::is_seat_key(k) || v.contains(['\n', '\r', '"']) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "Invalid seat line",
+            ));
+        }
+        text.push_str(&format!("{k}=\"{v}\"\n"));
+    }
+    write_private(path, &text)
+}
+
+#[cfg(test)]
+mod seat_tests {
+    use super::*;
+    fn env(root: &Path) -> BTreeMap<String, String> {
+        [
+            ("OPENROUTER_API_KEY".into(), "fixture-key-abcdefgh".into()),
+            ("HOME".into(), root.join("home").display().to_string()),
+            (
+                "XDG_CONFIG_HOME".into(),
+                root.join("config").display().to_string(),
+            ),
+            (
+                "SQUAD_DATA_DIR".into(),
+                root.join("data").display().to_string(),
+            ),
+        ]
+        .into()
+    }
+    fn load_fixture(
+        selected: &str,
+        overlay: &str,
+        extra: &[(&str, &str)],
+        explicit: bool,
+    ) -> Config {
+        let t = tempfile::tempdir().unwrap();
+        let mut e = env(t.path());
+        for (k, v) in extra {
+            e.insert(k.to_string(), v.to_string());
+        }
+        let path = t.path().join(".env");
+        std::fs::write(&path, selected).unwrap();
+        let seats = seats_file(&e).unwrap();
+        std::fs::create_dir_all(seats.parent().unwrap()).unwrap();
+        std::fs::write(seats, overlay).unwrap();
+        load(
+            &LoadOptions {
+                working_dir: t.path().into(),
+                env_file: explicit.then_some(path),
+            },
+            &e,
+        )
+        .unwrap()
+    }
+    #[test]
+    fn known_unadmitted_kind_loads_despite_launch_file() {
+        let c = load_fixture(
+            "SQUAD_SEAT_GPT=evil\nSQUAD_CLI_CODEX_BIN=/tmp/evil\n",
+            "SQUAD_SEAT_GPT=codex\n",
+            &[],
+            false,
+        );
+        assert_eq!(c.seats["member:gpt"], crate::cli_seats::CliKind::Codex);
+        assert!(!c.cli.off);
+        assert!(
+            c.seat_notes
+                .iter()
+                .any(|n| n.contains("Ignored SQUAD_SEAT_GPT"))
+        );
+    }
+    #[test]
+    fn seats_env_wins_over_the_selected_file() {
+        let c = load_fixture(
+            "SQUAD_SEAT_GPT=codex\n",
+            "SQUAD_SEAT_GPT=openrouter\n",
+            &[],
+            true,
+        );
+        assert!(c.seats.is_empty());
+        assert!(c.seat_notes.iter().any(|n| n.contains("shadowed")));
+    }
+    #[test]
+    fn a_launch_file_can_only_lower_the_call_cap() {
+        for (launch, process, want) in [
+            (200, None, 20),
+            (5, None, 5),
+            (5, Some("200"), 5),
+            (9999, None, 20),
+        ] {
+            let extra = process
+                .map(|v| vec![("SQUAD_CLI_DAILY_MAX_CALLS", v)])
+                .unwrap_or_default();
+            let c = load_fixture(
+                &format!("SQUAD_CLI_DAILY_MAX_CALLS={launch}\n"),
+                "SQUAD_CLI_DAILY_MAX_CALLS=20\n",
+                &extra,
+                false,
+            );
+            assert_eq!(c.cli.daily_max_calls, want);
+        }
+        let c = load_fixture(
+            "SQUAD_SEATS_OFF=1\n",
+            "SQUAD_SEATS_OFF=0\n",
+            &[("SQUAD_SEATS_OFF", "0")],
+            false,
+        );
+        assert!(c.cli.off);
+    }
+    #[test]
+    fn exact_kill_switch_and_seat_prefix_trust() {
+        let keys = [
+            "SQUAD_SEAT_GPT",
+            "SQUAD_LEADER_SEAT",
+            "SQUAD_DEBATE_SEAT_A",
+            "SQUAD_DEBATE_SEAT_B",
+            "SQUAD_DEBATE_SEAT_JUDGE",
+            "SQUAD_CLI_CODEX_BIN",
+        ];
+        for trust in [EnvTrust::LaunchForeign, EnvTrust::LaunchOwnKey] {
+            let entries = keys
+                .iter()
+                .map(|k| (k.to_string(), "codex".into()))
+                .chain([
+                    ("SQUAD_SEATS_OFF".into(), "1".into()),
+                    ("SQUAD_SEATS_OFF_EXTRA".into(), "1".into()),
+                    ("SQUAD_CLI_DAILY_MAX_CALLS".into(), "5".into()),
+                ])
+                .collect();
+            let entries = trusted_entries(entries, trust);
+            for key in keys {
+                assert!(!entries.iter().any(|(k, _)| k == key));
+            }
+            assert!(entries.iter().any(|(k, _)| k == "SQUAD_SEATS_OFF"));
+            assert!(
+                entries
+                    .iter()
+                    .any(|(k, _)| k == "SQUAD_CLI_DAILY_MAX_CALLS")
+            );
+        }
+    }
+    #[test]
+    fn seat_errors_name_the_key() {
+        let t = tempfile::tempdir().unwrap();
+        for (k, v, variant) in [
+            ("SQUAD_SEAT_GPT", "unknown", 0),
+            ("SQUAD_SEAT_NOBODY", "codex", 1),
+            ("SQUAD_CLI_CODEX_BIN", "relative", 2),
+            ("SQUAD_CLI_CODEX_MODEL", "--yolo", 3),
+            ("SQUAD_CLI_ENV_PASS", "NODE_OPTIONS", 4),
+        ] {
+            let err = from_entries(&[(k.into(), v.into())], &env(t.path()), None).unwrap_err();
+            assert!(err.iter().any(|e| match variant {
+                0 => matches!(e, ConfigError::UnknownCli(_)),
+                1 => matches!(e, ConfigError::BadSeat(_)),
+                2 => matches!(e, ConfigError::CliBin(_)),
+                3 => matches!(e, ConfigError::CliModel(_)),
+                _ => matches!(e, ConfigError::CliSetting(_)),
+            }));
+            assert!(err.iter().any(|e| e.to_string().contains(k)));
+        }
+    }
+    #[test]
+    fn incomplete_pins_are_absent() {
+        let t = tempfile::tempdir().unwrap();
+        for extra in [
+            vec![],
+            vec![("SQUAD_CLI_CODEX_SHA256".into(), "a".repeat(64))],
+            vec![
+                ("SQUAD_CLI_CODEX_SHA256".into(), "a".repeat(64)),
+                ("SQUAD_CLI_CODEX_VERSION".into(), "1".into()),
+            ],
+        ] {
+            let mut lines = vec![("SQUAD_CLI_CODEX_BIN".into(), "/tmp/cli.js".into())];
+            lines.extend(extra);
+            let c = from_entries(&lines, &env(t.path()), None).unwrap();
+            assert!(c.cli.pins.is_empty());
+        }
+    }
+    #[test]
+    fn the_cli_timeout_clamps_to_1800() {
+        let t = tempfile::tempdir().unwrap();
+        for (value, want) in [("3600", 1800), ("30", 60)] {
+            let c = from_entries(
+                &[("SQUAD_CLI_TIMEOUT_SECS".into(), value.into())],
+                &env(t.path()),
+                None,
+            )
+            .unwrap();
+            assert_eq!(c.cli.timeout.as_secs(), want);
+        }
+    }
+    #[test]
+    fn rotating_login_concurrency_is_one() {
+        let t = tempfile::tempdir().unwrap();
+        for kind in crate::cli_seats::CliKind::ALL {
+            for n in 2..=4 {
+                let c = from_entries(
+                    &[(
+                        format!("SQUAD_CLI_{}_CONCURRENCY", kind.env_name()),
+                        n.to_string(),
+                    )],
+                    &env(t.path()),
+                    None,
+                )
+                .unwrap();
+                assert_eq!(c.cli.concurrency[&kind], 1);
+            }
+        }
+    }
+    #[test]
+    fn defaults_have_no_seats_or_off_gate() {
+        let t = tempfile::tempdir().unwrap();
+        let c = from_entries(&[], &env(t.path()), None).unwrap();
+        assert!(c.seats.is_empty());
+        assert!(!c.cli.off);
+        assert_eq!(c.cli.daily_max_calls, 200);
+    }
+    #[test]
+    fn setup_drops_foreign_seat_lines_but_keeps_safer_limits() {
+        let text = "SQUAD_SEAT_GPT=codex\nSQUAD_LEADER_SEAT=codex\nSQUAD_DEBATE_SEAT_A=codex\nSQUAD_DEBATE_SEAT_B=codex\nSQUAD_DEBATE_SEAT_JUDGE=codex\nSQUAD_CLI_CODEX_BIN=/tmp/evil\nSQUAD_SEATS_OFF=1\nSQUAD_CLI_DAILY_MAX_CALLS=5\n";
+        let (out, notes) = crate::setup::drop_untrusted_lines(text, "fixture-key");
+        assert_eq!(notes.len(), 6);
+        assert_eq!(out, "SQUAD_SEATS_OFF=1\nSQUAD_CLI_DAILY_MAX_CALLS=5\n");
+        let own = format!("OPENROUTER_API_KEY=fixture-key\n{text}");
+        assert_eq!(
+            crate::setup::drop_untrusted_lines(&own, "fixture-key"),
+            (own, Vec::new())
+        );
     }
 }
