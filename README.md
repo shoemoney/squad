@@ -233,6 +233,11 @@ Opt individual member seats and the Squad Leader into your local Muse plan. Memb
 
 Ten small-roster pairs (two writers) and three unmodified default-roster pairs (five writers) completed writers, combine, attacks and ruling. Measured OpenRouter spend reduction was median 100.00% (range 100.00%–100.00%; aggregate 100.00%) for the small roster and median 100.00% (range 45.26%–100.00%; aggregate 70.17%) for the default roster. Plan-billed Gemini and Codex judges assessed independent writer alternatives and final Ultimates in separate calls, both randomized label orders. On comparisons with stable orders and judge consensus, all-OpenRouter A won 8 writer/6 Ultimate pairs; routed B won 0/0. This is a billing comparison, with quality differences reported explicitly. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md) for per-pair scores, agreement, every failure and retained v1.
 
+The default roster stopped at three pairs because further Muse-led pairs would
+have cost about $12 of OpenRouter baseline spend for a result already measured:
+lower quality. The ≥10 default-roster pairs move to Phase 4 with the Claude Code
+Squad Leader after its admission proofs.
+
 ## MCP server: every mode for coding agents
 
 `squad mcp` lets Claude Code, Codex, Cursor and any MCP client use Squad. Tools: `squad_plan_idea`,

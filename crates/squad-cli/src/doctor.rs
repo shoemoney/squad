@@ -343,7 +343,13 @@ async fn seat_checks(
                 )
             }
         {
-            "Warning: this Squad Leader cap cannot fit an expected default combine for an idea. 1. Remove the SQUAD_LEADER_SEAT line from ~/.config/squad/seats.env or change it to SQUAD_LEADER_SEAT=openrouter to route the Squad Leader and ruling to OpenRouter (recommended; price before approval); 2. Reduce the member roster in settings, then run squad doctor --seats again; 3. Keep the settings and exit doctor".into()
+            format!(
+                "Warning: this Squad Leader cap cannot fit an expected default combine for an idea. 1. Remove the SQUAD_LEADER_SEAT line from {} or change it to SQUAD_LEADER_SEAT=openrouter to route the Squad Leader and ruling to OpenRouter (recommended; price before approval); 2. Reduce the member roster in settings, then run squad doctor --seats again; 3. Keep the settings and exit doctor",
+                cfg.seats_file
+                    .as_ref()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_else(|| "the configured seats file".into())
+            )
         } else if ready {
             "No action needed; keep this plan seat, or remove the seat line to use OpenRouter"
                 .into()
@@ -365,13 +371,7 @@ async fn seat_checks(
                 "CLI seat for {}",
                 seat.strip_prefix("member:")
                     .map(|n| format!("Member {n}"))
-                    .unwrap_or_else(|| match seat.as_str() {
-                        "leader" => "Squad Leader".into(),
-                        "debate_a" => "Debater A".into(),
-                        "debate_b" => "Debater B".into(),
-                        "debate_judge" => "Debate judge".into(),
-                        _ => seat.clone(),
-                    })
+                    .unwrap_or_else(|| crate::cli_seats::seat_display_name(seat).into())
             ),
             if !cfg.cli.off
                 && (seat.starts_with("member:") || seat == "leader")
@@ -1022,32 +1022,69 @@ mod seat_tests {
             r#"{"providers":{"meta":{"mechanism":"oauth"}}}"#,
         )
         .unwrap();
-        let (text, _) = run_with_seats(
-            &LoadOptions {
-                working_dir: t.path().into(),
-                env_file: None,
-            },
-            &env,
-            false,
-            true,
-        )
-        .await;
-        assert!(
-            text.contains("Squad Leader cap cannot fit an expected default combine"),
-            "{text}"
-        );
-        for action in [
-            "Remove the SQUAD_LEADER_SEAT line",
-            "~/.config/squad/seats.env",
-            "SQUAD_LEADER_SEAT=openrouter",
-            "OpenRouter (recommended",
-            "Reduce the member roster in settings",
-            "Keep the settings and exit doctor",
-        ] {
-            assert!(text.contains(action), "{text}");
+        // Cover both the ordinary platform path and a nondefault XDG root.
+        for custom_root in [false, true] {
+            env.remove("XDG_CONFIG_HOME");
+            if custom_root {
+                env.insert(
+                    "XDG_CONFIG_HOME".into(),
+                    t.path().join("xdg").display().to_string(),
+                );
+            }
+            if custom_root {
+                // Muse's synthetic login follows the same XDG root as Squad.
+                let auth_dir = t.path().join("xdg/muse");
+                std::fs::create_dir_all(&auth_dir).unwrap();
+                std::fs::copy(
+                    home.join(".config/muse/auth.json"),
+                    auth_dir.join("auth.json"),
+                )
+                .unwrap();
+            }
+            let expected = crate::config::seats_file(&env).unwrap();
+            if cfg!(target_os = "macos") {
+                assert_eq!(
+                    expected,
+                    home.join("Library/Application Support/squad/seats.env")
+                );
+            } else if custom_root {
+                assert_eq!(expected, t.path().join("xdg/squad/seats.env"));
+            } else {
+                assert_eq!(expected, home.join(".config/squad/seats.env"));
+            }
+            let (text, _) = run_with_seats(
+                &LoadOptions {
+                    working_dir: t.path().into(),
+                    env_file: None,
+                },
+                &env,
+                false,
+                true,
+            )
+            .await;
+            assert!(
+                text.contains("Squad Leader cap cannot fit an expected default combine"),
+                "{text}"
+            );
+            for action in [
+                "Remove the SQUAD_LEADER_SEAT line",
+                "SQUAD_LEADER_SEAT=openrouter",
+                "OpenRouter (recommended",
+                "Reduce the member roster in settings",
+                "Keep the settings and exit doctor",
+            ] {
+                assert!(text.contains(action), "{text}");
+            }
+            assert!(
+                text.contains(&format!(
+                    "SQUAD_LEADER_SEAT line from {} or change it",
+                    expected.display()
+                )),
+                "{text}"
+            );
+            assert!(!text.contains("Cancel the run"), "{text}");
+            assert!(!text.contains("No action needed"), "{text}");
+            assert!(!t.path().join("fixture/spawns").exists());
         }
-        assert!(!text.contains("Cancel the run"), "{text}");
-        assert!(!text.contains("No action needed"), "{text}");
-        assert!(!t.path().join("fixture/spawns").exists());
     }
 }

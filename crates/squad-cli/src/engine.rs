@@ -1831,7 +1831,13 @@ impl Shared {
             let user = self.leader_user(idea, &plans);
             let size = self.seat_size(kind, &system, &user, COMBINE_MAX_OUTPUT_TOKENS);
             let estimate = size.est_tokens;
-            if size.est_tokens > size.limit_tokens || size.bytes > size.cap_bytes {
+            if !cli_seats::plan::combine_fits(
+                kind,
+                size.est_tokens - cli_seats::plan::answer_reserve(kind, COMBINE_MAX_OUTPUT_TOKENS),
+                size.bytes,
+                size.limit_tokens,
+                size.cap_bytes,
+            ) {
                 let price = catalog
                     .priced(&self.leader_model())
                     .ok()
@@ -2738,11 +2744,7 @@ impl Shared {
                     if let Some(next) = steps.get(si + 1) {
                         let detail = crate::plain::ellipsize(&message, 140);
                         if let (Some(call), Some(outcome)) = (&step.plan.cli, &error.cli) {
-                            let who = if call.seat == "leader" {
-                                "Squad Leader"
-                            } else {
-                                call.seat.strip_prefix("member:").unwrap_or(&call.seat)
-                            };
+                            let who = cli_seats::seat_display_name(&call.seat);
                             on_wait(format!(
                                 "{who} on {}: {}. {} takes over on OpenRouter (up to 3 tries, upper bound {}).",
                                 call.kind.bin_name(),

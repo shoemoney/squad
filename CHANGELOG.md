@@ -6,6 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Use the resolved seats.env path in doctor recovery and a shared before-writers capacity check. Size each writer from recorded maxima plus 5%; treat Design as uncalibrated. Keep measured five-writer feature/review runs admitted and share seat display names.
+- Remove hosted-CI timing flakes: inject the web session clock to test exact absolute expiry, and count streaming render work instead of bounding wall-clock frame duration. Explain the roughly $12 baseline-spend reason for deferring further Muse-led default pairs to Phase 4.
+
 - Calibrate leader-capacity estimates from recorded idea/feature/review writers and share the Muse answer reserve across preflight and dispatch. Consolidate skipped-writer filtering, save stable stage names with legacy reads, and clarify capacity recovery and named Squad Leader fallback quotes.
 - Record the Phase 3 default-roster deviation: 3 complete pairs instead of 10; ≥10 default-roster pairs move to Phase 4 with the Claude Code Squad Leader. OpenRouter scored higher than Muse; Muse-routed Squad is near $0 but lower quality in the measured tasks.
 

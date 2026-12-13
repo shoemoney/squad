@@ -3423,58 +3423,147 @@ async fn phase3_default_idea_capacity_routes_before_any_writer() {
     assert!(server.chat_bodies().is_empty());
 }
 
+// Exercise the admitted product kind rather than the synthetic Codex test route.
+fn phase3_muse_leader_config(t: &std::path::Path, base: &str) -> Config {
+    let mut cfg = phase3_config(t, base, "muse-success");
+    let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    pin.version = CliKind::Muse.admitted_versions()[0].into();
+    cfg.cli
+        .proven
+        .insert(CliKind::Muse, cli_seats::prove::binding(&pin));
+    cfg.cli.pins.insert(CliKind::Muse, pin);
+    cfg.cli.fake_require_proof = true;
+    cfg.seats.clear();
+    cfg.seats.insert("leader".into(), CliKind::Muse);
+    cfg
+}
+
 #[tokio::test]
 async fn phase3_muse_capacity_estimate_matches_actual_gate_at_boundary() {
     let t = workspace::test_dir();
     let server =
         support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
     let (s, _) = shared_fixture(
-        phase3_config(t.path(), &server.base_url, "success"),
+        phase3_muse_leader_config(t.path(), &server.base_url),
         t.path(),
     );
-    let system = s.system_for();
-    let sample = "x".repeat(cli_seats::plan::expected_writer_chars(
-        crate::modes::Mode::Plan,
-    ));
+    let record: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../docs/benchmarks/cli-seats-p3/r3-pair-11.json"
+    ))
+    .unwrap();
+    let words = record["arms"]["B"]["wordCounts"]["an-offline-cli-stores-one-boolean-grok.prd.md"]
+        .as_u64()
+        .unwrap() as usize;
+    assert_eq!(words, 8_283);
+    // The record stores word counts, not raw text. Use its largest writer's
+    // six-char/word sample, independent of the production allowance.
+    let sample = "word. ".repeat(words);
     for count in [3, 4, 5] {
         let plans = vec![sample.as_str(); count];
+        let system = s.system_for();
         let user = s.leader_user("idea", &plans);
         let size = s.seat_size(CliKind::Muse, &system, &user, COMBINE_MAX_OUTPUT_TOKENS);
         let input = size.est_tokens - cli_seats::plan::MUSE_ANSWER_RESERVE;
-        let upfront =
-            cli_seats::plan::combine_fits(CliKind::Muse, input, size.bytes, 60_000, size.cap_bytes);
-        assert_eq!(upfront, size.est_tokens <= 60_000);
-        assert_eq!(upfront, count <= 4, "{count}: {}", size.est_tokens);
-        assert!(cli_seats::plan::combine_fits(
-            CliKind::Muse,
-            input,
-            size.bytes,
-            size.est_tokens,
-            size.cap_bytes
-        ));
-        assert!(!cli_seats::plan::combine_fits(
-            CliKind::Muse,
-            input,
-            size.bytes,
-            size.est_tokens - 1,
-            size.cap_bytes
-        ));
+        for cap in [size.est_tokens, size.est_tokens - 1, 60_000] {
+            s.seats
+                .write()
+                .unwrap()
+                .settings
+                .token_limits
+                .insert(CliKind::Muse, cap);
+            let fits = cli_seats::plan::combine_fits(
+                CliKind::Muse,
+                input,
+                size.bytes,
+                cap,
+                size.cap_bytes,
+            );
+            let actual = s
+                .quote_combine(
+                    "idea",
+                    (0..count)
+                        .map(|i| (format!("writer{i}"), sample.clone()))
+                        .collect(),
+                    false,
+                )
+                .await;
+            assert_eq!(fits, actual.is_ok(), "count {count}, cap {cap}");
+            if cap == 60_000 {
+                assert_eq!(fits, count == 3);
+            }
+        }
     }
-    // r3-pair-11.json B.attempts: 61,897 total = 57,801 input + 4,096 answer.
-    assert!(!cli_seats::plan::combine_fits(
-        CliKind::Muse,
-        57_801,
-        173_465,
-        60_000,
-        16_777_216
-    ));
-    assert!(cli_seats::plan::combine_fits(
-        CliKind::Muse,
-        57_801,
-        173_465,
-        61_897,
-        16_777_216
-    ));
+    assert!(!t.path().join("fixture/spawns").exists());
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn phase3_muse_before_writers_admits_three_and_offers_choice_for_four() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    for count in [3, 4] {
+        let mut cfg = phase3_muse_leader_config(t.path(), &server.base_url);
+        cfg.members = (0..count)
+            .map(|i| Member {
+                nick: format!("writer{i}"),
+                model: "vendor/own".into(),
+            })
+            .collect();
+        let (s, _) = shared_fixture(cfg, t.path());
+        let quote = s.quote_members("idea").await;
+        if count == 3 {
+            quote.unwrap();
+        } else {
+            let Err(QuoteErr::Seat(problems)) = quote else {
+                panic!("expected up-front choice");
+            };
+            assert_eq!(problems[0].kind, CliKind::Muse);
+            assert_eq!(problems[0].leader_capacity_writers, Some(count));
+            assert!(problems[0].detail.contains("Before writers"));
+            let options = problems[0].stage_options(Kind::Members, false);
+            assert!(options[0].contains("Squad Leader and ruling on OpenRouter (recommended"));
+            assert!(options[1].contains("fewer writers"));
+            assert_eq!(options[2], "Cancel");
+        }
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn phase3_largest_writer_allowances_keep_measured_feature_and_review_admitted() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    for (mode, text) in [
+        (
+            Mode::Feature,
+            include_str!("../../tests/fixtures/cli/phase3-pair-12-pack.md"),
+        ),
+        (
+            Mode::Review,
+            include_str!("../../tests/fixtures/cli/phase3-pair-13-pack.md"),
+        ),
+    ] {
+        let mut cfg = phase3_muse_leader_config(t.path(), &server.base_url);
+        cfg.members = (0..5)
+            .map(|i| Member {
+                nick: format!("writer{i}"),
+                model: "vendor/own".into(),
+            })
+            .collect();
+        let (s, _) = shared_fixture(cfg, t.path());
+        let pack = Arc::new(codepack::Pack::from_saved("repo", t.path(), text.into()));
+        *s.code.lock().unwrap() = Some(Arc::new(CodeCtx {
+            job: CodeJob { mode, repo: t.path().into(), opts: Default::default(), feature: "Add a reset command to a local counter CLI; reset must set the value to zero atomically and preserve malformed input without writing. Specify errors and tests.".into(), context: None },
+            text: pack.text.clone(), tokens: pack.tokens, est_tokens: pack.est_tokens, chars: pack.chars(), pack,
+            idea: "feature".into(), evidence: None, images: Arc::new(Vec::new()),
+        }));
+        s.quote_members("feature").await.unwrap();
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+    assert!(server.chat_bodies().is_empty());
 }
 
 #[tokio::test]

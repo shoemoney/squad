@@ -235,12 +235,7 @@ impl Shared {
             during_run: false,
             proof: false,
             seat: seat.into(),
-            who: if seat == "leader" {
-                "Squad Leader"
-            } else {
-                seat.strip_prefix("member:").unwrap_or(seat)
-            }
-            .into(),
+            who: cli_seats::seat_display_name(seat).into(),
             kind,
             outcome,
             detail: detail.into(),
@@ -392,12 +387,7 @@ impl Shared {
             budget: settings.timeout,
         };
         let line = CliLine {
-            who: if seat == "leader" {
-                "Squad Leader"
-            } else {
-                seat.strip_prefix("member:").unwrap_or(seat)
-            }
-            .into(),
+            who: cli_seats::seat_display_name(seat).into(),
             kind,
             model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
             version: pin.version.clone(),
@@ -570,11 +560,7 @@ impl Shared {
             .as_ref()
             .map(|call| call.seat.as_str())
             .unwrap_or("");
-        let who = if seat == "leader" {
-            "Squad Leader"
-        } else {
-            seat.strip_prefix("member:").unwrap_or(seat)
-        };
+        let who = cli_seats::seat_display_name(seat);
         extra.label.push_str(&format!(
             "If {who}'s plan CLI fails: {who}'s OpenRouter model, up to 3 tries ({own})"
         ));
@@ -663,12 +649,7 @@ impl Shared {
             if let Some(call) = &plan.cli {
                 gross = gross.zip(typical).map(|(a, b)| a + b);
                 cli.push(CliLine {
-                    who: if *seat == "leader" {
-                        "Squad Leader"
-                    } else {
-                        seat.strip_prefix("member:").unwrap_or(seat)
-                    }
-                    .to_string(),
+                    who: cli_seats::seat_display_name(seat).to_string(),
                     kind: call.kind,
                     model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
                     version: call.pin.version.clone(),
