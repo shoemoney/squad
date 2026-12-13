@@ -1376,6 +1376,15 @@ impl App {
                         ),
                         None => "OpenRouter baseline unavailable".into(),
                     });
+                if let Some(baseline) = seats.savings.baseline_typical {
+                    self.pending_notes.push(format!(
+                        "Estimated OpenRouter saving: {} ({}%)",
+                        crate::money::fmt_usd(
+                            baseline.saturating_sub(seats.savings.openrouter_typical)
+                        ),
+                        seats.savings.pct.unwrap_or(0)
+                    ));
+                }
                 for line in seats.cli {
                     self.pending_notes.push(format!(
                         "{}: {} · {} · {}",
@@ -3748,11 +3757,22 @@ impl App {
         self.seat_issue
             .as_ref()
             .map(|(kind, p)| {
-                p.options(
+                let mut options = p.options(
                     *kind == Kind::Members
                         && self.folder.is_none()
                         && p.seat.starts_with("member:"),
-                )
+                );
+                if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
+                    && *kind == Kind::Members
+                    && self.folder.is_none()
+                    && matches!(self.mode, Mode::Review | Mode::Feature)
+                {
+                    options.insert(
+                        options.len() - 1,
+                        "Leave out the tests and price again".into(),
+                    );
+                }
+                options
             })
             .unwrap_or_default()
     }
@@ -3809,7 +3829,9 @@ impl App {
                         kind,
                         seat: p.seat.clone(),
                     })
-                } else if option.starts_with("Check again") {
+                } else if option.starts_with("Check again")
+                    || option.starts_with("Try the CLI again")
+                {
                     Some(Cmd::SeatRecheck { kind })
                 } else if option.starts_with("Prove this version") {
                     Some(Cmd::SeatProve { kind, cli: p.kind })
@@ -3829,7 +3851,11 @@ impl App {
                     } else {
                         self.input_screen()
                     };
-                } else if option.starts_with("Confirm the CLI") {
+                } else if option.starts_with("Confirm the CLI")
+                    || option.starts_with("Confirm another")
+                    || option.starts_with("Enter another path")
+                    || option.starts_with("Enter the path")
+                {
                     self.seat_path = Some(
                         p.candidate
                             .as_ref()
@@ -3871,12 +3897,23 @@ impl App {
         }
         if let Some((_, p)) = &self.seat_issue {
             lines.push(Line::raw(format!(
-                "{} on {}: {:?}",
+                "{} on {}: {}",
                 p.who,
                 p.kind.bin_name(),
-                p.outcome
+                p.outcome.label()
             )));
             lines.push(Line::raw(p.detail.clone()));
+            if matches!(
+                p.outcome,
+                crate::cli_seats::health::CliOutcome::LoggedOut
+                    | crate::cli_seats::health::CliOutcome::AuthUnknown
+            ) {
+                lines.push(Line::raw(format!(
+                    "Sign in yourself: {}",
+                    p.kind.login_command()
+                )));
+            }
+
             lines.push(Line::raw(
                 "Nothing is sent until you choose; OpenRouter is priced before approval.",
             ));
@@ -7083,7 +7120,7 @@ mod seat_tests {
                 .iter()
                 .any(|s| s.contains("Leave this seat out"))
         );
-        app.seat_selected = 1;
+        app.seat_selected = 0;
         app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
         assert!(matches!(
             rx.try_recv().unwrap(),

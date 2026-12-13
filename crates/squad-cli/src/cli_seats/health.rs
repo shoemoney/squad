@@ -32,6 +32,32 @@ pub enum CliOutcome {
     LocalFailure,
     Failed(i32),
 }
+impl CliOutcome {
+    pub fn label(&self) -> &'static str {
+        match self {
+            Self::Missing => "CLI not found",
+            Self::NotAdmitted => "not admitted",
+            Self::Unconfirmed => "binary needs confirmation",
+            Self::Unproven => "version needs proof",
+            Self::BadFlags => "required flags changed",
+            Self::LoggedOut => "not signed in",
+            Self::UnsafeRoot => "private workspace refused",
+            Self::AuthUnknown => "login type unknown",
+            Self::ApiBilling => "API billing detected",
+            Self::Quota => "plan quota unavailable",
+            Self::Overflow => "prompt refused as too large",
+            Self::TooBig => "prompt exceeds CLI limits",
+            Self::CallCap => "daily CLI call cap reached",
+            Self::Timeout => "CLI timed out",
+            Self::Cancelled => "cancelled",
+            Self::Protocol => "answer format not recognized",
+            Self::Safety => "tool event detected; answer discarded",
+            Self::NoText => "empty answer",
+            Self::LocalFailure => "local operation failed",
+            Self::Failed(_) => "CLI exited unsuccessfully",
+        }
+    }
+}
 #[derive(Clone, Debug)]
 pub struct Health {
     pub version: String,

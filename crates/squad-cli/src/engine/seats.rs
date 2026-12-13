@@ -26,30 +26,61 @@ pub struct SeatProblem {
 }
 impl SeatProblem {
     pub fn options(&self, can_skip: bool) -> Vec<String> {
-        let first = match self.outcome {
-            CliOutcome::ApiBilling => "Sign in with your plan (shows the command) (recommended)",
-            CliOutcome::Unproven => "Prove this version now (spends plan quota) (recommended)",
-            CliOutcome::UnsafeRoot => "Show the file to remove (recommended)",
-            CliOutcome::Unconfirmed | CliOutcome::Missing => "Confirm the CLI path (recommended)",
-            CliOutcome::CallCap => {
-                "Use this seat's OpenRouter model (price shown next) (recommended)"
-            }
-            _ => "Check again (recommended)",
-        };
-        let mut options = vec![first.into()];
-        if self.outcome != CliOutcome::CallCap {
-            options.push("Use this seat's OpenRouter model (price shown next)".into());
+        let mut options: Vec<String> = match self.outcome {
+            CliOutcome::ApiBilling => vec![
+                "Sign in with your plan (shows the command) (recommended)",
+                "Use this seat's OpenRouter model (price shown next)",
+                "Check again",
+            ],
+            CliOutcome::UnsafeRoot => vec![
+                "Show the file to remove (recommended)",
+                "Use this seat's OpenRouter model (price shown next)",
+                "Check again",
+            ],
+            CliOutcome::Unconfirmed => vec![
+                "Confirm the CLI path (recommended)",
+                "Enter another path",
+                "Use this seat's OpenRouter model (price shown next)",
+            ],
+            CliOutcome::Missing => vec![
+                "Use this seat's OpenRouter model (price shown next) (recommended)",
+                "Enter the path to the binary",
+            ],
+            CliOutcome::Unproven => vec![
+                "Use this seat's OpenRouter model (price shown next) (recommended)",
+                "Prove this version now (spends plan quota)",
+                "Confirm another binary",
+            ],
+            CliOutcome::BadFlags => vec![
+                "Use this seat's OpenRouter model (price shown next) (recommended)",
+                "Confirm another binary",
+            ],
+            CliOutcome::LoggedOut | CliOutcome::AuthUnknown => vec![
+                "Check again (after you sign in) (recommended)",
+                "Use this seat's OpenRouter model (price shown next)",
+            ],
+            CliOutcome::Quota
+            | CliOutcome::Timeout
+            | CliOutcome::Protocol
+            | CliOutcome::NoText
+            | CliOutcome::Failed(_) => vec![
+                "Use this seat's OpenRouter model (price shown next) (recommended)",
+                "Try the CLI again",
+            ],
+            _ => vec!["Use this seat's OpenRouter model (price shown next) (recommended)"],
         }
-        if self.outcome == CliOutcome::TooBig {
-            options.push("Leave out the tests and price again".into());
-        }
-        if matches!(
-            self.outcome,
-            CliOutcome::ApiBilling | CliOutcome::UnsafeRoot
-        ) {
-            options.push("Check again".into());
-        }
-        if can_skip {
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        if can_skip
+            && !matches!(
+                self.outcome,
+                CliOutcome::CallCap
+                    | CliOutcome::TooBig
+                    | CliOutcome::UnsafeRoot
+                    | CliOutcome::ApiBilling
+            )
+        {
             options.push("Leave this seat out".into());
         }
         options.push("Back — leave it failed; send nothing".into());
@@ -57,6 +88,16 @@ impl SeatProblem {
     }
 }
 impl Shared {
+    pub(super) fn seat_env(&self) -> std::collections::BTreeMap<String, String> {
+        #[cfg(test)]
+        {
+            let state = self.seats.read().unwrap();
+            if state.settings.fake {
+                return state.settings.fake_env.clone();
+            }
+        }
+        crate::config::process_env()
+    }
     pub(super) fn seat_kind(&self, seat: &str) -> Option<CliKind> {
         if self.mode() == Mode::Design || self.seat_off.lock().unwrap().contains(seat) {
             return None;
@@ -175,8 +216,7 @@ impl Shared {
         #[cfg(test)]
         let check_health = !settings.fake;
         if check_health {
-            let h =
-                cli_seats::health::check(kind, pin, &crate::config::process_env(), &settings).await;
+            let h = cli_seats::health::check(kind, pin, &self.seat_env(), &settings).await;
             if let Some(outcome) = h.outcome {
                 return Err(problem(outcome, h.detail));
             }
@@ -272,7 +312,7 @@ impl Shared {
                 working_dir: self.cwd.clone(),
                 env_file: self.cfg.env_file.clone(),
             },
-            &crate::config::process_env(),
+            &self.seat_env(),
         )
         .map_err(|errors| {
             errors
@@ -281,6 +321,14 @@ impl Shared {
                 .collect::<Vec<_>>()
                 .join("; ")
         })?;
+        #[cfg(test)]
+        let cfg = {
+            let mut cfg = cfg;
+            let current = self.seats.read().unwrap();
+            cfg.cli.fake = current.settings.fake;
+            cfg.cli.fake_env = current.settings.fake_env.clone();
+            cfg
+        };
         *self.seats.write().unwrap() = SeatState {
             router: cli_seats::SeatRouter {
                 seats: cfg.seats,
@@ -315,7 +363,9 @@ mod tests {
         cfg.fallback_models = vec!["vendor/fallback".into()];
         cfg.seats.insert("member:fake".into(), CliKind::Codex);
         cfg.cli.fake = true;
-        cfg.cli.fake_env = env;
+        config_env.insert("SQUAD_MODEL_FAKE".into(), "vendor/own".into());
+        config_env.insert("SQUAD_FORMAT_MODEL".into(), "vendor/repair".into());
+        cfg.cli.fake_env = config_env;
         cfg.cli.token_limits.insert(CliKind::Codex, 1_000_000);
         cfg.cli.pins.insert(
             CliKind::Codex,
@@ -456,6 +506,318 @@ mod tests {
             );
             assert!(server.chat_bodies().is_empty());
         }
+    }
+    #[tokio::test]
+    async fn routed_quote_ignores_catalogue_window_and_unknown_baseline() {
+        for unlisted in [true, false] {
+            let t = workspace::test_dir();
+            let server = support::OfflineServer::start(&["vendor/repair"]).await;
+            if !unlisted {
+                let mut entry = support::price_entry("vendor/own", "0.000001", "0.000004");
+                entry["context_length"] = serde_json::json!(1);
+                server.set_listing(serde_json::json!({"data":[entry,support::price_entry("vendor/repair","0.000001","0.000004")]}));
+            }
+            let cfg = config(t.path(), &server.base_url, "success");
+            let (cmd, mut rx) = spawn(
+                cfg,
+                t.path().to_path_buf(),
+                Arc::new(Mutex::new(money::Ledger::in_memory())),
+            )
+            .unwrap();
+            cmd.send(Cmd::Submit("idea".into())).unwrap();
+            let mut seen = false;
+            loop {
+                match event(&mut rx).await {
+                    Ev::Seats(q) => {
+                        seen = true;
+                        assert!(
+                            q.savings.baseline_typical.is_none(),
+                            "An unlisted or too-small counterfactual cannot be priced as a usable OpenRouter call"
+                        );
+                    }
+                    Ev::Quote { quote, .. } => {
+                        assert!(quote.lines.is_empty());
+                        break;
+                    }
+                    Ev::Fit(_) => panic!("CLI baseline cannot force an OpenRouter fit"),
+                    Ev::Failed { message, .. } => panic!("{message}"),
+                    _ => {}
+                }
+            }
+            assert!(seen);
+            assert!(!t.path().join("fixture/spawns").exists());
+        }
+    }
+    #[tokio::test]
+    async fn byte_and_token_limits_refuse_before_spawning() {
+        for bytes in [true, false] {
+            let t = workspace::test_dir();
+            let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+            let mut cfg = config(t.path(), &server.base_url, "success");
+            if bytes {
+                cfg.cli.max_prompt_bytes = 1;
+            } else {
+                cfg.cli.token_limits.insert(CliKind::Codex, 1);
+            }
+            let (cmd, mut rx) = spawn(
+                cfg,
+                t.path().to_path_buf(),
+                Arc::new(Mutex::new(money::Ledger::in_memory())),
+            )
+            .unwrap();
+            cmd.send(Cmd::Submit("Unicode 界".into())).unwrap();
+            loop {
+                if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                    assert_eq!(problems[0].outcome, CliOutcome::TooBig);
+                    let size = problems[0].size.as_ref().unwrap();
+                    assert!(size.bytes > 0 && size.est_tokens > 0);
+                    break;
+                }
+            }
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert!(server.chat_bodies().is_empty());
+        }
+    }
+    #[tokio::test]
+    async fn reload_changes_the_next_quote_without_restarting() {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let cfg = config(t.path(), &server.base_url, "success");
+        let seat_file = cfg.seats_file.clone().unwrap();
+        let (cmd, mut rx) = spawn(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        loop {
+            if let Ev::Quote { quote, .. } = event(&mut rx).await {
+                assert!(quote.lines.is_empty());
+                break;
+            }
+        }
+        crate::config::save_seat_lines(
+            &seat_file,
+            &[("SQUAD_SEAT_FAKE".into(), "openrouter".into())],
+        )
+        .unwrap();
+        cmd.send(Cmd::SeatsReload).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Quote { quote, .. } => {
+                    assert_eq!(quote.lines.len(), 1);
+                    assert_eq!(quote.lines[0].model, "vendor/own");
+                    break;
+                }
+                Ev::Failed { message, .. } => panic!("{message}"),
+                _ => {}
+            }
+        }
+        assert!(server.chat_bodies().is_empty());
+    }
+    #[tokio::test]
+    async fn seat_pin_persists_full_pin_and_reprices_live_state() {
+        let t = workspace::test_dir();
+        let launch = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        let file = cfg.seats_file.clone().unwrap();
+        crate::config::save_seat_lines(
+            &file,
+            &[
+                ("SQUAD_SEAT_FAKE".into(), "codex".into()),
+                ("SQUAD_CLI_CODEX_MAX_PROMPT_TOKENS".into(), "1000000".into()),
+            ],
+        )
+        .unwrap();
+        let path = cfg.cli.pins[&CliKind::Codex].bin.clone();
+        cfg.cli.pins.clear();
+        let (cmd, mut rx) = spawn(
+            cfg,
+            launch.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        loop {
+            if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                assert_eq!(problems[0].outcome, CliOutcome::Unconfirmed);
+                break;
+            }
+        }
+        cmd.send(Cmd::SeatPin {
+            kind: Kind::Members,
+            cli: CliKind::Codex,
+            path,
+        })
+        .unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Quote { quote, .. } => {
+                    assert!(quote.lines.is_empty());
+                    break;
+                }
+                Ev::Failed { message, .. } => panic!("{message}"),
+                Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                _ => {}
+            }
+        }
+        let text = std::fs::read_to_string(file).unwrap();
+        for key in ["BIN", "SHA256", "VERSION", "INTERP", "INTERP_SHA256"] {
+            assert!(text.contains(&format!("SQUAD_CLI_CODEX_{key}=")));
+        }
+        assert!(!t.path().join("fixture/spawns").exists());
+    }
+    #[tokio::test]
+    async fn seats_off_refuses_pin_recheck_and_prove_without_a_write() {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        cfg.cli.off = true;
+        let file = cfg.seats_file.clone().unwrap();
+        let path = cfg.cli.pins[&CliKind::Codex].bin.clone();
+        let (cmd, mut rx) = spawn(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        cmd.send(Cmd::SeatPin {
+            kind: Kind::Members,
+            cli: CliKind::Codex,
+            path,
+        })
+        .unwrap();
+        assert!(matches!(event(&mut rx).await, Ev::Failed { .. }));
+        cmd.send(Cmd::SeatRecheck {
+            kind: Kind::Members,
+        })
+        .unwrap();
+        assert!(matches!(event(&mut rx).await, Ev::Failed { .. }));
+        cmd.send(Cmd::SeatProve {
+            kind: Kind::Members,
+            cli: CliKind::Codex,
+        })
+        .unwrap();
+        assert!(matches!(event(&mut rx).await, Ev::SeatIssue { .. }));
+        assert!(!file.exists());
+        assert!(!t.path().join("fixture/spawns").exists());
+    }
+    #[tokio::test]
+    async fn choosing_openrouter_for_retry_prices_one_member_in_the_same_folder() {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/repair", "vendor/fallback"])
+                .await;
+        server.behave(
+            "vendor/own",
+            support::Reply::Text(support::full_prd("Paid choice", 2600)),
+            0,
+            Some(0.001),
+        );
+        let cfg = config(t.path(), &server.base_url, "quota");
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        loop {
+            if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+                break;
+            }
+        }
+        cmd.send(Cmd::Approve).unwrap();
+        let mut folder = None;
+        loop {
+            match event(&mut rx).await {
+                Ev::Started { folder: f } => folder = Some(f),
+                Ev::SeatIssue { .. } => break,
+                _ => {}
+            }
+        }
+        cmd.send(Cmd::SeatUseOpenRouter {
+            kind: Kind::Retry(0),
+            seat: "member:fake".into(),
+        })
+        .unwrap();
+        loop {
+            if let Ev::Quote { kind, quote, .. } = event(&mut rx).await {
+                assert_eq!(kind, Kind::Retry(0));
+                assert_eq!(quote.lines.len(), 1);
+                assert_eq!(quote.lines[0].model, "vendor/own");
+                break;
+            }
+        }
+        assert!(server.chat_bodies().is_empty());
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Saved { path, .. } => {
+                    assert_eq!(path.parent(), folder.as_deref());
+                    break;
+                }
+                Ev::Member(_, MemberEv::Failed { reason, .. }) => panic!("{reason}"),
+                _ => {}
+            }
+        }
+        assert_eq!(server.chat_requests("vendor/own"), 1);
+        assert_eq!(server.chat_requests("vendor/fallback"), 0);
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            1
+        );
+    }
+    #[tokio::test]
+    async fn overflow_is_remembered_at_the_same_size_without_another_spawn() {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let cfg = config(t.path(), &server.base_url, "overflow");
+        let (cmd, mut rx) = spawn(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        loop {
+            if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+                break;
+            }
+        }
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                assert_eq!(problems[0].outcome, CliOutcome::Overflow);
+                break;
+            }
+        }
+        cmd.send(Cmd::SeatRecheck {
+            kind: Kind::Retry(0),
+        })
+        .unwrap();
+        loop {
+            if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                assert_eq!(problems[0].outcome, CliOutcome::TooBig);
+                break;
+            }
+        }
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            1
+        );
+        assert!(server.chat_bodies().is_empty());
     }
     #[test]
     fn leaders_never_offer_skip_and_api_billing_names_plan_login() {

@@ -139,6 +139,7 @@ pub(super) async fn proof(
     .map_err(|_| workspace::Error::new(CliOutcome::LocalFailure, "CLI proof supervisor failed"))?
 }
 struct WriterStream {
+    idle: Duration,
     shape: super::events::EventShape,
     tx: tokio::sync::mpsc::UnboundedSender<crate::openrouter::Delta>,
     key: crate::config::ApiKey,
@@ -155,7 +156,7 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
     let mut pending = Vec::new();
     loop {
         let n = if stream.shape.streams() {
-            tokio::time::timeout(crate::openrouter::IDLE_TIMEOUT, r.read(&mut block))
+            tokio::time::timeout(stream.idle, r.read(&mut block))
                 .await
                 .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "idle"))??
         } else {
@@ -308,8 +309,15 @@ pub(crate) async fn call_with_nonce(
                 )
             })?;
             let counter = super::calls::CallCounter::open(&data);
+            let shape = super::events::EventShape::CodexJson;
+            #[cfg(test)]
+            let shape = settings.fake_shape.unwrap_or(shape);
+            let idle = crate::openrouter::IDLE_TIMEOUT;
+            #[cfg(test)]
+            let idle = settings.fake_idle.unwrap_or(idle);
             let stream = WriterStream {
-                shape: super::events::EventShape::CodexJson,
+                idle,
+                shape,
                 tx,
                 key: key.clone(),
             };
@@ -337,8 +345,12 @@ pub(crate) async fn call_with_nonce(
                 ));
             }
             let raw = key.redact(&String::from_utf8_lossy(&output.stdout));
-            let mut text = String::new();
-            for raw in raw.lines() {
+            let mut text = if stream.shape == super::events::EventShape::PlainText {
+                raw.clone()
+            } else {
+                String::new()
+            };
+            for raw in raw.lines().filter(|_| stream.shape.streams()) {
                 if let Some(p) = super::events::line(stream.shape, raw) {
                     if p.tool_call {
                         return Err(workspace::Error::new(
@@ -361,6 +373,12 @@ pub(crate) async fn call_with_nonce(
                     "CLI answer did not contain one nonempty call-nonce answer pair",
                 )
             })?;
+            if !stream.shape.streams() {
+                let _ = stream.tx.send(crate::openrouter::Delta {
+                    text: text.clone(),
+                    reasoning: String::new(),
+                });
+            }
             Ok(crate::openrouter::Completion {
                 text,
                 served_model: call.model.clone(),
@@ -1217,6 +1235,35 @@ mod writer_tests {
                 .unwrap();
         assert!(record["stdin_bytes"].as_u64().unwrap() > 6 * 1024 * 1024);
         assert!(record["argv"].to_string().len() < 8192);
+        assert_eq!(
+            record["argv"],
+            serde_json::json!([
+                "exec",
+                "--disable",
+                "shell_tool",
+                "--disable",
+                "apply_patch",
+                "--sandbox",
+                "read-only",
+                "--skip-git-repo-check",
+                "--ephemeral",
+                "--ignore-rules",
+                "--json",
+                "-"
+            ])
+        );
+        let profile = record["owned_config"].as_str().unwrap();
+        assert!(profile.contains("forced_login_method") && profile.contains("chatgpt"));
+        assert!(profile.contains("check_for_update_on_startup") && profile.contains("false"));
+        for name in record["env"].as_object().unwrap().keys() {
+            assert!(
+                !name.ends_with("API_KEY")
+                    && !name.starts_with("SQUAD_")
+                    && !name.starts_with("OPENROUTER_"),
+                "{name}"
+            );
+        }
+
         assert_eq!(record["files"], serde_json::json!([]));
         assert!(record["env"]["OPENROUTER_API_KEY"].is_null());
         assert!(record["env"]["NODE_OPTIONS"].is_null());
@@ -1301,6 +1348,82 @@ mod writer_tests {
                 .unwrap(),
             0
         );
+    }
+    #[tokio::test]
+    async fn one_kind_serializes_calls_and_queue_wait_does_not_use_call_budget() {
+        let t = workspace::test_dir();
+        let (c, s, e) = fixture(t.path(), "delay");
+        let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(1));
+        let key = crate::config::ApiKey::new("synthetic-key".into());
+        let (a, b) = tokio::join!(
+            call(
+                &c,
+                None,
+                "system",
+                "user",
+                16000,
+                &s,
+                &e,
+                sem.clone(),
+                &key,
+                |_| {}
+            ),
+            call(
+                &c,
+                None,
+                "system",
+                "user",
+                16000,
+                &s,
+                &e,
+                sem.clone(),
+                &key,
+                |_| {}
+            )
+        );
+        a.unwrap();
+        b.unwrap();
+        let lines = std::fs::read_to_string(t.path().join("fixture/timeline")).unwrap();
+        let events: Vec<serde_json::Value> = lines
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(
+            events
+                .iter()
+                .map(|v| v["event"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            ["start", "end", "start", "end"]
+        );
+        assert!(events[2]["at"].as_f64().unwrap() >= events[1]["at"].as_f64().unwrap());
+        let t = workspace::test_dir();
+        let (mut c, s, e) = fixture(t.path(), "success");
+        c.budget = Duration::from_millis(150);
+        let held = sem.clone().acquire_owned().await.unwrap();
+        let future = call(&c, None, "system", "user", 16000, &s, &e, sem, &key, |_| {});
+        let release = async {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            drop(held);
+        };
+        let (result, ()) = tokio::join!(future, release);
+        result.unwrap();
+    }
+    #[tokio::test]
+    async fn streaming_idle_times_out_but_silent_plain_text_can_finish() {
+        for plain in [false, true] {
+            let t = workspace::test_dir();
+            let (c, mut s, e) = fixture(t.path(), if plain { "plain-delay" } else { "delay" });
+            s.fake_idle = Some(Duration::from_millis(20));
+            if plain {
+                s.fake_shape = Some(super::super::events::EventShape::PlainText);
+            }
+            let result = invoke(&c, &s, &e, None).await;
+            if plain {
+                assert_eq!(result.unwrap().text, "A synthetic PRD with Unicode: café.");
+            } else {
+                assert_eq!(result.unwrap_err().cli, Some(CliOutcome::Timeout));
+            }
+        }
     }
     #[tokio::test]
     async fn byte_cap_and_cap_refusal_spawn_nothing() {

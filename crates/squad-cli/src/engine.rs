@@ -620,7 +620,7 @@ pub fn spawn_tuned(
                         Cmd::SeatUseOpenRouter { kind, seat } | Cmd::SeatSkip { kind, seat } => {
                             let skip = seat_skip_command;
                             if skip {
-                                if kind != Kind::Members || dir.is_some() || !seat.starts_with("member:") {
+                                if kind != Kind::Members || dir.is_some() || !shared.cfg.members.iter().any(|m|cli_seats::member_seat(&m.nick)==seat) {
                                     let _ = shared.tx.send(Ev::Failed {kind,message:"Leave this seat out is available only for members before writers start. Next: use OpenRouter, check again, or Back.".into()}); continue;
                                 }
                                 shared.seat_skip.lock().unwrap().insert(seat);
@@ -654,7 +654,7 @@ pub fn spawn_tuned(
                         }
                         Cmd::SeatPin { kind, cli, path } => {
                             let settings = shared.seats.read().unwrap().settings.clone();
-                            let result = cli_seats::detect::confirm(cli,&path,&shared.cwd,&settings,&crate::config::process_env()).await;
+                            let result = cli_seats::detect::confirm(cli,&path,&shared.cwd,&settings,&shared.seat_env()).await;
                             let result = match result {
                                 Ok(pin) => match shared.cfg.seats_file.as_ref() {
                                     Some(file) => crate::config::save_seat_lines(file,&cli_seats::detect::pin_lines(cli,&pin)).map_err(|e|e.to_string()).and_then(|_|shared.reload_seats()),
@@ -1122,6 +1122,12 @@ impl Shared {
     fn quote_failed(&self, kind: Kind, error: QuoteErr, fit: &mut Option<Kind>) {
         match error {
             QuoteErr::Seat(problems) => {
+                if problems
+                    .iter()
+                    .any(|p| p.outcome == cli_seats::health::CliOutcome::TooBig)
+                {
+                    *fit = Some(kind);
+                }
                 let _ = self.tx.send(Ev::SeatIssue { kind, problems });
             }
             QuoteErr::Msg(message) => {
@@ -1587,6 +1593,7 @@ impl Shared {
         let mut baseline_typical = Some(0u64);
         let mut openrouter_typical = 0u64;
         let mut baseline_seen = Vec::new();
+        let mut openrouter_seen = Vec::new();
         let warm = self.warm.lock().unwrap().clone();
         for (index, member) in self.cfg.members.iter().enumerate() {
             let seat = cli_seats::member_seat(&member.nick);
@@ -1615,7 +1622,20 @@ impl Shared {
                 baseline = baseline.map(|n| n.saturating_add(plan.max_micros));
                 baseline_typical = baseline_typical.map(|n| n.saturating_add(typical));
                 if !is_cli {
-                    openrouter_typical = openrouter_typical.saturating_add(typical);
+                    let actual_hot = openrouter_seen.contains(&model)
+                        || warm
+                            .get(&model)
+                            .is_some_and(|t| t.elapsed() < info.cache_lifetime());
+                    openrouter_seen.push(model.clone());
+                    let actual = money::usd_up(money::typical_call_usd(
+                        info,
+                        money::input_tokens(chars),
+                        self.ctx().map_or(0, |c| c.tokens),
+                        actual_hot,
+                        money::TYPICAL_WRITER_OUT,
+                    ))
+                    .min(plan.max_micros);
+                    openrouter_typical = openrouter_typical.saturating_add(actual);
                 }
             } else if is_cli {
                 baseline = None;
@@ -1940,7 +1960,11 @@ impl Shared {
                     i,
                     money::input_tokens(chars),
                     self.ctx().map_or(0, |c| c.tokens),
-                    false,
+                    self.warm
+                        .lock()
+                        .unwrap()
+                        .get(&i.id)
+                        .is_some_and(|t| t.elapsed() < i.cache_lifetime()),
                     money::TYPICAL_WRITER_OUT,
                 ))
             }),

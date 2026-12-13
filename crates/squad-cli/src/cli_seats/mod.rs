@@ -57,6 +57,10 @@ pub struct CliSettings {
     pub fake: bool,
     #[cfg(test)]
     pub fake_env: BTreeMap<String, String>,
+    #[cfg(test)]
+    pub fake_shape: Option<events::EventShape>,
+    #[cfg(test)]
+    pub fake_idle: Option<Duration>,
 }
 impl Default for CliSettings {
     fn default() -> Self {
@@ -77,6 +81,10 @@ impl Default for CliSettings {
             fake: false,
             #[cfg(test)]
             fake_env: BTreeMap::new(),
+            #[cfg(test)]
+            fake_shape: None,
+            #[cfg(test)]
+            fake_idle: None,
         }
     }
 }

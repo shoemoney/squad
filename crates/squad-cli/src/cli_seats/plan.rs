@@ -41,3 +41,36 @@ pub struct SeatQuote {
     pub cli: Vec<CliLine>,
     pub savings: Savings,
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_cli_plan_is_zero_and_free() {
+        let pin = super::super::Pin {
+            bin: "/synthetic/cli".into(),
+            sha256: "synthetic".into(),
+            version: "synthetic".into(),
+            runtime_sha256: None,
+            interp: None,
+            interp_sha256: None,
+        };
+        let plan = cli_plan(
+            CliCall {
+                kind: CliKind::Codex,
+                seat: "member:fake".into(),
+                bin: pin.bin.clone(),
+                pin,
+                model: None,
+                budget: std::time::Duration::from_secs(60),
+            },
+            Some(Arc::new("pack".into())),
+            16000,
+        );
+        assert_eq!(plan.max_micros, 0);
+        assert!(plan.free);
+        assert_eq!(plan.max_price, (0., 0., 0.));
+        assert!(plan.reasoning.is_none() && plan.images.is_none());
+        assert_eq!(plan.prefix.as_deref().unwrap(), "pack");
+        assert!(plan.cli.is_some());
+    }
+}
