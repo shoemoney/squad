@@ -1,5 +1,5 @@
-//! Read-only daily count for Phase 1 diagnostics. No spawn counter writer yet.
-use serde::Deserialize;
+//! Daily CLI spawn accounting, serialized across Squad processes.
+use serde::{Deserialize, Serialize};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -7,13 +7,14 @@ use std::{
 use tokio_util::sync::CancellationToken;
 #[derive(Debug, PartialEq, Eq)]
 pub enum CallRefusal {
+    Cap { used: u64, cap: u64 },
     Storage,
     Cancelled,
 }
 pub struct CallCounter {
     path: PathBuf,
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Record {
     day: String,
@@ -24,6 +25,35 @@ impl CallCounter {
         Self {
             path: data.join("cli-calls.json"),
         }
+    }
+    pub async fn count_spawn(
+        &self,
+        cap: u64,
+        cancel: &CancellationToken,
+    ) -> Result<u64, CallRefusal> {
+        let parent = self.path.parent().ok_or(CallRefusal::Storage)?;
+        std::fs::create_dir_all(parent).map_err(|_| CallRefusal::Storage)?;
+        let _guard = super::lock::Guard::acquire(&parent.join("cli-calls.lock"), cancel)
+            .await
+            .map_err(|e| match e {
+                super::lock::LockError::Cancelled => CallRefusal::Cancelled,
+                super::lock::LockError::Storage(_) => CallRefusal::Storage,
+            })?;
+        let used = self.today(cancel).await?;
+        if used >= cap {
+            return Err(CallRefusal::Cap { used, cap });
+        }
+        let calls = used.checked_add(1).ok_or(CallRefusal::Storage)?;
+        let record = Record {
+            day: chrono::Local::now().format("%Y-%m-%d").to_string(),
+            calls,
+        };
+        let text = serde_json::to_string(&record).map_err(|_| CallRefusal::Storage)?;
+        if cancel.is_cancelled() {
+            return Err(CallRefusal::Cancelled);
+        }
+        crate::config::write_private(&self.path, &text).map_err(|_| CallRefusal::Storage)?;
+        Ok(calls)
     }
     pub async fn today(&self, cancel: &CancellationToken) -> Result<u64, CallRefusal> {
         // Absence is read-only: doctor must not create the data folder or a lock file.
@@ -57,6 +87,61 @@ impl CallCounter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn every_spawn_counts_and_none_is_refunded() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let c = CallCounter::open(t.path());
+        let stop = CancellationToken::new();
+        for n in 1..=200 {
+            assert_eq!(c.count_spawn(200, &stop).await, Ok(n));
+        }
+        assert_eq!(
+            c.count_spawn(200, &stop).await,
+            Err(CallRefusal::Cap {
+                used: 200,
+                cap: 200
+            })
+        );
+        assert_eq!(c.today(&stop).await, Ok(200));
+        fs::write(
+            t.path().join("cli-calls.json"),
+            r#"{"day":"2000-01-01","calls":200}"#,
+        )
+        .unwrap();
+        assert_eq!(c.count_spawn(200, &stop).await, Ok(1));
+        stop.cancel();
+        assert_eq!(c.count_spawn(200, &stop).await, Err(CallRefusal::Cancelled));
+        assert_eq!(c.today(&CancellationToken::new()).await, Ok(1));
+    }
+    #[tokio::test]
+    async fn concurrent_writers_cannot_pass_the_cap() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let mut tasks = tokio::task::JoinSet::new();
+        for _ in 0..20 {
+            let path = t.path().to_owned();
+            tasks.spawn(async move {
+                CallCounter::open(&path)
+                    .count_spawn(7, &CancellationToken::new())
+                    .await
+            });
+        }
+        let mut successes = Vec::new();
+        while let Some(r) = tasks.join_next().await {
+            match r.unwrap() {
+                Ok(n) => successes.push(n),
+                Err(CallRefusal::Cap { used: 7, cap: 7 }) => (),
+                other => panic!("{other:?}"),
+            }
+        }
+        successes.sort();
+        assert_eq!(successes, (1..=7).collect::<Vec<_>>());
+        assert_eq!(
+            CallCounter::open(t.path())
+                .today(&CancellationToken::new())
+                .await,
+            Ok(7)
+        );
+    }
     #[tokio::test]
     async fn today_is_read_only_and_corruption_refuses() {
         let t = crate::cli_seats::workspace::test_dir();

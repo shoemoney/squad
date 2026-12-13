@@ -315,6 +315,27 @@ impl Workspace {
         }
         Ok(ws)
     }
+    /// Admission probes use exactly the same lock/copy/write-back path as seats.
+    /// Only the shipped prover may bypass the not-yet-admitted gate.
+    pub(super) async fn for_proof(
+        kind: CliKind,
+        env: &BTreeMap<String, String>,
+        settings: &CliSettings,
+        login: bool,
+        cancel: &CancellationToken,
+    ) -> Result<Self, Error> {
+        let settings = CliSettings {
+            keep_workspace: false,
+            ..settings.clone()
+        };
+        let mut ws = Self::create(kind, "proof", env, &settings, false, cancel).await?;
+        if login {
+            let data = crate::config::data_dir(env)
+                .ok_or_else(|| Error::io(std::io::Error::other("No private data directory")))?;
+            ws.copy_login(env, &data, cancel).await?;
+        }
+        Ok(ws)
+    }
     pub fn scratch(
         kind: CliKind,
         seat: &str,
@@ -486,6 +507,20 @@ impl Workspace {
             return Err(Error::new(CliOutcome::LoggedOut, self.kind.login_command()));
         }
         Ok(())
+    }
+    pub(super) fn login_hashes(&self) -> Vec<(String, String)> {
+        use sha2::{Digest, Sha256};
+        self.credentials
+            .iter()
+            .map(|c| {
+                (
+                    format!("{:x}", Sha256::digest(&c.before)),
+                    fs::read(&c.private)
+                        .map(|b| format!("{:x}", Sha256::digest(b)))
+                        .unwrap_or_else(|_| "unreadable".into()),
+                )
+            })
+            .collect()
     }
     pub fn finish_shared(ws: std::sync::Arc<Self>) -> Result<(), Error> {
         match std::sync::Arc::try_unwrap(ws) {

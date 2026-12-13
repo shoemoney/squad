@@ -5,6 +5,7 @@ pub mod detect;
 pub mod health;
 pub mod kinds;
 pub mod lock;
+pub mod prove;
 pub mod run;
 pub mod workspace;
 

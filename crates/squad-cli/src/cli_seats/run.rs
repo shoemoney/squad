@@ -9,7 +9,7 @@ use std::{
     time::Duration,
 };
 use tokio::{
-    io::AsyncReadExt,
+    io::{AsyncReadExt, AsyncWriteExt},
     process::{Child, Command},
 };
 use tokio_util::sync::CancellationToken;
@@ -86,10 +86,48 @@ pub(crate) async fn probe_checked(
     let settings = settings.clone();
     tokio::spawn(async move {
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-        supervise(&pin, &refs, &ws, &settings, &stop, budget, &integrity).await
+        supervise(&pin, &refs, &ws, &settings, &stop, budget, &integrity, None).await
     })
     .await
     .map_err(|_| workspace::Error::new(CliOutcome::LocalFailure, "CLI probe supervisor failed"))?
+}
+/// Prover-only entry: command construction stays in the shared prover, and
+/// admission cannot expose arbitrary arguments through configuration.
+pub(super) async fn proof(
+    pin: &Pin,
+    command: super::prove::Command,
+    ws: &std::sync::Arc<Workspace>,
+    settings: &CliSettings,
+    cancel: &CancellationToken,
+    input: Option<String>,
+) -> Result<Output, workspace::Error> {
+    let integrity = detect::Integrity::check(ws.kind, pin)
+        .await
+        .ok_or_else(|| {
+            workspace::Error::new(CliOutcome::Unconfirmed, "CLI pin changed; confirm again")
+        })?;
+    let stop = cancel.child_token();
+    let _wait = ProbeWait(stop.clone());
+    let pin = pin.clone();
+    let ws = ws.clone();
+    let settings = settings.clone();
+    tokio::spawn(async move {
+        let args = command.args(ws.kind)?;
+        let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+        supervise(
+            &pin,
+            &refs,
+            &ws,
+            &settings,
+            &stop,
+            Duration::from_secs(60),
+            &integrity,
+            input.as_deref(),
+        )
+        .await
+    })
+    .await
+    .map_err(|_| workspace::Error::new(CliOutcome::LocalFailure, "CLI proof supervisor failed"))?
 }
 #[allow(clippy::too_many_arguments)]
 async fn supervise(
@@ -100,6 +138,7 @@ async fn supervise(
     cancel: &CancellationToken,
     budget: Duration,
     integrity: &detect::Integrity,
+    input: Option<&str>,
 ) -> Result<Output, workspace::Error> {
     if budget.is_zero() {
         return Err(workspace::Error::new(
@@ -128,7 +167,12 @@ async fn supervise(
     }
     // Restrict the substrate to quota-free probes. No prompt/run/exec arguments.
     let status = ws.kind.status_args();
-    if args != ["--version"] && args != ["--help"] && (status.is_empty() || args != status) {
+    if input.is_none()
+        && args != ["--version"]
+        && args != ["--help"]
+        && (status.is_empty() || args != status)
+        && !super::prove::inspection_args(ws.kind, args)
+    {
         return Err(workspace::Error::new(
             CliOutcome::Safety,
             "Only quota-free CLI probes are available",
@@ -145,7 +189,11 @@ async fn supervise(
         .env_clear()
         .envs(workspace::child_env(ws, Some(pin), &ws.admitted_env))
         .current_dir(&ws.dir)
-        .stdin(Stdio::null())
+        .stdin(if input.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
@@ -165,6 +213,7 @@ async fn supervise(
     let pid = child.id().ok_or_else(|| {
         workspace::Error::new(CliOutcome::LocalFailure, "CLI probe has no process id")
     })?;
+    let stdin = child.stdin.take();
     let stdout = child.stdout.take().ok_or_else(|| {
         workspace::Error::new(CliOutcome::LocalFailure, "CLI probe output unavailable")
     })?;
@@ -186,7 +235,16 @@ async fn supervise(
             let streams = async {
                 tokio::try_join!(
                     drain(stdout, &mut out, 32 * 1024 * 1024),
-                    drain(stderr, &mut err, 64 * 1024)
+                    drain(stderr, &mut err, 64 * 1024),
+                    async {
+                        if let Some(mut stdin) = stdin {
+                            stdin
+                                .write_all(input.unwrap_or_default().as_bytes())
+                                .await?;
+                            stdin.shutdown().await?;
+                        }
+                        Ok::<_, std::io::Error>(())
+                    }
                 )
             };
             tokio::pin!(streams);
