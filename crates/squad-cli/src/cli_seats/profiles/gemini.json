@@ -1,0 +1,48 @@
+{
+  "general": {
+    "enableAutoUpdate": false,
+    "enableAutoUpdateNotification": false
+  },
+  "advanced": {
+    "ignoreLocalEnv": true,
+    "autoConfigureMemory": false
+  },
+  "security": {
+    "auth": {
+      "selectedType": "oauth-personal",
+      "enforcedType": "oauth-personal"
+    }
+  },
+  "billing": {
+    "overageStrategy": "never"
+  },
+  "tools": {
+    "core": [],
+    "useRipgrep": false
+  },
+  "hooksConfig": {
+    "enabled": false
+  },
+  "skills": {
+    "enabled": false
+  },
+  "experimental": {
+    "enableAgents": false,
+    "autoMemory": false
+  },
+  "ide": {
+    "enabled": false
+  },
+  "privacy": {
+    "usageStatisticsEnabled": false
+  },
+  "telemetry": {
+    "enabled": false
+  },
+  "context": {
+    "includeDirectoryTree": false,
+    "includeDirectories": [],
+    "memoryBoundaryMarkers": [],
+    "loadMemoryFromIncludeDirectories": false
+  }
+}

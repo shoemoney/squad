@@ -1,31 +1,5 @@
 # Changelog
 
-### CLI seats Phase 1 review fixes
-
-Preserve seat assignments when saving pins; pin extensionless launchers and their
-interpreters, honor off gates, check probe exits, bound inherited-pipe draining,
-and report credential cleanup/write-back failures. Login locations honor kind
-homes, Qwen legacy credentials and Muse's XDG auth path. Doctor reports actionable
-failures and actual paths. Default-path goldens now cover combine, debate, design
-and idea notes, captured against unmodified main.
-
-Status and deviations: all kinds remain unadmitted and no live model/login proof
-is claimed. New dependency `rustix` supplies uid checks; `sha2` supplies hashes;
-locks use Rust file locks rather than a lock crate/external flock. Runtime bundle
-inventories cover only JS launchers, extra env pass-through is empty, and
-concurrency is conservatively one. Test classifiers/workspaces are injected;
-production plan-status formats remain unproven. Confirmation returns unsaved
-drafts; parsing reads shebang headers, and UI consent/routing/counting remain
-later-phase work. System-path inventories are incomplete: Muse/opencode paths
-are conservative VERIFY candidates, macOS Codex/Grok managed layers remain
-unproven, and Qwen defaults are refused even with relocated child settings.
-The compatible public `from_entries` wrapper delegates launch limits internally;
-`CallCounter::today` is async/fallible for cancellation and corruption refusal.
-Probes allow 100 ms to drain after leader exit. Awaited cleanup failures are
-reported; dropped callers cannot receive an error. Full details:
-[Status and deviations](docs/cli-seats.md#status-and-deviations).
-
-
 All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -39,6 +13,9 @@ All notable changes to Squad will be documented in this file, following
 - **`squad_plan_feature` takes `focus`**, like `squad_code_review`: repo-relative files or folders, and only those are read. A repo too big for every model's window can now be planned against the parts that matter instead of copied into a smaller folder first. The same rules apply: no `..`, no absolute paths, at most 200 entries. For both tools `.` now means the whole repository and `src/./lib.rs` reads as `src/lib.rs` (before, either matched nothing).
 
 ### Fixed
+
+- CLI seat pins now replace earlier launcher/interpreter pins completely, and diagnostics honor seat-off settings. Probe timeouts clean up their process groups and report workspace failures with the affected path.
+- CLI seat configuration names are checked for typos. Doctor explains how to repair seat configuration and reset an unreadable daily count.
 
 - **"Leave out the tests" no longer looks impossible for no reason.** Squad reads at most 6 MB of code and reads tests last, so in a big repo the size limit can cut every test before it is read. The fit check then reported `hasTests: false` and `no_tests: "not possible"`, and the `FIT_PROBLEM` message still suggested `no_tests`. Now the report counts the tests the size limit cut (`testsCutBySize`), `no_tests` says why it cannot help, the message names only the choices that can (a swap when one fits, and `focus`), and the terminal and web fit screens say how many test files the limit already cut (all of them, or some with the rest still removable). `howToChoose`, the start error and the next-step hint no longer suggest `no_tests` when it cannot help.
 

@@ -874,6 +874,9 @@ pub async fn stream_chat_flagged(
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use serde_json::json;
+
     #[test]
     fn openrouter_errors_have_no_cli_outcome() {
         assert!(
@@ -882,9 +885,6 @@ mod tests {
                 .is_none()
         );
     }
-    use super::*;
-    use serde_json::json;
-
     #[tokio::test]
     async fn a_stalled_error_body_gives_up_instead_of_hanging() {
         use tokio::io::AsyncWriteExt;

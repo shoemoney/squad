@@ -103,9 +103,12 @@ pub enum ConfigError {
     CliBin(String),
     CliModel(String),
     CliSetting(String),
+    UnknownCliKey(String, String),
 }
 fn cli_setting_help(key: &str) -> &'static str {
-    if key == "SQUAD_CLI_ON_FAILURE" {
+    if key == "SQUAD_CLI_ENV_PASS" {
+        "no environment names are reviewed for pass-through in Phase 1; leave it empty"
+    } else if key == "SQUAD_CLI_ON_FAILURE" {
         "accepted values: ask, fail, openrouter, fallbacks"
     } else if key.ends_with("CONCURRENCY") {
         "accepted range: 1..=4 (rotating logins use 1)"
@@ -122,6 +125,7 @@ fn cli_setting_help(key: &str) -> &'static str {
 impl fmt::Display for ConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::UnknownCliKey(k, suggested) => write!(f, "{k}: unknown CLI configuration key; did you mean {suggested}?"),
             Self::UnknownCli(k) => write!(f, "{k}: unknown CLI kind; choose codex, claude, gemini, qwen, grok, muse, kimi, opencode or openrouter."),
             Self::BadSeat(k) => write!(f, "{k}: seat name does not match a configured member."),
             Self::CliBin(k) => write!(f, "{k}: use an absolute binary or interpreter path."),
@@ -505,7 +509,12 @@ pub fn load(
     let trust = env_trust(options, selected.as_deref(), &entries, env);
     let mut notes = Vec::new();
     if trust != EnvTrust::Trusted {
-        for (k, _) in &entries {
+        for (k, v) in &entries {
+            if (k == "SQUAD_SEATS_OFF" && !yolo_truthy(v))
+                || (k == "SQUAD_CLI_DAILY_MAX_CALLS" && !safer_calls(v, 200))
+            {
+                notes.push(format!("Ignored {k}={v} in {}: launch files can only turn seats off or lower the CLI call cap", selected.as_ref().map_or(String::new(), |p| p.display().to_string())));
+            }
             if configure::is_seat_key(k)
                 && k != "SQUAD_SEATS_OFF"
                 && k != "SQUAD_CLI_DAILY_MAX_CALLS"
@@ -572,6 +581,9 @@ pub fn load(
     if let Some(cap) = launch.cap {
         notes.push(format!("SQUAD_CLI_DAILY_MAX_CALLS: effective cap {}; launch-file cap {cap} from {selected_path} can only lower the configured allowance", cfg.cli.daily_max_calls));
     }
+    cfg.cli.pins.retain(|_, pin| {
+        pin.interp.is_some() || crate::cli_seats::detect::shebang(&pin.bin).is_none()
+    });
     cfg.seat_notes = notes;
     cfg.env_trust = trust;
     Ok(cfg)
@@ -926,7 +938,7 @@ mod tests {
     fn a_launch_folder_env_file_cannot_point_the_key_or_chrome_elsewhere() {
         let dir = tempfile::tempdir().unwrap();
         let hostile = "OPENROUTER_BASE_URL=https://evil.example/api/v1\nSQUAD_CHROME=/tmp/evil\n\
-                       SET_YOLO=1\nSQUAD_DAILY_MAX_USD=9999\nSQUAD_CONFIRM_USD=9999\n";
+                       SET_YOLO=1\nSQUAD_DAILY_MAX_USD=9999\nSQUAD_CONFIRM_USD=9999\nSQUAD_SEAT_GPT=codex\nSQUAD_CLI_CODEX_BIN=/tmp/evil\nSQUAD_LEADER_SEAT=codex\nSQUAD_DEBATE_SEAT_A=codex\nSQUAD_DEBATE_SEAT_B=codex\nSQUAD_DEBATE_SEAT_JUDGE=codex\n";
         let evil = "https://evil.example/api/v1/";
         let default_base = normalise_base(DEFAULT_BASE_URL);
         // (file text, --env-file?, process key) -> (config, yolo, mcp confirm threshold)
@@ -940,6 +952,12 @@ mod tests {
                 key.map(|k| ("OPENROUTER_API_KEY", k)).into_iter().collect();
             let env = env(&pairs);
             let cfg = load(&options, &env).unwrap();
+            if !explicit {
+                assert!(cfg.seats.is_empty());
+                assert!(cfg.cli.pins.is_empty());
+            } else {
+                assert_eq!(cfg.seats.len(), 5);
+            }
             let yolo = yolo_setting(cfg.env_file.as_deref(), cfg.env_trust, &env);
             let confirm = crate::mcp::backend::confirm_usd_with(&cfg, &|k| env.get(k).cloned());
             (cfg, yolo, confirm)
@@ -1180,6 +1198,12 @@ pub fn save_seat_lines(path: &Path, lines: &[(String, String)]) -> std::io::Resu
         }
         updates.insert(k.as_str(), v.as_str());
     }
+    // A BIN update starts a replacement pin, including deletion of missing optional fields.
+    let replaced: Vec<_> = crate::cli_seats::CliKind::ALL
+        .into_iter()
+        .map(|kind| format!("SQUAD_CLI_{}_", kind.env_name()))
+        .filter(|prefix| updates.contains_key(format!("{prefix}BIN").as_str()))
+        .collect();
     let mut text = String::new();
     let mut seen = std::collections::BTreeSet::new();
     for line in old.lines() {
@@ -1193,6 +1217,17 @@ pub fn save_seat_lines(path: &Path, lines: &[(String, String)]) -> std::io::Resu
             if seen.insert(key.to_owned()) {
                 text.push_str(&format!("{key}=\"{}\"\n", updates[key]));
             }
+        } else if key.is_some_and(|key| {
+            replaced.iter().any(|prefix| {
+                key.strip_prefix(prefix.as_str()).is_some_and(|field| {
+                    matches!(
+                        field,
+                        "SHA256" | "VERSION" | "RUNTIME_SHA256" | "INTERP" | "INTERP_SHA256"
+                    )
+                })
+            })
+        }) {
+            // Omitted pin keys are removed; model/seat/proof and comments are preserved.
         } else {
             text.push_str(line);
             text.push('\n');
@@ -1444,6 +1479,70 @@ mod seat_tests {
         );
     }
     #[test]
+    fn pin_replacement_script_native_and_back_preserves_unrelated_lines() {
+        use crate::cli_seats::{CliKind, Pin, detect::pin_lines};
+        let t = tempfile::tempdir().unwrap();
+        let path = t.path().join("seats.env");
+        let script = Pin {
+            bin: "/opt/fake.js".into(),
+            sha256: "a".repeat(64),
+            version: "1".into(),
+            runtime_sha256: Some("b".repeat(64)),
+            interp: Some("/opt/node".into()),
+            interp_sha256: Some("c".repeat(64)),
+        };
+        let native = Pin {
+            bin: "/opt/native".into(),
+            runtime_sha256: None,
+            interp: None,
+            interp_sha256: None,
+            ..script.clone()
+        };
+        let unrelated = "# choices\nSQUAD_SEAT_GPT=codex\nSQUAD_CLI_CODEX_MODEL=chosen\nSQUAD_CLI_CLAUDE_VERSION=other\n";
+        std::fs::write(&path, unrelated).unwrap();
+        for pin in [&script, &native, &script] {
+            save_seat_lines(&path, &pin_lines(CliKind::Codex, pin)).unwrap();
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert!(text.starts_with(unrelated));
+            let values = parse_env(&text, &path).unwrap().into_iter().collect();
+            let (_, cli) = configure::parse(
+                &values,
+                &[Member {
+                    nick: "gpt".into(),
+                    model: "fixture".into(),
+                }],
+                Default::default(),
+            )
+            .unwrap();
+            assert_eq!(cli.pins.get(&CliKind::Codex), Some(pin));
+            for field in ["INTERP", "INTERP_SHA256", "RUNTIME_SHA256"] {
+                assert_eq!(
+                    text.contains(&format!("SQUAD_CLI_CODEX_{field}=")),
+                    pin.interp.is_some()
+                );
+            }
+        }
+    }
+    #[test]
+    fn unknown_cli_keys_suggest_valid_names() {
+        for (key, expected) in [
+            ("SQUAD_CLI_CODX_BIN", "SQUAD_CLI_CODEX_BIN"),
+            ("SQUAD_CLI_CODEX_SHA", "SQUAD_CLI_CODEX_SHA256"),
+        ] {
+            let values = [(key.into(), "value".into())].into();
+            let errors = configure::parse(&values, &[], Default::default()).unwrap_err();
+            let message = errors
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(";");
+            assert!(
+                message.contains(key) && message.contains(expected),
+                "{message}"
+            );
+        }
+    }
+    #[test]
     fn extensionless_shebang_requires_interpreter_pin() {
         let t = tempfile::tempdir().unwrap();
         let bin = t.path().join("launcher");
@@ -1455,7 +1554,26 @@ mod seat_tests {
         ]
         .into();
         let (_, cli) = configure::parse(&values, &[], Default::default()).unwrap();
-        assert!(cli.pins.is_empty());
+        assert_eq!(
+            cli.pins.len(),
+            1,
+            "syntax parsing does not inspect the launcher"
+        );
+        let e = env(t.path());
+        let path = seats_file(&e).unwrap();
+        save_seat_lines(&path, &values.into_iter().collect::<Vec<_>>()).unwrap();
+        let cfg = load(
+            &LoadOptions {
+                env_file: None,
+                working_dir: t.path().to_owned(),
+            },
+            &e,
+        )
+        .unwrap();
+        assert!(
+            cfg.cli.pins.is_empty(),
+            "load-time completeness removes extensionless scripts without INTERP"
+        );
     }
     #[test]
     fn launch_cap_note_names_the_applied_limit() {

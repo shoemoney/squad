@@ -61,7 +61,7 @@ mod tests {
     use super::*;
     #[tokio::test]
     async fn today_is_read_only_and_corruption_refuses() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let counter = CallCounter::open(t.path());
         let c = CancellationToken::new();
         assert_eq!(counter.today(&c).await, Ok(0));

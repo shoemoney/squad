@@ -61,9 +61,12 @@ Setup drops foreign launch-file seat lines with an explanation.
 Quota-free probes use a private empty working directory, private HOME/config/cache/
 data/tmp roots, closed stdin, an empty inherited environment and a fixed PATH.
 No provider keys, tokens, NODE_OPTIONS, LD_PRELOAD or arbitrary runtime options pass
-through. Dirs are 0700 and files 0600. A pinned interpreter runs the script directly;
+through. `SQUAD_CLI_ENV_PASS` accepts only reviewed names; Phase 1 has an empty
+allow-list and refuses every requested name. Dirs are 0700 and files 0600. A pinned interpreter runs the script directly;
 PATH is never used to resolve its interpreter at probe time. Binary, interpreter and
-recorded runtime hashes are checked before and after probes.
+recorded runtime hashes are streamed on the blocking pool once per health check.
+File identity, size, modification time and change time are rechecked before and
+after every probe; a write or replacement invalidates that check immediately.
 
 The root must be outside the real HOME. Root owner/mode/symlinks and ancestor config
 markers through `/` are checked at creation and before spawning. Managed system
@@ -138,8 +141,12 @@ consent pickers, counting spawns and admission.
   accepts synthetic plan JSON; tests inject a classifier and workspace factory.
 - Confirmation and health APIs take injected settings/environment. Confirmation
   returns a draft without saving; later pickers own consent and persistence.
-- Pin parsing reads only a launcher's shebang to detect extensionless scripts.
-  Discovery, parsing and doctor still never execute a candidate program.
+- Parsing is syntax-only and never opens configured programs. `config::load`
+  removes extensionless script pins without an interpreter after a bounded header
+  inspection. The use-time integrity check independently refuses incomplete pins;
+  direct syntax-parser callers cannot bypass that check. Header inspection checks
+  regular files, uses nonblocking/no-follow opens and reads at most 512 bytes.
+  Discovery and doctor never execute an unadmitted candidate program.
 - Known system paths are refused conservatively, including Qwen defaults even
   though its child settings are relocated. Claude managed-settings paths are
   enumerated; Muse `/etc/muse` and `/Library/Application Support/Muse`, and
@@ -155,3 +162,48 @@ consent pickers, counting spawns and admission.
 - Phase 1 keeps shared workspace references through supervisor cleanup. A dropped
   caller has no receiver for cleanup errors; awaited health/confirmation paths
   always report cleanup errors, combined with any probe failure.
+
+## Regenerating the default-path golden fixtures
+
+The capture baseline is unmodified main commit `051b66ba1`. The following exact
+sequence applies only this branch's offline test harness and fixture files to an
+archive of that commit, changes the harness assertions into capture writes, runs
+the five golden tests, and compares all seven resulting files. No production
+source, manifest or lockfile in the baseline is changed. Run from this branch's
+repository root on a build worker, after other builds have finished:
+
+```bash
+repo=$PWD
+capture=$(mktemp -d /tmp/squad-golden-main.XXXXXX)
+git archive 051b66ba1 | tar -x -C "$capture"
+git diff 051b66ba1 -- crates/squad-cli/tests > "$capture/harness.patch"
+(cd "$capture" && git apply harness.patch)
+python3 - "$capture" <<'PY'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1]) / "crates/squad-cli/tests"
+p = root / "support/mod.rs"
+s = p.read_text().replace(
+    'assert_eq!(actual, std::fs::read_to_string(path).unwrap(), "{name}");',
+    'std::fs::write(path, actual).unwrap();')
+p.write_text(s)
+p = root / "code_modes.rs"
+s = p.read_text().replace(
+    'assert_eq!(actual, std::fs::read_to_string(path).unwrap());',
+    'std::fs::write(path, actual).unwrap();')
+p.write_text(s)
+p = root / "flow.rs"
+s = p.read_text().replace(
+    'assert_eq!(actual, include_str!("fixtures/golden/idea.json"));',
+    'std::fs::write(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))'
+    '.join("tests/fixtures/golden/idea.json"), actual).unwrap();')
+p.write_text(s)
+PY
+(cd "$capture" && CARGO_TARGET_DIR=/data/cache/targets/cli-seats-p1 CARGO_BUILD_JOBS=12 nice -n 10 cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8)
+diff -ru "$repo/crates/squad-cli/tests/fixtures/golden" "$capture/crates/squad-cli/tests/fixtures/golden"
+git -C "$repo" diff --exit-code -- crates/squad-cli/tests/fixtures/golden
+```
+
+A successful capture runs five tests and `diff` prints nothing. The temporary
+archive can then be deleted. Identical source answers keep the anonymizing
+shuffle stable; only the temporary repository path in review/feature is normalized.

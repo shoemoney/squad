@@ -35,7 +35,10 @@ impl Guard {
                 Err(std::fs::TryLockError::WouldBlock) => {}
                 Err(std::fs::TryLockError::Error(e)) => return Err(LockError::Storage(e)),
             }
-            tokio::select! { _=cancel.cancelled()=> return Err(LockError::Cancelled), _=tokio::time::sleep(Duration::from_millis(20))=>{} }
+            tokio::select! {
+                _ = cancel.cancelled() => return Err(LockError::Cancelled),
+                _ = tokio::time::sleep(Duration::from_millis(20)) => {}
+            }
         }
     }
 }
@@ -44,7 +47,7 @@ mod tests {
     use super::*;
     #[tokio::test]
     async fn cancelled_waiter_returns_without_work() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let p = t.path().join("lock");
         let g = Guard::acquire(&p, &CancellationToken::new())
             .await
@@ -82,7 +85,7 @@ mod tests {
     }
     #[tokio::test]
     async fn two_processes_serialize() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let p = t.path().join("lock");
         let guard = Guard::acquire(&p, &CancellationToken::new())
             .await

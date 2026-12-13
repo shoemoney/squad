@@ -16,7 +16,6 @@ use tokio_util::sync::CancellationToken;
 struct Group {
     child: Child,
     pid: u32,
-    kill: &'static str,
     armed: bool,
 }
 impl Drop for Group {
@@ -25,13 +24,7 @@ impl Drop for Group {
         if !self.armed {
             return;
         }
-        let _ = std::process::Command::new(self.kill)
-            .env_clear()
-            .args(["-KILL", "--", &format!("-{}", self.pid)])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+        let _ = signal_group(self.pid, rustix::process::Signal::KILL);
     }
 }
 async fn drain<R: tokio::io::AsyncRead + Unpin>(
@@ -66,6 +59,22 @@ pub async fn probe(
     cancel: &CancellationToken,
     budget: Duration,
 ) -> Result<Output, workspace::Error> {
+    let integrity = detect::Integrity::check(ws.kind, pin)
+        .await
+        .ok_or_else(|| {
+            workspace::Error::new(CliOutcome::Unconfirmed, "CLI pin changed; confirm again")
+        })?;
+    probe_checked(pin, args, ws, settings, cancel, budget, integrity).await
+}
+pub(crate) async fn probe_checked(
+    pin: &Pin,
+    args: &[&str],
+    ws: &std::sync::Arc<Workspace>,
+    settings: &CliSettings,
+    cancel: &CancellationToken,
+    budget: Duration,
+    integrity: detect::Integrity,
+) -> Result<Output, workspace::Error> {
     let stop = cancel.child_token();
     let _wait = ProbeWait(stop.clone());
     let pin = pin.clone();
@@ -74,11 +83,12 @@ pub async fn probe(
     let settings = settings.clone();
     tokio::spawn(async move {
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-        supervise(&pin, &refs, &ws, &settings, &stop, budget).await
+        supervise(&pin, &refs, &ws, &settings, &stop, budget, &integrity).await
     })
     .await
     .map_err(|_| workspace::Error::new(CliOutcome::Failed(-1), "CLI probe supervisor failed"))?
 }
+#[allow(clippy::too_many_arguments)]
 async fn supervise(
     pin: &Pin,
     args: &[&str],
@@ -86,6 +96,7 @@ async fn supervise(
     settings: &CliSettings,
     cancel: &CancellationToken,
     budget: Duration,
+    integrity: &detect::Integrity,
 ) -> Result<Output, workspace::Error> {
     if budget.is_zero() {
         return Err(workspace::Error::new(
@@ -100,7 +111,7 @@ async fn supervise(
         ));
     }
     ws.recheck()?;
-    if !detect::pin_matches(ws.kind, pin) {
+    if !integrity.unchanged() {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
             "CLI pin changed; confirm again",
@@ -120,15 +131,6 @@ async fn supervise(
             "Only quota-free CLI probes are available",
         ));
     }
-    let kill = ["/bin/kill", "/usr/bin/kill"]
-        .into_iter()
-        .find(|p| std::path::Path::new(p).is_file())
-        .ok_or_else(|| {
-            workspace::Error::new(
-                CliOutcome::NotAdmitted,
-                "CLI seats are not available on this system",
-            )
-        })?;
     let mut cmd = if let Some(interp) = &pin.interp {
         let mut c = Command::new(interp);
         c.arg(&pin.bin);
@@ -138,7 +140,7 @@ async fn supervise(
     };
     cmd.args(args)
         .env_clear()
-        .envs(workspace::child_env(ws, Some(pin)))
+        .envs(workspace::child_env(ws, Some(pin), &ws.admitted_env))
         .current_dir(&ws.dir)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -151,7 +153,9 @@ async fn supervise(
         CliOutcome::NotAdmitted,
         "CLI seats are not available on this system",
     ));
-    let mut child = cmd.spawn().map_err(workspace::Error::io)?;
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| workspace::Error::io_at(&pin.bin, e))?;
     let pid = child.id().ok_or_else(|| {
         workspace::Error::new(CliOutcome::Failed(-1), "CLI probe has no process id")
     })?;
@@ -164,7 +168,6 @@ async fn supervise(
     let mut group = Group {
         child,
         pid,
-        kill,
         armed: true,
     };
     let work = async {
@@ -194,22 +197,29 @@ async fn supervise(
             stderr: err,
         })
     };
-    let result = tokio::select! {_ = cancel.cancelled()=>Err(workspace::Error::new(CliOutcome::Cancelled,"CLI probe cancelled")),r=tokio::time::timeout(budget,work)=> match r{Ok(Ok(o))=>Ok(o),Ok(Err(_))=>Err(workspace::Error::new(CliOutcome::Protocol,"CLI probe output failed or exceeded its cap")),Err(_)=>Err(workspace::Error::new(CliOutcome::Timeout,"CLI probe timed out"))}};
-    let target = format!("-{pid}");
-    let _ = Command::new(kill)
-        .env_clear()
-        .args(["-TERM", "--", &target])
-        .output()
-        .await;
-    let _ = tokio::time::timeout(Duration::from_millis(150), group.child.wait()).await;
-    let _ = Command::new(kill)
-        .env_clear()
-        .args(["-KILL", "--", &target])
-        .output()
-        .await;
-    let _ = group.child.wait().await;
-    group.armed = false;
-    if !detect::pin_matches(ws.kind, pin) {
+    let result = tokio::select! {
+        _ = cancel.cancelled() => Err(workspace::Error::new(CliOutcome::Cancelled, "CLI probe cancelled")),
+        r = tokio::time::timeout(budget, work) => match r {
+            Ok(Ok(output)) => Ok(output),
+            Ok(Err(_)) => Err(workspace::Error::new(CliOutcome::Protocol, "CLI probe output failed or exceeded its cap")),
+            Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
+        }
+    };
+    signal_group(pid, rustix::process::Signal::TERM)?;
+    // A responsive leader may already be reaped; KILL still removes remaining helpers.
+    let _ = tokio::time::timeout(Duration::from_secs(2), group.child.wait()).await;
+    signal_group(pid, rustix::process::Signal::KILL)?;
+    match tokio::time::timeout(Duration::from_secs(2), group.child.wait()).await {
+        Ok(Ok(_)) => group.armed = false,
+        Ok(Err(e)) => return Err(workspace::Error::io(e)),
+        Err(_) => {
+            return Err(workspace::Error::new(
+                CliOutcome::Timeout,
+                "CLI process could not be reaped after KILL",
+            ));
+        }
+    }
+    if !integrity.unchanged() {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
             "CLI changed during the probe; confirm again",
@@ -224,8 +234,8 @@ mod tests {
     use std::{fs, os::unix::fs::PermissionsExt, path::Path};
     fn pin(bin: &Path) -> Pin {
         Pin {
-            bin: bin.into(),
-            sha256: detect::hash(bin).unwrap(),
+            bin: fs::canonicalize(bin).unwrap(),
+            sha256: detect::hash(&fs::canonicalize(bin).unwrap()).unwrap(),
             version: "1".into(),
             runtime_sha256: None,
             interp: None,
@@ -233,8 +243,86 @@ mod tests {
         }
     }
     #[tokio::test]
+    async fn disallowed_probe_argv_spawns_nothing() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let marker = t.path().join("ran");
+        let script = t.path().join("fake");
+        fs::write(
+            &script,
+            format!("#!/bin/sh\ntouch '{}'\n", marker.display()),
+        )
+        .unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut p = pin(&script);
+        p.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+        p.interp_sha256 = detect::hash(p.interp.as_ref().unwrap());
+        let ws = std::sync::Arc::new(
+            Workspace::scratch(
+                super::super::CliKind::Codex,
+                "argv",
+                &t.path().join("root"),
+                &t.path().join("home"),
+                false,
+            )
+            .unwrap(),
+        );
+        for args in [&["exec", "-"][..], &["-p", "x"], &["run"]] {
+            let err = probe(
+                &p,
+                args,
+                &ws,
+                &CliSettings::default(),
+                &CancellationToken::new(),
+                Duration::from_secs(1),
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(err.outcome, CliOutcome::Safety);
+            assert!(!marker.exists());
+        }
+    }
+    #[tokio::test]
+    async fn term_ignoring_leader_is_killed_and_reaped() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let script = t.path().join("fake");
+        fs::write(
+            &script,
+            "#!/bin/sh\ntrap '' TERM\nwhile :; do sleep 1; done\n",
+        )
+        .unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut p = pin(&script);
+        p.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+        p.interp_sha256 = detect::hash(p.interp.as_ref().unwrap());
+        let ws = std::sync::Arc::new(
+            Workspace::scratch(
+                super::super::CliKind::Codex,
+                "term",
+                &t.path().join("root"),
+                &t.path().join("home"),
+                false,
+            )
+            .unwrap(),
+        );
+        let start = std::time::Instant::now();
+        let err = probe(
+            &p,
+            &["--version"],
+            &ws,
+            &CliSettings::default(),
+            &CancellationToken::new(),
+            Duration::from_millis(100),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(err.outcome, CliOutcome::Timeout);
+        assert!(start.elapsed() >= Duration::from_secs(2));
+        assert!(start.elapsed() < Duration::from_secs(5));
+        Workspace::finish_shared(ws).unwrap();
+    }
+    #[tokio::test]
     async fn echo_spawns_in_own_group_and_reads_output() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let w = Workspace::scratch(
             super::super::CliKind::Codex,
             "echo",
@@ -303,7 +391,7 @@ mod tests {
             );
             return;
         }
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let w = Workspace::scratch(
             super::super::CliKind::Codex,
             "env",
@@ -360,7 +448,7 @@ mod cleanup_tests {
     #[tokio::test]
     async fn exit_timeout_cancel_and_drop_kill_grandchildren() {
         for path in ["exit", "timeout", "cancel", "drop"] {
-            let t = tempfile::tempdir().unwrap();
+            let t = crate::cli_seats::workspace::test_dir();
             let child_pid = t.path().join("pid");
             let script = t.path().join("fake-cli");
             let tail = if path == "exit" { "exit 0" } else { "wait" };
@@ -446,5 +534,15 @@ mod cleanup_tests {
             assert!(!running(pid));
             assert!(!scratch.exists());
         }
+    }
+}
+
+fn signal_group(pid: u32, signal: rustix::process::Signal) -> Result<(), workspace::Error> {
+    let pid = rustix::process::Pid::from_raw(pid as i32).ok_or_else(|| {
+        workspace::Error::new(CliOutcome::Failed(-1), "Invalid CLI process group")
+    })?;
+    match rustix::process::kill_process_group(pid, signal) {
+        Ok(()) | Err(rustix::io::Errno::SRCH) => Ok(()),
+        Err(e) => Err(workspace::Error::io(e.into())),
     }
 }

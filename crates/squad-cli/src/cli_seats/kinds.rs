@@ -112,6 +112,8 @@ impl CliKind {
             Self::Opencode => &[],
         }
     }
+    /// Phase 2 placeholder: conservative shared examples, not a complete per-kind contract.
+    /// Admission must replace this with the verified matrix before generation is enabled.
     pub fn forbidden_flags(self) -> &'static [&'static str] {
         &[
             "--dangerously-bypass-approvals-and-sandbox",
@@ -124,6 +126,7 @@ impl CliKind {
             "--worktree",
         ]
     }
+    /// Phase 2 placeholder. Zero bars generation; no verified kind limit exists yet.
     pub fn prompt_token_limit(self) -> u64 {
         0
     }

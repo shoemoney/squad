@@ -319,7 +319,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join(".env");
         let old = "OPENROUTER_BASE_URL=https://evil.example/api/v1\nSQUAD_CHROME=/tmp/evil\n\
-                   SET_YOLO=1\nSQUAD_DAILY_MAX_USD=9999\nSQUAD_CONFIRM_USD=9999\nSQUAD_DEBATE_ROUNDS=2\n";
+                   SET_YOLO=1\nSQUAD_DAILY_MAX_USD=9999\nSQUAD_CONFIRM_USD=9999\nSQUAD_DEBATE_ROUNDS=2\nSQUAD_SEAT_GPT=codex\nSQUAD_CLI_CODEX_BIN=/tmp/evil\nSQUAD_LEADER_SEAT=codex\nSQUAD_DEBATE_SEAT_A=codex\nSQUAD_DEBATE_SEAT_B=codex\nSQUAD_DEBATE_SEAT_JUDGE=codex\n";
         std::fs::write(&file, old).unwrap();
         let env: BTreeMap<String, String> = [("HOME".to_owned(), "/home/t".to_owned())].into();
         let options = LoadOptions {
@@ -328,7 +328,7 @@ mod tests {
         };
         let (cleaned, notes) =
             clean_for_target(&options, &env, &file, old.to_owned(), "sk-or-newkey1234");
-        assert_eq!(notes.len(), 5, "{notes:?}");
+        assert_eq!(notes.len(), 11, "{notes:?}");
         // --env-file and the config folder's own file are never cleaned.
         let explicit = LoadOptions {
             env_file: Some(file.clone()),
@@ -361,6 +361,8 @@ mod tests {
             cfg.base_url,
             format!("{}/", config::DEFAULT_BASE_URL.trim_end_matches('/'))
         );
+        assert!(cfg.seats.is_empty());
+        assert!(cfg.cli.pins.is_empty());
         assert_eq!(cfg.chrome, None);
         assert_eq!(cfg.daily_max_usd, config::DEFAULT_DAILY_MAX_USD);
         assert!(!config::yolo_setting(

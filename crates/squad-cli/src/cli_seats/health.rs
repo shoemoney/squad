@@ -91,15 +91,13 @@ pub fn flag_contract(kind: CliKind, help: &str) -> Vec<String> {
         .map(|f| f.to_string())
         .collect()
 }
-pub async fn check(kind: CliKind, pin: &Pin, env: &BTreeMap<String, String>) -> Health {
-    check_with(
-        kind,
-        pin,
-        env,
-        &CliSettings::default(),
-        &CancellationToken::new(),
-    )
-    .await
+pub async fn check(
+    kind: CliKind,
+    pin: &Pin,
+    env: &BTreeMap<String, String>,
+    settings: &CliSettings,
+) -> Health {
+    check_with(kind, pin, env, settings, &CancellationToken::new()).await
 }
 pub async fn check_with(
     kind: CliKind,
@@ -145,11 +143,11 @@ where
         h.detail = "CLI seats are off; no probe was run".into();
         return h;
     }
-    if !detect::pin_matches(kind, pin) {
+    let Some(integrity) = detect::Integrity::check(kind, pin).await else {
         h.outcome = Some(CliOutcome::Unconfirmed);
         h.detail = "Confirm the binary, version, runtime and interpreter again".into();
         return h;
-    }
+    };
     if !admitted {
         h.outcome = Some(CliOutcome::NotAdmitted);
         h.detail = format!("not admitted: {}", kind.missing_proof());
@@ -159,13 +157,14 @@ where
         let ws = std::sync::Arc::new(make_workspace().await?);
         let probes = async {
             let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-            let version = run::probe(
+            let version = run::probe_checked(
                 pin,
                 &["--version"],
                 &ws,
                 settings,
                 cancel,
                 deadline.saturating_duration_since(tokio::time::Instant::now()),
+                integrity.clone(),
             )
             .await?;
             h.version = String::from_utf8_lossy(&version.stdout).trim().to_string();
@@ -175,13 +174,14 @@ where
                     "CLI version changed; confirm again",
                 ));
             }
-            let help = run::probe(
+            let help = run::probe_checked(
                 pin,
                 &["--help"],
                 &ws,
                 settings,
                 cancel,
                 deadline.saturating_duration_since(tokio::time::Instant::now()),
+                integrity.clone(),
             )
             .await?;
             if !help.status.success() {
@@ -197,13 +197,14 @@ where
             h.missing_flags = flag_contract(kind, &String::from_utf8_lossy(&help.stdout));
             h.flags_ok = h.missing_flags.is_empty();
             if h.flags_ok && !kind.status_args().is_empty() {
-                let status = run::probe(
+                let status = run::probe_checked(
                     pin,
                     kind.status_args(),
                     &ws,
                     settings,
                     cancel,
                     deadline.saturating_duration_since(tokio::time::Instant::now()),
+                    integrity.clone(),
                 )
                 .await?;
                 if !status.status.success() {
@@ -321,7 +322,7 @@ mod tests {
 #[cfg(all(test, unix))]
 mod synthetic_tests {
     use super::*;
-    use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf};
+    use std::{fs, os::unix::fs::PermissionsExt};
     async fn synthetic_check(
         kind: CliKind,
         pin: &Pin,
@@ -347,7 +348,7 @@ mod synthetic_tests {
         .await
     }
     fn fixture(status: &str) -> (tempfile::TempDir, Pin, BTreeMap<String, String>) {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let bin = t.path().join("fake-cli");
         let trace = t.path().join("trace");
         let help = CliKind::Codex.required_flags().join(" ");
@@ -375,6 +376,42 @@ mod synthetic_tests {
         ]
         .into();
         (t, p, e)
+    }
+    #[tokio::test]
+    async fn health_hashes_each_file_once_and_honors_loaded_gates() {
+        let (t, p, e) = fixture("echo unknown");
+        for surface in [super::super::Surface::Mcp, super::super::Surface::RemoteWeb] {
+            let mut settings = CliSettings::default();
+            super::super::gate(&mut settings, surface);
+            let h = check(CliKind::Codex, &p, &e, &settings).await;
+            assert_eq!(h.outcome, Some(CliOutcome::NotAdmitted));
+            assert!(!t.path().join("trace").exists());
+        }
+        let h = check(
+            CliKind::Codex,
+            &p,
+            &e,
+            &CliSettings {
+                off: true,
+                ..Default::default()
+            },
+        )
+        .await;
+        assert_eq!(h.outcome, Some(CliOutcome::NotAdmitted));
+        detect::HASH_READS.lock().unwrap().insert(p.bin.clone(), 0);
+        synthetic_check(
+            CliKind::Codex,
+            &p,
+            &e,
+            &CliSettings::default(),
+            &CancellationToken::new(),
+        )
+        .await;
+        assert_eq!(detect::HASH_READS.lock().unwrap()[&p.bin], 1);
+        assert_eq!(
+            fs::read_to_string(t.path().join("trace")).unwrap(),
+            "--version\n--help\nlogin status\n"
+        );
     }
     #[tokio::test]
     async fn synthetic_health_checks_flags_auth_and_probe_argv() {
@@ -457,16 +494,46 @@ mod synthetic_tests {
                 1 => p.interp = None,
                 _ => p.interp_sha256 = None,
             }
-            let h = check(CliKind::Codex, &p, &e).await;
+            let h = check(CliKind::Codex, &p, &e, &CliSettings::default()).await;
             assert_eq!(h.outcome, Some(CliOutcome::Unconfirmed));
         }
     }
-    #[test]
-    fn io_error_has_workspace_message_only() {
-        let e = workspace::Error::io(std::io::Error::other("synthetic"));
-        assert!(e.message.contains("could not create a private workspace"));
-        assert_ne!(e.outcome, CliOutcome::UnsafeRoot);
-        let _: PathBuf = "/tmp".into();
+    #[tokio::test]
+    async fn io_error_has_workspace_message_only() {
+        let (t, p, _) = fixture("echo unknown");
+        let h = check_inner(
+            CliKind::Codex,
+            &p,
+            &CliSettings::default(),
+            &CancellationToken::new(),
+            || async {
+                let ws = workspace::Workspace::scratch(
+                    CliKind::Codex,
+                    "io",
+                    &t.path().join("root"),
+                    &t.path().join("home"),
+                    false,
+                )?;
+                // A directory at the output filename makes atomic persistence fail,
+                // even when the suite runs as root.
+                fs::create_dir(&ws.prompt).unwrap();
+                crate::config::write_private(&ws.prompt, "fixture")
+                    .map_err(|e| workspace::Error::io_at(&ws.prompt, e))?;
+                Ok(ws)
+            },
+            auth_from_status,
+            true,
+        )
+        .await;
+        assert_eq!(h.outcome, Some(CliOutcome::Failed(-1)));
+        assert!(h.detail.contains("could not create a private workspace"));
+        assert!(h.detail.contains("prompt.md"));
+        assert!(
+            h.detail.to_ascii_lowercase().contains("directory"),
+            "{}",
+            h.detail
+        );
+        assert!(!t.path().join("trace").exists());
     }
     #[tokio::test]
     async fn nonzero_help_and_status_never_pass() {

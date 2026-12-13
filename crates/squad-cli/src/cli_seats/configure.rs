@@ -1,4 +1,4 @@
-//! Seat syntax and pin completeness; reads launcher headers, never executes a program or reads login directories.
+//! Syntax-only seat and pin parsing. File contents are checked at load/use time.
 use super::{CliKind, CliSettings, FailurePolicy, Pin, SeatMap, kinds::valid_model, member_seat};
 use crate::config::{ConfigError, Member, yolo_truthy};
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
@@ -81,11 +81,19 @@ pub fn parse(
             FailurePolicy::Ask
         }
     };
-    // No extra inherited variables have been reviewed for Phase 1.
-    if get("SQUAD_CLI_ENV_PASS").is_some() {
-        errors.push(ConfigError::CliSetting(
-            "SQUAD_CLI_ENV_PASS (no names admitted yet)".into(),
-        ));
+    match admitted_env(get("SQUAD_CLI_ENV_PASS").unwrap_or(""), &[]) {
+        Ok(names) => cli.env_pass = names,
+        Err(()) => errors.push(ConfigError::CliSetting("SQUAD_CLI_ENV_PASS".into())),
+    }
+    let valid = valid_cli_keys();
+    for key in values.keys().filter(|k| k.starts_with("SQUAD_CLI_")) {
+        if !valid.contains(key) {
+            let nearest = valid
+                .iter()
+                .min_by_key(|v| (edit_distance(key, v), !v.starts_with(key)))
+                .unwrap();
+            errors.push(ConfigError::UnknownCliKey(key.clone(), nearest.clone()));
+        }
     }
     for kind in CliKind::ALL {
         let prefix = format!("SQUAD_CLI_{}_", kind.env_name());
@@ -156,11 +164,10 @@ pub fn parse(
             let runtime = field("RUNTIME_SHA256").map(str::to_owned);
             let interp = field("INTERP").map(PathBuf::from);
             let ih = field("INTERP_SHA256").map(str::to_owned);
-            // Script suffixes and extensionless shebangs need explicit interpreter pins.
-            let script = super::detect::shebang(&bin).is_some()
-                || bin
-                    .extension()
-                    .is_some_and(|e| matches!(e.to_str(), Some("js" | "py" | "sh")));
+            // Suffix completeness is syntax-only; load/use checks extensionless headers.
+            let script = bin
+                .extension()
+                .is_some_and(|e| matches!(e.to_str(), Some("js" | "py" | "sh")));
             if (!script || interp.is_some() && ih.is_some())
                 && (kind.runtime_files(&bin).is_empty() || runtime.is_some())
                 && (interp.is_some() == ih.is_some())
@@ -187,4 +194,81 @@ pub fn parse(
 }
 pub fn is_hash(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Phase 1's reviewed list is empty. Only explicitly reviewed names can be admitted.
+pub(crate) fn admitted_env(value: &str, reviewed: &[&str]) -> Result<Vec<String>, ()> {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .map(|name| {
+            if reviewed.contains(&name) {
+                Ok(name.to_owned())
+            } else {
+                Err(())
+            }
+        })
+        .collect()
+}
+fn valid_cli_keys() -> Vec<String> {
+    let mut keys: Vec<String> = [
+        "ON_FAILURE",
+        "DAILY_MAX_CALLS",
+        "TIMEOUT_SECS",
+        "MAX_PROMPT_BYTES",
+        "ENV_PASS",
+        "KEEP_WORKSPACE",
+    ]
+    .iter()
+    .map(|s| format!("SQUAD_CLI_{s}"))
+    .collect();
+    for kind in CliKind::ALL {
+        for field in [
+            "BIN",
+            "SHA256",
+            "VERSION",
+            "RUNTIME_SHA256",
+            "INTERP",
+            "INTERP_SHA256",
+            "PROVEN",
+            "MODEL",
+            "CONCURRENCY",
+            "MAX_PROMPT_TOKENS",
+        ] {
+            keys.push(format!("SQUAD_CLI_{}_{field}", kind.env_name()));
+        }
+    }
+    keys
+}
+fn edit_distance(a: &str, b: &str) -> usize {
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.bytes().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = i + 1;
+        for (j, y) in b.bytes().enumerate() {
+            let old = row[j + 1];
+            row[j + 1] = (diagonal + usize::from(x != y))
+                .min(row[j] + 1)
+                .min(old + 1);
+            diagonal = old;
+        }
+    }
+    row[b.len()]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reviewed_pass_through_admits_only_reviewed_names() {
+        assert_eq!(
+            admitted_env("SQUAD_TEST_REVIEWED", &["SQUAD_TEST_REVIEWED"]),
+            Ok(vec!["SQUAD_TEST_REVIEWED".into()])
+        );
+        for value in ["NODE_OPTIONS", "SQUAD_TEST_REVIEWED,NODE_OPTIONS"] {
+            assert!(admitted_env(value, &["SQUAD_TEST_REVIEWED"]).is_err());
+        }
+        assert!(admitted_env("SQUAD_TEST_REVIEWED", &[]).is_err());
+    }
 }

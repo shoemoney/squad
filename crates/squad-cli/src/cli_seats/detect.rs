@@ -84,10 +84,44 @@ pub fn candidates(kind: CliKind, env: &BTreeMap<String, String>, launch: &Path) 
         })
         .collect()
 }
+/// Streaming synchronous helper; async callers use the blocking pool.
 pub fn hash(path: &Path) -> Option<String> {
-    fs::read(path)
-        .ok()
-        .map(|b| format!("{:x}", Sha256::digest(b)))
+    let mut h = Sha256::new();
+    stream_hash(path, &mut h, None)?;
+    Some(format!("{:x}", h.finalize()))
+}
+fn stream_hash(path: &Path, h: &mut Sha256, mut runtime: Option<&mut Sha256>) -> Option<()> {
+    use std::io::Read;
+    #[cfg(test)]
+    {
+        *HASH_READS
+            .lock()
+            .unwrap()
+            .entry(path.to_owned())
+            .or_default() += 1;
+    }
+    let mut options = fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW);
+    }
+    let mut file = options.open(path).ok()?;
+    if !file.metadata().ok()?.is_file() {
+        return None;
+    }
+    let mut block = [0; 64 * 1024];
+    loop {
+        let n = file.read(&mut block).ok()?;
+        if n == 0 {
+            return Some(());
+        }
+        h.update(&block[..n]);
+        if let Some(r) = runtime.as_mut() {
+            r.update(&block[..n]);
+        }
+    }
 }
 fn runtime_hash(kind: CliKind, bin: &Path) -> Option<String> {
     let files = kind.runtime_files(bin);
@@ -95,21 +129,122 @@ fn runtime_hash(kind: CliKind, bin: &Path) -> Option<String> {
         return None;
     }
     let mut h = Sha256::new();
-    for f in files {
-        let b = fs::read(f).ok()?;
-        h.update((b.len() as u64).to_le_bytes());
-        h.update(b);
+    for file in files {
+        h.update(fs::metadata(&file).ok()?.len().to_le_bytes());
+        stream_hash(&file, &mut h, None)?;
     }
     Some(format!("{:x}", h.finalize()))
 }
-pub(crate) fn shebang(bin: &Path) -> Option<String> {
-    use std::io::{BufRead, BufReader};
-    let mut line = Vec::new();
-    let mut reader = BufReader::new(fs::File::open(bin).ok()?);
-    if !reader.fill_buf().ok()?.starts_with(b"#!") {
+/// A check hashes each unique path once, then detects replacements or writes from
+/// identity/size/mtime/ctime before and after every probe. No cache crosses checks.
+#[derive(Clone)]
+pub(crate) struct Integrity {
+    files: BTreeMap<PathBuf, FileStamp>,
+}
+#[derive(Clone, PartialEq, Eq)]
+struct FileStamp {
+    len: u64,
+    modified: std::time::SystemTime,
+    #[cfg(unix)]
+    identity: (u64, u64, i64, i64),
+}
+fn stamp(path: &Path) -> Option<FileStamp> {
+    let m = fs::symlink_metadata(path).ok()?;
+    if !m.is_file() {
         return None;
     }
-    reader.read_until(b'\n', &mut line).ok()?;
+    #[cfg(unix)]
+    use std::os::unix::fs::MetadataExt;
+    Some(FileStamp {
+        len: m.len(),
+        modified: m.modified().ok()?,
+        #[cfg(unix)]
+        identity: (m.dev(), m.ino(), m.ctime(), m.ctime_nsec()),
+    })
+}
+impl Integrity {
+    pub(crate) async fn check(kind: CliKind, pin: &Pin) -> Option<Self> {
+        let pin = pin.clone();
+        tokio::task::spawn_blocking(move || {
+            let mut paths = kind.runtime_files(&pin.bin);
+            paths.push(pin.bin.clone());
+            paths.extend(pin.interp.iter().cloned());
+            let before: BTreeMap<_, _> = paths
+                .iter()
+                .map(|p| Some((p.clone(), stamp(p)?)))
+                .collect::<Option<_>>()?;
+            let runtime_files = kind.runtime_files(&pin.bin);
+            let mut runtime = Sha256::new();
+            let mut hashes = BTreeMap::new();
+            for path in &runtime_files {
+                runtime.update(before.get(path)?.len.to_le_bytes());
+                let mut digest = Sha256::new();
+                stream_hash(path, &mut digest, Some(&mut runtime))?;
+                hashes.insert(path.clone(), format!("{:x}", digest.finalize()));
+            }
+            let runtime_hash =
+                (!runtime_files.is_empty()).then(|| format!("{:x}", runtime.finalize()));
+            for path in before.keys() {
+                if !hashes.contains_key(path) {
+                    hashes.insert(path.clone(), hash(path)?);
+                }
+            }
+            if pin.version.is_empty()
+                || hashes.get(&pin.bin) != Some(&pin.sha256)
+                || (shebang(&pin.bin).is_some() && pin.interp.is_none())
+            {
+                return None;
+            }
+            match (&pin.interp, &pin.interp_sha256) {
+                (Some(p), Some(h)) if p.is_absolute() && hashes.get(p) == Some(h) => {}
+                (None, None) => {}
+                _ => return None,
+            }
+            if runtime_hash != pin.runtime_sha256 {
+                return None;
+            }
+            let result = Self { files: before };
+            result.unchanged().then_some(result)
+        })
+        .await
+        .ok()
+        .flatten()
+    }
+    pub(crate) fn unchanged(&self) -> bool {
+        self.files
+            .iter()
+            .all(|(p, before)| stamp(p).as_ref() == Some(before))
+    }
+}
+pub async fn pin_matches_async(kind: CliKind, pin: &Pin) -> bool {
+    Integrity::check(kind, pin).await.is_some()
+}
+pub(crate) fn shebang(bin: &Path) -> Option<String> {
+    use std::io::{BufRead, BufReader, Read};
+    let mut options = fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW);
+    }
+    if !fs::symlink_metadata(bin).ok()?.is_file() {
+        return None;
+    }
+    let file = options.open(bin).ok()?;
+    if !file.metadata().ok()?.is_file() {
+        return None;
+    }
+    let mut line = Vec::new();
+    BufReader::new(file.take(512))
+        .read_until(b'\n', &mut line)
+        .ok()?;
+    if !line.starts_with(b"#!") {
+        return None;
+    }
+    if line.len() == 512 && !line.ends_with(b"\n") {
+        return Some("overlong shebang requires an explicit interpreter".into());
+    }
     std::str::from_utf8(&line)
         .ok()?
         .strip_prefix("#!")
@@ -180,8 +315,8 @@ pub async fn confirm(
         kind,
         bin,
         launch,
-        env,
         settings,
+        env,
         None,
         ProbeControl {
             cancel: &CancellationToken::new(),
@@ -194,8 +329,8 @@ pub async fn confirm_with(
     kind: CliKind,
     bin: &Path,
     launch: &Path,
-    env: &BTreeMap<String, String>,
     settings: &CliSettings,
+    env: &BTreeMap<String, String>,
     replacement: Option<&Path>,
     control: ProbeControl<'_>,
 ) -> Result<Pin, String> {
@@ -205,13 +340,23 @@ pub async fn confirm_with(
     }
     let bin = check_path(bin, launch)?;
     let interp = interpreter(&bin, launch, env, replacement)?;
-    let sha256 = hash(&bin).ok_or("Cannot hash CLI binary")?;
-    let interp_sha256 = match &interp {
-        Some(p) => Some(hash(p).ok_or("Cannot hash interpreter")?),
-        None => None,
-    };
+    let hash_bin = bin.clone();
+    let hash_interp = interp.clone();
+    let (sha256, interp_sha256, runtime_sha256) = tokio::task::spawn_blocking(move || {
+        (
+            hash(&hash_bin),
+            hash_interp.as_deref().and_then(hash),
+            runtime_hash(kind, &hash_bin),
+        )
+    })
+    .await
+    .map_err(|_| "CLI hashing task failed")?;
+    let sha256 = sha256.ok_or("Cannot hash CLI binary")?;
+    if interp.is_some() && interp_sha256.is_none() {
+        return Err("Cannot hash interpreter".into());
+    }
     let mut pin = Pin {
-        runtime_sha256: runtime_hash(kind, &bin),
+        runtime_sha256,
         bin,
         sha256,
         version: "pending".into(),
@@ -275,13 +420,92 @@ mod tests {
         [
             ("HOME".into(), t.path().join("home").display().to_string()),
             ("XDG_RUNTIME_DIR".into(), t.path().display().to_string()),
+            ("TMPDIR".into(), t.path().display().to_string()),
             ("PATH".into(), "/usr/bin:/bin".into()),
         ]
         .into()
     }
     #[test]
+    fn shebang_fifo_and_large_unterminated_file_are_bounded() {
+        use std::io::{Seek, SeekFrom, Write};
+        let t = crate::cli_seats::workspace::test_dir();
+        let fifo = t.path().join("fifo");
+        assert!(
+            std::process::Command::new("mkfifo")
+                .arg(&fifo)
+                .status()
+                .unwrap()
+                .success()
+        );
+        let start = std::time::Instant::now();
+        assert_eq!(shebang(&fifo), None);
+        assert!(start.elapsed() < Duration::from_millis(500));
+        let large = t.path().join("large");
+        let mut file = fs::File::create(&large).unwrap();
+        file.write_all(b"#!/bin/sh ").unwrap();
+        file.seek(SeekFrom::Start(64 * 1024 * 1024)).unwrap();
+        file.write_all(b"x").unwrap();
+        assert!(shebang(&large).unwrap().contains("overlong"));
+        assert!(start.elapsed() < Duration::from_secs(1));
+        let device_link = t.path().join("device");
+        std::os::unix::fs::symlink("/dev/zero", &device_link).unwrap();
+        assert_eq!(shebang(&device_link), None);
+    }
+    #[tokio::test]
+    async fn integrity_hashes_binary_interpreter_and_runtime_once_per_check() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let bin = t.path().join("launcher.js");
+        fs::write(&bin, "#!/bin/sh\necho fake\n").unwrap();
+        let interp = t.path().join("interpreter");
+        fs::copy(fs::canonicalize("/bin/sh").unwrap(), &interp).unwrap();
+        let pin = Pin {
+            bin: bin.clone(),
+            sha256: hash(&bin).unwrap(),
+            version: "1".into(),
+            runtime_sha256: runtime_hash(CliKind::Codex, &bin),
+            interp_sha256: hash(&interp),
+            interp: Some(interp.clone()),
+        };
+        for path in [&bin, &interp] {
+            HASH_READS.lock().unwrap().insert(path.clone(), 0);
+        }
+        let integrity = Integrity::check(CliKind::Codex, &pin).await.unwrap();
+        for _ in 0..7 {
+            assert!(integrity.unchanged());
+        }
+        for path in [&bin, &interp] {
+            assert_eq!(HASH_READS.lock().unwrap()[path], 1);
+        }
+        assert!(Integrity::check(CliKind::Codex, &pin).await.is_some());
+        for path in [&bin, &interp] {
+            assert_eq!(HASH_READS.lock().unwrap()[path], 2);
+        }
+    }
+    #[tokio::test]
+    async fn integrity_session_detects_rewrite_and_replacement() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let bin = t.path().join("native");
+        fs::write(&bin, b"native one").unwrap();
+        let pin = Pin {
+            bin: bin.clone(),
+            sha256: hash(&bin).unwrap(),
+            version: "1".into(),
+            runtime_sha256: None,
+            interp: None,
+            interp_sha256: None,
+        };
+        let integrity = Integrity::check(CliKind::Codex, &pin).await.unwrap();
+        assert!(integrity.unchanged());
+        fs::write(&bin, b"native two").unwrap();
+        assert!(!integrity.unchanged());
+        assert!(!pin_matches_async(CliKind::Codex, &pin).await);
+        fs::remove_file(&bin).unwrap();
+        fs::write(&bin, b"native one").unwrap();
+        assert!(!integrity.unchanged());
+    }
+    #[test]
     fn listing_executes_nothing() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let launch = t.path().join("repo");
         fs::create_dir(&launch).unwrap();
         let marker = t.path().join("ran");
@@ -290,13 +514,13 @@ mod tests {
         e.insert("SQUAD_CLI_CODEX_BIN".into(), b.display().to_string());
         assert_eq!(
             candidates(CliKind::Codex, &e, &launch).first().unwrap().bin,
-            b
+            fs::canonicalize(&b).unwrap()
         );
         assert!(!marker.exists());
     }
     #[test]
     fn relative_path_entries_and_repo_binaries_are_refused() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let b = binary(&t, "#!/bin/sh\n");
         assert!(check_path(&b, t.path()).is_err());
         assert!(check_path(Path::new("relative"), t.path()).is_err());
@@ -309,7 +533,7 @@ mod tests {
     }
     #[tokio::test]
     async fn confirm_applies_the_path_rules() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let b = binary(&t, "#!/bin/sh\necho fake-1\n");
         let launch = t.path().join("repo");
         fs::create_dir(&launch).unwrap();
@@ -318,8 +542,8 @@ mod tests {
                 CliKind::Codex,
                 &b,
                 t.path(),
-                &env(&t),
                 &CliSettings::default(),
+                &env(&t),
                 None,
                 ProbeControl {
                     cancel: &CancellationToken::new(),
@@ -335,7 +559,7 @@ mod tests {
     }
     #[tokio::test]
     async fn confirm_pin_roundtrip_and_interpreter_change() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let b = binary(&t, "#!/usr/bin/env node\necho fake-1\n");
         let launch = t.path().join("repo");
         fs::create_dir(&launch).unwrap();
@@ -350,8 +574,8 @@ mod tests {
             CliKind::Codex,
             &b,
             &launch,
-            &e,
             &CliSettings::default(),
+            &e,
             None,
             ProbeControl {
                 cancel: &CancellationToken::new(),
@@ -360,7 +584,7 @@ mod tests {
         )
         .await
         .unwrap();
-        assert_eq!(p.interp.as_ref(), Some(&node));
+        assert_eq!(p.interp.as_ref(), Some(&fs::canonicalize(&node).unwrap()));
         assert!(pin_matches(CliKind::Codex, &p));
         assert_eq!(p.version, "fake-1");
         let lines = pin_lines(CliKind::Codex, &p);
@@ -375,7 +599,7 @@ mod tests {
     }
     #[test]
     fn repo_interpreters_fail() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let b = binary(&t, "#!/usr/bin/env node\n");
         let mut e = env(&t);
         e.insert("PATH".into(), t.path().display().to_string());
@@ -384,7 +608,7 @@ mod tests {
     }
     #[test]
     fn a_changed_file_breaks_the_pin() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let b = binary(&t, "native");
         let p = Pin {
             bin: b.clone(),
@@ -400,7 +624,7 @@ mod tests {
     }
     #[tokio::test]
     async fn hanging_version_times_out_and_reaps_group() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let b = binary(&t, "#!/bin/sh\nsleep 60 &\nwait\n");
         let launch = t.path().join("repo");
         fs::create_dir(&launch).unwrap();
@@ -409,8 +633,8 @@ mod tests {
             CliKind::Codex,
             &b,
             &launch,
-            &env(&t),
             &CliSettings::default(),
+            &env(&t),
             None,
             ProbeControl {
                 cancel: &CancellationToken::new(),
@@ -425,7 +649,7 @@ mod tests {
     }
     #[test]
     fn shebang_ignores_non_utf8_body_and_split_multibyte() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         for body in [vec![0xff; 5000], {
             let mut b = vec![b'x'; 4096 - b"#!/usr/bin/env node\n".len() - 1];
             b.extend_from_slice("é".as_bytes());
@@ -442,12 +666,15 @@ mod tests {
             fs::copy("/bin/sh", &node).unwrap();
             let mut e = env(&t);
             e.insert("PATH".into(), t.path().display().to_string());
-            assert_eq!(interpreter(&b, &launch, &e, None).unwrap(), Some(node));
+            assert_eq!(
+                interpreter(&b, &launch, &e, None).unwrap(),
+                Some(fs::canonicalize(node).unwrap())
+            );
         }
     }
     #[tokio::test]
     async fn off_settings_prevent_confirmation_and_typed_interpreter_works() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let b = binary(&t, "#!/usr/bin/env absent-runtime\necho fake-1\n");
         let launch = t.path().join("repo");
         fs::create_dir(&launch).unwrap();
@@ -467,8 +694,8 @@ mod tests {
             CliKind::Codex,
             &b,
             &launch,
-            &env(&t),
             &settings,
+            &env(&t),
             Some(Path::new("/bin/sh")),
             ProbeControl {
                 cancel: &cancel,
@@ -482,7 +709,7 @@ mod tests {
     }
     #[test]
     fn pin_fields_fail_independently_and_kind_is_explicit() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let bin = t.path().join("arbitrary.js");
         fs::write(&bin, "#!/bin/sh\n").unwrap();
         let interp = fs::canonicalize("/bin/sh").unwrap();
@@ -509,3 +736,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+pub(crate) static HASH_READS: std::sync::Mutex<BTreeMap<PathBuf, usize>> =
+    std::sync::Mutex::new(BTreeMap::new());

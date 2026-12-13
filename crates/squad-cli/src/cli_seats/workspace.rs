@@ -6,6 +6,15 @@ use std::{
     path::{Path, PathBuf},
 };
 use tokio_util::sync::CancellationToken;
+const CODEX_PROFILE: &str = include_str!("profiles/codex.toml");
+const CLAUDE_PROFILE: &str = include_str!("profiles/claude.json");
+const QWEN_PROFILE: &str = include_str!("profiles/qwen.json");
+const GROK_PROFILE: &str = include_str!("profiles/grok.toml");
+const MUSE_PROFILE: &str = include_str!("profiles/muse.json");
+const KIMI_CONFIG_PROFILE: &str = include_str!("profiles/kimi.toml");
+const KIMI_AGENT_PROFILE: &str = include_str!("profiles/kimi-agent.yaml");
+const GEMINI_PROFILE: &str = include_str!("profiles/gemini.json");
+
 #[derive(Debug)]
 pub struct Error {
     pub outcome: CliOutcome,
@@ -18,10 +27,16 @@ impl Error {
             message: message.into(),
         }
     }
-    pub fn io(_: std::io::Error) -> Self {
+    pub fn io_at(path: &Path, cause: std::io::Error) -> Self {
+        Self::io(std::io::Error::new(
+            cause.kind(),
+            format!("{}: {cause}", path.display()),
+        ))
+    }
+    pub fn io(cause: std::io::Error) -> Self {
         Self::new(
             CliOutcome::Failed(-1),
-            "Squad could not create a private workspace. Nothing was sent.",
+            format!("Squad could not create a private workspace: {cause}. Nothing was sent."),
         )
     }
 }
@@ -45,11 +60,11 @@ fn login_error() -> Error {
         "CLI login copy could not be read, refreshed or removed; sign in again",
     )
 }
-fn unsafe_root(p: &Path) -> Error {
+fn unsafe_root(p: &Path, problem: &str) -> Error {
     Error::new(
         CliOutcome::UnsafeRoot,
         format!(
-            "Unsafe CLI workspace root: {}. Inspect and repair this path (recommended), use OpenRouter, or Back to exit.",
+            "Unsafe CLI workspace root: {}: {problem}. Inspect and repair this path (recommended), use OpenRouter, or Back to exit.",
             p.display()
         ),
     )
@@ -57,27 +72,38 @@ fn unsafe_root(p: &Path) -> Error {
 // Resolve existing ancestors before appending a new suffix (e.g. macOS /var -> /private/var).
 fn resolved_path(path: &Path) -> Result<PathBuf, Error> {
     if !path.is_absolute() {
-        return Err(unsafe_root(path));
+        return Err(unsafe_root(path, "path must be absolute"));
     }
     for ancestor in path.ancestors() {
         match fs::symlink_metadata(ancestor) {
             Ok(_) => {
-                let base = fs::canonicalize(ancestor).map_err(|_| unsafe_root(ancestor))?;
-                return Ok(base.join(path.strip_prefix(ancestor).map_err(|_| unsafe_root(path))?));
+                let base = fs::canonicalize(ancestor)
+                    .map_err(|_| unsafe_root(ancestor, "path cannot be inspected or resolved"))?;
+                return Ok(base
+                    .join(path.strip_prefix(ancestor).map_err(|_| {
+                        unsafe_root(path, "path cannot be inspected or resolved")
+                    })?));
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(_) => return Err(unsafe_root(ancestor)),
+            Err(_) => {
+                return Err(unsafe_root(
+                    ancestor,
+                    "path cannot be inspected or resolved",
+                ));
+            }
         }
     }
-    Err(unsafe_root(path))
+    Err(unsafe_root(path, "path cannot be inspected or resolved"))
 }
 pub fn check_ancestors(root: &Path, real_home: &Path) -> Result<(), Error> {
     if !root.is_absolute() {
-        return Err(unsafe_root(root));
+        return Err(unsafe_root(root, "path must be absolute"));
     }
+    let resolved = resolved_path(root)?;
+    let root = resolved.as_path();
     let home = resolved_path(real_home)?;
     if root.starts_with(&home) {
-        return Err(unsafe_root(root));
+        return Err(unsafe_root(root, "root must be outside the real HOME"));
     }
     const MARKERS: [&str; 20] = [
         ".env",
@@ -101,25 +127,45 @@ pub fn check_ancestors(root: &Path, real_home: &Path) -> Result<(), Error> {
         ".cursorrules",
         ".clinerules",
     ];
-    for ancestor in root.ancestors() {
+    #[cfg(test)]
+    let boundary = test_boundary(root);
+    #[cfg(not(test))]
+    let boundary: Option<PathBuf> = None;
+    for ancestor in root
+        .ancestors()
+        .take_while(|a| boundary.as_ref().is_none_or(|b| a.starts_with(b)))
+    {
         match fs::symlink_metadata(ancestor) {
             Ok(m) => {
                 if m.file_type().is_symlink() || !m.is_dir() {
-                    return Err(unsafe_root(ancestor));
+                    return Err(unsafe_root(
+                        ancestor,
+                        "ancestor must be a directory and cannot be a symlink",
+                    ));
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(_) => return Err(unsafe_root(ancestor)),
+            Err(_) => {
+                return Err(unsafe_root(
+                    ancestor,
+                    "path cannot be inspected or resolved",
+                ));
+            }
         }
-        for e in fs::read_dir(ancestor).map_err(|_| unsafe_root(ancestor))? {
-            let e = e.map_err(|_| unsafe_root(ancestor))?;
+        for e in fs::read_dir(ancestor)
+            .map_err(|_| unsafe_root(ancestor, "path cannot be inspected or resolved"))?
+        {
+            let e = e.map_err(|_| unsafe_root(ancestor, "path cannot be inspected or resolved"))?;
             if MARKERS.contains(
                 &e.file_name()
                     .to_string_lossy()
                     .to_ascii_lowercase()
                     .as_str(),
             ) {
-                return Err(unsafe_root(&e.path()));
+                return Err(unsafe_root(
+                    &e.path(),
+                    "ancestor contains a CLI configuration or guidance marker",
+                ));
             }
         }
     }
@@ -128,9 +174,14 @@ pub fn check_ancestors(root: &Path, real_home: &Path) -> Result<(), Error> {
 pub fn check_system(paths: &[PathBuf]) -> Result<(), Error> {
     for path in paths {
         match fs::symlink_metadata(path) {
-            Ok(_) => return Err(unsafe_root(path)),
+            Ok(_) => {
+                return Err(unsafe_root(
+                    path,
+                    "system configuration exists and cannot be safely isolated",
+                ));
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(_) => return Err(unsafe_root(path)),
+            Err(_) => return Err(unsafe_root(path, "path cannot be inspected or resolved")),
         }
     }
     Ok(())
@@ -144,14 +195,18 @@ fn private_dir(p: &Path) -> Result<(), Error> {
             use std::os::unix::fs::DirBuilderExt;
             b.mode(0o700);
         }
-        b.create(p).map_err(Error::io)?;
+        b.create(p).map_err(|e| Error::io_at(p, e))?;
     }
     check_private(p)
 }
 pub fn check_private(p: &Path) -> Result<(), Error> {
-    let m = fs::symlink_metadata(p).map_err(|_| unsafe_root(p))?;
+    let m = fs::symlink_metadata(p)
+        .map_err(|_| unsafe_root(p, "path cannot be inspected or resolved"))?;
     if !m.is_dir() || m.file_type().is_symlink() {
-        return Err(unsafe_root(p));
+        return Err(unsafe_root(
+            p,
+            "private directory cannot be a symlink or non-directory",
+        ));
     }
     #[cfg(unix)]
     {
@@ -176,7 +231,7 @@ fn write(p: &Path, text: &str) -> Result<(), Error> {
     if let Some(parent) = p.parent() {
         private_dir(parent)?;
     }
-    crate::config::write_private(p, text).map_err(Error::io)
+    crate::config::write_private(p, text).map_err(|e| Error::io_at(p, e))
 }
 pub struct Workspace {
     temp: Option<tempfile::TempDir>,
@@ -190,6 +245,7 @@ pub struct Workspace {
     credentials: Vec<Credential>,
     guard: Option<Guard>,
     keep: bool,
+    pub(crate) admitted_env: BTreeMap<String, String>,
 }
 struct Credential {
     real: PathBuf,
@@ -211,25 +267,16 @@ impl Workspace {
         if login && !kind.admitted() {
             return Err(Error::new(CliOutcome::NotAdmitted, kind.missing_proof()));
         }
-        let home = env
-            .get("HOME")
-            .map(PathBuf::from)
-            .ok_or_else(|| unsafe_root(Path::new("HOME")))?;
-        #[cfg(unix)]
-        let uid = rustix::process::getuid().as_raw();
-        #[cfg(not(unix))]
-        let uid = 0;
-        let root = if cfg!(target_os = "macos") {
-            env.get("TMPDIR")
-                .map(PathBuf::from)
-                .unwrap_or_else(std::env::temp_dir)
-                .join("squad-cli")
-        } else {
-            env.get("XDG_RUNTIME_DIR")
-                .map(|p| PathBuf::from(p).join("squad-cli"))
-                .unwrap_or_else(|| PathBuf::from(format!("/tmp/squad-cli-{uid}")))
-        };
+        let home = env.get("HOME").map(PathBuf::from).ok_or_else(|| {
+            unsafe_root(Path::new("HOME"), "path cannot be inspected or resolved")
+        })?;
+        let root = runtime_root(env);
         let mut ws = Self::scratch(kind, seat, &root, &home, settings.keep_workspace)?;
+        ws.admitted_env = settings
+            .env_pass
+            .iter()
+            .filter_map(|name| env.get(name).map(|value| (name.clone(), value.clone())))
+            .collect();
         for key in kind.system_path_env() {
             if let Some(path) = env.get(*key) {
                 ws.system_paths.push(PathBuf::from(path));
@@ -242,8 +289,12 @@ impl Workspace {
         if login {
             ws.copy_login(
                 env,
-                &crate::config::data_dir(env)
-                    .ok_or_else(|| unsafe_root(Path::new("data directory")))?,
+                &crate::config::data_dir(env).ok_or_else(|| {
+                    unsafe_root(
+                        Path::new("data directory"),
+                        "path cannot be inspected or resolved",
+                    )
+                })?,
                 cancel,
             )
             .await?;
@@ -258,7 +309,7 @@ impl Workspace {
         keep: bool,
     ) -> Result<Self, Error> {
         if fs::symlink_metadata(root).is_ok_and(|m| m.file_type().is_symlink()) {
-            return Err(unsafe_root(root));
+            return Err(unsafe_root(root, "root cannot be a symlink"));
         }
         let resolved = resolved_path(root)?;
         let root = resolved.as_path();
@@ -279,7 +330,7 @@ impl Workspace {
         let temp = tempfile::Builder::new()
             .prefix(&format!("cli-{safe}-"))
             .tempdir_in(root)
-            .map_err(Error::io)?;
+            .map_err(|e| Error::io_at(root, e))?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -305,6 +356,7 @@ impl Workspace {
             credentials: Vec::new(),
             guard: None,
             keep,
+            admitted_env: BTreeMap::new(),
         };
         for p in ["tmp", "config", "data", "cache", "state"] {
             private_dir(&ws.dir.join(p))?;
@@ -318,20 +370,28 @@ impl Workspace {
         env: &BTreeMap<String, String>,
         cancel: &CancellationToken,
     ) -> Result<Self, Error> {
-        let root = PathBuf::from(
-            env.get("XDG_RUNTIME_DIR")
-                .ok_or_else(|| unsafe_root(Path::new("synthetic root")))?,
-        )
+        let root = PathBuf::from(env.get("XDG_RUNTIME_DIR").ok_or_else(|| {
+            unsafe_root(
+                Path::new("synthetic root"),
+                "path cannot be inspected or resolved",
+            )
+        })?)
         .join("squad-cli");
-        let home = PathBuf::from(
-            env.get("HOME")
-                .ok_or_else(|| unsafe_root(Path::new("synthetic home")))?,
-        );
+        let home = PathBuf::from(env.get("HOME").ok_or_else(|| {
+            unsafe_root(
+                Path::new("synthetic home"),
+                "path cannot be inspected or resolved",
+            )
+        })?);
         let mut ws = Self::scratch(kind, "synthetic", &root, &home, false)?;
         ws.copy_login(
             env,
-            &crate::config::data_dir(env)
-                .ok_or_else(|| unsafe_root(Path::new("synthetic data")))?,
+            &crate::config::data_dir(env).ok_or_else(|| {
+                unsafe_root(
+                    Path::new("synthetic data"),
+                    "path cannot be inspected or resolved",
+                )
+            })?,
             cancel,
         )
         .await?;
@@ -351,7 +411,9 @@ impl Workspace {
         cancel: &CancellationToken,
     ) -> Result<(), Error> {
         use sha2::{Digest, Sha256};
-        let paths = self.kind.login_paths(env, &child_env(self, None));
+        let paths = self
+            .kind
+            .login_paths(env, &child_env(self, None, &BTreeMap::new()));
         if paths.is_empty() {
             return Err(Error::new(CliOutcome::LoggedOut, self.kind.login_command()));
         }
@@ -464,16 +526,23 @@ impl Workspace {
         result
     }
     fn owned_profiles(&self) -> Result<(), Error> {
-        use serde_json::json;
-        match self.kind {
-            CliKind::Codex=>write(&self.home.join(".codex/config.toml"),"check_for_update_on_startup=false\nforced_login_method=\"chatgpt\"\n")?,
-            CliKind::Claude=>write(&self.home.join(".claude/settings.json"),r#"{"forceLoginMethod":"claudeai"}"#)?,
-            CliKind::Gemini=>write(&self.home.join(".gemini/settings.json"),&json!({"general":{"enableAutoUpdate":false,"enableAutoUpdateNotification":false},"advanced":{"ignoreLocalEnv":true,"autoConfigureMemory":false},"security":{"auth":{"selectedType":"oauth-personal","enforcedType":"oauth-personal"}},"billing":{"overageStrategy":"never"},"tools":{"core":[],"useRipgrep":false},"hooksConfig":{"enabled":false},"skills":{"enabled":false},"experimental":{"enableAgents":false,"autoMemory":false},"ide":{"enabled":false},"privacy":{"usageStatisticsEnabled":false},"telemetry":{"enabled":false},"context":{"includeDirectoryTree":false,"includeDirectories":[],"memoryBoundaryMarkers":[],"loadMemoryFromIncludeDirectories":false}}).to_string())?,
-            CliKind::Qwen=>write(&self.home.join(".qwen/settings.json"),r#"{"general":{"enableAutoUpdate":false}}"#)?,
-            CliKind::Grok=>write(&self.home.join(".grok/config.toml"),"[cli]\nauto_update=false\nplugin_auto_update=false\nuse_leader=false\n[features]\nmanaged_config=false\nremote_fetch=false\n[session]\nload_envrc=false\n")?,
-            CliKind::Muse=>write(&self.dir.join("config/muse/settings.json"),"{}")?,
-            CliKind::Kimi=>{write(&self.home.join(".kimi-code/config.toml"),"telemetry=false\n")?;write(&self.dir.join("agent.yaml"),"---\nname: squad-plan\ndescription: Tool-less Squad planner\ntools: []\nsubagents: []\n---\nPlan using only the supplied evidence. Never use tools.\n")?;private_dir(&self.dir.join("empty"))?;},
-            CliKind::Opencode=>{},
+        let (path, text) = match self.kind {
+            CliKind::Codex => (self.home.join(".codex/config.toml"), CODEX_PROFILE),
+            CliKind::Claude => (self.home.join(".claude/settings.json"), CLAUDE_PROFILE),
+            CliKind::Gemini => (self.home.join(".gemini/settings.json"), GEMINI_PROFILE),
+            CliKind::Qwen => (self.home.join(".qwen/settings.json"), QWEN_PROFILE),
+            CliKind::Grok => (self.home.join(".grok/config.toml"), GROK_PROFILE),
+            CliKind::Muse => (self.dir.join("config/muse/settings.json"), MUSE_PROFILE),
+            CliKind::Kimi => (
+                self.home.join(".kimi-code/config.toml"),
+                KIMI_CONFIG_PROFILE,
+            ),
+            CliKind::Opencode => return Ok(()),
+        };
+        write(&path, text)?;
+        if self.kind == CliKind::Kimi {
+            write(&self.dir.join("agent.yaml"), KIMI_AGENT_PROFILE)?;
+            private_dir(&self.dir.join("empty"))?;
         }
         if matches!(self.kind, CliKind::Gemini | CliKind::Qwen) {
             write(&self.home.join("system-settings.json"), "{}")?;
@@ -493,13 +562,17 @@ fn write_bytes(p: &Path, bytes: &[u8]) -> Result<(), Error> {
     let dir = p
         .parent()
         .ok_or_else(|| Error::io(std::io::Error::other("parent")))?;
-    let mut f = tempfile::NamedTempFile::new_in(dir).map_err(Error::io)?;
-    f.write_all(bytes).map_err(Error::io)?;
-    f.as_file().sync_all().map_err(Error::io)?;
-    f.persist(p).map_err(|e| Error::io(e.error))?;
+    let mut f = tempfile::NamedTempFile::new_in(dir).map_err(|e| Error::io_at(dir, e))?;
+    f.write_all(bytes).map_err(|e| Error::io_at(p, e))?;
+    f.as_file().sync_all().map_err(|e| Error::io_at(p, e))?;
+    f.persist(p).map_err(|e| Error::io_at(p, e.error))?;
     Ok(())
 }
-pub fn child_env(ws: &Workspace, pin: Option<&super::Pin>) -> BTreeMap<String, String> {
+pub fn child_env(
+    ws: &Workspace,
+    pin: Option<&super::Pin>,
+    admitted: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
     let mut env = BTreeMap::new();
     for (k, p) in [
         ("HOME", ws.home.clone()),
@@ -527,6 +600,7 @@ pub fn child_env(ws: &Workspace, pin: Option<&super::Pin>) -> BTreeMap<String, S
         ("NO_COLOR".into(), "1".into()),
         ("TERM".into(), "dumb".into()),
     ]);
+    env.extend(admitted.clone());
     env.extend(ws.kind.update_off_env());
     if matches!(ws.kind, CliKind::Gemini | CliKind::Qwen) {
         let prefix = if ws.kind == CliKind::Gemini {
@@ -552,7 +626,7 @@ mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
     fn fixture(kind: CliKind) -> (tempfile::TempDir, Workspace) {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let root = t.path().join("root");
         let home = t.path().join("fake-home");
         fs::create_dir(&home).unwrap();
@@ -561,7 +635,7 @@ mod tests {
     }
     #[test]
     fn root_and_every_ancestor_marker_refuse() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let home = t.path().join("home");
         for name in [
             ".env",
@@ -597,7 +671,7 @@ mod tests {
     }
     #[test]
     fn system_paths_refuse_and_relocated_layers_are_owned() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let p = t.path().join("managed");
         fs::write(&p, "").unwrap();
         assert_eq!(
@@ -607,7 +681,7 @@ mod tests {
         fs::remove_file(p).unwrap();
         for kind in [CliKind::Gemini, CliKind::Qwen] {
             let (_t, w) = fixture(kind);
-            let e = child_env(&w, None);
+            let e = child_env(&w, None, &BTreeMap::new());
             let prefix = if kind == CliKind::Gemini {
                 "GEMINI_CLI"
             } else {
@@ -628,7 +702,47 @@ mod tests {
                 fs::metadata(&w.home).unwrap().permissions().mode() & 0o777,
                 0o700
             );
-            let e = child_env(&w, None);
+            let e = child_env(&w, None, &BTreeMap::new());
+            let expected: Vec<(PathBuf, &str)> = match kind {
+                CliKind::Codex => vec![(
+                    w.home.join(".codex/config.toml"),
+                    "check_for_update_on_startup=false\nforced_login_method=\"chatgpt\"\n",
+                )],
+                CliKind::Claude => vec![(
+                    w.home.join(".claude/settings.json"),
+                    r#"{"forceLoginMethod":"claudeai"}"#,
+                )],
+                CliKind::Qwen => vec![(
+                    w.home.join(".qwen/settings.json"),
+                    r#"{"general":{"enableAutoUpdate":false}}"#,
+                )],
+                CliKind::Grok => vec![(
+                    w.home.join(".grok/config.toml"),
+                    "[cli]\nauto_update=false\nplugin_auto_update=false\nuse_leader=false\n[features]\nmanaged_config=false\nremote_fetch=false\n[session]\nload_envrc=false\n",
+                )],
+                CliKind::Muse => vec![(w.dir.join("config/muse/settings.json"), "{}")],
+                CliKind::Kimi => vec![
+                    (w.home.join(".kimi-code/config.toml"), "telemetry=false\n"),
+                    (
+                        w.dir.join("agent.yaml"),
+                        "---\nname: squad-plan\ndescription: Tool-less Squad planner\ntools: []\nsubagents: []\n---\nPlan using only the supplied evidence. Never use tools.\n",
+                    ),
+                ],
+                _ => vec![],
+            };
+            for (path, expected) in expected {
+                assert_eq!(
+                    fs::read_to_string(&path).unwrap(),
+                    expected,
+                    "{}",
+                    path.display()
+                );
+            }
+            if matches!(kind, CliKind::Gemini | CliKind::Qwen) {
+                for file in ["system-settings.json", "system-defaults.json"] {
+                    assert_eq!(fs::read_to_string(w.home.join(file)).unwrap(), "{}");
+                }
+            }
             match kind {
                 CliKind::Codex => {
                     let text = fs::read_to_string(w.home.join(".codex/config.toml")).unwrap();
@@ -645,6 +759,21 @@ mod tests {
                         &fs::read_to_string(w.home.join(".gemini/settings.json")).unwrap(),
                     )
                     .unwrap();
+                    assert_eq!(
+                        v,
+                        serde_json::json!({
+                            "general": {"enableAutoUpdate":false, "enableAutoUpdateNotification":false},
+                            "advanced": {"ignoreLocalEnv":true, "autoConfigureMemory":false},
+                            "security": {"auth":{"selectedType":"oauth-personal", "enforcedType":"oauth-personal"}},
+                            "billing":{"overageStrategy":"never"},
+                            "tools":{"core":[],"useRipgrep":false},
+                            "hooksConfig":{"enabled":false}, "skills":{"enabled":false},
+                            "experimental":{"enableAgents":false,"autoMemory":false},
+                            "ide":{"enabled":false}, "privacy":{"usageStatisticsEnabled":false},
+                            "telemetry":{"enabled":false},
+                            "context":{"includeDirectoryTree":false,"includeDirectories":[],"memoryBoundaryMarkers":[],"loadMemoryFromIncludeDirectories":false}
+                        })
+                    );
                     for p in [
                         "/general/enableAutoUpdate",
                         "/general/enableAutoUpdateNotification",
@@ -679,9 +808,66 @@ mod tests {
         }
     }
     #[test]
+    fn empty_runtime_dir_uses_the_unset_fallback() {
+        let empty = [
+            ("XDG_RUNTIME_DIR".into(), String::new()),
+            ("TMPDIR".into(), String::new()),
+        ]
+        .into();
+        assert_eq!(runtime_root(&empty), runtime_root(&BTreeMap::new()));
+        assert!(runtime_root(&empty).is_absolute());
+    }
+    #[tokio::test]
+    async fn reviewed_environment_reaches_child_without_unreviewed_values() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let names =
+            super::super::configure::admitted_env("SQUAD_TEST_REVIEWED", &["SQUAD_TEST_REVIEWED"])
+                .unwrap();
+        let settings = CliSettings {
+            env_pass: names,
+            ..Default::default()
+        };
+        let env = [
+            ("HOME".into(), t.path().join("home").display().to_string()),
+            ("XDG_RUNTIME_DIR".into(), t.path().display().to_string()),
+            ("TMPDIR".into(), t.path().display().to_string()),
+            ("SQUAD_TEST_REVIEWED".into(), "allowed".into()),
+            ("NODE_OPTIONS".into(), "refused".into()),
+        ]
+        .into();
+        let ws = Workspace::create(
+            CliKind::Codex,
+            "env",
+            &env,
+            &settings,
+            false,
+            &CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+        let child = child_env(&ws, None, &ws.admitted_env);
+        assert_eq!(child["SQUAD_TEST_REVIEWED"], "allowed");
+        assert!(!child.contains_key("NODE_OPTIONS"));
+    }
+    #[test]
+    fn controlled_scan_boundary_ignores_host_ancestors_but_checks_its_root() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let boundary = t.path().join("controlled");
+        fs::create_dir(&boundary).unwrap();
+        TEST_ROOTS
+            .lock()
+            .unwrap()
+            .push(fs::canonicalize(&boundary).unwrap());
+        fs::write(t.path().join("AGENTS.md"), "outside fixture").unwrap();
+        check_ancestors(&boundary.join("root"), &boundary.join("home")).unwrap();
+        fs::write(boundary.join("AGENTS.md"), "inside fixture").unwrap();
+        let err = check_ancestors(&boundary.join("root"), &boundary.join("home")).unwrap_err();
+        assert!(err.message.contains("AGENTS.md"));
+    }
+    #[test]
     fn child_env_has_no_keys() {
         let (_t, w) = fixture(CliKind::Codex);
-        let e = child_env(&w, None);
+        let e = child_env(&w, None, &BTreeMap::new());
         for name in [
             "OPENROUTER_API_KEY",
             "SQUAD_MODEL_GPT",
@@ -800,6 +986,10 @@ mod process_tests {
             return;
         };
         let root = PathBuf::from(root);
+        TEST_ROOTS
+            .lock()
+            .unwrap()
+            .push(fs::canonicalize(&root).unwrap());
         let home = root.join("fake-home");
         let mut w =
             Workspace::scratch(CliKind::Kimi, "process", &root.join("root"), &home, false).unwrap();
@@ -852,7 +1042,7 @@ mod process_tests {
     }
     #[tokio::test]
     async fn two_credential_processes_refresh_in_sequence() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let cred = t
             .path()
             .join("fake-home/.kimi-code/credentials/kimi-code.json");
@@ -906,7 +1096,7 @@ mod process_tests {
             CliKind::Muse,
             CliKind::Kimi,
         ] {
-            let t = tempfile::tempdir().unwrap();
+            let t = crate::cli_seats::workspace::test_dir();
             let home = t.path().join("fake-home");
             fs::create_dir(&home).unwrap();
             let mut w =
@@ -923,7 +1113,7 @@ mod process_tests {
                 _ => "KIMI_CODE_HOME",
             };
             env.insert(key.into(), t.path().join("override").display().to_string());
-            let paths = kind.login_paths(&env, &child_env(&w, None));
+            let paths = kind.login_paths(&env, &child_env(&w, None, &BTreeMap::new()));
             let (real, private) = paths.last().unwrap();
             fs::create_dir_all(real.parent().unwrap()).unwrap();
             fs::write(real, "legacy-login").unwrap();
@@ -942,7 +1132,7 @@ mod process_tests {
     #[tokio::test]
     async fn kept_workspace_scrub_failure_deletes_directory() {
         use std::os::unix::fs::PermissionsExt;
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let home = t.path().join("fake-home");
         fs::create_dir_all(home.join(".codex")).unwrap();
         fs::write(home.join(".codex/auth.json"), "login").unwrap();
@@ -970,7 +1160,7 @@ mod process_tests {
     #[tokio::test]
     async fn login_read_and_writeback_failures_are_unconfirmed() {
         for failure in ["read", "write"] {
-            let t = tempfile::tempdir().unwrap();
+            let t = crate::cli_seats::workspace::test_dir();
             let home = t.path().join("fake-home");
             fs::create_dir_all(home.join(".codex")).unwrap();
             let real = home.join(".codex/auth.json");
@@ -1012,7 +1202,7 @@ mod process_tests {
     }
     #[tokio::test]
     async fn parent_system_override_is_refused_and_never_inherited() {
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         let path = t.path().join("system-settings.json");
         fs::write(&path, "{}").unwrap();
         let env = [
@@ -1021,6 +1211,7 @@ mod process_tests {
                 t.path().join("fake-home").display().to_string(),
             ),
             ("XDG_RUNTIME_DIR".into(), t.path().display().to_string()),
+            ("TMPDIR".into(), t.path().display().to_string()),
             (
                 "QWEN_CODE_SYSTEM_SETTINGS_PATH".into(),
                 path.display().to_string(),
@@ -1043,7 +1234,7 @@ mod process_tests {
     #[test]
     fn permission_error_names_owner_mode_and_recovery() {
         use std::os::unix::fs::PermissionsExt;
-        let t = tempfile::tempdir().unwrap();
+        let t = crate::cli_seats::workspace::test_dir();
         fs::set_permissions(t.path(), fs::Permissions::from_mode(0o755)).unwrap();
         let e = check_private(t.path()).unwrap_err();
         assert!(
@@ -1053,5 +1244,46 @@ mod process_tests {
         );
         assert!(!e.message.contains("Remove the file"));
         assert!(e.message.contains("recommended") && e.message.contains("Back"));
+    }
+}
+
+#[cfg(test)]
+static TEST_ROOTS: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
+/// Register a controlled ancestor-scan boundary for a fixture, including async rechecks.
+#[cfg(test)]
+pub(crate) fn test_dir() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    TEST_ROOTS
+        .lock()
+        .unwrap()
+        .push(fs::canonicalize(dir.path()).unwrap());
+    dir
+}
+#[cfg(test)]
+fn test_boundary(root: &Path) -> Option<PathBuf> {
+    let roots = TEST_ROOTS.lock().unwrap();
+    roots
+        .iter()
+        .filter(|p| root.starts_with(p))
+        .max_by_key(|p| p.components().count())
+        .cloned()
+}
+
+fn runtime_root(env: &BTreeMap<String, String>) -> PathBuf {
+    #[cfg(unix)]
+    let uid = rustix::process::getuid().as_raw();
+    #[cfg(not(unix))]
+    let uid = 0;
+    if cfg!(target_os = "macos") {
+        env.get("TMPDIR")
+            .filter(|p| !p.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir)
+            .join("squad-cli")
+    } else {
+        env.get("XDG_RUNTIME_DIR")
+            .filter(|p| !p.is_empty())
+            .map(|p| PathBuf::from(p).join("squad-cli"))
+            .unwrap_or_else(|| PathBuf::from(format!("/tmp/squad-cli-{uid}")))
     }
 }
