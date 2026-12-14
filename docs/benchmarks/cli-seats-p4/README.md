@@ -268,3 +268,29 @@ trace/write audit, section checks, benchmark and judge validations remain in
 
 Available paths: **1. Keep OpenRouter (recommended/default); 2. Configure a
 qualified Linux token seat; 3. Exit without changing seats.**
+
+
+## Phase 4 review fixes (r4)
+
+The review tightens admission without rerunning or changing the historical A/B
+sample. D5a/§4.10 deviation: there is no Claude complete prover in Phase 4.
+Claude admission is the exact native Linux pin in inherited-token mode only;
+hand-written PROVEN does not admit another pin or macOS. Linux recovery is
+`claude setup-token` (recommended), keep OpenRouter, or Back. On macOS Claude seats
+are unavailable: keep OpenRouter (recommended), view the guide, or Back.
+
+Two private T2 audit model calls returned `{}` remote settings and the checked
+inert limits schema documented in [CLI seats](../../cli-seats.md). No supported
+fetch-disable switch preserving the admitted token mode was found. Runtime
+checks refuse non-inert settings with Safety and discard the answer after group
+cleanup. Team/Enterprise accounts with managed settings remain unadmitted.
+The gate inspects before/during/after the process; it does not prevent startup
+application before detection. Key-only raw evidence and gate logs are under
+`/data/cache/cli-seats/evidence-p4/r4/`; no policy values or account data are kept.
+
+Unknown Claude events deliberately fail closed (deviation from “ignore unknown
+events”) because execution/terminal semantics must be reviewed. A third T2 native call passed the production supervisor with remote-policy checks
+enabled. r4 uses three Claude invocations, zero Muse turns and $0 OpenRouter.
+The r4 gates cover recorded init/deltas/result, nonce-framed fake Claude Squad Leader combine,
+unfinished descendant pipes, startup diagnostics, partial-answer classification,
+streaming and assembled token redaction, cap/proof refusal and macOS cleanup.

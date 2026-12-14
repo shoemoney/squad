@@ -1126,7 +1126,7 @@ async fn reload_changes_the_next_quote_without_restarting() {
     assert!(server.chat_bodies().is_empty());
 }
 #[tokio::test]
-async fn seat_pin_persists_full_pin_and_reprices_live_state() {
+async fn seat_pin_persists_full_pin_and_reprices_with_clamped_held_kind_cap() {
     let t = workspace::test_dir();
     let launch = workspace::test_dir();
     let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
@@ -1168,7 +1168,11 @@ async fn seat_pin_persists_full_pin_and_reprices_live_state() {
                 break;
             }
             Ev::Failed { message, .. } => panic!("{message}"),
-            Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+            Ev::SeatIssue { problems, .. } => {
+                assert_eq!(problems[0].outcome, CliOutcome::TooBig);
+                assert!(problems[0].detail.contains("limit 0"));
+                break;
+            }
             _ => {}
         }
     }
@@ -2149,6 +2153,96 @@ async fn phase3_combine_uses_framed_cli_parser_and_no_paid_request() {
     let server =
         support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
     let cfg = phase3_config(t.path(), &server.base_url, "success");
+    let answer = format!(
+        "# Analysis\nThe two plans agree.\n# Master PRD\n{}\n# Audit\nComplete.",
+        support::full_prd("Ultimate", 200)
+    );
+    std::fs::write(t.path().join("fixture/answer"), answer).unwrap();
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let (quote, prepared) = s
+        .quote_combine(
+            "idea",
+            vec![("a".into(), "plan a".into()), ("b".into(), "plan b".into())],
+            false,
+        )
+        .await
+        .unwrap();
+    assert_eq!(quote.total(), 0);
+    assert!(quote.lines.is_empty());
+    let folder = OutputDir::create(t.path(), "combine").unwrap();
+    *s.run_folder.lock().unwrap() = Some(folder.path.clone());
+    let (_, _, writers) = s.quote_members("idea").await.unwrap();
+    for writer in writers.runs {
+        s.call_flagged(
+            &writer.plan,
+            Some(s.system_for()),
+            s.member_user("idea"),
+            None,
+            None,
+            |_| {},
+        )
+        .await
+        .unwrap();
+    }
+
+    let (tx, mut done) = unbounded_channel();
+    s.run_combine(prepared, folder.clone(), "idea".into(), tx)
+        .await;
+    let prd = done.recv().await.unwrap();
+    assert!(prd.contains("## 13.") && !prd.contains("# Analysis"));
+    assert!(folder.combine_analysis_file().exists());
+    assert!(server.chat_bodies().is_empty());
+    let mut finished = false;
+    while let Ok(ev) = rx.try_recv() {
+        if matches!(ev, Ev::Combine(CombineEv::Done { .. })) {
+            finished = true;
+        }
+    }
+    assert!(finished);
+    let record: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(folder.costs_file()).unwrap()).unwrap();
+    assert_eq!(record["cliCalls"], 3);
+    assert_eq!(record["turns"][0]["framing"], "valid");
+    let seats: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(folder.path.join("cli-seats.json")).unwrap())
+            .unwrap();
+    assert_eq!(seats.as_array().unwrap().len(), 3);
+    for seat in seats.as_array().unwrap() {
+        assert_eq!(seat["flags_ok"], true);
+        assert_eq!(seat["auth"], "plan");
+        assert_eq!(seat.as_object().unwrap().len(), 6);
+        assert!(
+            seat.get("kind").is_some()
+                && seat.get("version").is_some()
+                && seat.get("model").is_some()
+        );
+    }
+    for name in ["member:fake", "member:peer", "leader"] {
+        assert!(seats.as_array().unwrap().iter().any(|s| s["seat"] == name));
+    }
+    let text = record.to_string();
+    assert!(
+        !text.contains("prompt.md")
+            && !text.contains("synthetic-key")
+            && !text.contains(t.path().to_str().unwrap())
+    );
+}
+#[tokio::test]
+async fn phase4_claude_leader_combine_routes_through_fake_claude_seat() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "claude-success");
+    cfg.seats
+        .values_mut()
+        .for_each(|kind| *kind = CliKind::Claude);
+    let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    cfg.cli.pins.insert(CliKind::Claude, pin);
+    cfg.cli.token_limits.insert(CliKind::Claude, 1_000_000);
+    cfg.cli.fake_env.insert(
+        "CLAUDE_CODE_OAUTH_TOKEN".into(),
+        "synthetic-plan-token".into(),
+    );
     let answer = format!(
         "# Analysis\nThe two plans agree.\n# Master PRD\n{}\n# Audit\nComplete.",
         support::full_prd("Ultimate", 200)
@@ -3636,5 +3730,41 @@ async fn phase3_combine_and_ruling_fallback_quotes_name_squad_leader() {
         let label = quote.extra.unwrap().label;
         assert!(label.contains("Squad Leader's OpenRouter model"), "{label}");
         assert!(!label.contains("this seat"), "{label}");
+    }
+}
+
+#[test]
+fn claude_recovery_never_offers_unavailable_complete_prover() {
+    for proof in [false, true] {
+        for outcome in [
+            CliOutcome::Unproven,
+            CliOutcome::NotAdmitted,
+            CliOutcome::LoggedOut,
+            CliOutcome::Cancelled,
+        ] {
+            let problem = SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                proof,
+                seat: "leader".into(),
+                who: "Squad Leader".into(),
+                kind: CliKind::Claude,
+                outcome,
+                detail: String::new(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            };
+            let options = problem.options(false);
+            assert!(
+                options
+                    .iter()
+                    .all(|option| !option.to_ascii_lowercase().contains("prove"))
+            );
+            assert!(options.iter().any(|option| option.contains("recommended")));
+            assert!(options.iter().any(|option| option == "Back"));
+            if !cfg!(target_os = "linux") {
+                assert!(options.iter().all(|option| !option.contains("setup-token")));
+            }
+        }
     }
 }

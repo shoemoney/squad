@@ -3981,6 +3981,8 @@ impl App {
                             .map(|p| p.display().to_string())
                             .unwrap_or_default(),
                     );
+                } else if option.starts_with("Claude seats are not available") {
+                    self.notice = Some("Claude seats are not available on this OS yet. See docs/cli-seats.md. Next: keep OpenRouter (recommended), read the guide, or Back.".into());
                 } else if option.starts_with("Sign in with your plan") {
                     self.notice = Some(format!(
                         "Run this yourself: {}. Then go Back and price again. OpenRouter remains available.",

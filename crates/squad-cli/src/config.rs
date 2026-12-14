@@ -49,6 +49,104 @@ impl ApiKey {
         text.replace(&self.0, "[redacted key]")
     }
 }
+/// Redacts secrets across event and text/thinking boundaries. Only a suffix
+/// which could start a secret is withheld; channel tags survive buffering.
+pub(crate) struct StreamingRedactor {
+    secrets: Vec<String>,
+    pending: Vec<(char, bool)>,
+}
+impl StreamingRedactor {
+    pub(crate) fn new(keys: &[&ApiKey]) -> Self {
+        Self {
+            secrets: keys
+                .iter()
+                .filter(|key| key.0.len() >= MIN_REDACT_LEN)
+                .map(|key| key.0.clone())
+                .collect(),
+            pending: Vec::new(),
+        }
+    }
+    pub(crate) fn push(&mut self, text: &str, thinking: &str) -> crate::openrouter::Delta {
+        self.pending.extend(text.chars().map(|ch| (ch, false)));
+        self.pending.extend(thinking.chars().map(|ch| (ch, true)));
+        self.take(false)
+    }
+    pub(crate) fn finish(&mut self) -> crate::openrouter::Delta {
+        self.take(true)
+    }
+    fn indices(&self, channel: Option<bool>) -> Vec<usize> {
+        self.pending
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, thinking))| channel.is_none_or(|c| c == *thinking))
+            .map(|(index, _)| index)
+            .collect()
+    }
+    fn take(&mut self, finish: bool) -> crate::openrouter::Delta {
+        // Protect both chronological output and each independently rendered
+        // channel: unrelated thinking must not release a pending text prefix.
+        for secret in &self.secrets {
+            let needle: Vec<char> = secret.chars().collect();
+            for channel in [None, Some(false), Some(true)] {
+                let mut cursor = 0;
+                loop {
+                    let indices = self.indices(channel);
+                    let Some(offset) = indices.windows(needle.len()).position(|indices| {
+                        indices[0] >= cursor
+                            && indices
+                                .iter()
+                                .map(|index| self.pending[*index].0)
+                                .eq(needle.iter().copied())
+                    }) else {
+                        break;
+                    };
+                    let matches = &indices[offset..offset + needle.len()];
+                    let first = matches[0];
+                    let thinking = self.pending[first].1;
+                    for index in matches.iter().rev() {
+                        self.pending.remove(*index);
+                    }
+                    cursor = first + "[redacted key]".len();
+                    self.pending.splice(
+                        first..first,
+                        "[redacted key]".chars().map(|ch| (ch, thinking)),
+                    );
+                }
+            }
+        }
+        let mut release = self.pending.len();
+        if !finish {
+            for secret in &self.secrets {
+                let needle: Vec<char> = secret.chars().collect();
+                for channel in [None, Some(false), Some(true)] {
+                    let indices = self.indices(channel);
+                    if let Some(length) = (1..needle.len()).rev().find(|length| {
+                        *length <= indices.len()
+                            && indices[indices.len() - length..]
+                                .iter()
+                                .map(|index| self.pending[*index].0)
+                                .eq(needle[..*length].iter().copied())
+                    }) {
+                        release = release.min(indices[indices.len() - length]);
+                    }
+                }
+            }
+        }
+        let mut delta = crate::openrouter::Delta {
+            text: String::new(),
+            reasoning: String::new(),
+        };
+        for (ch, thinking) in self.pending.drain(..release) {
+            if thinking {
+                delta.reasoning.push(ch);
+            } else {
+                delta.text.push(ch);
+            }
+        }
+        delta
+    }
+}
+
 impl fmt::Debug for ApiKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("ApiKey([redacted])")
@@ -1819,5 +1917,69 @@ mod seat_tests {
             let errors = configure::parse(&values, &[], Default::default()).unwrap_err();
             assert!(errors.iter().any(|e| e.to_string().contains(expected)));
         }
+    }
+}
+
+#[cfg(test)]
+mod streaming_secret_tests {
+    use super::*;
+    #[test]
+    fn secrets_split_across_two_three_and_text_thinking_deltas() {
+        let key = ApiKey::new("secret-token-value".into());
+        for chunks in [
+            vec![("secret-", ""), ("token-value", "")],
+            vec![("sec", ""), ("ret-token-", ""), ("value", "")],
+            vec![("secret-", ""), ("", "token-"), ("value", "")],
+        ] {
+            let mut redact = StreamingRedactor::new(&[&key]);
+            let mut output = String::new();
+            for (text, thinking) in chunks {
+                let delta = redact.push(text, thinking);
+                output.push_str(&delta.text);
+                output.push_str(&delta.reasoning);
+                assert!(
+                    !output.contains("secret-"),
+                    "prefix escaped before redaction: {output}"
+                );
+            }
+            let delta = redact.finish();
+            output.push_str(&delta.text);
+            output.push_str(&delta.reasoning);
+            assert_eq!(output, "[redacted key]");
+        }
+    }
+    #[test]
+    fn streaming_redactor_releases_nonsecret_suffix_and_preserves_unicode_channels() {
+        let key = ApiKey::new("secret-token-value".into());
+        let mut redact = StreamingRedactor::new(&[&key]);
+        assert_eq!(redact.push("café sec", "").text, "café ");
+        assert_eq!(redact.push("tion", "thinking").text, "section");
+        assert!(redact.finish().text.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod interleaved_secret_tests {
+    use super::*;
+    #[test]
+    fn unrelated_thinking_cannot_release_a_text_secret_prefix() {
+        let key = ApiKey::new("secret-token-value".into());
+        let mut redactor = StreamingRedactor::new(&[&key]);
+        let mut text = String::new();
+        let mut thinking = String::new();
+        for (a, b) in [
+            ("secret-", ""),
+            ("", "unrelated reasoning"),
+            ("token-value", ""),
+        ] {
+            let delta = redactor.push(a, b);
+            text.push_str(&delta.text);
+            thinking.push_str(&delta.reasoning);
+        }
+        let delta = redactor.finish();
+        text.push_str(&delta.text);
+        thinking.push_str(&delta.reasoning);
+        assert_eq!(text, "[redacted key]");
+        assert_eq!(thinking, "unrelated reasoning");
     }
 }

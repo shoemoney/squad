@@ -211,6 +211,7 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
         return drain(r, data, 32 * 1024 * 1024).await;
     }
     let mut inventory = claude_inventory.then(super::events::ClaudeInventory::default);
+    let mut redactor = stream.map(|s| crate::config::StreamingRedactor::new(&[&s.key, &s.oauth]));
     let mut block = [0; 8192];
     let mut pending = Vec::new();
     loop {
@@ -241,7 +242,7 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
                     inventory.check(&pending[..end])?;
                 }
                 if let Some(stream) = stream {
-                    emit_event(stream, &pending[..end])?;
+                    emit_event(stream, &pending[..end], redactor.as_mut().unwrap())?;
                 }
                 pending.drain(..=end);
             }
@@ -258,17 +259,23 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
                     inventory.check(&pending)?;
                 }
                 if let Some(stream) = stream {
-                    emit_event(stream, &pending)?;
+                    emit_event(stream, &pending, redactor.as_mut().unwrap())?;
                 }
             }
-            if let Some(inventory) = &inventory {
-                inventory.finish()?;
+            // Terminal completeness is checked after reaping, when exit status is
+            // known. Startup failures must retain their stderr and exit reason.
+            if let (Some(stream), Some(redactor)) = (stream, redactor.as_mut()) {
+                let _ = stream.tx.send(redactor.finish());
             }
             return Ok(());
         }
     }
 }
-fn emit_event(stream: &WriterStream, bytes: &[u8]) -> std::io::Result<()> {
+fn emit_event(
+    stream: &WriterStream,
+    bytes: &[u8],
+    redactor: &mut crate::config::StreamingRedactor,
+) -> std::io::Result<()> {
     if let Some(p) = super::events::line(stream.shape, &String::from_utf8_lossy(bytes)) {
         if p.protocol {
             return Err(std::io::Error::new(
@@ -282,10 +289,7 @@ fn emit_event(stream: &WriterStream, bytes: &[u8]) -> std::io::Result<()> {
                 "tool event",
             ));
         }
-        let _ = stream.tx.send(crate::openrouter::Delta {
-            text: stream.oauth.redact(&stream.key.redact(&p.text)),
-            reasoning: stream.oauth.redact(&stream.key.redact(&p.thinking)),
-        });
+        let _ = stream.tx.send(redactor.push(&p.text, &p.thinking));
     }
     Ok(())
 }
@@ -474,9 +478,9 @@ pub(crate) async fn call_tracked(
             let stderr = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stderr)));
             let raw = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stdout)));
             if !output.status.success() {
-                let diagnostic = if call.kind == super::CliKind::Claude { format!("{stderr}\n{raw}") } else { stderr.clone() };
+                let diagnostic = if call.kind == super::CliKind::Claude { claude_diagnostic(&stderr, &raw) } else { stderr.clone() };
                 let outcome = super::health::classify(call.kind, output.status.code(), &diagnostic);
-                return Err(workspace::Error::new(outcome, if stderr.is_empty() { "CLI failed; inspect login or quota before trying again".into() } else { stderr }));
+                return Err(workspace::Error::new(outcome, if diagnostic.trim().is_empty() { format!("CLI exited with status {:?}; inspect login or quota before trying again", output.status.code()) } else { diagnostic }));
             }
             let mut text = if stream.shape == super::events::EventShape::PlainText {
                 raw.clone()
@@ -513,6 +517,7 @@ pub(crate) async fn call_tracked(
                     "The answer was not in the expected format",
                 )
             })?;
+            let text = ws.redact(&key.redact(&text));
             if !stream.shape.streams() {
                 let _ = stream.tx.send(crate::openrouter::Delta {
                     text: text.clone(),
@@ -547,6 +552,21 @@ pub(crate) async fn call_tracked(
             }
         }
     }
+}
+fn claude_diagnostic(stderr: &str, raw: &str) -> String {
+    let mut diagnostic = stderr.to_owned();
+    for line in raw.lines() {
+        if let Ok(event) = serde_json::from_str::<serde_json::Value>(line)
+            && matches!(event["type"].as_str(), Some("error" | "result"))
+            && let Some(error) =
+                super::events::line(super::events::EventShape::ClaudeStreamJson, line)
+                    .and_then(|p| p.error)
+        {
+            diagnostic.push('\n');
+            diagnostic.push_str(&error);
+        }
+    }
+    diagnostic
 }
 fn writer_args(
     call: &super::CliCall,
@@ -613,6 +633,7 @@ async fn supervise(
         ));
     }
     ws.recheck()?;
+    ws.check_claude_remote_settings()?;
     if !integrity.unchanged_async().await {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
@@ -708,6 +729,7 @@ async fn supervise(
         break guard;
     };
     ws.recheck()?;
+    ws.check_claude_remote_settings()?;
     if !integrity.unchanged_async().await {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
@@ -772,10 +794,7 @@ async fn supervise(
                         stdout,
                         &mut out,
                         stream,
-                        ws.kind == super::CliKind::Claude
-                            && args
-                                .windows(2)
-                                .any(|pair| pair == ["--output-format", "stream-json"])
+                        ws.kind == super::CliKind::Claude && input.is_some()
                     ),
                     drain(stderr, &mut err, 64 * 1024),
                     async {
@@ -795,7 +814,11 @@ async fn supervise(
                 r = leader_exited(group.pid) => {
                     r?;
                     // A background helper may retain the pipes after its leader exits.
-                    if let Ok(r) = tokio::time::timeout(Duration::from_secs(2), &mut streams).await { r?; }
+                    match tokio::time::timeout(Duration::from_secs(2), &mut streams).await {
+                        Ok(r) => { r?; }
+                        Err(_) if ws.kind == super::CliKind::Claude && input.is_some() => return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "Claude streams did not finish after leader exit")),
+                        Err(_) => {}
+                    }
                 }
             }
         }
@@ -803,6 +826,14 @@ async fn supervise(
     };
     let result = tokio::select! {
         _ = cancel.cancelled() => Err(workspace::Error::new(CliOutcome::Cancelled, "CLI probe cancelled")),
+        error = async {
+            loop {
+                ws.check_claude_remote_settings()?;
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            #[allow(unreachable_code)]
+            Ok::<(), workspace::Error>(())
+        }, if ws.kind == super::CliKind::Claude && input.is_some() => Err(error.unwrap_err()),
         r = tokio::time::timeout(budget, work) => match r {
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
@@ -821,6 +852,26 @@ async fn supervise(
             format!("Could not reap CLI process: {e}"),
         )
     })?;
+    if ws.kind == super::CliKind::Claude && input.is_some() {
+        ws.check_claude_remote_settings()?;
+        if status.success() {
+            let mut inventory = super::events::ClaudeInventory::default();
+            for line in stdout
+                .split(|byte| *byte == b'\n')
+                .filter(|line| !line.is_empty())
+            {
+                inventory.check(line).map_err(|_| {
+                    workspace::Error::new(CliOutcome::Protocol, "Invalid Claude inventory")
+                })?;
+            }
+            inventory.finish().map_err(|_| {
+                workspace::Error::new(
+                    CliOutcome::Protocol,
+                    "Missing Claude init or terminal result",
+                )
+            })?;
+        }
+    }
     Ok(Output {
         status,
         stdout: if ws.kind == super::CliKind::Claude {
@@ -935,6 +986,22 @@ mod tests {
             interp: None,
             interp_sha256: None,
         }
+    }
+    async fn assert_reaped_group(pid: u32, reaped: bool) {
+        let pid = rustix::process::Pid::from_raw(pid as i32).unwrap();
+        let mut result = rustix::process::test_kill_process_group(pid);
+        for _ in 0..20 {
+            if result == Err(rustix::io::Errno::SRCH) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            result = rustix::process::test_kill_process_group(pid);
+        }
+        assert!(result.is_err(), "process group survived");
+        assert!(
+            signal_result(result, reaped).is_ok(),
+            "group is neither absent nor exited"
+        );
     }
     #[test]
     fn group_eperm_requires_positive_leader_exit_evidence() {
@@ -1245,7 +1312,7 @@ mod tests {
             let start = std::time::Instant::now();
             let error = supervise(
                 &pinned,
-                &["-p", "--output-format", "stream-json"],
+                &["-p"],
                 &ws,
                 &CliSettings::default(),
                 &CancellationToken::new(),
@@ -1264,14 +1331,62 @@ mod tests {
                 .unwrap()
                 .parse()
                 .unwrap();
-            assert_eq!(
-                rustix::process::test_kill_process_group(
-                    rustix::process::Pid::from_raw(pid).unwrap()
-                ),
-                Err(rustix::io::Errno::SRCH)
-            );
+            assert_reaped_group(pid as u32, true).await;
             Workspace::finish_shared(ws).unwrap();
         }
+    }
+    #[tokio::test]
+    async fn claude_full_recorded_stream_passes_inventory_gate_without_argv_marker() {
+        let t = workspace::test_dir();
+        let ws = std::sync::Arc::new(
+            Workspace::scratch(
+                super::super::CliKind::Claude,
+                "recorded",
+                &t.path().join("root"),
+                &t.path().join("home"),
+                false,
+            )
+            .unwrap(),
+        );
+        let script = t.path().join("recorded-claude");
+        fs::write(
+            &script,
+            format!(
+                "#!/bin/sh\ncat <<'RECORDED'\n{}RECORDED\n",
+                include_str!("../../tests/fixtures/cli/claude/2.1.346/full-stream.jsonl")
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut pinned = pin(&script);
+        pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+        pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+        let integrity = detect::Integrity::check(ws.kind, &pinned).await.unwrap();
+        let output = supervise(
+            &pinned,
+            &["-p"],
+            &ws,
+            &CliSettings::default(),
+            &CancellationToken::new(),
+            Duration::from_secs(5),
+            &integrity,
+            Some(""),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(output.status.success());
+        let answer: String = String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .filter_map(|line| {
+                super::super::events::line(super::super::events::EventShape::ClaudeStreamJson, line)
+            })
+            .map(|p| p.text)
+            .collect();
+        assert_eq!(answer, "SQUAD_PROOF_OK");
+        Workspace::finish_shared(ws).unwrap();
     }
     /// Opt-in native D7 evidence. Run the compiled test directly with a freshly
     /// selected private environment token; never in ordinary CI.
@@ -1412,12 +1527,7 @@ mod tests {
                 .unwrap()
                 .unwrap_err();
             assert_eq!(error.outcome, CliOutcome::Cancelled);
-            assert_eq!(
-                rustix::process::test_kill_process_group(
-                    rustix::process::Pid::from_raw(pid as i32).unwrap()
-                ),
-                Err(rustix::io::Errno::SRCH)
-            );
+            assert_reaped_group(pid, true).await;
             pid
         };
         let after = files(t.path());
@@ -2348,6 +2458,192 @@ pub(crate) mod writer_tests {
             |_| {},
         )
         .await
+    }
+    #[tokio::test]
+    #[ignore = "requires explicit native Claude remote policy audit and private aigate token"]
+    async fn claude_native_remote_policy_with_production_supervisor() {
+        let t = workspace::test_dir();
+        let binary = std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_CLAUDE_BIN").unwrap());
+        let env = std::collections::BTreeMap::from([
+            ("HOME".into(), t.path().join("home").display().to_string()),
+            (
+                "XDG_RUNTIME_DIR".into(),
+                t.path().join("runtime").display().to_string(),
+            ),
+            (
+                "XDG_DATA_HOME".into(),
+                t.path().join("data").display().to_string(),
+            ),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN".into(),
+                std::env::var("CLAUDE_CODE_OAUTH_TOKEN").unwrap(),
+            ),
+        ]);
+        let call = CliCall {
+            flags_ok: true,
+            auth: crate::cli_seats::health::Auth::Plan,
+            on_failure: crate::cli_seats::FailurePolicy::Ask,
+            openrouter_model: "unused".into(),
+            kind: CliKind::Claude,
+            seat: "leader".into(),
+            bin: binary.clone(),
+            pin: Pin {
+                bin: binary.clone(),
+                sha256: detect::hash(&binary).unwrap(),
+                version: "2.1.346 (Claude Code)".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            },
+            model: Some("sonnet".into()),
+            budget: Duration::from_secs(60),
+        };
+        let result = super::call(
+            &call,
+            None,
+            "Reply with only the requested text. Do not use tools.",
+            "Reply exactly REMOTE_POLICY_OK.",
+            1024,
+            &CliSettings::default(),
+            &env,
+            std::sync::Arc::new(super::super::calls::Limiter::new(1)),
+            &crate::config::ApiKey::new(String::new()),
+            |_| {},
+        )
+        .await;
+        let report = serde_json::json!({"model_invocations":1,"completed":result.is_ok(),"outcome":result.as_ref().err().map(|e| format!("{:?}",e.cli)),"remote_settings_gate":"production before/during/after supervisor","openrouter_usd":0});
+        std::fs::write(
+            std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_EVIDENCE").unwrap())
+                .join("native-remote-policy.json"),
+            report.to_string(),
+        )
+        .unwrap();
+        let completion = result.unwrap();
+        assert_eq!(completion.text.trim(), "REMOTE_POLICY_OK");
+    }
+    fn claude_fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+    ) {
+        let (mut call, settings, mut env) = fixture(t, mode);
+        call.kind = CliKind::Claude;
+        env.insert(
+            "CLAUDE_CODE_OAUTH_TOKEN".into(),
+            "synthetic-plan-token".into(),
+        );
+        (call, settings, env)
+    }
+    #[tokio::test]
+    async fn claude_early_exit_preserves_auth_and_network_diagnostics() {
+        for (mode, expected, message) in [
+            ("claude-auth", CliOutcome::LoggedOut, "token expired"),
+            ("claude-network", CliOutcome::Failed(7), "ECONNREFUSED"),
+            ("claude-error-result", CliOutcome::Failed(7), "ECONNREFUSED"),
+        ] {
+            let t = workspace::test_dir();
+            let (call, settings, env) = claude_fixture(t.path(), mode);
+            let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+            assert_eq!(error.cli, Some(expected));
+            assert!(error.message.contains(message), "{error:?}");
+        }
+    }
+    #[tokio::test]
+    async fn claude_failed_exit_classifies_diagnostics_without_assistant_text() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = claude_fixture(t.path(), "claude-partial-fail");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Failed(7)));
+        assert!(error.message.contains("Network connection failed"));
+        assert!(!error.message.contains("rate limit"));
+    }
+    #[tokio::test]
+    async fn claude_unfinished_drain_discards_nonce_answer_and_reaps_group() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = claude_fixture(t.path(), "claude-drain");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Protocol));
+        let pid: i32 = std::fs::read_to_string(t.path().join("fixture/leader"))
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(
+            super::signal_result(
+                rustix::process::test_kill_process_group(
+                    rustix::process::Pid::from_raw(pid).unwrap()
+                ),
+                true
+            )
+            .is_ok()
+        );
+        assert!(
+            rustix::process::test_kill_process_group(rustix::process::Pid::from_raw(pid).unwrap())
+                .is_err()
+        );
+    }
+    #[tokio::test]
+    async fn claude_remote_empty_completes_and_managed_hooks_fail_safety() {
+        for (mode, succeeds) in [
+            ("claude-remote-empty", true),
+            ("claude-remote-unsafe", false),
+        ] {
+            let t = workspace::test_dir();
+            let (call, settings, env) = claude_fixture(t.path(), mode);
+            let result = invoke(&call, &settings, &env, None).await;
+            if succeeds {
+                assert!(result.unwrap().text.contains("synthetic PRD"));
+            } else {
+                assert_eq!(result.unwrap_err().cli, Some(CliOutcome::Safety));
+                let pid: i32 = std::fs::read_to_string(t.path().join("fixture/leader"))
+                    .unwrap()
+                    .parse()
+                    .unwrap();
+                assert!(
+                    rustix::process::test_kill_process_group(
+                        rustix::process::Pid::from_raw(pid).unwrap()
+                    )
+                    .is_err()
+                );
+            }
+        }
+    }
+    #[tokio::test]
+    async fn claude_split_token_is_redacted_from_stream_and_assembled_answer() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = claude_fixture(t.path(), "claude-token-split");
+        let mut streamed = String::new();
+        let answer = super::call(
+            &call,
+            None,
+            "system",
+            "user",
+            16000,
+            &settings,
+            &env,
+            std::sync::Arc::new(super::super::calls::Limiter::new(1)),
+            &crate::config::ApiKey::new("synthetic-key".into()),
+            |delta| {
+                streamed.push_str(&delta.text);
+                streamed.push_str(&delta.reasoning);
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(answer.text, "[redacted key]");
+        assert!(!streamed.contains("synthetic-plan-token"));
+        assert!(streamed.contains("[redacted key]"));
+    }
+    #[tokio::test]
+    async fn claude_recorded_shape_init_deltas_result_pass_complete_gate() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = claude_fixture(t.path(), "claude-success");
+        let result = invoke(&call, &settings, &env, None).await.unwrap();
+        assert_eq!(result.served_model.as_deref(), Some("claude-test"));
+        assert_eq!(result.text, "A synthetic PRD with Unicode: café.");
+        assert_eq!(result.usage.unwrap().completion_tokens, Some(20));
     }
     pub(super) fn muse_fixture(
         t: &std::path::Path,

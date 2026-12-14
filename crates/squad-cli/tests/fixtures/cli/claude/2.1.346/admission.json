@@ -35,5 +35,29 @@
     "nonce_framing_valid": true
   },
   "r3_model_processes_before_benchmark": 14,
-  "binary_sha256": "b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06"
+  "binary_sha256": "b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06",
+  "r4_raw_evidence": "/data/cache/cli-seats/evidence-p4/r4/",
+  "remote_managed_settings": {
+    "admitted": "empty remote-settings object only; Team/Enterprise managed settings unadmitted",
+    "policy_limits": "empty object or known-inert restrictions/compliance_taints/monitoring_notice/defaults schema only; unknown content is Safety",
+    "fetch_disable_switch": "none supported found for first-party token mode",
+    "supervision": "before spawn, every 10ms during run, after group cleanup before Completion; post-fetch rejection does not sandbox startup",
+    "metadata_keys": {
+      "signature": [
+        "jws",
+        "receivedAt"
+      ],
+      "stamp": [
+        "v",
+        "identity",
+        "kind",
+        "sha",
+        "confirmed_at",
+        "hipaa_seen"
+      ]
+    }
+  },
+  "complete_prover": "unavailable for Claude; manufactured PROVEN ignored",
+  "r4_claude_invocations": 3,
+  "r4_native_remote_policy_supervisor": "PASS: framed answer returned after checked remote settings and limits, cleanup complete"
 }

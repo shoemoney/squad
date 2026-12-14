@@ -268,7 +268,66 @@ struct Credential {
     private: PathBuf,
     before: Vec<u8>,
 }
+fn inert_claude_limits(value: &serde_json::Value) -> bool {
+    use serde_json::{Value, json};
+    let Some(object) = value.as_object() else {
+        return false;
+    };
+    object.iter().all(|(key, value)| match key.as_str() {
+        "restrictions" => value.as_object().is_some_and(|restrictions| {
+            restrictions.iter().all(|(key, value)| {
+                matches!(
+                    key.as_str(),
+                    "allow_computer_use" | "enforce_web_search_mcp_isolation"
+                ) && value.as_object().is_some_and(|v| {
+                    v.len() == 1 && v.get("allowed").is_some_and(Value::is_boolean)
+                })
+            })
+        }),
+        "compliance_taints" => value == &json!([]),
+        "monitoring_notice" => value.is_null(),
+        "defaults" => value == &json!({"remote_control_at_startup":false}),
+        _ => false,
+    })
+}
 impl Workspace {
+    /// Remote policy is fetched even with safe-mode and user-only sources.
+    /// Empty settings and this narrow inert limits schema are the entire admission.
+    pub(super) fn check_claude_remote_settings(&self) -> Result<(), Error> {
+        if self.kind != CliKind::Claude {
+            return Ok(());
+        }
+        for name in ["remote-settings.json", "policy-limits.json"] {
+            let path = self.home.join(".claude").join(name);
+            let metadata = match fs::symlink_metadata(&path) {
+                Ok(metadata) => metadata,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(_) => {
+                    return Err(Error::new(
+                        CliOutcome::Safety,
+                        "Claude remote settings cannot be inspected; answer discarded",
+                    ));
+                }
+            };
+            let safe = metadata.is_file()
+                && metadata.len() <= 64 * 1024
+                && fs::read(&path)
+                    .ok()
+                    .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+                    .is_some_and(|value| {
+                        value.as_object().is_some_and(|o| o.is_empty())
+                            || (name == "policy-limits.json" && inert_claude_limits(&value))
+                    });
+            if !safe {
+                return Err(Error::new(
+                    CliOutcome::Safety,
+                    "Claude fetched non-inert or unreadable managed settings; answer discarded. Team/Enterprise accounts with managed settings are not admitted. Next: keep OpenRouter (recommended), use an unmanaged token on Linux, or Back.",
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub async fn create(
         kind: CliKind,
         seat: &str,
@@ -288,7 +347,11 @@ impl Workspace {
         {
             return Err(Error::new(
                 CliOutcome::NotAdmitted,
-                "Stored Claude login copy is unadmitted. Next: claude setup-token (recommended), keep OpenRouter, or prove locally.",
+                if cfg!(target_os = "linux") {
+                    "Claude plan token is missing. Next: claude setup-token (recommended), keep OpenRouter, or Back."
+                } else {
+                    "Claude seats are not available on this OS yet. Next: keep OpenRouter (recommended), view docs/cli-seats.md, or Back."
+                },
             ));
         }
         if login && !super::admitted(kind, settings) {
@@ -1684,5 +1747,30 @@ mod process_tests {
         );
         assert!(!e.message.contains("Remove the file"));
         assert!(e.message.contains("recommended") && e.message.contains("Back"));
+    }
+}
+
+#[cfg(test)]
+mod remote_limits_tests {
+    use super::*;
+    #[test]
+    fn only_known_inert_limits_are_admitted() {
+        use serde_json::json;
+        assert!(inert_claude_limits(
+            &json!({"restrictions":{"allow_computer_use":{"allowed":true},"enforce_web_search_mcp_isolation":{"allowed":false}},"compliance_taints":[],"monitoring_notice":null,"defaults":{"remote_control_at_startup":false}})
+        ));
+        for value in [
+            json!({"hooks":{}}),
+            json!({"env":{}}),
+            json!({"mcpServers":{}}),
+            json!({"defaults":{"remote_control_at_startup":true}}),
+            json!({"restrictions":{"unknown":{"allowed":false}}}),
+            json!({"restrictions":{"allow_computer_use":{"allowed":true,"hooks":{}}}}),
+            json!({"monitoring_notice":"unknown"}),
+            json!({"compliance_taints":["unknown"]}),
+            json!([]),
+        ] {
+            assert!(!inert_claude_limits(&value), "{value}");
+        }
     }
 }

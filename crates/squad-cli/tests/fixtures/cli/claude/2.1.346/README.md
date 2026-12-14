@@ -24,3 +24,7 @@ refusal. Native stored-login refresh and macOS qualification are not claimed.
 Never `--bare`. Tokens come from aigate selection into a private seat environment,
 never arguments, settings, credential files or retained logs. No real Claude
 login or Keychain entry was changed.
+
+`full-stream.jsonl` joins the sanitized plugins-disabled init and the recorded benign
+stream for end-to-end inventory/terminal testing. r4 adds remote-policy key-only
+evidence, post-fetch Safety checks and stricter admission; see docs/cli-seats.md.

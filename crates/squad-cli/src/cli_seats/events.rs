@@ -1,5 +1,17 @@
 //! Strict transport adapters; these synthetic fixtures do not admit a CLI version.
 use serde_json::Value;
+static CLAUDE_BUILTINS: std::sync::LazyLock<Result<Vec<Value>, &'static str>> =
+    std::sync::LazyLock::new(|| {
+        let record: Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/admission.json"
+        ))
+        .map_err(|_| "Invalid Claude admission record")?;
+        let agents = record["builtin_agents"]
+            .as_array()
+            .filter(|agents| !agents.is_empty() && agents.iter().all(Value::is_string))
+            .ok_or("Invalid Claude built-in agents")?;
+        Ok(agents.clone())
+    });
 /// Qualification gate, independent of generation/admission. Pinned built-in
 /// agent types cannot dispatch without the absent Agent/Task tool.
 #[derive(Default)]
@@ -23,6 +35,11 @@ impl ClaudeInventory {
                 ErrorKind::PermissionDenied,
                 "Claude exceeded one turn",
             ));
+        }
+        // Startup failure results may have no init/inventory or turn count.
+        // They are diagnostics only; successful exits still require finish().
+        if !self.initialized && event["type"] == "result" && event["is_error"] == true {
+            return Ok(());
         }
         if event["type"] == "system" && event["subtype"] == "init" {
             if self.initialized {
@@ -48,13 +65,9 @@ impl ClaudeInventory {
             let agents = event["agents"].as_array().ok_or_else(|| {
                 Error::new(ErrorKind::InvalidData, "Missing Claude agents inventory")
             })?;
-            let record: Value = serde_json::from_str(include_str!(
-                "../../tests/fixtures/cli/claude/2.1.346/admission.json"
-            ))
-            .expect("shipped Claude admission record");
-            let builtins = record["builtin_agents"]
-                .as_array()
-                .expect("pinned built-in agents");
+            let builtins = CLAUDE_BUILTINS
+                .as_ref()
+                .map_err(|message| Error::new(ErrorKind::InvalidData, *message))?;
             for agent in agents {
                 if !agent.is_string() {
                     return Err(Error::new(
@@ -223,14 +236,36 @@ fn claude_line(raw: &str) -> Parsed {
                 _ => {}
             }
         }
+        Some("error") => {
+            p.error = Some(
+                v["error"]["message"]
+                    .as_str()
+                    .or_else(|| v["message"].as_str())
+                    .unwrap_or("Claude startup error")
+                    .to_owned(),
+            );
+        }
         Some("result") => {
             if v["is_error"] != false || v["subtype"] != "success" || v["num_turns"] != 1 {
-                p.protocol = v["num_turns"].as_u64().is_none() || !v["is_error"].is_boolean();
+                p.protocol = (v["num_turns"].as_u64().is_none() && v["is_error"] != true)
+                    || !v["is_error"].is_boolean();
                 p.error = Some(
                     v["result"]
                         .as_str()
                         .filter(|text| !text.is_empty())
                         .map(str::to_owned)
+                        .or_else(|| {
+                            v["errors"]
+                                .as_array()
+                                .map(|errors| {
+                                    errors
+                                        .iter()
+                                        .filter_map(Value::as_str)
+                                        .collect::<Vec<_>>()
+                                        .join("\n")
+                                })
+                                .filter(|text| !text.is_empty())
+                        })
                         .unwrap_or_else(|| {
                             "Claude turn did not complete successfully in one turn".into()
                         }),

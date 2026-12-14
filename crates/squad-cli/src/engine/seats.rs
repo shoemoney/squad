@@ -77,6 +77,31 @@ impl SeatProblem {
         options
     }
     pub fn options(&self, can_skip: bool) -> Vec<String> {
+        if self.kind == CliKind::Claude
+            && (self.proof
+                || matches!(
+                    self.outcome,
+                    CliOutcome::Unproven
+                        | CliOutcome::NotAdmitted
+                        | CliOutcome::LoggedOut
+                        | CliOutcome::AuthUnknown
+                        | CliOutcome::ApiBilling
+                ))
+        {
+            return if cfg!(target_os = "linux") {
+                vec![
+                    "Sign in with your plan (claude setup-token; recommended)".into(),
+                    "Use this seat's OpenRouter model (price shown next)".into(),
+                    "Back".into(),
+                ]
+            } else {
+                vec![
+                    "Use this seat's OpenRouter model (price shown next) (recommended)".into(),
+                    "Claude seats are not available here yet (show guide)".into(),
+                    "Back".into(),
+                ]
+            };
+        }
         if self.proof && self.outcome == CliOutcome::Cancelled {
             return vec![
                 "Back (recommended)".into(),

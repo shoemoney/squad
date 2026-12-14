@@ -86,9 +86,9 @@ impl CliKind {
     }
     pub fn missing_proof(self) -> &'static str {
         if self == Self::Claude && !cfg!(target_os = "linux") {
-            "Claude Code has no native admission proof on this OS. Next: keep OpenRouter (recommended), follow the local qualification checklist in docs/cli-seats.md, or Back"
+            "Claude seats are not available on this OS yet. Next: keep OpenRouter (recommended), view docs/cli-seats.md, or Back"
         } else if self == Self::Claude {
-            "Claude Code needs its qualified Linux native pin and inherited plan token. Next: claude setup-token (recommended), keep OpenRouter, or follow the local proof checklist in docs/cli-seats.md"
+            "Claude Code needs its qualified Linux native pin and inherited plan token. Next: claude setup-token (recommended), keep OpenRouter, or Back"
         } else {
             "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
         }
@@ -278,6 +278,30 @@ impl CliKind {
     /// Muse uses its admitted deny list; held kinds retain conservative bypass exclusions.
     /// Held kinds must replace their exclusions with a verified matrix before admission.
     pub fn forbidden_flags(self) -> &'static [&'static str] {
+        if self == Self::Claude {
+            return &[
+                "--bare",
+                "--dangerously-skip-permissions",
+                "--allow-dangerously-skip-permissions",
+                "--permission-mode",
+                "--allowedTools",
+                "--add-dir",
+                "--mcp-config",
+                "--plugin-dir",
+                "--plugin-url",
+                "--settings",
+                "--agents",
+                "--agent",
+                "-w",
+                "--worktree",
+                "-r",
+                "--resume",
+                "-c",
+                "--chrome",
+                "--cloud",
+                "--bg",
+            ];
+        }
         if self == Self::Muse {
             return &[
                 "--yolo",
@@ -395,7 +419,7 @@ impl CliKind {
     pub fn login_command(self) -> &'static str {
         match self {
             Self::Codex => "codex login",
-            Self::Claude => "claude auth login",
+            Self::Claude => "claude setup-token",
             Self::Grok => "grok login",
             Self::Muse => "muse login",
             Self::Kimi => "kimi login",
@@ -936,8 +960,14 @@ mod tests {
         ] {
             assert!(base.iter().any(|arg| arg == flag));
         }
-        assert!(!base.iter().any(|arg| arg == "--bare"));
-        for model in ["", "--bare", "opus\n--bare"] {
+        for forbidden in CliKind::Claude.forbidden_flags() {
+            assert!(!base.iter().any(|arg| arg == forbidden), "{forbidden}");
+            assert!(super::super::prove::claude_model_args(Some(forbidden)).is_err());
+        }
+        for required in CliKind::Claude.required_flags() {
+            assert!(base.iter().any(|arg| arg == required), "{required}");
+        }
+        for model in ["", "--bare", "opus\n--bare", "two words"] {
             assert!(super::super::prove::claude_model_args(Some(model)).is_err());
         }
         let opus = super::super::prove::claude_model_args(Some("opus")).unwrap();

@@ -63,7 +63,7 @@ fn version_is_proven_on(kind: CliKind, pin: &Pin, settings: &CliSettings, os: &s
     (kind.admission_platforms().contains(&os)
         && kind.admitted_versions().contains(&pin.version.as_str())
         && native_pin_matches)
-        || settings.proven.get(&kind) == Some(&binding(pin))
+        || (kind != CliKind::Claude && settings.proven.get(&kind) == Some(&binding(pin)))
 }
 pub const MUSE_CONSENT: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts.";
 pub const COMPLETE_NOTICE: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Complete Muse proof spends about 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. Pass alone atomically saves the four-field PROVEN value to seats.env. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
@@ -80,7 +80,11 @@ pub async fn complete(
     if settings.off || kind != CliKind::Muse {
         return Err(workspace::Error::new(
             CliOutcome::NotAdmitted,
-            "Complete proof is available only for Muse with seats enabled. Next: keep OpenRouter (recommended), configure Muse, or Back.",
+            if kind == CliKind::Claude {
+                kind.missing_proof()
+            } else {
+                "Complete proof is available only for Muse with seats enabled. Next: keep OpenRouter (recommended), configure Muse, or Back."
+            },
         ));
     }
     let integrity = detect::Integrity::check(kind, pin).await.ok_or_else(|| {
@@ -378,7 +382,7 @@ pub fn claude_model_args(model: Option<&str>) -> Result<Vec<String>, String> {
     .map(str::to_owned)
     .collect();
     if let Some(model) = model {
-        if model.is_empty() || model.starts_with('-') || model.chars().any(char::is_control) {
+        if !super::kinds::valid_model(model) {
             return Err(
                 "Choose a nonempty Claude model name without flags or control characters".into(),
             );
@@ -1877,6 +1881,9 @@ mod local_admission_tests {
         assert_eq!(kind.admission_platforms(), &["linux"]);
         assert!(version_is_proven_on(kind, &pin, &settings, "linux"));
         assert!(!version_is_proven_on(kind, &pin, &settings, "macos"));
+        let mut manufactured = settings.clone();
+        manufactured.proven.insert(kind, binding(&pin));
+        assert!(!version_is_proven_on(kind, &pin, &manufactured, "macos"));
         for changed_field in 0..4 {
             let mut changed = pin.clone();
             match changed_field {
@@ -1886,6 +1893,20 @@ mod local_admission_tests {
                 _ => changed.interp_sha256 = Some("unexpected-interpreter".into()),
             }
             assert!(!version_is_proven_on(kind, &changed, &settings, "linux"));
+            let mut manufactured = settings.clone();
+            manufactured.proven.insert(kind, binding(&changed));
+            assert!(!version_is_proven_on(
+                kind,
+                &changed,
+                &manufactured,
+                "linux"
+            ));
+            assert!(!version_is_proven_on(
+                kind,
+                &changed,
+                &manufactured,
+                "macos"
+            ));
         }
         let t = workspace::test_dir();
         let env = BTreeMap::from([
@@ -1909,7 +1930,18 @@ mod local_admission_tests {
             Err(error) => error,
         };
         assert_eq!(error.outcome, CliOutcome::NotAdmitted);
-        assert!(error.message.contains("setup-token"));
+        assert!(error.message.contains(if cfg!(target_os = "linux") {
+            "setup-token"
+        } else {
+            "not available"
+        }));
+        assert!(error.message.contains("Back"));
+        assert!(error.message.contains("recommended"));
+        if cfg!(target_os = "linux") {
+            assert!(error.message.contains("token is missing"));
+        } else {
+            assert!(!error.message.contains("setup-token"));
+        }
         assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);
         let init = |text| serde_json::from_str::<serde_json::Value>(text).unwrap();
         let base = init(include_str!(

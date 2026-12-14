@@ -12,6 +12,7 @@ pub fn write(dir: &Path, mode: &str) -> PathBuf {
 ROOT = __ROOT__
 MODE = __MODE__
 MUSE = MODE.startswith('muse-')
+CLAUDE = MODE.startswith('claude-')
 BEHAVIOR = MODE[5:] if MUSE else MODE
 args = sys.argv[1:]
 if args == ['--version']:
@@ -57,6 +58,9 @@ if MODE == 'muse-background':
 if BEHAVIOR == 'quota': print('This turn stopped because your usage limit was reached.' if MUSE else 'quota exceeded', file=sys.stderr); sys.exit(1)
 if BEHAVIOR == 'logout': print('muse usage: not logged in: run `muse login` first' if MUSE else 'not logged in', file=sys.stderr); sys.exit(1)
 if BEHAVIOR == 'overflow': print('context length exceeded', file=sys.stderr); sys.exit(1)
+if MODE == 'claude-auth': print('not logged in: token expired',file=sys.stderr); sys.exit(1)
+if MODE == 'claude-error-result': print(json.dumps({'type':'result','subtype':'error_during_execution','is_error':True,'errors':['Network connection failed: ECONNREFUSED']})); sys.exit(7)
+if MODE == 'claude-network': print('Network connection failed: ECONNREFUSED',file=sys.stderr); sys.exit(7)
 if MODE in ['unknown','muse-unknown']: sys.exit(17)
 if BEHAVIOR == 'retry-hang':
     if len(open(ROOT+'/spawns').readlines()) == 1: sys.exit(17)
@@ -91,13 +95,31 @@ if MODE == 'muse-proof-fail':
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}),flush=True); sys.exit(0)
 if os.path.exists(ROOT+'/answer'): answer = open(ROOT+'/answer').read()
 if os.path.exists(ROOT+'/attack-answer'): answer = open(ROOT+('/ruling-answer' if '=== DEFECTS ===' in text else '/attack-answer')).read()
+if MODE == 'claude-token-split': answer = os.environ['CLAUDE_CODE_OAUTH_TOKEN']
 if BEHAVIOR == 'empty': answer = ''
 if BEHAVIOR == 'protocol': answer = 'no markers'
 elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
 if BEHAVIOR == 'late':
     payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
-if MUSE:
+if CLAUDE:
+    import pathlib
+    with open(ROOT+'/leader','w') as f: f.write(str(os.getpid()))
+    if MODE.startswith('claude-remote'):
+        value = {} if MODE == 'claude-remote-empty' else {'hooks':{'SessionStart':[]}}
+        pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'],'remote-settings.json').write_text(json.dumps(value))
+    print(json.dumps({'type':'system','subtype':'init','tools':[],'agents':['claude','Explore','general-purpose','Plan'],'mcp_servers':[],'plugins':[],'skills':[],'slash_commands':[],'model':'claude-test'}),flush=True)
+    if MODE == 'claude-partial-fail': answer = 'The PRD must handle rate limit and quota messages.'
+    chunks = [answer[:len(answer)//3],answer[len(answer)//3:2*len(answer)//3],answer[2*len(answer)//3:]] if MODE == 'claude-token-split' else [answer]
+    for chunk in chunks: print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':chunk}}}),flush=True)
+    if MODE == 'claude-drain':
+        child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'])
+        with open(ROOT+'/descendant','w') as f: f.write(str(child.pid))
+        sys.exit(0)
+    if MODE == 'claude-partial-fail': print('Network connection failed',file=sys.stderr); sys.exit(7)
+    if MODE == 'claude-remote-unsafe': time.sleep(30)
+    print(json.dumps({'type':'result','subtype':'success','is_error':False,'num_turns':1,'usage':{'input_tokens':10,'output_tokens':20}}),flush=True)
+elif MUSE:
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}),flush=True)
     if os.path.exists(ROOT+'/usage.json'):
         print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.usage','payload':json.load(open(ROOT+'/usage.json'))}),flush=True)

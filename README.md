@@ -235,8 +235,14 @@ Claude Code **2.1.346** is admitted on **Linux with an inherited plan token**.
 Admission binds the qualified native binary hash. The D7 proofs pass: tools/MCP/plugins/skills/commands are absent, the four
 pinned built-in agent types are inert, and Squad cancels/reaps the real process
 group with writes confined to private config. Stored-login copy mode remains
-unadmitted; macOS needs a full local qualification. Use `claude setup-token`
-(recommended), keep OpenRouter, or follow the local-proof checklist. Never use
+unadmitted; Claude seats are not available on macOS yet (keep OpenRouter,
+recommended; view the guide; or Back). On Linux, a missing token offers
+`claude setup-token` (recommended), keep OpenRouter, or Back. There is no Claude
+complete local prover in Phase 4; hand-written PROVEN values cannot unlock it.
+Remote managed settings must be empty and limits must match the checked inert
+schema; Team/Enterprise accounts with managed settings are unadmitted.
+Incomplete stream drains fail closed, token redaction spans events, and prompt
+cap overrides can only lower the 120,000-token Linux cap. Never use
 `--bare`. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md). Ten matched default-roster pairs completed all stages: $16.390257 OpenRouter for A versus $0 for Muse writers + Claude leader B (100% reduction). A/B blind means were 8.2475/7.2875 for writers and 8.3625/7.3375 for Ultimates; order agreement and every repair are reported there. All twenty final documents pass section checks.
 
 Ten small-roster pairs (two writers) and three unmodified default-roster pairs (five writers) completed writers, combine, attacks and ruling. Measured OpenRouter spend reduction was median 100.00% (range 100.00%–100.00%; aggregate 100.00%) for the small roster and median 100.00% (range 45.26%–100.00%; aggregate 70.17%) for the default roster. Plan-billed Gemini and Codex judges assessed independent writer alternatives and final Ultimates in separate calls, both randomized label orders. On comparisons with stable orders and judge consensus, all-OpenRouter A won 8 writer/6 Ultimate pairs; routed B won 0/0. This is a billing comparison, with quality differences reported explicitly. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md) for per-pair scores, agreement, every failure and retained v1.
