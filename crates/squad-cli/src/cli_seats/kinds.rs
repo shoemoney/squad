@@ -798,6 +798,7 @@ fn inventory(start: &Path, boundary: &Path, files: &mut Vec<PathBuf>) -> std::io
             // and is never executed by the CLI, and pinning the host's python would
             // break the pin on every system update.
             if entry.file_name() == "node_gyp_bins"
+                && entry.file_type()?.is_dir()
                 && entry.path().strip_prefix(&root).is_ok_and(|p| {
                     let parts: Vec<_> = p.components().collect();
                     parts.len() >= 4
@@ -876,6 +877,7 @@ mod tests {
             "node_gyp_bins/payload.js",
             "assets/node_gyp_bins/payload.js",
             "addon/build/node_gyp_bins/payload.js",
+            "node_modules/addon/build/node_gyp_bins",
         ] {
             let file = root.join(path);
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -883,6 +885,9 @@ mod tests {
             let mut files = Vec::new();
             inventory(&root, &root, &mut files).unwrap();
             assert!(files.contains(&file), "{path}");
+            let before = super::super::detect::hash(&file).unwrap();
+            std::fs::write(&file, "changed runtime").unwrap();
+            assert_ne!(before, super::super::detect::hash(&file).unwrap());
         }
     }
     #[test]

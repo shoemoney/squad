@@ -929,7 +929,7 @@ value never widens this. Other versions, macOS and any changed file are refused 
    `gemini_process_budget_precedes_first_admin_poll` locks this bound; no runtime-tripwire-only claim is made.
 7. *Inventory.* node-gyp leaves `node_modules/node-pty/build/node_gyp_bins/python3` (a link to the host's
    python) in the package; it is never executed, and pinning the host python would break the pin on every
-   system update, so exactly that directory name is excluded from the runtime inventory.
+   system update, so only the `node_modules/<addon>/build/node_gyp_bins` path is excluded from the runtime inventory; the same directory name elsewhere is hashed.
 8. *Internal retries.* Gemini retries capacity errors itself ("Attempt 1 failed: You have exhausted your
    capacity... Retrying"), so one Squad call can spend more than one plan request. `RESOURCE_EXHAUSTED`,
    "exhausted your capacity" and "too many requests" classify as Quota, which never retries.
