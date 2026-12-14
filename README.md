@@ -248,17 +248,18 @@ only the private child environment. Keep OpenRouter (recommended), inspect the
 | --- | --- | --- | --- |
 | Muse Code | 1.4.28 (1.4.28-R10562.1) | Admitted, Linux and macOS (macOS needs a local proof) | `muse login` |
 | Claude Code | 2.1.346 | Admitted, Linux, inherited plan token | `claude setup-token` |
-| Gemini CLI | 0.73.0 | Linux, strict account preflight; current stored account blocked by an incomplete admin-controls response | sign in with `gemini` once |
+| Gemini CLI | 0.73.0 | Admitted, Linux; stored Google plan login and capability-based account preflight | sign in with `gemini` once |
 | Qwen Code | 0.29.10 | **Not admitted yet**: inherited QwenCloud Token Plan key mode is built and proven on a mock provider; the four live model steps await the key (plan-billed Credits, hard stop, no pay-as-you-go) | No key enables this build; live qualification pending |
 | Codex, Grok, Kimi, opencode | | Held | |
 
 Gemini CLI **0.73.0** seats run on Linux with the exact qualified package (launcher and package inventory
 are pinned), a copied Google plan login, a deny-all tool policy, no extensions or MCP servers, and every
-customization surface checked against live positive controls. A check must return the audited response shapes;
-the stored account currently returns `{}` for admin controls and is refused before any model. Prompts go through stdin; a 2 MB
+customization surface checked against live positive controls. Account checks mirror the pinned CLI: an object with absent/false admin applicability is inert; applicable
+controls must have audited types and cannot inject or rewrite MCP servers. Gemini processes are capped at
+240 seconds, before the CLI’s first five-minute admin-controls poll. Prompts go through stdin; a 2 MB
 prompt passed. Squad caps Gemini prompts at 400,000 estimated tokens. Gemini retries capacity errors by
 itself, so one call can spend more than one plan request. Accounts whose administrator injects MCP servers (Workspace or Cloud admin controls) are refused before any
-model process starts; controls that only restrict are allowed. Malformed or incomplete checks refuse with retry/OpenRouter/Back choices. A hidden or missing pinned CLI shows “CLI not found” and offers its OpenRouter model (recommended; price shown
+model process starts; controls that only restrict are allowed. Failed requests, malformed response types and unknown applicable MCP shapes refuse with retry/OpenRouter/Back choices. A hidden or missing pinned CLI shows “CLI not found” and offers its OpenRouter model (recommended; price shown
 next), entry of the binary path, and Back. See [CLI seats](docs/cli-seats.md#phase-5-gemini-and-qwen) and the
 [Phase 5 record](docs/benchmarks/cli-seats-p5/README.md).
 

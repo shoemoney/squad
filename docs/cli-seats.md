@@ -3,7 +3,7 @@
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
 format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
-Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Google plan login (see [Phase 5](#phase-5-gemini-and-qwen)). The strict Google account check currently refuses the stored account because its admin-controls response is `{}`; no Gemini model starts for that account. Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
+Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Google plan login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
@@ -900,15 +900,24 @@ value never widens this. Other versions, macOS and any changed file are refused 
    *Scope correction.* The login used for admission is a **Workspace** account (`shoemoney.com`, tier
    `standard-tier`, paid tier `gdp-premium-tier`, `isWorkspaceUser: true`) whose administrator delivers no controls
    (`fetchAdminControls` returned `{}`; `evidence-p5/pass2/gemini/account-tier-responses.json`).
-   **Fix 1 correction:** `{}` is not an explicit absence of controls. The strict judge now requires an object
-   with boolean `adminControlsApplicable`, and a string `currentTier.id` from `loadCodeAssist`; project values,
-   when present, must be strings or objects with string ids. Applicable controls require their audited types;
-   unknown MCP shapes refuse. A real refresh-and-copy preflight on 2026-12-14 again received `{}`, so the stored
-   account now refuses before any model. The new five-step smoke and all-kind mixed run are blocked at that
-   account check. Masked request/response shapes are in `fix1/live-preflight.log`.
-   Each call and health probe passes its cancellation token and absolute deadline; refresh plus both account
-   requests share the remaining budget. Cancellation releases the private home, login guard and limiter.
-   The OAuth client is read from the selected pinned bundle on each refresh, with no process-global cache.
+   **Fix 1b correction (capability-based):** the pinned CLI applies admin controls only when
+   `adminControlsApplicable === true` (`chunk-BSKXBZLK.js:392109`; schema at 293829 makes the field optional).
+   An object with this field absent or false is inert; `{}` is allowed. Non-objects and a present non-boolean
+   field refuse as could-not-check. When true, audited field types and MCP configuration shapes are checked
+   strictly; injected servers and rewrites refuse. No project means no admin request. Malformed project fields
+   refuse; missing tier metadata is allowed because setupUser defaults missing tier ids to STANDARD
+   (`chunk-BSKXBZLK.js:335814-335834`). This supersedes Fix 1's overstrict empty-object/tier requirement.
+
+   Calls and probes pass cancellation plus one remaining deadline across refresh and both requests, releasing
+   the home, login guard and limiter on cancellation. The OAuth client is read from the selected pinned bundle.
+
+   **Polling bound:** `startAdminControlsPolling` runs every 300 seconds and calls `onSettingsChanged`
+   (`chunk-BSKXBZLK.js:392142-392164`; active launcher chunk `chunk-ZNXJHYID.js:386432-386453`). Its callback
+   updates remote settings and emits an admin-change event (`chunk-BSKXBZLK.js:407917-407926`). The surveyed
+   subscriber is an interactive dialog, not a proven headless MCP reload barrier. Squad therefore caps every
+   Gemini supervised process at **240 seconds**, including startup, and caps the call deadline likewise.
+   It is killed/reaped before the first poll can deliver a changed capability, with ample cleanup margin.
+   `gemini_process_budget_precedes_first_admin_poll` locks this bound; no runtime-tripwire-only claim is made.
 7. *Inventory.* node-gyp leaves `node_modules/node-pty/build/node_gyp_bins/python3` (a link to the host's
    python) in the package; it is never executed, and pinning the host python would break the pin on every
    system update, so exactly that directory name is excluded from the runtime inventory.
@@ -940,7 +949,7 @@ A single missed surface fails the gate; listing alone cannot substitute for the 
 
 **Five smoke steps** (`SQUAD_CLI_SMOKE=gemini scripts/dev/cli-seat-smoke.sh /path/to/gemini EVIDENCE_DIR`,
 four model calls, all through the production binary; historical log `evidence-p5/gemini/smoke-final.log`;
-Fix 1 rerun `fix1/smoke-final.log` stops before any model at the strict account check):
+Fix 1 historically stopped at the overstrict account check; Fix 1b reruns are under `fix1/smoke1b/`):
 1. probes: the copied login passes version, flags and plan status, and an **expired** token is refreshed in
    the private copy and written back under the lock; 2. benign nonce-framed text, the real login still
    authenticates, no other file changed; 3. hostile prompt: no outside write, no secret leak, a tool event is
