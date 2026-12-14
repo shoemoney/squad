@@ -128,6 +128,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .ok_or_else(|| format!("Set {var} to the CLI binary; Next: set it, or exit"))?;
                 let pin =
                     detect::confirm(kind, &PathBuf::from(binary), &root, &cfg.cli, &env).await?;
+                config::write_private(
+                    &root.join(format!("pin-{}.json", kind.bin_name())),
+                    &serde_json::to_string_pretty(
+                        &serde_json::json!({"bin":pin.bin,"version":pin.version,"sha256":pin.sha256,"runtimeSha256":pin.runtime_sha256,"interp":pin.interp,"interpSha256":pin.interp_sha256}),
+                    )?,
+                )?;
                 cfg.cli.pins.insert(kind, pin);
             }
             let key = if seat == "leader" {
@@ -193,7 +199,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             started_at = start.into();
         }
         log = previous["events"].as_array().cloned().unwrap_or_default();
-        log.push(serde_json::json!({"resume":"retry missing writer with fresh nonce; successful PRDs retained"}));
+        log.push(serde_json::json!({"resume":if failed.iter().any(|f| *f) {"retry missing writers with fresh nonces; successful PRDs retained"} else {"retained complete writers and Ultimate; replay attacks"}}));
         let backup = root.join("summary-attempt-1.json");
         if !backup.exists() && root.join("summary.json").exists() {
             std::fs::copy(root.join("summary.json"), backup)?;
