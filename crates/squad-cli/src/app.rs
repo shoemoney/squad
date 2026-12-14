@@ -3909,6 +3909,7 @@ impl App {
                     }))
                 } else if option.starts_with("Check again")
                     || option.starts_with("Try the CLI again")
+                    || option.starts_with("Try again")
                     || option.starts_with("Run it again on the CLI")
                 {
                     Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { kind }))

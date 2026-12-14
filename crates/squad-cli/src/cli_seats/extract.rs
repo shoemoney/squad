@@ -30,7 +30,7 @@ pub fn answer(raw: &str, nonce: &str) -> Result<String, CliOutcome> {
         Ok(text.to_owned())
     }
 }
-fn strip_ansi(raw: &str) -> String {
+pub(super) fn strip_ansi(raw: &str) -> String {
     let mut chars = raw.chars().peekable();
     let mut out = String::new();
     while let Some(c) = chars.next() {

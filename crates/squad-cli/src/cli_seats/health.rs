@@ -29,6 +29,8 @@ pub enum CliOutcome {
     Cancelled,
     Protocol,
     Safety,
+    ManagedSettings,
+    DoctorUnknown,
     NoText,
     LocalFailure,
     Failed(i32),
@@ -53,6 +55,8 @@ impl CliOutcome {
             Self::Timeout => "CLI timed out",
             Self::Cancelled => "cancelled",
             Self::Protocol => "answer format not recognized",
+            Self::ManagedSettings => "admin-managed settings applied",
+            Self::DoctorUnknown => "managed-settings check inconclusive",
             Self::Safety => "isolation or execution safety refused; answer discarded",
             Self::NoText => "empty answer",
             Self::LocalFailure => "local operation failed",
@@ -294,9 +298,12 @@ where
         return h;
     }
     let result = async {
-        let ws = std::sync::Arc::new(make_workspace().await?);
+        let mut ws = make_workspace().await?;
+        ws.reuse_doctor = true;
+        let ws = std::sync::Arc::new(ws);
         let probes = async {
-            let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+            let deadline = tokio::time::Instant::now()
+                + Duration::from_secs(if kind == CliKind::Claude { 45 } else { 10 });
             let version = run::probe_checked(
                 pin,
                 &["--version"],
@@ -402,7 +409,12 @@ mod tests {
             "You've hit your limit; resets later",
             "rate_limit_error",
         ] {
-            let outcome = classify(CliKind::Claude, Some(1), text);
+            let diagnostic = if text.starts_with('{') {
+                run::claude_diagnostic("", text)
+            } else {
+                run::claude_diagnostic(text, "")
+            };
+            let outcome = classify(CliKind::Claude, Some(1), &diagnostic);
             assert_eq!(outcome, CliOutcome::Quota);
             assert!(!retryable(&outcome));
         }

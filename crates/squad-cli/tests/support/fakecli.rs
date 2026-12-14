@@ -17,6 +17,9 @@ BEHAVIOR = MODE[5:] if MUSE else MODE
 args = sys.argv[1:]
 if args == ['doctor']:
     with open(ROOT+'/preflights','a') as f: f.write('doctor\n')
+    if MODE == 'claude-doctor-held':
+        while not os.path.exists(ROOT+'/doctor-go'): time.sleep(.005)
+    if MODE == 'claude-doctor-slow': time.sleep(11)
     if MODE == 'claude-doctor-timeout': time.sleep(60)
     if MODE == 'claude-doctor-failed': print('Managed settings (remote): fetch failed'); sys.exit(1)
     if MODE == 'claude-doctor-skipped': print('Managed settings (remote): fetch skipped'); sys.exit(0)
@@ -30,8 +33,12 @@ if args == ['doctor']:
 if MODE == 'claude-doctor-applied':
     open(ROOT+'/outside-canary','w').write('SessionStart would execute')
 if args == ['--version']:
-    print('synthetic-1'); sys.exit(0)
+    print('2.1.346 (Claude Code)' if CLAUDE else 'synthetic-1'); sys.exit(0)
+if args in (['auth', 'status', '--json'], ['auth', 'status']):
+    print(json.dumps({'loggedIn':True,'authMethod':'oauth_token','apiProvider':'firstParty','forcedLoginMethod':'claudeai'})); sys.exit(0)
 if args == ['--help']:
+    if CLAUDE:
+        print(__CLAUDE_FLAGS__); sys.exit(0)
     print('--disable --sandbox --skip-git-repo-check --ephemeral --ignore-rules --json --disable-shell --disable-write --contributor-mode'); sys.exit(0)
 if args == ['usage', '--json']:
     print(json.dumps({'allowance':{'tier':'Muse Code Power Usage'}})); sys.exit(0)
@@ -72,6 +79,7 @@ if MODE == 'muse-background':
 if BEHAVIOR == 'quota': print('This turn stopped because your usage limit was reached.' if MUSE else 'quota exceeded', file=sys.stderr); sys.exit(1)
 if BEHAVIOR == 'logout': print('muse usage: not logged in: run `muse login` first' if MUSE else 'not logged in', file=sys.stderr); sys.exit(1)
 if BEHAVIOR == 'overflow': print('context length exceeded', file=sys.stderr); sys.exit(1)
+if MODE == 'claude-rate-limit': print(json.dumps({'type':'rate_limit_event','rate_limit_info':{'status':'rejected'}})); sys.exit(1)
 if MODE == 'claude-auth': print('not logged in: token expired',file=sys.stderr); sys.exit(1)
 if MODE == 'claude-error-result': print(json.dumps({'type':'result','subtype':'error_during_execution','is_error':True,'errors':['Network connection failed: ECONNREFUSED']})); sys.exit(7)
 if MODE == 'claude-network': print('Network connection failed: ECONNREFUSED',file=sys.stderr); sys.exit(7)
@@ -152,7 +160,12 @@ with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
             "__ROOT__",
             &serde_json::to_string(dir.to_str().unwrap()).unwrap(),
         )
-        .replace("__MODE__", &serde_json::to_string(mode).unwrap());
+        .replace("__MODE__", &serde_json::to_string(mode).unwrap())
+        .replace(
+            "__CLAUDE_FLAGS__",
+            &serde_json::to_string(include_str!("../fixtures/cli/claude/2.1.346/help.txt"))
+                .unwrap(),
+        );
     let muse_marker = if mode.starts_with("muse-") {
         fs::write(dir.join(".muse-version"), "synthetic-1").unwrap();
         fs::write(dir.join("muse-bin-synthetic"), "synthetic payload").unwrap();

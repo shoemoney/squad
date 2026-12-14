@@ -182,3 +182,5 @@ pub(crate) fn admitted(kind: CliKind, settings: &CliSettings) -> bool {
 pub(crate) mod fakecli;
 
 pub mod record;
+
+pub mod smoke;

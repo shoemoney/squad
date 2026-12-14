@@ -274,7 +274,8 @@ fn claude_line(raw: &str) -> Parsed {
                 cost: Some(0.),
             });
         }
-        Some("assistant" | "stream_event" | "system" | "rate_limit_event") => {}
+        Some("system") if v["subtype"] == "status" => {}
+        Some("assistant" | "stream_event" | "rate_limit_event") => {}
         _ => {
             p.protocol = true;
             p.error = Some("Unsupported Claude event".into());
@@ -351,6 +352,15 @@ fn muse_line(raw: &str) -> Parsed {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn claude_system_subtypes_fail_closed() {
+        for subtype in ["status", "future", "", "hook_started"] {
+            let event = serde_json::json!({"type":"system","subtype":subtype});
+            let p = line(EventShape::ClaudeStreamJson, &event.to_string()).unwrap();
+            assert_eq!(p.protocol, subtype != "status", "{subtype}");
+        }
+    }
+
     #[test]
     fn claude_inventory_refuses_every_execution_surface_and_malformed_init() {
         let init = serde_json::json!({"type":"system", "subtype":"init", "tools":[], "agents":[], "mcp_servers":[], "plugins":[], "skills":[], "slash_commands":[]});

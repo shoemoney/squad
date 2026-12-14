@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Repair Claude binary confirmation with a tokenless version probe, run doctor before counter locks, share one doctor per health check, preserve runtime recovery and distinguish inconclusive checks from applied managed settings. Refuse unknown policy defaults and system events; add the opt-in five-step production smoke script.
+
 - Re-admit Claude Code 2.1.346 only for Linux inherited-token seats with the exact native pin and a proven non-interactive `claude doctor` preflight. Only its “none configured” outcome admits dispatch; applied/failed/skipped/malformed/timeout results refuse before model and probe processes. Native hook positive control proves doctor does not execute SessionStart hooks. Keep macOS, stored-login copy and managed accounts excluded, retain policy settling during/after dispatch, and accept capability-limit values independently of their restriction direction. Add adversarial model/probe gates and a real production Squad Leader combine check. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
 
 - Close Phase 4 Claude admission and stream gaps: reject non-inert remote managed settings, unfinished drains and manufactured PROVEN values; preserve startup errors and classify failures without model text. Redact tokens across text/thinking deltas and final answers, clamp prompt caps, validate model names and use Claude-specific flag exclusions. Remove unavailable Claude proof recovery, distinguish missing Linux tokens from macOS unavailability, cache checked built-in inventories without drain-path panics, and repair macOS zombie-group assertions. Add recorded-stream and fake Claude leader coverage. See [CLI seats](docs/cli-seats.md).

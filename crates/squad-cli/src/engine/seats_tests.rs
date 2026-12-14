@@ -3933,3 +3933,64 @@ async fn phase4_native_claude_leader_combine_with_doctor_preflight() {
         "doctor_preflights":3,"openrouter_requests":0,"sections":13,"prd_words":prd.split_whitespace().count(),"token_scan_hits":0
     })).unwrap()).unwrap();
 }
+
+#[test]
+fn claude_admitted_runtime_outcomes_keep_normal_recovery() {
+    for outcome in [
+        CliOutcome::Quota,
+        CliOutcome::Timeout,
+        CliOutcome::Protocol,
+        CliOutcome::NoText,
+        CliOutcome::Failed(1),
+        CliOutcome::UnsafeRoot,
+        CliOutcome::CallCap,
+        CliOutcome::TooBig,
+    ] {
+        let problem = SeatProblem {
+            leader_capacity_writers: None,
+            during_run: true,
+            proof: false,
+            seat: "member:a".into(),
+            who: "A".into(),
+            kind: CliKind::Claude,
+            outcome: outcome.clone(),
+            detail: String::new(),
+            candidate: None,
+            openrouter_model: "vendor/own".into(),
+        };
+        let mut normal = problem.clone();
+        normal.kind = CliKind::Muse;
+        if cfg!(target_os = "linux") {
+            assert_eq!(problem.options(true), normal.options(true), "{outcome:?}");
+        }
+    }
+}
+
+#[test]
+fn claude_doctor_recovery_preserves_inconclusive_reason_and_retry() {
+    let t = workspace::test_dir();
+    let cfg = config(t.path(), "http://localhost/", "claude-doctor-none");
+    let (shared, _) = shared_fixture(cfg, t.path());
+    for reason in [
+        "failed",
+        "timeout",
+        "skipped",
+        "budget exhausted",
+        "spawn failure",
+        "unparseable",
+    ] {
+        let detail = format!("Could not check this account for admin-managed settings ({reason})");
+        let problem = shared.seat_problem(
+            "leader",
+            "vendor/own",
+            CliKind::Claude,
+            CliOutcome::DoctorUnknown,
+            &detail,
+        );
+        assert_eq!(problem.detail, detail);
+        if cfg!(target_os = "linux") {
+            assert_eq!(problem.options(false)[0], "Try again (recommended)");
+            assert_eq!(problem.options(false).last().unwrap(), "Back");
+        }
+    }
+}

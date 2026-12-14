@@ -159,13 +159,22 @@ pub(super) async fn cancel_proof(
     data: &std::path::Path,
 ) -> Result<(), workspace::Error> {
     let stop = parent.child_token();
-    let args = super::prove::Command::Benign.args(ws.kind, ws)?;
+    let args = if ws.kind == super::CliKind::Claude {
+        super::prove::claude_model_args(None)
+            .map_err(|e| workspace::Error::new(CliOutcome::BadFlags, e))?
+    } else {
+        super::prove::Command::Benign.args(ws.kind, ws)?
+    };
     let refs: Vec<_> = args.iter().map(String::as_str).collect();
     let counter = super::calls::CallCounter::open(data);
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let stream = WriterStream {
         idle: Duration::from_secs(30),
-        shape: super::events::EventShape::MuseJson,
+        shape: if ws.kind == super::CliKind::Claude {
+            super::events::EventShape::ClaudeStreamJson
+        } else {
+            super::events::EventShape::MuseJson
+        },
         tx,
         key: crate::config::ApiKey::new(String::new()),
         oauth: ws.oauth_redactor(),
@@ -553,9 +562,18 @@ pub(crate) async fn call_tracked(
         }
     }
 }
-fn claude_diagnostic(stderr: &str, raw: &str) -> String {
+pub(super) fn claude_diagnostic(stderr: &str, raw: &str) -> String {
     let mut diagnostic = stderr.to_owned();
     for line in raw.lines() {
+        if serde_json::from_str::<serde_json::Value>(line)
+            .ok()
+            .is_some_and(|v| {
+                v["type"] == "rate_limit_event" && v["rate_limit_info"]["status"] == "rejected"
+            })
+        {
+            diagnostic.push('\n');
+            diagnostic.push_str(line);
+        }
         if let Ok(event) = serde_json::from_str::<serde_json::Value>(line)
             && matches!(event["type"].as_str(), Some("error" | "result"))
             && let Some(error) =
@@ -630,24 +648,68 @@ impl SupervisionPolicy {
     }
 }
 const CLAUDE_DOCTOR_NONE: &str = "Managed settings (remote): none configured for this organization";
-const CLAUDE_MANAGED_REFUSAL: &str = "Claude managed-settings preflight could not prove this account has no admin-managed settings; nothing was sent. Next: keep OpenRouter (recommended), show the isolation guide, or Back.";
-
+fn doctor_lines(output: &Output) -> Vec<String> {
+    let mut lines = Vec::new();
+    for bytes in [&output.stdout, &output.stderr] {
+        let Ok(text) = std::str::from_utf8(bytes) else {
+            return vec!["unparseable doctor response".into()];
+        };
+        let clean = super::extract::strip_ansi(text);
+        lines.extend(
+            clean
+                .lines()
+                .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
+                .filter(|l| l.contains("Managed settings (remote)")),
+        );
+    }
+    lines
+}
 fn claude_doctor_none(output: &Output) -> bool {
-    // Exact, unique pinned diagnostic on stdout only. No substring success or
-    // contradictory secondary outcome, no terminal-control sequence stripping.
-    let Ok(stdout) = std::str::from_utf8(&output.stdout) else {
-        return false;
-    };
-    let Ok(stderr) = std::str::from_utf8(&output.stderr) else {
-        return false;
-    };
-    let lines: Vec<_> = stdout
-        .lines()
-        .filter(|l| l.contains("Managed settings (remote)"))
-        .collect();
-    output.status.success()
-        && lines == [CLAUDE_DOCTOR_NONE]
-        && !stderr.contains("Managed settings (remote)")
+    output.status.success() && doctor_lines(output) == [CLAUDE_DOCTOR_NONE]
+}
+fn doctor_error(reason: &str) -> workspace::Error {
+    workspace::Error::new(
+        CliOutcome::DoctorUnknown,
+        format!(
+            "Could not check this account for admin-managed settings ({reason}). Next: Try again (recommended), keep OpenRouter, or Back."
+        ),
+    )
+}
+
+fn admit_doctor(doctor: Result<Output, workspace::Error>) -> Result<(), workspace::Error> {
+    match doctor {
+        Ok(output) if claude_doctor_none(&output) => Ok(()),
+        Ok(output) => {
+            let lines = doctor_lines(&output);
+            if output.status.success()
+                && lines.len() == 1
+                && matches!(
+                    lines[0].as_str(),
+                    "Managed settings (remote): applied"
+                        | "Managed settings (remote): settings applied"
+                )
+            {
+                return Err(workspace::Error::new(
+                    CliOutcome::ManagedSettings,
+                    "This account has admin-managed settings; seats cannot run for it. Next: keep OpenRouter (recommended), show the isolation guide, or Back.",
+                ));
+            }
+            let reason = if !output.status.success() {
+                "doctor failed"
+            } else if lines.len() != 1 {
+                "unparseable doctor response"
+            } else {
+                lines[0].as_str()
+            };
+            Err(doctor_error(reason))
+        }
+        Err(error) if error.outcome == CliOutcome::Cancelled => Err(error),
+        Err(error) => Err(doctor_error(&format!(
+            "{}: {}",
+            error.outcome.label(),
+            error.message
+        ))),
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -677,7 +739,12 @@ async fn supervise(
         ));
     }
     workspace::refuse_unadmitted_claude(ws.kind, settings)?;
-    let preflight = ws.kind == super::CliKind::Claude;
+    let confirmation = ws.confirmation
+        && input.is_none()
+        && args == ["--version"]
+        && !workspace::child_env(ws, Some(pin), &ws.admitted_env)
+            .contains_key("CLAUDE_CODE_OAUTH_TOKEN");
+    let preflight = ws.kind == super::CliKind::Claude && !confirmation;
     #[cfg(test)]
     let preflight = preflight && (!settings.fake || settings.fake_claude_preflight);
     if preflight
@@ -719,7 +786,12 @@ async fn supervise(
             "Only quota-free CLI probes are available",
         ));
     }
-    let policy = SupervisionPolicy::for_kind(ws.kind, input.is_some());
+    let mut policy = SupervisionPolicy::for_kind(ws.kind, input.is_some());
+    // Doctor is the policy inspector, never a model; inspect its diagnostic
+    // before the policy-cache guard that protects subsequent dispatch.
+    if preflight && args == ["doctor"] {
+        policy.remote = false;
+    }
     let mut cmd = if let Some(interp) = &pin.interp {
         let mut c = Command::new(interp);
         c.arg(&pin.bin);
@@ -751,6 +823,39 @@ async fn supervise(
         CliOutcome::NotAdmitted,
         "CLI seats are not available on this system",
     ));
+    if preflight
+        && args != ["doctor"]
+        && !(ws.reuse_doctor && ws.doctor_passed.load(std::sync::atomic::Ordering::Acquire))
+    {
+        let doctor = Box::pin(supervise(
+            pin,
+            &["doctor"],
+            ws,
+            settings,
+            cancel,
+            budget
+                .saturating_sub(started.elapsed())
+                .min(Duration::from_secs(15)),
+            integrity,
+            None,
+            None,
+            None,
+        ))
+        .await;
+        admit_doctor(doctor)?;
+        if ws.reuse_doctor {
+            ws.doctor_passed
+                .store(true, std::sync::atomic::Ordering::Release);
+        }
+    }
+    let budget = if preflight {
+        budget.saturating_sub(started.elapsed())
+    } else {
+        budget
+    };
+    if preflight && budget.is_zero() {
+        return Err(doctor_error("budget exhausted"));
+    }
     // Enterprise inventory may take ten seconds: never hold the shared counter
     // lock across it. Full integrity and workspace checks follow the lock wait.
     let local_guard = match counter {
@@ -789,44 +894,6 @@ async fn supervise(
         }
         break guard;
     };
-    if preflight && args != ["doctor"] {
-        let doctor = Box::pin(supervise(
-            pin,
-            &["doctor"],
-            ws,
-            settings,
-            cancel,
-            budget
-                .saturating_sub(started.elapsed())
-                .min(Duration::from_secs(15)),
-            integrity,
-            None,
-            None,
-            None,
-        ))
-        .await;
-        match doctor {
-            Ok(output) if claude_doctor_none(&output) => {}
-            Err(error) if error.outcome == CliOutcome::Cancelled => return Err(error),
-            _ => {
-                return Err(workspace::Error::new(
-                    CliOutcome::Safety,
-                    CLAUDE_MANAGED_REFUSAL,
-                ));
-            }
-        }
-    }
-    let budget = if preflight {
-        budget.saturating_sub(started.elapsed())
-    } else {
-        budget
-    };
-    if preflight && budget.is_zero() {
-        return Err(workspace::Error::new(
-            CliOutcome::Safety,
-            CLAUDE_MANAGED_REFUSAL,
-        ));
-    }
     ws.recheck()?;
     ws.settled_claude_remote_settings().await?;
     if !integrity.unchanged_async().await {
@@ -942,7 +1009,9 @@ async fn supervise(
             format!("Could not reap CLI process: {e}"),
         )
     })?;
-    ws.settled_claude_remote_settings().await?;
+    if !(preflight && args == ["doctor"]) {
+        ws.settled_claude_remote_settings().await?;
+    }
     if policy.inventory && status.success() {
         let mut inventory = super::events::ClaudeInventory::default();
         for line in stdout
@@ -2660,12 +2729,105 @@ pub(crate) mod writer_tests {
     ) {
         let (mut call, settings, mut env) = fixture(t, mode);
         call.kind = CliKind::Claude;
+        call.pin.version = "2.1.346 (Claude Code)".into();
         env.insert(
             "CLAUDE_CODE_OAUTH_TOKEN".into(),
             "synthetic-plan-token".into(),
         );
         (call, settings, env)
     }
+    #[tokio::test]
+    async fn claude_confirmation_precedes_admission_without_credentials() {
+        let t = workspace::test_dir();
+        let (call, mut settings, mut env) = claude_fixture(t.path(), "claude-doctor-none");
+        settings.fake_claude_preflight = true;
+        settings.fake_require_proof = true;
+        env.remove("CLAUDE_CODE_OAUTH_TOKEN");
+        std::fs::create_dir(t.path().join("project")).unwrap();
+        let pin = detect::confirm(
+            CliKind::Claude,
+            &call.bin,
+            &t.path().join("project"),
+            &settings,
+            &env,
+        )
+        .await
+        .unwrap();
+        assert_eq!(pin.version, "2.1.346 (Claude Code)");
+        assert!(!t.path().join("fixture/preflights").exists());
+        assert!(!t.path().join("fixture/spawns").exists());
+    }
+
+    #[tokio::test]
+    async fn claude_health_reuses_one_doctor_including_slow_success() {
+        for mode in ["claude-doctor-none", "claude-doctor-slow"] {
+            let t = workspace::test_dir();
+            let (call, mut settings, env) = claude_fixture(t.path(), mode);
+            settings.fake_claude_preflight = true;
+            let h = super::super::health::check(CliKind::Claude, &call.pin, &env, &settings).await;
+            assert_eq!(h.outcome, None, "{h:?}");
+            assert_eq!(
+                std::fs::read_to_string(t.path().join("fixture/preflights"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                1
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn claude_counter_process_worker() {
+        let Ok(data) = std::env::var("SQUAD_CLAUDE_COUNTER_WORKER") else {
+            return;
+        };
+        super::super::calls::CallCounter::open(std::path::Path::new(&data))
+            .count_spawn(10, &CancellationToken::new())
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn claude_slow_doctor_does_not_hold_local_or_process_counter_locks() {
+        let t = workspace::test_dir();
+        let (call, mut settings, env) = claude_fixture(t.path(), "claude-doctor-held");
+        settings.fake_claude_preflight = true;
+        let work = invoke(&call, &settings, &env, None);
+        tokio::pin!(work);
+        let competing = async {
+            while !t.path().join("fixture/preflights").exists() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            let data = crate::config::data_dir(&env).unwrap();
+            let counter = super::super::calls::CallCounter::open(&data);
+            let cancel = CancellationToken::new();
+            let local = tokio::time::timeout(Duration::from_secs(1), counter.local_guard(&cancel))
+                .await
+                .unwrap()
+                .unwrap();
+            drop(local);
+            let mut child = tokio::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "cli_seats::run::writer_tests::claude_counter_process_worker",
+                ])
+                .env("SQUAD_CLAUDE_COUNTER_WORKER", &data)
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap();
+            assert!(
+                tokio::time::timeout(Duration::from_secs(2), child.wait())
+                    .await
+                    .unwrap()
+                    .unwrap()
+                    .success()
+            );
+            std::fs::write(t.path().join("fixture/doctor-go"), "go").unwrap();
+        };
+        let (result, ()) = tokio::join!(work, competing);
+        assert!(result.is_ok(), "{result:?}");
+    }
+
     #[tokio::test]
     async fn claude_doctor_gates_model_and_probe_before_dispatch() {
         for mode in [
@@ -2725,11 +2887,45 @@ pub(crate) mod writer_tests {
                 if mode.ends_with("none") {
                     assert_eq!(result, Ok(()), "{mode} {model}");
                 } else {
-                    assert_eq!(result, Err(CliOutcome::Safety), "{mode} {model}");
+                    assert_eq!(
+                        result,
+                        Err(if mode.ends_with("applied") {
+                            CliOutcome::ManagedSettings
+                        } else {
+                            CliOutcome::DoctorUnknown
+                        }),
+                        "{mode} {model}"
+                    );
                     assert!(!t.path().join("fixture/spawns").exists());
                 }
                 assert!(!t.path().join("fixture/outside-canary").exists());
             }
+        }
+    }
+
+    #[test]
+    fn doctor_inconclusive_outcomes_preserve_specific_reason() {
+        for (outcome, reason) in [
+            (CliOutcome::Timeout, "CLI timed out"),
+            (CliOutcome::LocalFailure, "local operation failed"),
+        ] {
+            let e =
+                admit_doctor(Err(workspace::Error::new(outcome, "spawn or timeout"))).unwrap_err();
+            assert_eq!(e.outcome, CliOutcome::DoctorUnknown);
+            assert!(e.message.contains(reason));
+            assert!(e.message.contains("Try again (recommended)"));
+        }
+        for reason in [
+            "budget exhausted",
+            "spawn failure",
+            "unparseable",
+            "skipped",
+            "failed",
+        ] {
+            let e = doctor_error(reason);
+            assert_eq!(e.outcome, CliOutcome::DoctorUnknown);
+            assert!(e.message.contains(reason));
+            assert!(!e.message.contains("This account has"));
         }
     }
 
@@ -2745,11 +2941,29 @@ pub(crate) mod writer_tests {
             format!("{CLAUDE_DOCTOR_NONE}\n{CLAUDE_DOCTOR_NONE}"),
             format!("{CLAUDE_DOCTOR_NONE}\nManaged settings (remote): fetch failed"),
             format!("prefix {CLAUDE_DOCTOR_NONE}"),
-            format!("\x1b[32m{CLAUDE_DOCTOR_NONE}"),
             "".into(),
         ] {
             assert!(!claude_doctor_none(&output(&text, "", 0)));
         }
+        assert!(claude_doctor_none(&output("", CLAUDE_DOCTOR_NONE, 0)));
+        assert!(claude_doctor_none(&output(
+            &format!("\x1b[32m{CLAUDE_DOCTOR_NONE}\x1b[0m"),
+            "",
+            0
+        )));
+        assert!(claude_doctor_none(&output(
+            &CLAUDE_DOCTOR_NONE.replace(" ", "  \t"),
+            "",
+            0
+        )));
+        assert!(claude_doctor_none(&output(
+            "",
+            &format!(
+                "\x1b]0;doctor\x07\x1b[1m{}\x1b[0m",
+                CLAUDE_DOCTOR_NONE.replace(" ", "  \t")
+            ),
+            0
+        )));
         assert!(!claude_doctor_none(&output(CLAUDE_DOCTOR_NONE, "", 256)));
         assert!(!claude_doctor_none(&output(
             CLAUDE_DOCTOR_NONE,
@@ -2762,6 +2976,7 @@ pub(crate) mod writer_tests {
     async fn claude_early_exit_preserves_auth_and_network_diagnostics() {
         for (mode, expected, message) in [
             ("claude-auth", CliOutcome::LoggedOut, "token expired"),
+            ("claude-rate-limit", CliOutcome::Quota, "rate_limit_event"),
             ("claude-network", CliOutcome::Failed(7), "ECONNREFUSED"),
             ("claude-error-result", CliOutcome::Failed(7), "ECONNREFUSED"),
         ] {

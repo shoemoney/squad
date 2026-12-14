@@ -248,6 +248,9 @@ fn write(p: &Path, text: &str) -> Result<(), Error> {
     crate::config::write_private(p, text).map_err(|e| Error::io_at(p, e))
 }
 pub struct Workspace {
+    pub(super) confirmation: bool,
+    pub(super) reuse_doctor: bool,
+    pub(super) doctor_passed: std::sync::atomic::AtomicBool,
     temp: Option<tempfile::TempDir>,
     pub dir: PathBuf,
     pub prompt: PathBuf,
@@ -269,14 +272,18 @@ struct Credential {
     before: Vec<u8>,
 }
 fn inert_claude_limits(value: &serde_json::Value) -> bool {
-    // These classes only restrict capabilities or carry notices/defaults. Their
-    // values cannot introduce an execution surface into our empty tool inventory.
+    // Restrictions remove abilities. Defaults require their own narrow contract.
     value.as_object().is_some_and(|object| {
-        object.keys().all(|key| {
+        object.iter().all(|(key, value)| {
             matches!(
                 key.as_str(),
-                "restrictions" | "compliance_taints" | "monitoring_notice" | "defaults"
-            )
+                "restrictions" | "compliance_taints" | "monitoring_notice"
+            ) || (key == "defaults"
+                && value.as_object().is_some_and(|defaults| {
+                    defaults
+                        .iter()
+                        .all(|(key, value)| key == "remote_control_at_startup" && value == false)
+                }))
         })
     })
 }
@@ -460,6 +467,9 @@ impl Workspace {
         let home = dir.join("home");
         private_dir(&home)?;
         let ws = Self {
+            confirmation: false,
+            reuse_doctor: false,
+            doctor_passed: std::sync::atomic::AtomicBool::new(false),
             temp: Some(temp),
             prompt: dir.join("prompt.md"),
             dir,
@@ -1766,9 +1776,8 @@ mod remote_limits_tests {
         use serde_json::json;
         for value in [
             json!({}),
-            json!({"restrictions":{"allow_computer_use":{"allowed":true},"enforce_web_search_mcp_isolation":{"allowed":false}},"compliance_taints":["notice"],"monitoring_notice":"notice","defaults":{"remote_control_at_startup":true}}),
+            json!({"restrictions":{"allow_computer_use":{"allowed":true},"enforce_web_search_mcp_isolation":{"allowed":false}},"compliance_taints":["notice"],"monitoring_notice":"notice","defaults":{"remote_control_at_startup":false}}),
             json!({"restrictions":{"future_restriction":{"allowed":true}}}),
-            json!({"defaults":{"future_default":true}}),
         ] {
             assert!(inert_claude_limits(&value), "{value}");
         }
@@ -1777,6 +1786,9 @@ mod remote_limits_tests {
             json!({"env":{}}),
             json!({"mcpServers":{}}),
             json!({"future_execution_surface":null}),
+            json!({"defaults":{"future_default":true}}),
+            json!({"defaults":{"remote_control_at_startup":true}}),
+            json!({"defaults":{"remote_control_at_startup":null}}),
             json!([]),
             json!(null),
         ] {

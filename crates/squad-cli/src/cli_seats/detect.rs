@@ -467,9 +467,10 @@ pub async fn confirm_with(
         interp,
         interp_sha256,
     };
-    let ws = workspace::Workspace::create(kind, "confirm", env, settings, false, cancel)
+    let mut ws = workspace::Workspace::create(kind, "confirm", env, settings, false, cancel)
         .await
         .map_err(|e| confirmation_error(e.message))?;
+    ws.confirmation = true;
     let ws = std::sync::Arc::new(ws);
     let integrity = Integrity::check_cached(kind, &pin, &cache).await;
     let result = match integrity {

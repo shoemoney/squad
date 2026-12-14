@@ -77,7 +77,10 @@ impl SeatProblem {
         options
     }
     pub fn options(&self, can_skip: bool) -> Vec<String> {
-        if self.kind == CliKind::Claude {
+        if self.kind == CliKind::Claude
+            && (self.proof
+                || cli_seats::recovery::specialized(&self.outcome, cfg!(target_os = "linux")))
+        {
             return cli_seats::recovery::options(
                 &self.outcome,
                 cfg!(target_os = "linux"),
@@ -246,7 +249,7 @@ impl Shared {
                     | CliOutcome::LoggedOut
                     | CliOutcome::AuthUnknown
                     | CliOutcome::ApiBilling
-            ) || detail.contains("managed settings"))
+            ))
         {
             detail = cli_seats::recovery::detail(&outcome, cfg!(target_os = "linux")).into();
         }

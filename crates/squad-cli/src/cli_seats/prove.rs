@@ -1856,10 +1856,8 @@ mod local_admission_tests {
     #[tokio::test]
     async fn claude_admission_requires_exact_linux_pin_and_inherited_token() {
         let kind = CliKind::Claude;
-        let record: serde_json::Value = serde_json::from_str(include_str!(
-            "../../tests/fixtures/cli/claude/2.1.346/admission.json"
-        ))
-        .unwrap();
+        let record: serde_json::Value =
+            serde_json::from_str(include_str!("admission/claude-2.1.346.json")).unwrap();
         let pin = Pin {
             bin: "/never-run-claude".into(),
             sha256: record["binary_sha256"].as_str().unwrap().into(),

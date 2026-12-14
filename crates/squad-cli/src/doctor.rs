@@ -283,14 +283,20 @@ async fn seat_checks(
                     .is_some_and(|h| h.outcome.is_none())
         });
         let recovery = if *kind == crate::cli_seats::CliKind::Claude {
-            crate::cli_seats::recovery::detail(
-                health_by_kind
-                    .get(kind)
-                    .and_then(|h| h.outcome.as_ref())
-                    .unwrap_or(&health::CliOutcome::NotAdmitted),
-                cfg!(target_os = "linux"),
-            )
-            .into()
+            if let Some(h) = health_by_kind.get(kind)
+                && h.outcome == Some(health::CliOutcome::DoctorUnknown)
+            {
+                h.detail.clone()
+            } else {
+                crate::cli_seats::recovery::detail(
+                    health_by_kind
+                        .get(kind)
+                        .and_then(|h| h.outcome.as_ref())
+                        .unwrap_or(&health::CliOutcome::NotAdmitted),
+                    cfg!(target_os = "linux"),
+                )
+                .into()
+            }
         } else if !cfg.cli.pins.contains_key(kind) || pin.starts_with("unconfirmed") {
             format!(
                 "Confirm the {} CLI path first (recommended), or remove the seat line to use OpenRouter",

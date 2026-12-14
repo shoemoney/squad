@@ -233,11 +233,11 @@ Opt individual member seats and the Squad Leader into your local Muse plan. Memb
 
 Claude Code **2.1.346** seats are admitted on Linux with the exact qualified
 native binary and an inherited `CLAUDE_CODE_OAUTH_TOKEN`. Before each model or
-probe, Squad runs non-interactive `claude doctor` in the same private home and
+probe (except tokenless binary confirmation), Squad runs non-interactive `claude doctor` in the same private home and
 environment. Only “no server-managed settings” passes; applied, failed, skipped,
 unrecognized or timed-out outcomes refuse before model dispatch. macOS,
 stored-login copy and accounts with managed settings remain excluded. Known
-policy-limit classes only restrict capabilities and cannot add tools. No Claude
+policy restrictions can only remove capabilities; unknown defaults and remote-control startup refuse. A health check shares one doctor result across its three probes. Inconclusive checks offer Try again; only applied settings produce the managed-account refusal. No Claude
 complete prover is available. Inherited-token forwarding is a deliberate plan
 deviation because stored-login refresh/write-back remains unproven; tokens enter
 only the private child environment. Keep OpenRouter (recommended), inspect the

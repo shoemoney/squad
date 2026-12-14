@@ -593,7 +593,7 @@ cancellation; destructors perform no record I/O. MCP forces seats off and omits
 `stages.laterCounterfactualTypicalUsd`; the engine's estimate event then carries
 no plan counterfactual. Skipped writers are excluded from later-stage prices.
 
-A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the admission record.
+A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the benchmark evidence.
 
 ## Phase 4: Claude Code qualification
 
@@ -603,17 +603,24 @@ accounts with server-managed settings remain excluded. A manufactured `PROVEN`
 value cannot bypass these restrictions. Keep OpenRouter (recommended), show the
 inline guide, or Back; member seats also offer Skip.
 
+Binary confirmation is a tokenless `--version` probe before admission; it never
+runs a model or doctor. After confirmation, admission and the doctor gate apply.
 Before every Claude model or quota-free probe, the production supervisor runs
 `claude doctor` with stdin from `/dev/null`, no TTY, the same private seat home,
 selected token, owned profile and isolation environment. The preflight shares
 process-group cleanup, bounded output, cancellation, system-policy checks and
 pin integrity checks. Its budget is at most 15 seconds and consumes the caller's
 budget. It spends no model quota and does not increment the model call counter.
-Only successful exit with exactly one stdout line
+A health check reuses one successful doctor result for its version/help/auth
+probes within the same private home, pin and token, with a 45-second total
+deadline. Doctor runs before the local and interprocess counter locks; integrity
+is checked again after waiting. Only successful exit with exactly one line on
+stdout or stderr (ANSI stripped, whitespace normalized)
 `Managed settings (remote): none configured for this organization` admits the
 requested process. Applied settings, failed/skipped/in-progress fetches, duplicate
-or unrecognized diagnostics, nonzero exit and timeout all refuse with managed-settings
-recovery text before dispatch. Diagnostic output is never used as model text.
+or unrecognized diagnostics, nonzero exit and timeout all refuse before dispatch.
+Only applied settings produce the managed-account refusal. Inconclusive checks
+preserve the reason and offer Try again (recommended), keep OpenRouter, or Back. Diagnostic output is never used as model text.
 
 Fresh-home native audits under strace observed `remote-settings.json` and
 `policy-limits.json` creation; the settings object was empty. A user-scope
@@ -633,9 +640,9 @@ Claude seats excluded at that head; r6 replaces it with the proven doctor gate.
 
 The second layer checks remote files before/during/after dispatch and retains
 the 100 ms settle rule for truncated/partial writes. Empty remote settings and
-known policy-limit classes (`restrictions`, `compliance_taints`,
-`monitoring_notice`, `defaults`) pass regardless of their values. Limits restrict
-capabilities and do not install execution surfaces; `allow_computer_use.allowed:
+known restriction/notice classes (`restrictions`, `compliance_taints`,
+`monitoring_notice`) pass. Defaults allow only `remote_control_at_startup=false`
+or an empty object; unknown default keys refuse. Restrictions remove capabilities; `allow_computer_use.allowed:
 true` cannot add computer use to the empty tool inventory. Unknown top-level
 classes, non-object or unparseable content, symlinks and unreadable files refuse.
 The model inventory/tool-event gate remains independent.
@@ -739,8 +746,9 @@ empty remote-settings object. The limits keys were `restrictions` (only
 `compliance_taints` (empty), `monitoring_notice` (null), and `defaults` (only
 `remote_control_at_startup`, false). These tool restrictions cannot introduce a
 tool into the empty runtime inventories; the disabled remote-control default
-cannot start a background service. The r6 checker accepts any values in these known limit classes and empty
-objects. Unknown top-level fields, malformed/unreadable
+cannot start a background service. The r7 checker accepts restriction booleans
+in either direction, but defaults allow only this observed false value or an
+empty object. Unknown top-level fields, malformed/unreadable
 files, symlinks and nonempty remote settings refuse with Safety; the answer is
 discarded and the group is killed/reaped. Checks run before spawn, every 10 ms
 while supervised, and after reaping before an answer is returned. This second layer is
@@ -777,3 +785,28 @@ surface or alter terminal semantics. Requalify the adapter before admitting a
 new event type. The sanitized full init/delta/result stream from one native invocation and the
 fake Claude leader combine exercise the same runtime gate. All events remain
 in their original order; the fixture source note records its source digest.
+
+
+Claude rechecks (Phase 4 r7): path confirmation runs tokenless `--version` before
+admission. Each model call requires a successful `doctor` with exactly the
+“none configured for this organization” managed-settings diagnostic on stdout
+or stderr (ANSI and whitespace are normalized). Health uses one result for its
+version/help/auth probes in the same private home. Applied settings refuse;
+failed, skipped, timed-out or unparseable checks offer Try again (recommended),
+keep OpenRouter, or Back. Doctor runs outside dispatch-counter locks, followed
+by fresh pin and workspace checks.
+
+Policy restrictions may contain allowed=true or false because they only remove
+abilities. Defaults are separate: only remote_control_at_startup=false (or no
+defaults) is admitted. Unknown defaults refuse. Only system init/status events
+are accepted. The executable admission record holds only validated fields;
+platform/auth scope, timeout (15 seconds), 120,000-token cap and native evidence
+are documented here rather than embedded as unused JSON metadata.
+
+For a fresh Linux token-mode five-step native check, build `squad`, then run
+`SQUAD_CLI_SMOKE=claude scripts/dev/cli-seat-smoke.sh /absolute/claude/binary /absolute/evidence-dir`.
+The script shows its 11-invocation/three-model quota and asks for consent. It
+uses new private homes, never copies stored login, traces tokenless confirmation,
+and tests plan status, benign text, hostile tool denial, customization/root/system
+isolation and streamed cancellation through the production binary. Inspect the
+sanitized evidence (recommended), keep OpenRouter, or exit.

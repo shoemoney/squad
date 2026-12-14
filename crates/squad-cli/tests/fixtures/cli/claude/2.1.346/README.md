@@ -2,9 +2,13 @@
 
 Linux inherited-plan-token mode is admitted. Stored-login copy and macOS remain
 unadmitted. The native binary pin and original sanitized captures are retained;
-`admission.json` now records the final OS/auth scope and pinned built-in agents.
-Raw evidence remains exclusively under `/data/cache/cli-seats/evidence-p4/r3/`
-for this revision; prior captures remain in the parent directory and `r2/`.
+the sole executable admission record is `src/cli_seats/admission/claude-2.1.346.json`.
+Tests read that production record. Linux inherited-token dispatch requires the
+r6 doctor gate: a successful, unique “none configured for this organization”
+diagnostic before dispatch. Binary confirmation alone uses tokenless --version.
+Sanitized native evidence lives on dev3 under
+`/data/cache/cli-seats/evidence-p4/r6/` and `r7/`; historical D7 captures are
+under `r3/`. No credential files are retained.
 See `docs/benchmarks/cli-seats-p4/README.md` for all six D7 proofs and resources.
 
 `help.txt`, `auth-help.txt`, `pin.json`, `logged-out.txt`, `plan-status.json`
@@ -25,6 +29,6 @@ Never `--bare`. Tokens come from aigate selection into a private seat environmen
 never arguments, settings, credential files or retained logs. No real Claude
 login or Keychain entry was changed.
 
-`full-stream.jsonl` joins the sanitized plugins-disabled init and the recorded benign
-stream for end-to-end inventory/terminal testing. r4 adds remote-policy key-only
+`full-stream.jsonl` is a single sanitized native invocation; its provenance is
+recorded in `full-stream-source.md`. r4 adds remote-policy key-only
 evidence, post-fetch Safety checks and stricter admission; see docs/cli-seats.md.
