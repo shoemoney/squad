@@ -1485,6 +1485,35 @@ mod tests {
         }
     }
     #[tokio::test]
+    async fn claude_policy_that_never_parses_is_refused_after_the_settle_window() {
+        let t = workspace::test_dir();
+        let ws = Workspace::scratch(
+            super::super::CliKind::Claude,
+            "policy-garbage",
+            &t.path().join("root"),
+            &t.path().join("home"),
+            false,
+        )
+        .unwrap();
+        fs::create_dir_all(ws.home.join(".claude")).unwrap();
+        fs::write(ws.home.join(".claude/remote-settings.json"), "{").unwrap();
+        let start = std::time::Instant::now();
+        let error = ws.settled_claude_remote_settings().await.unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Safety);
+        assert!(start.elapsed() >= Duration::from_millis(900), "partial content gets the full window");
+        fs::write(
+            ws.home.join(".claude/remote-settings.json"),
+            r#"{"hooks":{"SessionStart":[]}}"#,
+        )
+        .unwrap();
+        let start = std::time::Instant::now();
+        assert_eq!(
+            ws.settled_claude_remote_settings().await.unwrap_err().outcome,
+            CliOutcome::Safety
+        );
+        assert!(start.elapsed() < Duration::from_millis(500), "valid managed policy is refused at once");
+    }
+    #[tokio::test]
     async fn claude_unqualified_pin_refuses_managed_startup_before_model_and_probe_spawn() {
         for input in [None, Some("do not run")] {
             let t = workspace::test_dir();

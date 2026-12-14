@@ -293,10 +293,26 @@ pub(super) fn refuse_unadmitted_claude(kind: CliKind, settings: &CliSettings) ->
     }
     Ok(())
 }
-fn check_claude_remote_settings_at(kind: CliKind, home: &Path) -> Result<(), Error> {
+/// State of the fetched Claude policy files. `Partial` means a file exists but does not
+/// parse yet: native writes truncate first, so a reader can catch a half-written file.
+enum RemoteSettings {
+    Clean,
+    Partial,
+    Managed,
+}
+
+fn managed_settings_error() -> Error {
+    Error::new(
+        CliOutcome::Safety,
+        "This account has admin-managed settings; seats cannot run for it. Next: keep OpenRouter (recommended), show the isolation guide, or Back.",
+    )
+}
+
+fn claude_remote_settings_state(kind: CliKind, home: &Path) -> Result<RemoteSettings, Error> {
     if kind != CliKind::Claude {
-        return Ok(());
+        return Ok(RemoteSettings::Clean);
     }
+    let mut partial = false;
     for name in ["remote-settings.json", "policy-limits.json"] {
         let path = home.join(".claude").join(name);
         let metadata = match fs::symlink_metadata(&path) {
@@ -309,39 +325,55 @@ fn check_claude_remote_settings_at(kind: CliKind, home: &Path) -> Result<(), Err
                 ));
             }
         };
-        let safe = metadata.is_file()
-            && metadata.len() <= 64 * 1024
-            && fs::read(&path)
-                .ok()
-                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
-                .is_some_and(|value| {
-                    value.as_object().is_some_and(|o| o.is_empty())
-                        || (name == "policy-limits.json" && inert_claude_limits(&value))
-                });
-        if !safe {
-            return Err(Error::new(
-                CliOutcome::Safety,
-                "This account has admin-managed settings; seats cannot run for it. Next: keep OpenRouter (recommended), show the isolation guide, or Back.",
-            ));
+        if !metadata.is_file() || metadata.len() > 64 * 1024 {
+            return Ok(RemoteSettings::Managed);
+        }
+        let Some(value) = fs::read(&path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        else {
+            partial = true;
+            continue;
+        };
+        let inert = value.as_object().is_some_and(|o| o.is_empty())
+            || (name == "policy-limits.json" && inert_claude_limits(&value));
+        if !inert {
+            return Ok(RemoteSettings::Managed);
         }
     }
-    Ok(())
+    Ok(if partial {
+        RemoteSettings::Partial
+    } else {
+        RemoteSettings::Clean
+    })
 }
 
+/// Longest wait for a half-written policy file to become parseable.
+const CLAUDE_REMOTE_SETTLE: std::time::Duration = std::time::Duration::from_secs(1);
+
 impl Workspace {
-    /// Native uses O_TRUNC writes. Allow one bounded settle window before refusal.
+    /// Native uses O_TRUNC writes. Complete, valid policy content is judged at once;
+    /// content that does not parse yet gets a bounded settle window before refusal.
     pub(super) async fn settled_claude_remote_settings(&self) -> Result<(), Error> {
-        if self.check_claude_remote_settings_async().await.is_ok() {
-            return Ok(());
+        let deadline = std::time::Instant::now() + CLAUDE_REMOTE_SETTLE;
+        loop {
+            match self.claude_remote_settings_state_async().await? {
+                RemoteSettings::Clean => return Ok(()),
+                RemoteSettings::Managed => return Err(managed_settings_error()),
+                RemoteSettings::Partial if std::time::Instant::now() >= deadline => {
+                    return Err(managed_settings_error());
+                }
+                RemoteSettings::Partial => {
+                    tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+                }
+            }
         }
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        self.check_claude_remote_settings_async().await
     }
 
-    async fn check_claude_remote_settings_async(&self) -> Result<(), Error> {
+    async fn claude_remote_settings_state_async(&self) -> Result<RemoteSettings, Error> {
         let kind = self.kind;
         let home = self.home.clone();
-        tokio::task::spawn_blocking(move || check_claude_remote_settings_at(kind, &home))
+        tokio::task::spawn_blocking(move || claude_remote_settings_state(kind, &home))
             .await
             .map_err(|_| {
                 Error::new(
