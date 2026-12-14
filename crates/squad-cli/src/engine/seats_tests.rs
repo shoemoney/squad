@@ -3798,6 +3798,16 @@ fn claude_recovery_never_offers_unavailable_complete_prover() {
 #[tokio::test]
 #[ignore = "requires explicitly selected native Claude token and pin; 6 real invocations"]
 async fn phase4_native_claude_leader_combine_with_doctor_preflight() {
+    native_claude_leader_combine(true).await;
+}
+
+#[tokio::test]
+#[ignore = "requires selected native Claude token and pin; 2 real invocations; run the production smoke first"]
+async fn phase4_native_claude_leader_combine_after_smoke() {
+    native_claude_leader_combine(false).await;
+}
+
+async fn native_claude_leader_combine(probe_health: bool) {
     use crate::cli_seats::{detect, health, run};
     let t = workspace::test_dir();
     let out = std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_EVIDENCE").unwrap());
@@ -3817,47 +3827,54 @@ async fn phase4_native_claude_leader_combine_with_doctor_preflight() {
         &pin,
         &settings
     ));
-    let env = crate::config::process_env();
-    let stop = tokio_util::sync::CancellationToken::new();
-    let ws = Arc::new(
-        workspace::Workspace::create(CliKind::Claude, "health", &env, &settings, true, &stop)
-            .await
-            .unwrap(),
-    );
-    // Live help and live plan status, each gated by doctor. The exact binary
-    // digest above binds the version without spending a redundant --version call.
-    let help = run::probe(
-        &pin,
-        &["--help"],
-        &ws,
-        &settings,
-        &stop,
-        Duration::from_secs(30),
-    )
-    .await
-    .unwrap();
-    assert!(help.status.success());
-    assert!(
-        health::flag_contract(CliKind::Claude, std::str::from_utf8(&help.stdout).unwrap())
-            .is_empty()
-    );
-    let status = run::probe(
-        &pin,
-        &["auth", "status"],
-        &ws,
-        &settings,
-        &stop,
-        Duration::from_secs(30),
-    )
-    .await
-    .unwrap();
-    assert!(status.status.success());
-    let auth = health::auth_from_status(
-        CliKind::Claude,
-        std::str::from_utf8(&status.stdout).unwrap(),
-    );
-    assert_eq!(auth, health::Auth::Plan);
-    workspace::Workspace::finish_shared(ws).unwrap();
+    let auth = if probe_health {
+        let env = crate::config::process_env();
+        let stop = tokio_util::sync::CancellationToken::new();
+        let ws = Arc::new(
+            workspace::Workspace::create(CliKind::Claude, "health", &env, &settings, true, &stop)
+                .await
+                .unwrap(),
+        );
+        // Live help and live plan status, each gated by doctor. The exact binary
+        // digest above binds the version without spending a redundant --version call.
+        let help = run::probe(
+            &pin,
+            &["--help"],
+            &ws,
+            &settings,
+            &stop,
+            Duration::from_secs(30),
+        )
+        .await
+        .unwrap();
+        assert!(help.status.success());
+        assert!(
+            health::flag_contract(CliKind::Claude, std::str::from_utf8(&help.stdout).unwrap())
+                .is_empty()
+        );
+        let status = run::probe(
+            &pin,
+            &["auth", "status"],
+            &ws,
+            &settings,
+            &stop,
+            Duration::from_secs(30),
+        )
+        .await
+        .unwrap();
+        assert!(status.status.success());
+        let auth = health::auth_from_status(
+            CliKind::Claude,
+            std::str::from_utf8(&status.stdout).unwrap(),
+        );
+        assert_eq!(auth, health::Auth::Plan);
+        workspace::Workspace::finish_shared(ws).unwrap();
+        auth
+    } else {
+        // The same-head production smoke already checked live help and plan auth.
+        // Actual combine dispatch still performs its own doctor and token checks.
+        health::Auth::Plan
+    };
     let server =
         support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
     let mut cfg = phase3_config(t.path(), &server.base_url, "unused");
@@ -3929,8 +3946,8 @@ async fn phase4_native_claude_leader_combine_with_doctor_preflight() {
     )
     .unwrap();
     std::fs::write(out.join("native-combine.json"), serde_json::to_vec_pretty(&serde_json::json!({
-        "completed":true,"model":"opus","cli_calls":1,"real_invocations":6,"help_flags_ok":true,"plan_auth":true,
-        "doctor_preflights":3,"openrouter_requests":0,"sections":13,"prd_words":prd.split_whitespace().count(),"token_scan_hits":0
+        "completed":true,"model":"opus","cli_calls":1,"real_invocations":if probe_health {6} else {2},"health_probed_here":probe_health,"plan_auth":true,
+        "doctor_preflights":if probe_health {3} else {1},"openrouter_requests":0,"sections":13,"prd_words":prd.split_whitespace().count(),"token_scan_hits":0
     })).unwrap()).unwrap();
 }
 
