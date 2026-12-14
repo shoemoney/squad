@@ -48,8 +48,7 @@ def write(p, text):
 
 def env(home, update=False):
     e = {'HOME': str(home), 'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8',
-         'AGY_CLI_FORCE_FILE_TOKEN_STORAGE': 'true', 'AGY_UNIFIED_LOGINS': 'true',
-         'AGY_CLI_MODEL_API_MAX_RETRIES': '0'}
+         'AGY_CLI_FORCE_FILE_TOKEN_STORAGE': 'true', 'AGY_UNIFIED_LOGINS': 'true'}
     if not update:
         e['AGY_CLI_DISABLE_AUTO_UPDATE'] = 'true'
     return e
