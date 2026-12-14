@@ -156,14 +156,19 @@ impl HashCache {
         Some(digest)
     }
 }
-fn runtime_digest(bin: &Path, files: &[PathBuf], cache: &HashCache) -> Option<String> {
+fn runtime_digest(
+    kind: CliKind,
+    bin: &Path,
+    files: &[PathBuf],
+    cache: &HashCache,
+) -> Option<String> {
     if files.is_empty() {
         return None;
     }
     let mut h = Sha256::new();
     h.update(b"squad-runtime-v2");
     for file in files {
-        hash_runtime_name(&mut h, bin, file);
+        hash_runtime_name(&mut h, kind.runtime_root(bin), file);
         if fs::symlink_metadata(file).ok()?.file_type().is_symlink() {
             h.update(b"link");
             let link = fs::read_link(file).ok()?;
@@ -180,12 +185,12 @@ fn runtime_digest(bin: &Path, files: &[PathBuf], cache: &HashCache) -> Option<St
 }
 #[cfg(test)]
 pub(crate) fn runtime_hash(kind: CliKind, bin: &Path) -> Option<String> {
-    runtime_digest(bin, &kind.runtime_files(bin), &HashCache::default())
+    runtime_digest(kind, bin, &kind.runtime_files(bin), &HashCache::default())
 }
-fn hash_runtime_name(digest: &mut Sha256, bin: &Path, file: &Path) {
-    let name = file
-        .strip_prefix(bin.parent().unwrap_or(Path::new("/")))
-        .unwrap_or(file);
+/// Names are relative to the package root, so the digest does not depend on
+/// where the package is installed.
+fn hash_runtime_name(digest: &mut Sha256, root: &Path, file: &Path) {
+    let name = file.strip_prefix(root).unwrap_or(file);
     let bytes = name.as_os_str().as_encoded_bytes();
     digest.update((bytes.len() as u64).to_le_bytes());
     digest.update(bytes);
@@ -249,7 +254,7 @@ impl Integrity {
                 .map(|p| Some((p.clone(), stamp(p)?)))
                 .collect::<Option<_>>()?;
             let runtime_files = kind.runtime_files(&pin.bin);
-            let runtime_hash = runtime_digest(&pin.bin, &runtime_files, &cache);
+            let runtime_hash = runtime_digest(kind, &pin.bin, &runtime_files, &cache);
             // A known but incomplete inventory must fail, never become a native pin.
             if (kind == CliKind::Muse || !runtime_files.is_empty()) && runtime_hash.is_none() {
                 return None;
@@ -440,7 +445,7 @@ pub async fn confirm_with(
     let (sha256, interp_sha256, runtime_sha256, cache) = tokio::task::spawn_blocking(move || {
         let cache = HashCache::default();
         let files = kind.runtime_files(&hash_bin);
-        let runtime = runtime_digest(&hash_bin, &files, &cache);
+        let runtime = runtime_digest(kind, &hash_bin, &files, &cache);
         if (kind == CliKind::Muse || !files.is_empty()) && runtime.is_none() {
             return (None, None, None, cache);
         }

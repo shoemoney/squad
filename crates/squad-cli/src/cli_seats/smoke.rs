@@ -5,6 +5,7 @@ use super::{
 };
 use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
+mod gemini;
 
 pub async fn run(
     binary: &Path,
@@ -12,9 +13,19 @@ pub async fn run(
     confirm_only: bool,
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
-    if inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) != Some("claude") {
-        return Err("Set SQUAD_CLI_SMOKE=claude after reviewing the script (recommended), keep OpenRouter, or exit.".into());
+    match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
+        Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
+        Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
+        _ => Err("Set SQUAD_CLI_SMOKE=claude or gemini after reviewing the script (recommended), keep OpenRouter, or exit. Qwen cannot be smoked until it has a stored login (see docs/cli-seats.md).".into()),
     }
+}
+
+async fn run_claude(
+    binary: &Path,
+    output: &Path,
+    confirm_only: bool,
+    inherited: &BTreeMap<String, String>,
+) -> Result<(), String> {
     std::fs::create_dir_all(output).map_err(|e| e.to_string())?;
     let settings = CliSettings::default();
     let kind = CliKind::Claude;
@@ -307,7 +318,7 @@ pub async fn run(
     Ok(())
 }
 
-fn tree_hashes(root: &Path) -> Result<BTreeMap<std::path::PathBuf, String>, String> {
+pub(super) fn tree_hashes(root: &Path) -> Result<BTreeMap<std::path::PathBuf, String>, String> {
     let mut hashes = BTreeMap::new();
     for entry in std::fs::read_dir(root).map_err(|e| e.to_string())? {
         let path = entry.map_err(|e| e.to_string())?.path();
@@ -323,7 +334,7 @@ fn tree_hashes(root: &Path) -> Result<BTreeMap<std::path::PathBuf, String>, Stri
     Ok(hashes)
 }
 
-fn check_surface(surface: &str, fired: bool) -> Result<(), String> {
+pub(super) fn check_surface(surface: &str, fired: bool) -> Result<(), String> {
     if fired {
         return Err(format!("Customization canary fired: {surface}"));
     }

@@ -170,10 +170,11 @@ pub(super) async fn cancel_proof(
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let stream = WriterStream {
         idle: Duration::from_secs(30),
-        shape: if ws.kind == super::CliKind::Claude {
-            super::events::EventShape::ClaudeStreamJson
-        } else {
-            super::events::EventShape::MuseJson
+        shape: match ws.kind {
+            super::CliKind::Claude => super::events::EventShape::ClaudeStreamJson,
+            super::CliKind::Gemini => super::events::EventShape::GeminiStreamJson,
+            super::CliKind::Qwen => super::events::EventShape::QwenStreamJson,
+            _ => super::events::EventShape::MuseJson,
         },
         tx,
         key: crate::config::ApiKey::new(String::new()),
@@ -221,6 +222,9 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
     }
     let mut inventory = claude_inventory.then(super::events::ClaudeInventory::default);
     let mut redactor = stream.map(|s| crate::config::StreamingRedactor::new(&[&s.key, &s.oauth]));
+    let mut echo = stream
+        .filter(|s| s.shape == super::events::EventShape::GeminiStreamJson)
+        .map(|_| UserEcho::default());
     let mut block = [0; 8192];
     let mut pending = Vec::new();
     loop {
@@ -231,15 +235,29 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
         } else {
             r.read(&mut block).await?
         };
-        if data.len() + n > 32 * 1024 * 1024 {
+        // Gemini echoes the whole prompt as one event line, far over the
+        // event cap for a multi-megabyte pack; drop it before it is buffered.
+        let kept: std::borrow::Cow<[u8]> = match &mut echo {
+            Some(echo) => {
+                let mut out = Vec::new();
+                if n == 0 {
+                    echo.finish(&mut out);
+                } else {
+                    echo.feed(&block[..n], &mut out);
+                }
+                out.into()
+            }
+            None => (&block[..n]).into(),
+        };
+        if data.len() + kept.len() > 32 * 1024 * 1024 {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 "stdout cap",
             ));
         }
-        data.extend_from_slice(&block[..n]);
+        data.extend_from_slice(&kept);
         if inventory.is_some() || stream.is_some_and(|s| s.shape.streams()) {
-            pending.extend_from_slice(&block[..n]);
+            pending.extend_from_slice(&kept);
             while let Some(end) = pending.iter().position(|b| *b == b'\n') {
                 if end > 1024 * 1024 {
                     return Err(std::io::Error::new(
@@ -277,6 +295,71 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
                 let _ = stream.tx.send(redactor.finish());
             }
             return Ok(());
+        }
+    }
+}
+/// Drops Gemini's `role: user` echo line without buffering it. Each line is
+/// decided from its first bytes, so memory stays bounded for any prompt size.
+#[derive(Default)]
+struct UserEcho {
+    head: Vec<u8>,
+    state: EchoState,
+}
+#[derive(Default, PartialEq)]
+enum EchoState {
+    #[default]
+    Undecided,
+    Pass,
+    Skip,
+}
+const ECHO_HEAD: usize = 160;
+impl UserEcho {
+    fn decide(&mut self, out: &mut Vec<u8>) {
+        let head = std::mem::take(&mut self.head);
+        // Whitespace-insensitive: only the first keys are inspected.
+        let compact: Vec<u8> = head.iter().copied().filter(|b| *b != b' ').collect();
+        let echo = compact.starts_with(br#"{"type":"message","#)
+            && compact.windows(13).any(|w| w == br#""role":"user""#);
+        if echo {
+            self.state = EchoState::Skip;
+        } else {
+            out.extend_from_slice(&head);
+            self.state = EchoState::Pass;
+        }
+    }
+    fn feed(&mut self, bytes: &[u8], out: &mut Vec<u8>) {
+        for &b in bytes {
+            match self.state {
+                EchoState::Undecided => {
+                    self.head.push(b);
+                    if b == b'\n' {
+                        self.decide(out);
+                        // A short line was decided at its newline: the line is over.
+                        if self.state == EchoState::Skip {
+                            self.head.clear();
+                        }
+                        self.state = EchoState::Undecided;
+                    } else if self.head.len() == ECHO_HEAD {
+                        self.decide(out);
+                    }
+                }
+                EchoState::Pass => {
+                    out.push(b);
+                    if b == b'\n' {
+                        self.state = EchoState::Undecided;
+                    }
+                }
+                EchoState::Skip => {
+                    if b == b'\n' {
+                        self.state = EchoState::Undecided;
+                    }
+                }
+            }
+        }
+    }
+    fn finish(&mut self, out: &mut Vec<u8>) {
+        if self.state == EchoState::Undecided {
+            out.append(&mut self.head);
         }
     }
 }
@@ -453,6 +536,10 @@ pub(crate) async fn call_tracked(
                 super::events::EventShape::MuseJson
             } else if call.kind == super::CliKind::Claude {
                 super::events::EventShape::ClaudeStreamJson
+            } else if call.kind == super::CliKind::Gemini {
+                super::events::EventShape::GeminiStreamJson
+            } else if call.kind == super::CliKind::Qwen {
+                super::events::EventShape::QwenStreamJson
             } else {
                 super::events::EventShape::CodexJson
             };
@@ -488,7 +575,11 @@ pub(crate) async fn call_tracked(
             let stderr = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stderr)));
             let raw = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stdout)));
             if !output.status.success() {
-                let diagnostic = if call.kind == super::CliKind::Claude { claude_diagnostic(&stderr, &raw) } else { stderr.clone() };
+                let diagnostic = match call.kind {
+                    super::CliKind::Claude => claude_diagnostic(&stderr, &raw),
+                    super::CliKind::Gemini | super::CliKind::Qwen => stream_diagnostic(stream.shape, &stderr, &raw),
+                    _ => stderr.clone(),
+                };
                 let outcome = super::health::classify(call.kind, output.status.code(), &diagnostic);
                 return Err(workspace::Error::new(outcome, if diagnostic.trim().is_empty() { format!("CLI exited with status {:?}; inspect login or quota before trying again", output.status.code()) } else { diagnostic }));
             }
@@ -499,6 +590,7 @@ pub(crate) async fn call_tracked(
             };
             let mut usage = None;
             let mut served_model = call.model.clone();
+            let mut terminal = false;
             for raw in raw.lines().filter(|_| stream.shape.streams()) {
                 if let Some(p) = super::events::line(stream.shape, raw) {
                     if p.tool_call {
@@ -514,11 +606,16 @@ pub(crate) async fn call_tracked(
                         ));
                     }
                     text.push_str(&p.text);
+                    terminal |= p.terminal;
                     if p.usage.is_some() { usage = p.usage; }
                     if p.served_model.is_some() { served_model = p.served_model; }
                 }
             }
             reported_usage = usage.clone();
+            // A zero exit without the terminal success event may be a truncated stream.
+            if matches!(stream.shape, super::events::EventShape::GeminiStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
+                return Err(workspace::Error::new(CliOutcome::Protocol, "The CLI stream ended without a final result"));
+            }
             let extracted = super::extract::answer(&text, &nonce);
             if let Some(framing) = &framing { framing.store(if extracted.is_ok() { 1 } else { 2 }, std::sync::atomic::Ordering::SeqCst); }
             let text = extracted.map_err(|o| {
@@ -562,6 +659,18 @@ pub(crate) async fn call_tracked(
             }
         }
     }
+}
+/// Failure text for kinds whose stdout carries the error: stderr plus each
+/// parsed error event, never assistant text.
+fn stream_diagnostic(shape: super::events::EventShape, stderr: &str, raw: &str) -> String {
+    let mut diagnostic = stderr.to_owned();
+    for line in raw.lines() {
+        if let Some(error) = super::events::line(shape, line).and_then(|p| p.error) {
+            diagnostic.push('\n');
+            diagnostic.push_str(&error);
+        }
+    }
+    diagnostic
 }
 pub(super) fn claude_diagnostic(stderr: &str, raw: &str) -> String {
     let mut diagnostic = stderr.to_owned();
@@ -2807,6 +2916,165 @@ pub(crate) mod writer_tests {
             "synthetic-plan-token".into(),
         );
         (call, settings, env)
+    }
+    fn gemini_fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+    ) {
+        let (mut call, settings, env) = fixture(t, mode);
+        call.kind = CliKind::Gemini;
+        call.pin.version = "0.73.0".into();
+        call.model = Some("gemini-3.8-flash".into());
+        call.budget = Duration::from_secs(30);
+        let login = std::path::PathBuf::from(&env["HOME"]).join(".gemini");
+        std::fs::create_dir_all(&login).unwrap();
+        crate::config::write_private(&login.join("oauth_creds.json"), "{}").unwrap();
+        crate::config::write_private(&login.join("google_accounts.json"), "{}").unwrap();
+        (call, settings, env)
+    }
+    fn qwen_fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+    ) {
+        let (mut call, settings, env) = fixture(t, mode);
+        call.kind = CliKind::Qwen;
+        call.pin.version = "0.29.10".into();
+        let login = std::path::PathBuf::from(&env["HOME"]).join(".qwen");
+        std::fs::create_dir_all(&login).unwrap();
+        crate::config::write_private(&login.join("subscription_credentials.json"), "{}").unwrap();
+        (call, settings, env)
+    }
+    fn spawns(t: &std::path::Path) -> usize {
+        std::fs::read_to_string(t.join("fixture/spawns")).map_or(0, |text| text.lines().count())
+    }
+    #[tokio::test]
+    async fn gemini_multi_megabyte_stdin_passes_whole_and_its_echo_never_hits_the_event_cap() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = gemini_fixture(t.path(), "gemini-ok");
+        // Unicode-heavy filler: the echoed JSON line is also larger than the pack.
+        let pack = "evidence café ✓ \"quoted\"\n".repeat(110_000);
+        assert!(pack.len() > 2_500_000);
+        let done = invoke(&call, &settings, &env, Some(&pack)).await.unwrap();
+        assert_eq!(done.text, "A synthetic PRD with Unicode: café.");
+        let usage = done.usage.unwrap();
+        assert_eq!(usage.prompt_tokens, Some(10));
+        assert_eq!(usage.cache.unwrap().read, Some(4));
+        let seen: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(t.path().join("fixture/assert.json")).unwrap())
+                .unwrap();
+        assert!(seen["stdin_bytes"].as_u64().unwrap() > pack.len() as u64);
+        // Every byte of the pack reached the CLI through stdin, none through argv.
+        assert!(seen["stdin"].as_str().unwrap().contains(&pack));
+        assert!(
+            seen["argv"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|a| a.as_str().unwrap().len() < 200)
+        );
+        assert_eq!(spawns(t.path()), 1);
+    }
+    #[tokio::test]
+    async fn gemini_stream_failures_map_to_the_right_outcome_with_one_spawn() {
+        for (mode, outcome) in [
+            ("gemini-tool", CliOutcome::Safety),
+            ("gemini-unknown-event", CliOutcome::Protocol),
+            ("gemini-no-result", CliOutcome::Protocol),
+            ("gemini-eventcap", CliOutcome::Protocol),
+            ("gemini-quota", CliOutcome::Quota),
+            ("gemini-error", CliOutcome::Failed(1)),
+        ] {
+            let t = workspace::test_dir();
+            let (call, settings, env) = gemini_fixture(t.path(), mode);
+            let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+            assert_eq!(
+                error.cli,
+                Some(outcome.clone()),
+                "{mode}: {}",
+                error.message
+            );
+            assert_eq!(spawns(t.path()), 1, "{mode}");
+            // Quota and refusals never retry; only Timeout and unknown exits may.
+            assert_eq!(
+                crate::cli_seats::health::retryable(&outcome),
+                matches!(outcome, CliOutcome::Failed(_)),
+                "{mode}"
+            );
+        }
+    }
+    #[tokio::test]
+    async fn gemini_tool_event_is_reaped_before_any_late_answer() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = gemini_fixture(t.path(), "gemini-tool");
+        let start = std::time::Instant::now();
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Safety));
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "killed, not waited out"
+        );
+        let root = std::path::PathBuf::from(&env["XDG_RUNTIME_DIR"]).join("squad-cli");
+        assert!(!root.exists() || std::fs::read_dir(root).unwrap().next().is_none());
+    }
+    #[test]
+    fn user_echo_filter_drops_only_user_messages_at_any_chunk_size() {
+        // Key order is the pinned CLI's: type, timestamp, role, content.
+        let echo = format!(
+            "{{\"type\":\"message\",\"timestamp\":\"t\",\"role\":\"user\",\"content\":\"{}\"}}\n",
+            "é".repeat(5000)
+        );
+        let kept_a =
+            r#"{"type":"message","timestamp":"t","role":"assistant","content":"hi","delta":true}"#;
+        let kept_b = r#"{"type":"init","timestamp":"t","session_id":"s","model":"m"}"#;
+        // A short user line decided at its newline, and a line shorter than the head window.
+        let short = "{\"type\":\"message\",\"role\":\"user\"}\n";
+        let input = format!("{kept_b}\n{echo}{short}{kept_a}\n{echo}");
+        let expected = format!("{kept_b}\n{kept_a}\n");
+        for chunk in [1, 7, 159, 160, 161, 8192, input.len()] {
+            let mut filter = UserEcho::default();
+            let mut out = Vec::new();
+            for piece in input.as_bytes().chunks(chunk) {
+                filter.feed(piece, &mut out);
+            }
+            filter.finish(&mut out);
+            assert_eq!(String::from_utf8(out).unwrap(), expected, "chunk {chunk}");
+        }
+        // A user echo with no trailing newline, and an unterminated pass-through line.
+        let mut filter = UserEcho::default();
+        let mut out = Vec::new();
+        filter.feed(kept_b.as_bytes(), &mut out);
+        filter.finish(&mut out);
+        assert_eq!(String::from_utf8(out).unwrap(), kept_b);
+    }
+    #[tokio::test]
+    async fn qwen_exit_55_is_classified_by_cause_never_as_quota() {
+        for (mode, outcome) in [
+            ("qwen-exit55-tool", CliOutcome::Safety),
+            ("qwen-exit55-wall", CliOutcome::Timeout),
+            ("qwen-exit55-other", CliOutcome::Protocol),
+            ("qwen-tool", CliOutcome::Safety),
+        ] {
+            let t = workspace::test_dir();
+            let (call, settings, env) = qwen_fixture(t.path(), mode);
+            let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+            assert_eq!(error.cli, Some(outcome), "{mode}: {}", error.message);
+            assert_ne!(error.cli, Some(CliOutcome::Quota));
+            assert_eq!(spawns(t.path()), 1, "{mode}: one spawn, no hidden retry");
+        }
+        let t = workspace::test_dir();
+        let (call, settings, env) = qwen_fixture(t.path(), "qwen-ok");
+        assert_eq!(
+            invoke(&call, &settings, &env, None).await.unwrap().text,
+            "A synthetic PRD with Unicode: café."
+        );
     }
     #[tokio::test]
     async fn claude_confirmation_precedes_admission_without_credentials() {

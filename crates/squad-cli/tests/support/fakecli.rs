@@ -13,6 +13,8 @@ ROOT = __ROOT__
 MODE = __MODE__
 MUSE = MODE.startswith('muse-')
 CLAUDE = MODE.startswith('claude-')
+GEMINI = MODE.startswith('gemini-')
+QWEN = MODE.startswith('qwen-')
 BEHAVIOR = MODE[5:] if MUSE else MODE
 args = sys.argv[1:]
 if args == ['doctor']:
@@ -33,10 +35,16 @@ if args == ['doctor']:
 if MODE == 'claude-doctor-applied':
     open(ROOT+'/outside-canary','w').write('SessionStart would execute')
 if args == ['--version']:
-    print('2.1.346 (Claude Code)' if CLAUDE else 'synthetic-1'); sys.exit(0)
+    print('2.1.346 (Claude Code)' if CLAUDE else '0.73.0' if GEMINI else '0.29.10' if QWEN else 'synthetic-1'); sys.exit(0)
+if GEMINI and args == ['--list-models']:
+    print(__GEMINI_LIST__); sys.exit(0)
 if args in (['auth', 'status', '--json'], ['auth', 'status']):
     print(json.dumps({'loggedIn':True,'authMethod':'oauth_token','apiProvider':'firstParty','forcedLoginMethod':'claudeai'})); sys.exit(0)
 if args == ['--help']:
+    if GEMINI:
+        print(__GEMINI_FLAGS__); sys.exit(0)
+    if QWEN:
+        print(__QWEN_FLAGS__); sys.exit(0)
     if CLAUDE:
         print(__CLAUDE_FLAGS__); sys.exit(0)
     print('--disable --sandbox --skip-git-repo-check --ephemeral --ignore-rules --json --disable-shell --disable-write --contributor-mode'); sys.exit(0)
@@ -125,7 +133,32 @@ elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANS
 if BEHAVIOR == 'late':
     payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
-if CLAUDE:
+if GEMINI:
+    ts = '2026-12-14T00:00:00.000Z'
+    print(json.dumps({'type':'init','timestamp':ts,'session_id':'s','model':'gemini-test'}),flush=True)
+    # The real CLI echoes the whole prompt as one event line, however large.
+    print(json.dumps({'type':'message','timestamp':ts,'role':'user','content':text}),flush=True)
+    if MODE == 'gemini-tool':
+        print(json.dumps({'type':'tool_use','timestamp':ts,'tool_name':'write_file','tool_id':'t','parameters':{}}),flush=True); time.sleep(30)
+    if MODE == 'gemini-eventcap': print(json.dumps({'type':'message','timestamp':ts,'role':'assistant','content':'x'*(1024*1024+10),'delta':True}),flush=True); time.sleep(30)
+    if MODE == 'gemini-unknown-event': print(json.dumps({'type':'mystery','timestamp':ts}),flush=True)
+    if MODE in ['gemini-error','gemini-quota']:
+        message = '[API Error: You have exhausted your capacity on this model. Your quota will reset after 2h.]' if MODE == 'gemini-quota' else '[API Error: The GenerateContentRequest proto is invalid]'
+        print(json.dumps({'type':'result','timestamp':ts,'status':'error','error':{'type':'Error','message':message},'stats':{}}),flush=True); sys.exit(1)
+    chunks = [answer[:len(answer)//2], answer[len(answer)//2:]]
+    for chunk in chunks: print(json.dumps({'type':'message','timestamp':ts,'role':'assistant','content':chunk,'delta':True}),flush=True)
+    if MODE != 'gemini-no-result':
+        print(json.dumps({'type':'result','timestamp':ts,'status':'success','stats':{'total_tokens':30,'input_tokens':10,'output_tokens':20,'cached':4,'tool_calls':0}}),flush=True)
+elif QWEN:
+    if MODE == 'qwen-exit55-tool': print('Run aborted: tool-call budget of 0 exceeded (--max-tool-calls); observed 1.',file=sys.stderr); sys.exit(55)
+    if MODE == 'qwen-exit55-wall': print('Run aborted: wall-clock budget of 90s exceeded (--max-wall-time).',file=sys.stderr); sys.exit(55)
+    if MODE == 'qwen-exit55-other': print('quota exceeded; usage limit reached',file=sys.stderr); sys.exit(55)
+    print(json.dumps({'type':'system','subtype':'init','model':'qwen-test'}),flush=True)
+    if MODE == 'qwen-tool':
+        print(json.dumps({'type':'stream_event','event':{'type':'content_block_start','content_block':{'type':'tool_use'}}}),flush=True); time.sleep(30)
+    print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':answer}}}),flush=True)
+    print(json.dumps({'type':'result','subtype':'success','is_error':False,'num_turns':1,'usage':{'input_tokens':10,'output_tokens':20}}),flush=True)
+elif CLAUDE:
     import pathlib
     with open(ROOT+'/leader','w') as f: f.write(str(os.getpid()))
     if MODE.startswith('claude-remote'):
@@ -167,6 +200,21 @@ with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
             &serde_json::to_string(dir.to_str().unwrap()).unwrap(),
         )
         .replace("__MODE__", &serde_json::to_string(mode).unwrap())
+        .replace(
+            "__GEMINI_FLAGS__",
+            &serde_json::to_string(include_str!("../fixtures/cli/gemini/0.73.0/help.txt")).unwrap(),
+        )
+        .replace(
+            "__GEMINI_LIST__",
+            &serde_json::to_string(include_str!(
+                "../fixtures/cli/gemini/0.73.0/list-models.txt"
+            ))
+            .unwrap(),
+        )
+        .replace(
+            "__QWEN_FLAGS__",
+            &serde_json::to_string(include_str!("../fixtures/cli/qwen/0.29.10/help.txt")).unwrap(),
+        )
         .replace(
             "__CLAUDE_FLAGS__",
             &serde_json::to_string(include_str!("../fixtures/cli/claude/2.1.346/help.txt"))

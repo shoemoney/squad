@@ -14,6 +14,7 @@ const MUSE_PROFILE: &str = include_str!("profiles/muse.json");
 const KIMI_CONFIG_PROFILE: &str = include_str!("profiles/kimi.toml");
 const KIMI_AGENT_PROFILE: &str = include_str!("profiles/kimi-agent.yaml");
 const GEMINI_PROFILE: &str = include_str!("profiles/gemini.json");
+const GEMINI_POLICY: &str = include_str!("profiles/gemini-deny-all.toml");
 
 #[derive(Debug)]
 pub struct Error {
@@ -830,6 +831,9 @@ impl Workspace {
             write(&self.dir.join("agent.yaml"), KIMI_AGENT_PROFILE)?;
             private_dir(&self.dir.join("empty"))?;
         }
+        if self.kind == CliKind::Gemini {
+            write(&self.dir.join("deny-all.toml"), GEMINI_POLICY)?;
+        }
         if matches!(self.kind, CliKind::Gemini | CliKind::Qwen) {
             write(&self.home.join("system-settings.json"), "{}")?;
             write(&self.home.join("system-defaults.json"), "{}")?;
@@ -1180,7 +1184,7 @@ mod tests {
                             "advanced": {"ignoreLocalEnv":true, "autoConfigureMemory":false},
                             "security": {"auth":{"selectedType":"oauth-personal", "enforcedType":"oauth-personal"}},
                             "billing":{"overageStrategy":"never"},
-                            "tools":{"core":[],"useRipgrep":false},
+                            "tools":{"useRipgrep":false},
                             "hooksConfig":{"enabled":false}, "skills":{"enabled":false},
                             "experimental":{"enableAgents":false,"autoMemory":false},
                             "ide":{"enabled":false}, "privacy":{"usageStatisticsEnabled":false},
@@ -1206,7 +1210,22 @@ mod tests {
                         assert_eq!(v.pointer(p), Some(&serde_json::json!(false)), "{p}");
                     }
                     assert_eq!(v["advanced"]["ignoreLocalEnv"], true);
-                    assert_eq!(v["tools"]["core"], serde_json::json!([]));
+                    // An empty tool list makes Gemini CLI 0.73.0 send an invalid
+                    // request, so tools are refused by the deny-all policy instead.
+                    assert!(v["tools"].get("core").is_none());
+                    let policy = fs::read_to_string(w.dir.join("deny-all.toml")).unwrap();
+                    assert!(policy.contains("toolName = \"*\""));
+                    assert!(policy.contains("argsPattern"));
+                    assert!(policy.contains("decision = \"deny\""));
+                    assert_eq!(
+                        fs::metadata(w.dir.join("deny-all.toml"))
+                            .unwrap()
+                            .permissions()
+                            .mode()
+                            & 0o777,
+                        0o600
+                    );
+                    assert_eq!(e["GEMINI_CLI_TRUST_WORKSPACE"], "true");
                     assert_eq!(v["billing"]["overageStrategy"], "never");
                     assert_eq!(v["security"]["auth"]["enforcedType"], "oauth-personal");
                 }

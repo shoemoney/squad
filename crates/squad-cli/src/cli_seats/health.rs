@@ -119,19 +119,32 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
         return CliOutcome::Quota;
     }
     if kind == CliKind::Qwen && code == Some(55) {
-        return if s.contains("tool") && (s.contains("cap") || s.contains("max-tool")) {
+        // Wording from the pinned 0.29.10 bundle (FatalBudgetExceededError):
+        //   Run aborted: tool-call budget of N exceeded (--max-tool-calls); observed M.
+        //   Run aborted: wall-clock budget of Ns exceeded (--max-wall-time).
+        // Never quota: a budget abort says nothing about the plan.
+        return if s.contains("tool-call budget") && s.contains("(--max-tool-calls)") {
             CliOutcome::Safety
-        } else if s.contains("wall-time") || s.contains("wall time") {
+        } else if s.contains("wall-clock budget") && s.contains("(--max-wall-time)") {
             CliOutcome::Timeout
         } else {
             CliOutcome::Protocol
         };
+    }
+    if kind == CliKind::Gemini
+        && (s.contains("resource_exhausted")
+            || s.contains("exhausted your capacity")
+            || s.contains("too many requests"))
+    {
+        return CliOutcome::Quota;
     }
     if s.contains("quota") || s.contains("rate limit") || s.contains("usage limit") {
         CliOutcome::Quota
     } else if s.contains("not logged in")
         || s.contains("logged out")
         || s.contains("login required")
+        || s.contains("manual authorization is required")
+        || s.contains("no auth type is selected")
     {
         CliOutcome::LoggedOut
     } else if s.contains("context length") || s.contains("prompt too long") {
@@ -156,6 +169,18 @@ pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
         } else {
             Auth::Unknown
         };
+    }
+    // Gemini's status probe is `--list-models`, which authenticates before it
+    // lists. The owned profile enforces oauth-personal and the child env has no
+    // API key variable, so a listing can only come from the copied plan login.
+    if kind == CliKind::Gemini {
+        if text.starts_with("Available Gemini Models:") {
+            return Auth::Plan;
+        }
+        // The logged-out message names GEMINI_API_KEY; it is not API billing.
+        if text.contains("Manual authorization is required") {
+            return Auth::LoggedOut;
+        }
     }
     let s = text.to_ascii_lowercase();
     if s.contains("not logged in") || s.contains("logged out") {
@@ -587,18 +612,59 @@ mod tests {
             classify(CliKind::Codex, Some(1), "quota exceeded"),
             CliOutcome::Quota
         );
+        // Exact wording from the pinned Qwen 0.29.10 bundle, plus lookalikes that
+        // must not be trusted: a budget abort is never quota.
+        for (stderr, outcome) in [
+            (
+                "Run aborted: tool-call budget of 0 exceeded (--max-tool-calls); observed 1.",
+                CliOutcome::Safety,
+            ),
+            (
+                "Run aborted: wall-clock budget of 90s exceeded (--max-wall-time).",
+                CliOutcome::Timeout,
+            ),
+            ("quota", CliOutcome::Protocol),
+            ("tool cap", CliOutcome::Protocol),
+            ("wall-time", CliOutcome::Protocol),
+            (
+                "Run aborted: wall-clock budget exceeded; your quota is gone",
+                CliOutcome::Protocol,
+            ),
+        ] {
+            assert_eq!(
+                classify(CliKind::Qwen, Some(55), stderr),
+                outcome,
+                "{stderr}"
+            );
+        }
+        assert!(retryable(&CliOutcome::Timeout));
+        assert!(!retryable(&CliOutcome::Safety) && !retryable(&CliOutcome::Protocol));
+    }
+    #[test]
+    fn gemini_recorded_wording_classifies_auth_quota_and_plan() {
+        let logged_out = include_str!("../../tests/fixtures/cli/gemini/0.73.0/logged-out.txt");
         assert_eq!(
-            classify(CliKind::Qwen, Some(55), "tool cap"),
-            CliOutcome::Safety
+            classify(CliKind::Gemini, Some(42), logged_out),
+            CliOutcome::LoggedOut
         );
         assert_eq!(
-            classify(CliKind::Qwen, Some(55), "wall-time"),
-            CliOutcome::Timeout
+            auth_from_status(CliKind::Gemini, logged_out),
+            Auth::LoggedOut
         );
+        let listing = include_str!("../../tests/fixtures/cli/gemini/0.73.0/list-models.txt");
+        assert_eq!(auth_from_status(CliKind::Gemini, listing), Auth::Plan);
         assert_eq!(
-            classify(CliKind::Qwen, Some(55), "quota"),
-            CliOutcome::Protocol
+            auth_from_status(CliKind::Gemini, "Available models"),
+            Auth::Unknown
         );
+        for text in [
+            "[API Error: You have exhausted your capacity on this model. Your quota will reset after 2h.]",
+            "RESOURCE_EXHAUSTED: Quota exceeded for quota metric",
+        ] {
+            let outcome = classify(CliKind::Gemini, Some(1), text);
+            assert_eq!(outcome, CliOutcome::Quota);
+            assert!(!retryable(&outcome));
+        }
     }
 }
 
