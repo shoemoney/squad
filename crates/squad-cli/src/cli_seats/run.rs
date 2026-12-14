@@ -2343,7 +2343,8 @@ pub(crate) mod writer_tests {
             _ = async { while !spawns.exists() { tokio::time::sleep(Duration::from_millis(5)).await; } } => {}
         }
         cancel.cancel();
-        assert_eq!(work.await.unwrap_err().outcome, CliOutcome::Cancelled);
+        let error = work.await.unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Cancelled, "{error:?}");
         assert!(!t.path().join("seats.env").exists());
         let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
         assert!(std::fs::read_dir(root).unwrap().next().is_none());
