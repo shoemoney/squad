@@ -244,7 +244,8 @@ impl Shared {
         if kind == CliKind::Claude
             && (matches!(
                 outcome,
-                CliOutcome::Unconfirmed
+                CliOutcome::Missing
+                    | CliOutcome::Unconfirmed
                     | CliOutcome::Unproven
                     | CliOutcome::LoggedOut
                     | CliOutcome::AuthUnknown

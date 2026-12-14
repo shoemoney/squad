@@ -290,3 +290,8 @@ cargo nextest run --workspace
 Earlier versions had many more features (modes, `run plan`, sessions). The MCP server is back, rebuilt on this engine. They were removed on purpose and live in git history on the branch `archive/full-squad-1.0`; `docs/steps/parked.md` lists what to bring back. The plan for this version is in `docs/steps/step-1.md`.
 
 License: Apache-2.0.
+
+Claude seat diagnostics identify missing tokens/binaries, pin updates and managed
+settings separately. `squad doctor --seats` also warns when a lowered leader cap
+cannot fit the default combine; retrying an inconclusive account check keeps a
+priced OpenRouter fallback available. See [CLI seats](docs/cli-seats.md).

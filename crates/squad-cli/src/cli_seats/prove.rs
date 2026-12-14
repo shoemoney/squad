@@ -1920,8 +1920,18 @@ mod local_admission_tests {
             Ok(_) => panic!("stored login admitted"),
             Err(error) => error,
         };
-        assert_eq!(error.outcome, CliOutcome::NotAdmitted);
+        assert_eq!(
+            error.outcome,
+            if cfg!(target_os = "linux") {
+                CliOutcome::LoggedOut
+            } else {
+                CliOutcome::NotAdmitted
+            }
+        );
         assert!(error.message.contains("unavailable"));
+        if cfg!(target_os = "linux") {
+            assert!(error.message.contains("CLAUDE_CODE_OAUTH_TOKEN is missing"));
+        }
         assert!(error.message.contains("Back"));
         assert!(error.message.contains("recommended"));
         assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);

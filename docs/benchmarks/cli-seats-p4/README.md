@@ -6,7 +6,26 @@ reports no server-managed settings. This r6 V1 gate replaces r5's option (c)
 exclusion for this narrow mode. Every other mode or preflight outcome keeps the
 fail-closed exclusion. V2 direct HTTP fetching is not shipped.
 
-## Current admission evidence (r6)
+## Current admission evidence (r8)
+
+Current native evidence is `/data/cache/cli-seats/evidence-p4/r8/` on dev3:
+five-step production smoke and a 16-section, 5,435-word Opus combine (13 real
+Claude invocations total, zero Muse turns and $0 OpenRouter). r9 contains offline
+fixes and corrected metrics only; it makes no new native execution claim.
+Accepted system subtypes are `init`, `status`, `thinking_tokens`, and
+`ui_invalidate` only for `event: "ui.render"`, each with validated observed fields.
+`hook_*`, unknown subtypes and unknown fields refuse. Init execution inventories
+are checked independently. Policy limits allow known `restrictions`,
+`compliance_taints` and `monitoring_notice` classes; `defaults` allows only absent
+or false `remote_control_at_startup`. Unknown classes or defaults refuse.
+Tokenless `--version` confirmation establishes the pin without admission or policy
+fetching. Later probes/models require a successful non-interactive doctor
+preflight with the unique no-managed-settings diagnostic; unknown results refuse.
+A could-not-check outcome can mean a temporary failure or a Team/Enterprise
+account with admin-managed settings. The first retry is recommended; after an
+inconclusive retry for the same seat in this session, OpenRouter is recommended.
+
+## Historical doctor qualification (r6)
 
 Raw sanitized evidence on dev3: `/data/cache/cli-seats/evidence-p4/r6/`.
 
@@ -23,13 +42,13 @@ successful exit admits the next model/probe. Applied settings (including a
 SessionStart canary), failed/skipped/unparseable/timeout outcomes refuse before
 dispatch in adversarial tests covering both paths. During/after-spawn remote
 checks retain the settle rule. Known `policy_limits` classes are restrictions,
-not execution surfaces; any values pass, unknown top-level keys fail. The
+not execution surfaces; defaults permit only absent/false remote_control_at_startup; unknown defaults/top-level keys fail. The
 [official contract](https://code.claude.com/docs/en/server-managed-settings)
 limits server-managed delivery to Teams/Enterprise, supports OAuth tokens and
 applies approval-requiring settings in `-p` runs. Managed accounts remain held.
 
 The r6 real check passed: live help flags, live plan authentication and one
-production Opus combine with valid framing, all 13 sections and 5,967 PRD words.
+production Opus combine with valid framing, 16 sections and 5,967 PRD words (counts re-derived from the saved PRD in r9).
 New resource use: **9/10 real Claude invocations** (five doctors, live help,
 live auth status, one hook-positive model control and one combine), **0 Muse
 turns**, **$0 OpenRouter**. Linux gates: fmt/Clippy clean, Nextest 955 passed,

@@ -37,3 +37,21 @@ evidence, post-fetch Safety checks and stricter admission; see docs/cli-seats.md
 with the observed benign pre-init UI invalidation event. Its source note explicitly
 records the composition and native hashes. Regression coverage admits only the
 observed inert system fields and refuses both hook subtypes and unseen names.
+
+
+Current native evidence is `/data/cache/cli-seats/evidence-p4/r8/` on dev3:
+five-step production smoke and a 16-section, 5,435-word Opus combine (13 real
+Claude invocations total, zero Muse turns and $0 OpenRouter). r9 contains offline
+fixes and corrected metrics only; it makes no new native execution claim.
+Accepted system subtypes are `init`, `status`, `thinking_tokens`, and
+`ui_invalidate` only for `event: "ui.render"`, each with validated observed fields.
+`hook_*`, unknown subtypes and unknown fields refuse. Init execution inventories
+are checked independently. Policy limits allow known `restrictions`,
+`compliance_taints` and `monitoring_notice` classes; `defaults` allows only absent
+or false `remote_control_at_startup`. Unknown classes or defaults refuse.
+Tokenless `--version` confirmation establishes the pin without admission or policy
+fetching. Later probes/models require a successful non-interactive doctor
+preflight with the unique no-managed-settings diagnostic; unknown results refuse.
+A could-not-check outcome can mean a temporary failure or a Team/Enterprise
+account with admin-managed settings. The first retry is recommended; after an
+inconclusive retry for the same seat in this session, OpenRouter is recommended.

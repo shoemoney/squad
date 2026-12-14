@@ -6,14 +6,17 @@ pub fn detail(outcome: &CliOutcome, linux: bool) -> &'static str {
         return "Claude seats are not available on this OS. Keep OpenRouter (recommended), show the guide, or Back.";
     }
     match outcome {
+        CliOutcome::Missing => {
+            "Claude binary is missing. Install Claude Code, then confirm its binary path (recommended), keep OpenRouter, or Back."
+        }
         CliOutcome::Unconfirmed | CliOutcome::Unproven => {
             "The installed version differs from the qualified native 2.1.346 build; Claude may have auto-updated. Keep OpenRouter (recommended), confirm another binary path, or Back."
         }
         CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::ApiBilling => {
-            "Claude plan token is missing or unusable. Run claude setup-token, set CLAUDE_CODE_OAUTH_TOKEN in the environment that starts Squad, then restart Squad (recommended). Keep OpenRouter, or Back."
+            "CLAUDE_CODE_OAUTH_TOKEN is missing or unusable. Run claude setup-token, set CLAUDE_CODE_OAUTH_TOKEN in the environment that starts Squad, then restart Squad (recommended). Keep OpenRouter, or Back."
         }
         CliOutcome::DoctorUnknown => {
-            "Could not check this account for admin-managed settings (inconclusive doctor result). Try again (recommended), keep OpenRouter, or Back."
+            "Could not check this account: temporary check failure, or an account with admin-managed settings on a Team/Enterprise plan. Try again (recommended), keep OpenRouter, or Back."
         }
         CliOutcome::ManagedSettings => {
             "This account has admin-managed settings; seats cannot run for it. Keep OpenRouter (recommended), show the guide, or Back."
@@ -31,7 +34,6 @@ pub fn specialized(outcome: &CliOutcome, linux: bool) -> bool {
                 | CliOutcome::NotAdmitted
                 | CliOutcome::Unconfirmed
                 | CliOutcome::Unproven
-                | CliOutcome::BadFlags
                 | CliOutcome::LoggedOut
                 | CliOutcome::AuthUnknown
                 | CliOutcome::ApiBilling
@@ -42,16 +44,14 @@ pub fn specialized(outcome: &CliOutcome, linux: bool) -> bool {
 pub fn options(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<String> {
     let router = "Use this seat's OpenRouter model (price shown next) (recommended)";
     let mut options = if !linux {
-        vec![
-            router,
-            "Claude seats are not available here yet (show guide)",
-        ]
+        vec![router, "Claude isolation requirements (show guide)"]
     } else {
         match outcome {
             CliOutcome::DoctorUnknown => vec![
                 "Try again (recommended)",
                 "Use this seat's OpenRouter model (price shown next)",
             ],
+            CliOutcome::Missing => vec![router, "Install Claude Code, then confirm the CLI path"],
             CliOutcome::Unconfirmed | CliOutcome::Unproven => {
                 vec![router, "Confirm another binary path"]
             }
@@ -59,10 +59,7 @@ pub fn options(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<String> {
                 "Sign in with your plan (show setup-token guide; recommended)",
                 "Use this seat's OpenRouter model (price shown next)",
             ],
-            _ => vec![
-                router,
-                "Claude seats are not available here yet (show guide)",
-            ],
+            _ => vec![router, "Claude isolation requirements (show guide)"],
         }
     }
     .into_iter()
@@ -74,9 +71,73 @@ pub fn options(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<String> {
     options.push("Back".into());
     options
 }
+/// Actionable diagnostics for a command-line user (there is no Back screen).
+pub fn cli_detail(outcome: &CliOutcome, linux: bool) -> String {
+    cli_text(detail(outcome, linux))
+}
+pub fn cli_text(text: &str) -> String {
+    text.replace("show the isolation guide", "read docs/cli-seats.md")
+        .replace("show the guide", "read docs/cli-seats.md")
+        .replace("or Back", "or exit doctor")
+        .replace("return Back", "exit doctor")
+        .replace(
+            "confirm another binary path",
+            "install/confirm the qualified Claude binary path, then run squad doctor --seats",
+        )
+        .replace(
+            "Try again (recommended)",
+            "run squad doctor --seats again (recommended)",
+        )
+}
+
+/// Keep retry available, but recommend the priced fallback after an inconclusive retry.
+pub fn repeated_options(options: &mut [String]) {
+    for option in options.iter_mut() {
+        *option = option.replace(" (recommended)", "");
+        if option.contains("OpenRouter") {
+            option.push_str(" (recommended)");
+        }
+    }
+    options.sort_by_key(|o| !o.contains("(recommended)"));
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn missing_token_and_binary_have_actionable_distinct_labels() {
+        for (outcome, expected) in [
+            (CliOutcome::LoggedOut, "CLAUDE_CODE_OAUTH_TOKEN is missing"),
+            (CliOutcome::Missing, "binary is missing"),
+        ] {
+            let text = detail(&outcome, true);
+            assert!(text.contains(expected), "{text}");
+            assert!(!text.contains("not available here yet"));
+            assert!(
+                !options(&outcome, true, false)
+                    .join(" ")
+                    .contains("not available here yet")
+            );
+        }
+        let text = cli_detail(&CliOutcome::LoggedOut, true);
+        for step in [
+            "claude setup-token",
+            "environment that starts Squad",
+            "restart Squad",
+        ] {
+            assert!(text.contains(step));
+        }
+    }
+    #[test]
+    fn inconclusive_retries_recommend_router_but_preserve_retry() {
+        let text = detail(&CliOutcome::DoctorUnknown, true);
+        assert!(text.contains("temporary check failure") && text.contains("Team/Enterprise"));
+        let mut choices = options(&CliOutcome::DoctorUnknown, true, true);
+        assert_eq!(choices[0], "Try again (recommended)");
+        repeated_options(&mut choices);
+        assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
+        assert!(choices.iter().any(|c| c == "Try again"));
+        assert_eq!(choices.last().unwrap(), "Back");
+    }
     #[test]
     fn claude_recovery_text_and_options_follow_each_cause() {
         for (outcome, text, option) in [

@@ -293,51 +293,62 @@ pub(super) fn refuse_unadmitted_claude(kind: CliKind, settings: &CliSettings) ->
     }
     Ok(())
 }
-impl Workspace {
-    /// Remote policy is fetched even with safe-mode and user-only sources.
-    /// Empty settings and known capability-limit classes are the second layer.
-    pub(super) fn check_claude_remote_settings(&self) -> Result<(), Error> {
-        if self.kind != CliKind::Claude {
-            return Ok(());
-        }
-        for name in ["remote-settings.json", "policy-limits.json"] {
-            let path = self.home.join(".claude").join(name);
-            let metadata = match fs::symlink_metadata(&path) {
-                Ok(metadata) => metadata,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                Err(_) => {
-                    return Err(Error::new(
-                        CliOutcome::Safety,
-                        "Claude remote settings cannot be inspected; answer discarded",
-                    ));
-                }
-            };
-            let safe = metadata.is_file()
-                && metadata.len() <= 64 * 1024
-                && fs::read(&path)
-                    .ok()
-                    .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
-                    .is_some_and(|value| {
-                        value.as_object().is_some_and(|o| o.is_empty())
-                            || (name == "policy-limits.json" && inert_claude_limits(&value))
-                    });
-            if !safe {
+fn check_claude_remote_settings_at(kind: CliKind, home: &Path) -> Result<(), Error> {
+    if kind != CliKind::Claude {
+        return Ok(());
+    }
+    for name in ["remote-settings.json", "policy-limits.json"] {
+        let path = home.join(".claude").join(name);
+        let metadata = match fs::symlink_metadata(&path) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(_) => {
                 return Err(Error::new(
                     CliOutcome::Safety,
-                    "This account has admin-managed settings; seats cannot run for it. Next: keep OpenRouter (recommended), show the isolation guide, or Back.",
+                    "Claude remote settings cannot be inspected; answer discarded",
                 ));
             }
+        };
+        let safe = metadata.is_file()
+            && metadata.len() <= 64 * 1024
+            && fs::read(&path)
+                .ok()
+                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+                .is_some_and(|value| {
+                    value.as_object().is_some_and(|o| o.is_empty())
+                        || (name == "policy-limits.json" && inert_claude_limits(&value))
+                });
+        if !safe {
+            return Err(Error::new(
+                CliOutcome::Safety,
+                "This account has admin-managed settings; seats cannot run for it. Next: keep OpenRouter (recommended), show the isolation guide, or Back.",
+            ));
         }
-        Ok(())
     }
+    Ok(())
+}
 
+impl Workspace {
     /// Native uses O_TRUNC writes. Allow one bounded settle window before refusal.
     pub(super) async fn settled_claude_remote_settings(&self) -> Result<(), Error> {
-        if self.check_claude_remote_settings().is_ok() {
+        if self.check_claude_remote_settings_async().await.is_ok() {
             return Ok(());
         }
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        self.check_claude_remote_settings()
+        self.check_claude_remote_settings_async().await
+    }
+
+    async fn check_claude_remote_settings_async(&self) -> Result<(), Error> {
+        let kind = self.kind;
+        let home = self.home.clone();
+        tokio::task::spawn_blocking(move || check_claude_remote_settings_at(kind, &home))
+            .await
+            .map_err(|_| {
+                Error::new(
+                    CliOutcome::Safety,
+                    "Remote policy check task failed; answer discarded",
+                )
+            })?
     }
 
     pub async fn create(
@@ -364,8 +375,8 @@ impl Workspace {
             let synthetic = false;
             if !synthetic {
                 return Err(Error::new(
-                    CliOutcome::NotAdmitted,
-                    "Claude stored-login copy is unavailable. Run claude setup-token and set CLAUDE_CODE_OAUTH_TOKEN before restarting Squad (recommended), keep OpenRouter, or Back.",
+                    CliOutcome::LoggedOut,
+                    "CLAUDE_CODE_OAUTH_TOKEN is missing. Claude stored-login copy is unavailable. Run claude setup-token and set CLAUDE_CODE_OAUTH_TOKEN before restarting Squad (recommended), keep OpenRouter, or Back.",
                 ));
             }
         }

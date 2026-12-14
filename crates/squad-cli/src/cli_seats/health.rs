@@ -288,8 +288,16 @@ where
         return h;
     }
     let Some(integrity) = detect::Integrity::check_cached(kind, pin, cache).await else {
-        h.outcome = Some(CliOutcome::Unconfirmed);
+        h.outcome = Some(if kind == CliKind::Claude && !pin.bin.exists() {
+            CliOutcome::Missing
+        } else {
+            CliOutcome::Unconfirmed
+        });
         h.detail = "Unconfirmed: a binary, version, runtime or interpreter pin is missing, changed or unreadable. Next: repair the installation if needed and confirm again".into();
+        if h.outcome == Some(CliOutcome::Missing) {
+            h.detail =
+                super::recovery::detail(&CliOutcome::Missing, cfg!(target_os = "linux")).into();
+        }
         return h;
     };
     if !admitted {

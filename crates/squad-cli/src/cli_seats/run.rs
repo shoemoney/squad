@@ -672,7 +672,7 @@ fn doctor_error(reason: &str) -> workspace::Error {
     workspace::Error::new(
         CliOutcome::DoctorUnknown,
         format!(
-            "Could not check this account for admin-managed settings ({reason}). Next: Try again (recommended), keep OpenRouter, or Back."
+            "Could not check this account: temporary check failure, or an account with admin-managed settings on a Team/Enterprise plan ({reason}). Next: Try again (recommended), keep OpenRouter, or Back."
         ),
     )
 }
@@ -711,6 +711,37 @@ fn admit_doctor(doctor: Result<Output, workspace::Error>) -> Result<(), workspac
             error.message
         ))),
     }
+}
+
+async fn claude_preflight(
+    pin: &Pin,
+    ws: &std::sync::Arc<Workspace>,
+    settings: &CliSettings,
+    cancel: &CancellationToken,
+    budget: Duration,
+    integrity: &detect::Integrity,
+) -> Result<(), workspace::Error> {
+    if !(ws.reuse_doctor && ws.doctor_passed.load(std::sync::atomic::Ordering::Acquire)) {
+        let doctor = Box::pin(supervise(
+            pin,
+            &["doctor"],
+            ws,
+            settings,
+            cancel,
+            budget.min(Duration::from_secs(15)),
+            integrity,
+            None,
+            None,
+            None,
+        ))
+        .await;
+        admit_doctor(doctor)?;
+        if ws.reuse_doctor {
+            ws.doctor_passed
+                .store(true, std::sync::atomic::Ordering::Release);
+        }
+    }
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -788,8 +819,8 @@ async fn supervise(
         ));
     }
     let mut policy = SupervisionPolicy::for_kind(ws.kind, input.is_some());
-    // Doctor is the policy inspector, never a model; inspect its diagnostic
-    // before the policy-cache guard that protects subsequent dispatch.
+    // Doctor is the policy inspector, never a model. Disable its live cache
+    // polling; its diagnostic gates later probes/models and their cache guards.
     if preflight && args == ["doctor"] {
         policy.remote = false;
     }
@@ -824,30 +855,16 @@ async fn supervise(
         CliOutcome::NotAdmitted,
         "CLI seats are not available on this system",
     ));
-    if preflight
-        && args != ["doctor"]
-        && !(ws.reuse_doctor && ws.doctor_passed.load(std::sync::atomic::Ordering::Acquire))
-    {
-        let doctor = Box::pin(supervise(
+    if preflight && args != ["doctor"] {
+        claude_preflight(
             pin,
-            &["doctor"],
             ws,
             settings,
             cancel,
-            budget
-                .saturating_sub(started.elapsed())
-                .min(Duration::from_secs(15)),
+            budget.saturating_sub(started.elapsed()),
             integrity,
-            None,
-            None,
-            None,
-        ))
-        .await;
-        admit_doctor(doctor)?;
-        if ws.reuse_doctor {
-            ws.doctor_passed
-                .store(true, std::sync::atomic::Ordering::Release);
-        }
+        )
+        .await?;
     }
     let budget = if preflight {
         budget.saturating_sub(started.elapsed())

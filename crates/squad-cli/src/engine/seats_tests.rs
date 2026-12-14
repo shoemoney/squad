@@ -3947,7 +3947,7 @@ async fn native_claude_leader_combine(probe_health: bool) {
     .unwrap();
     std::fs::write(out.join("native-combine.json"), serde_json::to_vec_pretty(&serde_json::json!({
         "completed":true,"model":"opus","cli_calls":1,"real_invocations":if probe_health {6} else {2},"health_probed_here":probe_health,"plan_auth":true,
-        "doctor_preflights":if probe_health {3} else {1},"openrouter_requests":0,"sections":13,"prd_words":prd.split_whitespace().count(),"token_scan_hits":0
+        "doctor_preflights":if probe_health {3} else {1},"openrouter_requests":0,"sections":prd.lines().filter(|l| l.strip_prefix("## ").and_then(|s| s.split_once(". ")).is_some_and(|(n, _)| n.parse::<usize>().is_ok())).count(),"prd_words":prd.split_whitespace().count(),"token_scan_hits":0
     })).unwrap()).unwrap();
 }
 
