@@ -51,11 +51,11 @@ pub(crate) fn version_is_proven(kind: CliKind, pin: &Pin, settings: &CliSettings
 }
 fn version_is_proven_on(kind: CliKind, pin: &Pin, settings: &CliSettings, os: &str) -> bool {
     let native_pin_matches = kind != CliKind::Claude || {
-        let record: serde_json::Value = serde_json::from_str(include_str!(
-            "../../tests/fixtures/cli/claude/2.1.346/admission.json"
-        ))
-        .expect("shipped Claude admission record");
-        record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
+        let Ok(record) = super::admission::claude() else {
+            return false;
+        };
+        record["admitted"] == true
+            && record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
             && pin.runtime_sha256.is_none()
             && pin.interp.is_none()
             && pin.interp_sha256.is_none()
@@ -1854,7 +1854,7 @@ esac
 mod local_admission_tests {
     use super::*;
     #[tokio::test]
-    async fn claude_admission_is_linux_token_only() {
+    async fn claude_admission_is_disabled_until_pre_session_policy_is_proven() {
         let kind = CliKind::Claude;
         let record: serde_json::Value = serde_json::from_str(include_str!(
             "../../tests/fixtures/cli/claude/2.1.346/admission.json"
@@ -1869,17 +1869,10 @@ mod local_admission_tests {
             interp_sha256: None,
         };
         let settings = CliSettings::default();
-        assert_eq!(kind.admitted(), cfg!(target_os = "linux"));
-        assert_eq!(
-            kind.prompt_token_limit(),
-            if cfg!(target_os = "linux") {
-                120_000
-            } else {
-                0
-            }
-        );
+        assert!(!kind.admitted());
+        assert_eq!(kind.prompt_token_limit(), 120_000);
         assert_eq!(kind.admission_platforms(), &["linux"]);
-        assert!(version_is_proven_on(kind, &pin, &settings, "linux"));
+        assert!(!version_is_proven_on(kind, &pin, &settings, "linux"));
         assert!(!version_is_proven_on(kind, &pin, &settings, "macos"));
         let mut manufactured = settings.clone();
         manufactured.proven.insert(kind, binding(&pin));
@@ -1930,18 +1923,9 @@ mod local_admission_tests {
             Err(error) => error,
         };
         assert_eq!(error.outcome, CliOutcome::NotAdmitted);
-        assert!(error.message.contains(if cfg!(target_os = "linux") {
-            "setup-token"
-        } else {
-            "not available"
-        }));
+        assert!(error.message.contains("unavailable"));
         assert!(error.message.contains("Back"));
         assert!(error.message.contains("recommended"));
-        if cfg!(target_os = "linux") {
-            assert!(error.message.contains("token is missing"));
-        } else {
-            assert!(!error.message.contains("setup-token"));
-        }
         assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);
         let init = |text| serde_json::from_str::<serde_json::Value>(text).unwrap();
         let base = init(include_str!(

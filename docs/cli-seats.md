@@ -595,9 +595,51 @@ no plan counterfactual. Skipped writers are excluded from later-stage prices.
 
 A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the admission record.
 
-## Phase 4: Claude Code 2.1.346 on Linux
+## Phase 4: Claude Code qualification (production admission disabled)
 
-Linux admission covers **inherited `CLAUDE_CODE_OAUTH_TOKEN` only**. Create a plan
+**Current status: U1 option (c), Claude seats excluded on all OSes.** Both the
+workspace constructor and supervisor refuse before any native model or probe
+starts. Keep OpenRouter (recommended), show the inline guide, or Back. Member
+seats also offer Skip. The following qualification and benchmark details are
+historical evidence, not current activation instructions.
+
+The quota-free `claude auth status` audit used the same selected token and a
+fresh private seat home. It returned successfully without fetching either
+remote-settings or policy-limits; strace's file trace and the filesystem diff
+agree. Option (a) therefore fails its first condition, so no hook-positive
+control was needed. Binary strings identify
+`https://api.anthropic.com/api/claude_code/settings` and
+`https://api.anthropic.com/api/claude_code/policy_limits`. Direct read-only requests
+returned 404 for settings and 200 for limits; `allow_computer_use.allowed` was
+true, not the required false. No proven empty-settings meaning for the 404 or
+complete native request contract was established. Option (b) was not proven.
+Sanitized evidence and scripts: `/data/cache/cli-seats/evidence-p4/r5/`.
+
+The retained second-layer checker admits only false for both known `allowed`
+fields. It retries failed/partial reads after a 100 ms settle grace, including
+probe paths, then refuses stable non-inert or still malformed content with
+Safety. The safety label describes isolation refusal. These checks do not grant
+production admission. The historical Linux 120,000-token qualified cap remains on all OSes only
+for fixture and future qualification sizing; it cannot bypass either guard.
+
+Inherited-token mode is a **deliberate deviation** from the plan's “never copy
+`*_TOKEN`” rule and login-copy proof. Only `CLAUDE_CODE_OAUTH_TOKEN` was forwarded
+to a private seat environment because real stored-login refresh/write-back had
+not been proven. No token goes in argv, settings, evidence or saved run records.
+This historical mode is now disabled along with all Claude seats.
+
+Recovery guide: run `claude setup-token` yourself, set `CLAUDE_CODE_OAUTH_TOKEN`
+in the environment that starts Squad, then restart Squad. Those steps only
+address a missing token after future admission; they cannot repair a changed
+binary, macOS admission or admin-managed settings. A pin mismatch says that the
+installed binary differs from the qualified native 2.1.346 build (Claude may
+have auto-updated): keep OpenRouter (recommended), confirm another path, or
+Back. An account with admin-managed settings cannot use seats. Doctor explicitly
+states that Claude has no complete prover.
+
+### Historical Linux qualification
+
+The former Linux admission covered **inherited `CLAUDE_CODE_OAUTH_TOKEN` only**. Create a plan
 token with `claude setup-token` and supply it through your private process
 environment, never `seats.env`, an argument, an owned settings file or a log.
 Squad forwards it only to the private Claude seat environment and copies no
@@ -718,5 +760,6 @@ Linux). Model names reject whitespace and control characters.
 Unknown Claude event types deliberately fail closed, deviating from the plan's
 “ignore unknown events” rule: an unreviewed schema might introduce an execution
 surface or alter terminal semantics. Requalify the adapter before admitting a
-new event type. The recorded full init/delta/result stream and fake Claude leader
-combine exercise the same runtime gate.
+new event type. The sanitized full init/delta/result stream from one native invocation and the
+fake Claude leader combine exercise the same runtime gate. All events remain
+in their original order; the fixture source note records its source digest.

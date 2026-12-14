@@ -77,30 +77,12 @@ impl SeatProblem {
         options
     }
     pub fn options(&self, can_skip: bool) -> Vec<String> {
-        if self.kind == CliKind::Claude
-            && (self.proof
-                || matches!(
-                    self.outcome,
-                    CliOutcome::Unproven
-                        | CliOutcome::NotAdmitted
-                        | CliOutcome::LoggedOut
-                        | CliOutcome::AuthUnknown
-                        | CliOutcome::ApiBilling
-                ))
-        {
-            return if cfg!(target_os = "linux") {
-                vec![
-                    "Sign in with your plan (claude setup-token; recommended)".into(),
-                    "Use this seat's OpenRouter model (price shown next)".into(),
-                    "Back".into(),
-                ]
-            } else {
-                vec![
-                    "Use this seat's OpenRouter model (price shown next) (recommended)".into(),
-                    "Claude seats are not available here yet (show guide)".into(),
-                    "Back".into(),
-                ]
-            };
+        if self.kind == CliKind::Claude {
+            return cli_seats::recovery::options(
+                &self.outcome,
+                cfg!(target_os = "linux"),
+                can_skip,
+            );
         }
         if self.proof && self.outcome == CliOutcome::Cancelled {
             return vec![
@@ -255,6 +237,19 @@ impl Shared {
         outcome: CliOutcome,
         detail: impl Into<String>,
     ) -> SeatProblem {
+        let mut detail = detail.into();
+        if kind == CliKind::Claude
+            && (matches!(
+                outcome,
+                CliOutcome::Unconfirmed
+                    | CliOutcome::Unproven
+                    | CliOutcome::LoggedOut
+                    | CliOutcome::AuthUnknown
+                    | CliOutcome::ApiBilling
+            ) || detail.contains("managed settings"))
+        {
+            detail = cli_seats::recovery::detail(&outcome, cfg!(target_os = "linux")).into();
+        }
         SeatProblem {
             leader_capacity_writers: None,
             during_run: false,
@@ -263,7 +258,7 @@ impl Shared {
             who: cli_seats::seat_display_name(seat).into(),
             kind,
             outcome,
-            detail: detail.into(),
+            detail,
             candidate: self
                 .seats
                 .read()

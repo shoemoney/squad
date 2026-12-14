@@ -1163,10 +1163,7 @@ async fn seat_pin_persists_full_pin_and_reprices_with_clamped_held_kind_cap() {
     .unwrap();
     loop {
         match event(&mut rx).await {
-            Ev::Quote { quote, .. } => {
-                assert!(quote.lines.is_empty());
-                break;
-            }
+            Ev::Quote { .. } => panic!("held-kind zero cap must refuse repricing"),
             Ev::Failed { message, .. } => panic!("{message}"),
             Ev::SeatIssue { problems, .. } => {
                 assert_eq!(problems[0].outcome, CliOutcome::TooBig);
@@ -2238,7 +2235,20 @@ async fn phase4_claude_leader_combine_routes_through_fake_claude_seat() {
         .for_each(|kind| *kind = CliKind::Claude);
     let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
     cfg.cli.pins.insert(CliKind::Claude, pin);
-    cfg.cli.token_limits.insert(CliKind::Claude, 1_000_000);
+    let (_, parsed) = crate::cli_seats::configure::parse(
+        &std::collections::BTreeMap::from([(
+            "SQUAD_CLI_CLAUDE_MAX_PROMPT_TOKENS".into(),
+            "1000000".into(),
+        )]),
+        &[],
+        crate::cli_seats::configure::LaunchLimits::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        parsed.token_limits[&CliKind::Claude],
+        CliKind::Claude.prompt_token_limit()
+    );
+    cfg.cli.token_limits = parsed.token_limits;
     cfg.cli.fake_env.insert(
         "CLAUDE_CODE_OAUTH_TOKEN".into(),
         "synthetic-plan-token".into(),
@@ -2310,6 +2320,22 @@ async fn phase4_claude_leader_combine_routes_through_fake_claude_seat() {
     for name in ["member:fake", "member:peer", "leader"] {
         assert!(seats.as_array().unwrap().iter().any(|s| s["seat"] == name));
     }
+    fn scan(path: &std::path::Path) {
+        for entry in std::fs::read_dir(path).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                scan(&path);
+            } else {
+                assert!(
+                    !String::from_utf8_lossy(&std::fs::read(&path).unwrap())
+                        .contains("synthetic-plan-token"),
+                    "token leaked to {}",
+                    path.display()
+                );
+            }
+        }
+    }
+    scan(&folder.path);
     let text = record.to_string();
     assert!(
         !text.contains("prompt.md")

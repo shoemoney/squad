@@ -67,8 +67,7 @@ impl CliKind {
         self.bin_name()
     }
     pub fn admitted(self) -> bool {
-        (self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
-            || (self == Self::Claude && cfg!(target_os = "linux"))
+        self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos"))
     }
     pub fn admitted_versions(self) -> &'static [&'static str] {
         match self {
@@ -85,10 +84,8 @@ impl CliKind {
         }
     }
     pub fn missing_proof(self) -> &'static str {
-        if self == Self::Claude && !cfg!(target_os = "linux") {
-            "Claude seats are not available on this OS yet. Next: keep OpenRouter (recommended), view docs/cli-seats.md, or Back"
-        } else if self == Self::Claude {
-            "Claude Code needs its qualified Linux native pin and inherited plan token. Next: claude setup-token (recommended), keep OpenRouter, or Back"
+        if self == Self::Claude {
+            "Claude seats are unavailable: pre-session admin-managed settings isolation is unproven. Next: keep OpenRouter (recommended), show the guide, or Back"
         } else {
             "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
         }
@@ -331,11 +328,12 @@ impl CliKind {
     }
     /// Conservative combined estimates below each native input/complete-answer
     /// proof: Muse 246,433 bytes and Claude Opus 480,433 bytes / 9,249 words.
-    /// Held kinds retain zero so generation stays barred.
+    /// Claude retains its historical qualified cap for fixture/requalification work;
+    /// independent admission and supervisor guards bar production generation.
     pub fn prompt_token_limit(self) -> u64 {
         match self {
             Self::Muse if self.admitted() => 60_000,
-            Self::Claude if self.admitted() => 120_000,
+            Self::Claude => 120_000,
             _ => 0,
         }
     }
@@ -935,7 +933,6 @@ mod tests {
             assert_eq!(
                 kind.admitted(),
                 (kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
-                    || (kind == CliKind::Claude && cfg!(target_os = "linux"))
             );
         }
     }

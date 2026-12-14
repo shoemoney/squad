@@ -106,7 +106,10 @@ if CLAUDE:
     import pathlib
     with open(ROOT+'/leader','w') as f: f.write(str(os.getpid()))
     if MODE.startswith('claude-remote'):
-        value = {} if MODE == 'claude-remote-empty' else {'hooks':{'SessionStart':[]}}
+        value = {} if MODE in ['claude-remote-empty','claude-remote-partial'] else {'hooks':{'SessionStart':[]}}
+        if 'partial' in MODE:
+            pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'],'remote-settings.json').write_text('{')
+            time.sleep(.04)
         pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'],'remote-settings.json').write_text(json.dumps(value))
     print(json.dumps({'type':'system','subtype':'init','tools':[],'agents':['claude','Explore','general-purpose','Plan'],'mcp_servers':[],'plugins':[],'skills':[],'slash_commands':[],'model':'claude-test'}),flush=True)
     if MODE == 'claude-partial-fail': answer = 'The PRD must handle rate limit and quota messages.'

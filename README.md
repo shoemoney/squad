@@ -231,19 +231,16 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 
 Opt individual member seats and the Squad Leader into your local Muse plan. Members can write PRDs and attacks; the leader can combine, rule and revise. Format repair, Design Review and debate stay on OpenRouter. Verified Muse version: **Muse Code 1.4.28 (1.4.28-R10562.1)**. Streaming answers run in private homes with tools disabled and `--contributor-mode off` on every model call. Muse defaults to Contributor mode, which permits Meta to train on sent content; the quote and proof notices disclose this before use. Linux uses the shipped version’s recorded admission proof; macOS and versions outside admission require a complete local proof. Doctor shares this proof rule. Unknown launchers or missing runtime hashes are refused; changed installations require confirmation; local proofs bind the full pin. The price screen separates plan quota, OpenRouter cost and the CLI seats’ gross counterfactual and the net estimated OpenRouter saving, including shared-model cache effects. Local web explains seat failures; use the terminal app for seat recovery choices. Recovery menus fit 80×24 terminals. Concurrent seat failures remain reachable, and approved CLI runs save secret-free seat and per-turn measurements alongside the PRDs. Paid failure policies require bounds in the approved quote; `ask` remains the default. Muse’s combined estimated prompt cap is 60,000, backed by complete leader-answer proofs up to 100,963 native input tokens. Overrides only lower it. A leader-cap choice appears before writers start. Nothing changes without seat configuration. See [CLI seats](docs/cli-seats.md) for setup, proof, limits and rollback, and the [Phase 3 measurement note](docs/benchmarks/cli-seats-p3/README.md) for complete-pipeline costs, quality and every failure. Savings estimates are not measured savings.
 
-Claude Code **2.1.346** is admitted on **Linux with an inherited plan token**.
-Admission binds the qualified native binary hash. The D7 proofs pass: tools/MCP/plugins/skills/commands are absent, the four
-pinned built-in agent types are inert, and Squad cancels/reaps the real process
-group with writes confined to private config. Stored-login copy mode remains
-unadmitted; Claude seats are not available on macOS yet (keep OpenRouter,
-recommended; view the guide; or Back). On Linux, a missing token offers
-`claude setup-token` (recommended), keep OpenRouter, or Back. There is no Claude
-complete local prover in Phase 4; hand-written PROVEN values cannot unlock it.
-Remote managed settings must be empty and limits must match the checked inert
-schema; Team/Enterprise accounts with managed settings are unadmitted.
-Incomplete stream drains fail closed, token redaction spans events, and prompt
-cap overrides can only lower the 120,000-token Linux cap. Never use
-`--bare`. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md). Ten matched default-roster pairs completed all stages: $16.390257 OpenRouter for A versus $0 for Muse writers + Claude leader B (100% reduction). A/B blind means were 8.2475/7.2875 for writers and 8.3625/7.3375 for Ultimates; order agreement and every repair are reported there. All twenty final documents pass section checks.
+Claude Code seats are **disabled on every OS** in this preview. The native
+2.1.346 qualification did not prove that account-managed startup settings can
+be fetched and refused before a model starts. Keep OpenRouter (recommended),
+read the inline recovery guide, or Back. The adapters, pinned qualification
+record and fake-seat tests remain for future qualification. No Claude complete
+prover is available. The historical inherited-token mode deliberately deviated
+from the plan's “never copy *_TOKEN” and login-copy proof: it forwarded only
+`CLAUDE_CODE_OAUTH_TOKEN` into the private child environment because real
+stored-login refresh/write-back was unproven. It is currently unavailable.
+See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md). Ten matched default-roster pairs completed all stages: $16.390257 OpenRouter for A versus $0 for Muse writers + Claude leader B (100% reduction). A/B blind means were 8.2475/7.2875 for writers and 8.3625/7.3375 for Ultimates; order agreement and every repair are reported there. All twenty final documents pass section checks.
 
 Ten small-roster pairs (two writers) and three unmodified default-roster pairs (five writers) completed writers, combine, attacks and ruling. Measured OpenRouter spend reduction was median 100.00% (range 100.00%–100.00%; aggregate 100.00%) for the small roster and median 100.00% (range 45.26%–100.00%; aggregate 70.17%) for the default roster. Plan-billed Gemini and Codex judges assessed independent writer alternatives and final Ultimates in separate calls, both randomized label orders. On comparisons with stable orders and judge consensus, all-OpenRouter A won 8 writer/6 Ultimate pairs; routed B won 0/0. This is a billing comparison, with quality differences reported explicitly. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md) for per-pair scores, agreement, every failure and retained v1.
 

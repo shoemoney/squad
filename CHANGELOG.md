@@ -6,6 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Disable production Claude seats before all model and probe spawns (U1 option c): quota-free auth status does not fetch account policy, and direct endpoint behavior is not proven inert. Keep the qualification fixtures, share fallible shipped admission data, settle partial policy writes, distinguish recovery causes and preserve member Skip. Replace the joined stream fixture with a sanitized single native invocation. Historical benchmark results below do not grant current admission.
+
+
 - Close Phase 4 Claude admission and stream gaps: reject non-inert remote managed settings, unfinished drains and manufactured PROVEN values; preserve startup errors and classify failures without model text. Redact tokens across text/thinking deltas and final answers, clamp prompt caps, validate model names and use Claude-specific flag exclusions. Remove unavailable Claude proof recovery, distinguish missing Linux tokens from macOS unavailability, cache checked built-in inventories without drain-path panics, and repair macOS zombie-group assertions. Add recorded-stream and fake Claude leader coverage. See [CLI seats](docs/cli-seats.md).
 
 - Complete Phase 4's ten matched default-roster idea/feature/review pairs: $16.390257 OpenRouter A versus $0 B, 102 Muse turns and twenty native Claude leader calls. Separate plan-only Gemini/Codex judgments favor A on mean quality; report all scores, order disagreement, two Muse framing retries and one paid A framing repair. Commit exact reproducible cases/initializer and decimal-safe judge means; all twenty v2 documents pass section checks. See the [Phase 4 report](docs/benchmarks/cli-seats-p4/README.md).

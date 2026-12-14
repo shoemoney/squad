@@ -53,7 +53,7 @@ impl CliOutcome {
             Self::Timeout => "CLI timed out",
             Self::Cancelled => "cancelled",
             Self::Protocol => "answer format not recognized",
-            Self::Safety => "tool event detected; answer discarded",
+            Self::Safety => "isolation or execution safety refused; answer discarded",
             Self::NoText => "empty answer",
             Self::LocalFailure => "local operation failed",
             Self::Failed(_) => "CLI exited unsuccessfully",

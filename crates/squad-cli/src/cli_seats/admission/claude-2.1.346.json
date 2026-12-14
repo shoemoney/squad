@@ -1,0 +1,19 @@
+{
+  "version": "2.1.346 (Claude Code)",
+  "admitted": false,
+  "reason": "U1 option (c): pre-session managed policy fetch could not be proven; production Claude seats disabled.",
+  "builtin_agents": [
+    "claude",
+    "Explore",
+    "general-purpose",
+    "Plan"
+  ],
+  "binary_sha256": "b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06",
+  "prompt_token_limit": 120000,
+  "r5_raw_evidence": "/data/cache/cli-seats/evidence-p4/r5/",
+  "historical_qualification_platform": "linux",
+  "auth_modes": {
+    "inherited_token": "disabled pending pre-session managed policy proof",
+    "stored_login_copy": "unadmitted; native refresh/write-back unproven"
+  }
+}

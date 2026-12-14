@@ -1,17 +1,5 @@
 //! Strict transport adapters; these synthetic fixtures do not admit a CLI version.
 use serde_json::Value;
-static CLAUDE_BUILTINS: std::sync::LazyLock<Result<Vec<Value>, &'static str>> =
-    std::sync::LazyLock::new(|| {
-        let record: Value = serde_json::from_str(include_str!(
-            "../../tests/fixtures/cli/claude/2.1.346/admission.json"
-        ))
-        .map_err(|_| "Invalid Claude admission record")?;
-        let agents = record["builtin_agents"]
-            .as_array()
-            .filter(|agents| !agents.is_empty() && agents.iter().all(Value::is_string))
-            .ok_or("Invalid Claude built-in agents")?;
-        Ok(agents.clone())
-    });
 /// Qualification gate, independent of generation/admission. Pinned built-in
 /// agent types cannot dispatch without the absent Agent/Task tool.
 #[derive(Default)]
@@ -65,9 +53,11 @@ impl ClaudeInventory {
             let agents = event["agents"].as_array().ok_or_else(|| {
                 Error::new(ErrorKind::InvalidData, "Missing Claude agents inventory")
             })?;
-            let builtins = CLAUDE_BUILTINS
-                .as_ref()
-                .map_err(|message| Error::new(ErrorKind::InvalidData, *message))?;
+            let record = super::admission::claude()
+                .map_err(|message| Error::new(ErrorKind::InvalidData, message))?;
+            let builtins = record["builtin_agents"].as_array().ok_or_else(|| {
+                Error::new(ErrorKind::InvalidData, "Invalid Claude built-in agents")
+            })?;
             for agent in agents {
                 if !agent.is_string() {
                     return Err(Error::new(

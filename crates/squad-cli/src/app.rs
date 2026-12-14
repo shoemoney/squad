@@ -3982,12 +3982,16 @@ impl App {
                             .unwrap_or_default(),
                     );
                 } else if option.starts_with("Claude seats are not available") {
-                    self.notice = Some("Claude seats are not available on this OS yet. See docs/cli-seats.md. Next: keep OpenRouter (recommended), read the guide, or Back.".into());
+                    self.notice = Some(crate::cli_seats::recovery::GUIDE.into());
                 } else if option.starts_with("Sign in with your plan") {
-                    self.notice = Some(format!(
-                        "Run this yourself: {}. Then go Back and price again. OpenRouter remains available.",
-                        p.kind.login_command()
-                    ));
+                    self.notice = Some(if p.kind == crate::cli_seats::CliKind::Claude {
+                        crate::cli_seats::recovery::GUIDE.to_owned()
+                    } else {
+                        format!(
+                            "Run this yourself: {}. Then go Back and price again. OpenRouter remains available.",
+                            p.kind.login_command()
+                        )
+                    });
                 } else {
                     self.notice = Some(format!(
                         "{} Next: remove the named file yourself, go Back and price again, or choose OpenRouter.",

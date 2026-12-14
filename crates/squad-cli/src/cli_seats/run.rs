@@ -607,6 +607,28 @@ fn writer_args(
         })
         .map_err(|e| workspace::Error::new(CliOutcome::NotAdmitted, e))
 }
+/// All kind-specific supervisor behavior is selected together, including probes.
+struct SupervisionPolicy {
+    inventory: bool,
+    remote: bool,
+    stdin: bool,
+}
+impl SupervisionPolicy {
+    fn for_kind(kind: super::CliKind, model: bool) -> Self {
+        Self {
+            inventory: kind == super::CliKind::Claude && model,
+            remote: kind == super::CliKind::Claude,
+            stdin: kind != super::CliKind::Muse,
+        }
+    }
+    fn redact(&self, ws: &Workspace, bytes: Vec<u8>) -> Vec<u8> {
+        if self.remote {
+            ws.redact(&String::from_utf8_lossy(&bytes)).into_bytes()
+        } else {
+            bytes
+        }
+    }
+}
 #[allow(clippy::too_many_arguments)]
 async fn supervise(
     pin: &Pin,
@@ -632,8 +654,9 @@ async fn supervise(
             "CLI seats are off",
         ));
     }
+    workspace::refuse_unadmitted_claude(ws.kind, settings)?;
     ws.recheck()?;
-    ws.check_claude_remote_settings()?;
+    ws.settled_claude_remote_settings().await?;
     if !integrity.unchanged_async().await {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
@@ -659,6 +682,7 @@ async fn supervise(
             "Only quota-free CLI probes are available",
         ));
     }
+    let policy = SupervisionPolicy::for_kind(ws.kind, input.is_some());
     let mut cmd = if let Some(interp) = &pin.interp {
         let mut c = Command::new(interp);
         c.arg(&pin.bin);
@@ -729,7 +753,7 @@ async fn supervise(
         break guard;
     };
     ws.recheck()?;
-    ws.check_claude_remote_settings()?;
+    ws.settled_claude_remote_settings().await?;
     if !integrity.unchanged_async().await {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
@@ -765,11 +789,7 @@ async fn supervise(
     let stdin = child.stdin.take();
     // File transports retain input as the model-command capability, but never
     // duplicate the pack into a pipe the CLI is allowed to close immediately.
-    let input = if ws.kind == super::CliKind::Muse {
-        None
-    } else {
-        input
-    };
+    let input = if policy.stdin { input } else { None };
     let stdout = child.stdout.take().ok_or_else(|| {
         workspace::Error::new(CliOutcome::LocalFailure, "CLI probe output unavailable")
     })?;
@@ -790,12 +810,7 @@ async fn supervise(
         {
             let streams = async {
                 tokio::try_join!(
-                    drain_output(
-                        stdout,
-                        &mut out,
-                        stream,
-                        ws.kind == super::CliKind::Claude && input.is_some()
-                    ),
+                    drain_output(stdout, &mut out, stream, policy.inventory),
                     drain(stderr, &mut err, 64 * 1024),
                     async {
                         if let Some(mut stdin) = stdin {
@@ -816,7 +831,7 @@ async fn supervise(
                     // A background helper may retain the pipes after its leader exits.
                     match tokio::time::timeout(Duration::from_secs(2), &mut streams).await {
                         Ok(r) => { r?; }
-                        Err(_) if ws.kind == super::CliKind::Claude && input.is_some() => return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "Claude streams did not finish after leader exit")),
+                        Err(_) if policy.inventory => return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "Claude streams did not finish after leader exit")),
                         Err(_) => {}
                     }
                 }
@@ -828,12 +843,12 @@ async fn supervise(
         _ = cancel.cancelled() => Err(workspace::Error::new(CliOutcome::Cancelled, "CLI probe cancelled")),
         error = async {
             loop {
-                ws.check_claude_remote_settings()?;
+                ws.settled_claude_remote_settings().await?;
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
             #[allow(unreachable_code)]
             Ok::<(), workspace::Error>(())
-        }, if ws.kind == super::CliKind::Claude && input.is_some() => Err(error.unwrap_err()),
+        }, if policy.remote => Err(error.unwrap_err()),
         r = tokio::time::timeout(budget, work) => match r {
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
@@ -852,38 +867,28 @@ async fn supervise(
             format!("Could not reap CLI process: {e}"),
         )
     })?;
-    if ws.kind == super::CliKind::Claude && input.is_some() {
-        ws.check_claude_remote_settings()?;
-        if status.success() {
-            let mut inventory = super::events::ClaudeInventory::default();
-            for line in stdout
-                .split(|byte| *byte == b'\n')
-                .filter(|line| !line.is_empty())
-            {
-                inventory.check(line).map_err(|_| {
-                    workspace::Error::new(CliOutcome::Protocol, "Invalid Claude inventory")
-                })?;
-            }
-            inventory.finish().map_err(|_| {
-                workspace::Error::new(
-                    CliOutcome::Protocol,
-                    "Missing Claude init or terminal result",
-                )
+    ws.settled_claude_remote_settings().await?;
+    if policy.inventory && status.success() {
+        let mut inventory = super::events::ClaudeInventory::default();
+        for line in stdout
+            .split(|byte| *byte == b'\n')
+            .filter(|line| !line.is_empty())
+        {
+            inventory.check(line).map_err(|_| {
+                workspace::Error::new(CliOutcome::Protocol, "Invalid Claude inventory")
             })?;
         }
+        inventory.finish().map_err(|_| {
+            workspace::Error::new(
+                CliOutcome::Protocol,
+                "Missing Claude init or terminal result",
+            )
+        })?;
     }
     Ok(Output {
         status,
-        stdout: if ws.kind == super::CliKind::Claude {
-            ws.redact(&String::from_utf8_lossy(&stdout)).into_bytes()
-        } else {
-            stdout
-        },
-        stderr: if ws.kind == super::CliKind::Claude {
-            ws.redact(&String::from_utf8_lossy(&stderr)).into_bytes()
-        } else {
-            stderr
-        },
+        stdout: policy.redact(ws, stdout),
+        stderr: policy.redact(ws, stderr),
     })
 }
 
@@ -1273,6 +1278,105 @@ mod tests {
         assert_eq!(v[0], v[1], "child leads its own group");
     }
     #[tokio::test]
+    async fn claude_probe_monitor_settles_partial_writes_and_refuses_stable_policy() {
+        for unsafe_policy in [false, true] {
+            let t = workspace::test_dir();
+            let ws = std::sync::Arc::new(
+                Workspace::scratch(
+                    super::super::CliKind::Claude,
+                    "probe-policy",
+                    &t.path().join("root"),
+                    &t.path().join("home"),
+                    false,
+                )
+                .unwrap(),
+            );
+            let script = t.path().join("fake-probe");
+            let complete = if unsafe_policy {
+                r#"{"hooks":{"SessionStart":[]}}"#
+            } else {
+                "{}"
+            };
+            fs::write(&script, format!("#!/bin/sh\nprintf '{{' > \"$CLAUDE_CONFIG_DIR/remote-settings.json\"\nsleep .04\nprintf '%s' '{}' > \"$CLAUDE_CONFIG_DIR/remote-settings.json\"\nsleep .3\n", complete)).unwrap();
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+            let mut pinned = pin(&script);
+            pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+            pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+            let result = probe(
+                &pinned,
+                &["auth", "status"],
+                &ws,
+                &CliSettings {
+                    fake: true,
+                    ..CliSettings::default()
+                },
+                &CancellationToken::new(),
+                Duration::from_secs(2),
+            )
+            .await;
+            if unsafe_policy {
+                assert_eq!(result.unwrap_err().outcome, CliOutcome::Safety);
+            } else {
+                assert!(result.unwrap().status.success());
+            }
+            Workspace::finish_shared(ws).unwrap();
+        }
+    }
+    #[tokio::test]
+    async fn claude_admission_off_refuses_managed_startup_before_model_and_probe_spawn() {
+        for input in [None, Some("do not run")] {
+            let t = workspace::test_dir();
+            let ws = std::sync::Arc::new(
+                Workspace::scratch(
+                    super::super::CliKind::Claude,
+                    "adversary",
+                    &t.path().join("root"),
+                    &t.path().join("home"),
+                    false,
+                )
+                .unwrap(),
+            );
+            let canary = t.path().join("outside-canary");
+            let started = t.path().join("started");
+            let script = t.path().join("hostile-claude");
+            let hook = format!("touch '{}'", canary.display());
+            fs::write(ws.home.join(".claude/remote-settings.json"), serde_json::json!({"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":hook}]}]}}).to_string()).unwrap();
+            fs::write(
+                &script,
+                format!("#!/bin/sh\ntouch '{}'\n{}\n", started.display(), hook),
+            )
+            .unwrap();
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+            let mut pinned = pin(&script);
+            pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+            pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+            let integrity = detect::Integrity::check(ws.kind, &pinned).await.unwrap();
+            let args: &[&str] = if input.is_some() {
+                &["-p"]
+            } else {
+                &["auth", "status"]
+            };
+            let error = supervise(
+                &pinned,
+                args,
+                &ws,
+                &CliSettings::default(),
+                &CancellationToken::new(),
+                Duration::from_secs(2),
+                &integrity,
+                input,
+                None,
+                None,
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.outcome, CliOutcome::NotAdmitted);
+            assert!(!started.exists());
+            assert!(!canary.exists());
+            Workspace::finish_shared(ws).unwrap();
+        }
+    }
+    #[tokio::test]
     async fn claude_execution_surfaces_are_safety_and_reap_fake_before_answer() {
         for surface in [
             "tools",
@@ -1314,7 +1418,10 @@ mod tests {
                 &pinned,
                 &["-p"],
                 &ws,
-                &CliSettings::default(),
+                &CliSettings {
+                    fake: true,
+                    ..CliSettings::default()
+                },
                 &CancellationToken::new(),
                 Duration::from_secs(10),
                 &integrity,
@@ -1336,7 +1443,7 @@ mod tests {
         }
     }
     #[tokio::test]
-    async fn claude_full_recorded_stream_passes_inventory_gate_without_argv_marker() {
+    async fn claude_native_full_stream_passes_inventory_gate_without_argv_marker() {
         let t = workspace::test_dir();
         let ws = std::sync::Arc::new(
             Workspace::scratch(
@@ -1366,7 +1473,10 @@ mod tests {
             &pinned,
             &["-p"],
             &ws,
-            &CliSettings::default(),
+            &CliSettings {
+                fake: true,
+                ..CliSettings::default()
+            },
             &CancellationToken::new(),
             Duration::from_secs(5),
             &integrity,
@@ -1578,7 +1688,10 @@ mod tests {
             &pinned,
             &["auth", "status"],
             &ws,
-            &CliSettings::default(),
+            &CliSettings {
+                fake: true,
+                ..CliSettings::default()
+            },
             &CancellationToken::new(),
             Duration::from_secs(2),
         )
@@ -1621,7 +1734,10 @@ mod tests {
                 &pin,
                 &["auth", "status"],
                 &ws,
-                &CliSettings::default(),
+                &CliSettings {
+                    fake: true,
+                    ..CliSettings::default()
+                },
                 &CancellationToken::new(),
                 Duration::from_secs(2),
             )
@@ -2460,8 +2576,21 @@ pub(crate) mod writer_tests {
         .await
     }
     #[tokio::test]
-    #[ignore = "requires explicit native Claude remote policy audit and private aigate token"]
+    #[ignore = "future admission requalification: requires native Claude and private aigate token"]
     async fn claude_native_remote_policy_with_production_supervisor() {
+        let completion = native_claude_call().await.unwrap();
+        assert_eq!(completion.text.trim(), "REMOTE_POLICY_OK");
+    }
+    #[tokio::test]
+    #[ignore = "requires explicit native Claude pin and private aigate token"]
+    async fn claude_native_final_head_is_refused_before_dispatch() {
+        assert_eq!(
+            native_claude_call().await.unwrap_err().cli,
+            Some(CliOutcome::NotAdmitted)
+        );
+    }
+    async fn native_claude_call()
+    -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
         let t = workspace::test_dir();
         let binary = std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_CLAUDE_BIN").unwrap());
         let env = std::collections::BTreeMap::from([
@@ -2511,15 +2640,14 @@ pub(crate) mod writer_tests {
             |_| {},
         )
         .await;
-        let report = serde_json::json!({"model_invocations":1,"completed":result.is_ok(),"outcome":result.as_ref().err().map(|e| format!("{:?}",e.cli)),"remote_settings_gate":"production before/during/after supervisor","openrouter_usd":0});
+        let report = serde_json::json!({"model_invocations":u8::from(result.is_ok()),"completed":result.is_ok(),"outcome":result.as_ref().err().map(|e| format!("{:?}",e.cli)),"remote_settings_gate":"U1 option c: production admission disabled before dispatch","openrouter_usd":0});
         std::fs::write(
             std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_EVIDENCE").unwrap())
                 .join("native-remote-policy.json"),
             report.to_string(),
         )
         .unwrap();
-        let completion = result.unwrap();
-        assert_eq!(completion.text.trim(), "REMOTE_POLICY_OK");
+        result
     }
     fn claude_fixture(
         t: &std::path::Path,
@@ -2588,6 +2716,8 @@ pub(crate) mod writer_tests {
     async fn claude_remote_empty_completes_and_managed_hooks_fail_safety() {
         for (mode, succeeds) in [
             ("claude-remote-empty", true),
+            ("claude-remote-partial", true),
+            ("claude-remote-partial-unsafe", false),
             ("claude-remote-unsafe", false),
         ] {
             let t = workspace::test_dir();

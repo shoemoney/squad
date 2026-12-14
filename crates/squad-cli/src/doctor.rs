@@ -282,8 +282,15 @@ async fn seat_checks(
                     .get(kind)
                     .is_some_and(|h| h.outcome.is_none())
         });
-        let recovery = if *kind == crate::cli_seats::CliKind::Claude && !cfg!(target_os = "linux") {
-            kind.missing_proof().into()
+        let recovery = if *kind == crate::cli_seats::CliKind::Claude {
+            crate::cli_seats::recovery::detail(
+                health_by_kind
+                    .get(kind)
+                    .and_then(|h| h.outcome.as_ref())
+                    .unwrap_or(&health::CliOutcome::NotAdmitted),
+                cfg!(target_os = "linux"),
+            )
+            .into()
         } else if !cfg.cli.pins.contains_key(kind) || pin.starts_with("unconfirmed") {
             format!(
                 "Confirm the {} CLI path first (recommended), or remove the seat line to use OpenRouter",
@@ -355,8 +362,6 @@ async fn seat_checks(
         } else if ready {
             "No action needed; keep this plan seat, or remove the seat line to use OpenRouter"
                 .into()
-        } else if *kind == crate::cli_seats::CliKind::Claude {
-            kind.missing_proof().into()
         } else {
             format!(
                 "squad doctor --seats --prove {} (recommended; spends about 4 plan model turns); repair any pin/login failure first, or remove the seat line to use OpenRouter",
@@ -474,7 +479,7 @@ pub async fn run_with_proof(
         let cfg=config::load(options,env).map_err(|e|e.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
         if cfg.cli.off { return Err("CLI seats are off; no proof, spawn or configuration write is allowed".to_owned()); }
         let kind=crate::cli_seats::CliKind::parse(name).ok_or_else(||format!("Unknown CLI kind: {name}"))?;
-        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { kind.missing_proof().to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Back.".to_owned() }); }
+        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude; use OpenRouter (recommended), show docs/cli-seats.md, or Back.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Back.".to_owned() }); }
         let pin=cfg.cli.pins.get(&kind).ok_or_else(||"Confirm the CLI path first".to_owned())?;
         let path=cfg.seats_file.as_ref().ok_or_else(||"No seats.env path".to_owned())?;
         use std::io::{IsTerminal,Write};

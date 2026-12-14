@@ -269,7 +269,7 @@ struct Credential {
     before: Vec<u8>,
 }
 fn inert_claude_limits(value: &serde_json::Value) -> bool {
-    use serde_json::{Value, json};
+    use serde_json::json;
     let Some(object) = value.as_object() else {
         return false;
     };
@@ -279,9 +279,9 @@ fn inert_claude_limits(value: &serde_json::Value) -> bool {
                 matches!(
                     key.as_str(),
                     "allow_computer_use" | "enforce_web_search_mcp_isolation"
-                ) && value.as_object().is_some_and(|v| {
-                    v.len() == 1 && v.get("allowed").is_some_and(Value::is_boolean)
-                })
+                ) && value
+                    .as_object()
+                    .is_some_and(|v| v.len() == 1 && v.get("allowed") == Some(&json!(false)))
             })
         }),
         "compliance_taints" => value == &json!([]),
@@ -289,6 +289,12 @@ fn inert_claude_limits(value: &serde_json::Value) -> bool {
         "defaults" => value == &json!({"remote_control_at_startup":false}),
         _ => false,
     })
+}
+pub(super) fn refuse_unadmitted_claude(kind: CliKind, settings: &CliSettings) -> Result<(), Error> {
+    if kind == CliKind::Claude && !super::admitted(kind, settings) {
+        return Err(Error::new(CliOutcome::NotAdmitted, kind.missing_proof()));
+    }
+    Ok(())
 }
 impl Workspace {
     /// Remote policy is fetched even with safe-mode and user-only sources.
@@ -321,11 +327,20 @@ impl Workspace {
             if !safe {
                 return Err(Error::new(
                     CliOutcome::Safety,
-                    "Claude fetched non-inert or unreadable managed settings; answer discarded. Team/Enterprise accounts with managed settings are not admitted. Next: keep OpenRouter (recommended), use an unmanaged token on Linux, or Back.",
+                    "This account has admin-managed settings; seats cannot run for it. Next: keep OpenRouter (recommended), show the isolation guide, or Back.",
                 ));
             }
         }
         Ok(())
+    }
+
+    /// Native uses O_TRUNC writes. Allow one bounded settle window before refusal.
+    pub(super) async fn settled_claude_remote_settings(&self) -> Result<(), Error> {
+        if self.check_claude_remote_settings().is_ok() {
+            return Ok(());
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        self.check_claude_remote_settings()
     }
 
     pub async fn create(
@@ -339,21 +354,7 @@ impl Workspace {
         if settings.off {
             return Err(Error::new(CliOutcome::NotAdmitted, "CLI seats are off"));
         }
-        if login
-            && kind == CliKind::Claude
-            && env
-                .get("CLAUDE_CODE_OAUTH_TOKEN")
-                .is_none_or(|token| token.is_empty())
-        {
-            return Err(Error::new(
-                CliOutcome::NotAdmitted,
-                if cfg!(target_os = "linux") {
-                    "Claude plan token is missing. Next: claude setup-token (recommended), keep OpenRouter, or Back."
-                } else {
-                    "Claude seats are not available on this OS yet. Next: keep OpenRouter (recommended), view docs/cli-seats.md, or Back."
-                },
-            ));
-        }
+        refuse_unadmitted_claude(kind, settings)?;
         if login && !super::admitted(kind, settings) {
             return Err(Error::new(CliOutcome::NotAdmitted, kind.missing_proof()));
         }
@@ -1757,9 +1758,10 @@ mod remote_limits_tests {
     fn only_known_inert_limits_are_admitted() {
         use serde_json::json;
         assert!(inert_claude_limits(
-            &json!({"restrictions":{"allow_computer_use":{"allowed":true},"enforce_web_search_mcp_isolation":{"allowed":false}},"compliance_taints":[],"monitoring_notice":null,"defaults":{"remote_control_at_startup":false}})
+            &json!({"restrictions":{"allow_computer_use":{"allowed":false},"enforce_web_search_mcp_isolation":{"allowed":false}},"compliance_taints":[],"monitoring_notice":null,"defaults":{"remote_control_at_startup":false}})
         ));
         for value in [
+            json!({"restrictions":{"allow_computer_use":{"allowed":true}}}),
             json!({"hooks":{}}),
             json!({"env":{}}),
             json!({"mcpServers":{}}),

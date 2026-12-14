@@ -1,4 +1,5 @@
 //! Optional plan-backed CLI seats. Muse is admitted for writer routing.
+mod admission;
 pub mod calls;
 pub mod configure;
 pub mod detect;
@@ -9,6 +10,7 @@ pub mod kinds;
 pub mod lock;
 pub mod plan;
 pub mod prove;
+pub mod recovery;
 pub mod run;
 pub mod workspace;
 
