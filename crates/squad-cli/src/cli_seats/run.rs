@@ -1135,6 +1135,19 @@ async fn supervise(
         ));
     }
     if let Some(counter) = counter {
+        if settings
+            .run_call_budget
+            .as_ref()
+            .is_some_and(|budget| !budget.claim(ws.kind))
+        {
+            return Err(workspace::Error::new(
+                CliOutcome::CallCap,
+                format!(
+                    "The authorized {} model-call budget for this run is spent. No model was started. Options: inspect the run report (recommended), keep OpenRouter, or Back.",
+                    ws.kind.bin_name()
+                ),
+            ));
+        }
         counter
             .count_locked(settings.daily_max_calls, cancel)
             .await
@@ -3343,6 +3356,27 @@ pub(crate) mod writer_tests {
         assert!(!disk.get_ref().is_some_and(|e| e.is::<QwenQuotaRetry>()));
     }
 
+    #[tokio::test]
+    async fn caller_model_budget_stops_retries_before_counter_or_spawn() {
+        let t = workspace::test_dir();
+        let (call, mut settings, env) = gemini_fixture(t.path(), "gemini-ok");
+        settings.run_call_budget = Some(std::sync::Arc::new(super::super::calls::RunBudget::new(
+            std::collections::BTreeMap::from([(CliKind::Gemini, 1)]),
+        )));
+        assert!(invoke(&call, &settings, &env, None).await.is_ok());
+        assert_eq!(
+            invoke(&call, &settings, &env, None).await.unwrap_err().cli,
+            Some(CliOutcome::CallCap)
+        );
+        assert_eq!(spawns(t.path()), 1);
+        assert_eq!(
+            super::super::calls::CallCounter::open(&crate::config::data_dir(&env).unwrap())
+                .today(&CancellationToken::new())
+                .await
+                .unwrap(),
+            1
+        );
+    }
     #[tokio::test]
     async fn gemini_call_and_health_preflight_cancel_release_home_guard_and_permit() {
         use tokio::io::AsyncReadExt;

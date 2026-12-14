@@ -53,6 +53,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         env.insert("SQUAD_SEATS_OFF".into(), "1".into());
     }
     let mut cfg = config::from_entries(&[], &env, None).map_err(|e| format!("{e:?}"))?;
+    if let Some(spec) = process.get("SQUAD_BENCH_CLI_BUDGETS") {
+        let mut limits = BTreeMap::new();
+        for entry in spec.split(',') {
+            let (kind, count) = entry.split_once('=').ok_or("CLI budgets use kind=count")?;
+            limits.insert(
+                CliKind::parse(kind).ok_or("Unknown budget kind")?,
+                count.parse::<u64>()?,
+            );
+        }
+        cfg.cli.run_call_budget = Some(Arc::new(squad::cli_seats::calls::RunBudget::new(limits)));
+    }
     let max_usd = process
         .get("SQUAD_BENCH_MAX_USD")
         .and_then(|v| v.parse::<f64>().ok())
