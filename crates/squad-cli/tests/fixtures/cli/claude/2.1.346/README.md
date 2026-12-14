@@ -32,3 +32,8 @@ login or Keychain entry was changed.
 `full-stream.jsonl` is a single sanitized native invocation; its provenance is
 recorded in `full-stream-source.md`. r4 adds remote-policy key-only
 evidence, post-fetch Safety checks and stricter admission; see docs/cli-seats.md.
+
+`isolated-system-stream.jsonl` replays a complete native isolated thinking stream
+with the observed benign pre-init UI invalidation event. Its source note explicitly
+records the composition and native hashes. Regression coverage admits only the
+observed inert system fields and refuses both hook subtypes and unseen names.

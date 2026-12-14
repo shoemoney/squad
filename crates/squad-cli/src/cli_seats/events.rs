@@ -12,7 +12,12 @@ impl ClaudeInventory {
         use std::io::{Error, ErrorKind};
         let event: Value = serde_json::from_slice(bytes)
             .map_err(|_| Error::new(ErrorKind::InvalidData, "Malformed Claude event"))?;
-        if tool_use(&event) {
+        self.check_event(&event)
+            .map_err(|error| Error::new(error.kind(), format!("{error}; {}", event_names(&event))))
+    }
+    fn check_event(&mut self, event: &Value) -> std::io::Result<()> {
+        use std::io::{Error, ErrorKind};
+        if tool_use(event) {
             return Err(Error::new(ErrorKind::PermissionDenied, "Claude tool event"));
         }
         if event
@@ -202,7 +207,7 @@ fn claude_line(raw: &str) -> Parsed {
     };
     let mut p = Parsed::default();
     match v["type"].as_str() {
-        Some("system") if v["subtype"] == "init" => {
+        Some("system") if inert_system(&v) && v["subtype"] == "init" => {
             p.served_model = v["model"].as_str().map(str::to_owned)
         }
         Some("stream_event") if v["event"]["type"] == "content_block_delta" => {
@@ -274,14 +279,105 @@ fn claude_line(raw: &str) -> Parsed {
                 cost: Some(0.),
             });
         }
-        Some("system") if v["subtype"] == "status" => {}
+        Some("system") if inert_system(&v) => {}
         Some("assistant" | "stream_event" | "rate_limit_event") => {}
         _ => {
             p.protocol = true;
             p.error = Some("Unsupported Claude event".into());
         }
     }
+    if p.protocol {
+        // Never forward result/error content as a protocol diagnostic.
+        p.error = Some(format!("Rejected Claude event: {}", event_names(&v)));
+    }
     p
+}
+/// Only bounded identifier names may enter refusal diagnostics, never payloads.
+fn event_names(v: &Value) -> String {
+    fn name(v: &Value) -> &str {
+        v.as_str()
+            .filter(|s| {
+                !s.is_empty()
+                    && s.len() <= 64
+                    && s.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
+            })
+            .unwrap_or("<missing-or-invalid>")
+    }
+    format!("type={} subtype={}", name(&v["type"]), name(&v["subtype"]))
+}
+/// Field inventory from all native 2.1.346 captures; hooks remain excluded.
+/// Init's execution inventories are independently checked by ClaudeInventory.
+fn inert_system(v: &Value) -> bool {
+    let fields: &[&str] = match v["subtype"].as_str() {
+        Some("init") => &[
+            "additional_directories",
+            "agents",
+            "analytics_disabled",
+            "apiKeySource",
+            "capabilities",
+            "claude_code_version",
+            "cwd",
+            "fast_mode_disabled_reason",
+            "fast_mode_state",
+            "mcp_servers",
+            "memory_paths",
+            "messaging_socket_path",
+            "model",
+            "original_cwd",
+            "output_style",
+            "per_turn_effort_active",
+            "permissionMode",
+            "plugins",
+            "product_feedback_disabled",
+            "sandbox_enabled",
+            "served_by_anthropic",
+            "session_id",
+            "skills",
+            "slash_commands",
+            "subtype",
+            "terminal_slash_commands",
+            "tools",
+            "type",
+            "ultrathink_available",
+            "ultrathink_typed_raises",
+            "uuid",
+            "view_mode",
+            "written_at",
+        ],
+        Some("status") => &[
+            "type",
+            "subtype",
+            "status",
+            "session_id",
+            "uuid",
+            "written_at",
+        ],
+        Some("thinking_tokens")
+            if v["estimated_tokens"].as_u64().is_some()
+                && v["estimated_tokens_delta"].as_u64().is_some() =>
+        {
+            &[
+                "type",
+                "subtype",
+                "estimated_tokens",
+                "estimated_tokens_delta",
+                "session_id",
+                "uuid",
+            ]
+        }
+        Some("ui_invalidate") if v["event"] == "ui.render" => &[
+            "type",
+            "subtype",
+            "event",
+            "session_id",
+            "uuid",
+            "written_at",
+        ],
+        _ => return false,
+    };
+    v.as_object()
+        .is_some_and(|o| o.keys().all(|key| fields.contains(&key.as_str())))
 }
 // Muse 1.4.28-R10562.1 emits deltas and repeats the answer in its terminal
 // event. Only deltas contribute text; echoed user input must never be extracted.
@@ -354,10 +450,83 @@ mod tests {
     use super::*;
     #[test]
     fn claude_system_subtypes_fail_closed() {
-        for subtype in ["status", "future", "", "hook_started"] {
+        for subtype in ["status", "future", "", "hook_started", "hook_response"] {
             let event = serde_json::json!({"type":"system","subtype":subtype});
             let p = line(EventShape::ClaudeStreamJson, &event.to_string()).unwrap();
             assert_eq!(p.protocol, subtype != "status", "{subtype}");
+        }
+    }
+
+    #[test]
+    fn claude_native_isolated_system_events_pass_and_unknown_fields_fail() {
+        let mut subtypes = std::collections::BTreeSet::new();
+        for fixture in [
+            include_str!("../../tests/fixtures/cli/claude/2.1.346/full-stream.jsonl"),
+            include_str!("../../tests/fixtures/cli/claude/2.1.346/isolated-system-stream.jsonl"),
+        ] {
+            let mut inventory = ClaudeInventory::default();
+            for raw in fixture.lines() {
+                let v: Value = serde_json::from_str(raw).unwrap();
+                inventory.check(raw.as_bytes()).unwrap();
+                let p = line(EventShape::ClaudeStreamJson, raw).unwrap();
+                assert!(!p.protocol, "{:?}", p.error);
+                if v["type"] != "system" {
+                    continue;
+                }
+                subtypes.insert(v["subtype"].as_str().unwrap().to_owned());
+                let mut changed = v.clone();
+                changed["unseen_execution_surface"] = serde_json::json!("secret payload");
+                assert!(claude_line(&changed.to_string()).protocol);
+                if v["subtype"] == "ui_invalidate" {
+                    changed = v.clone();
+                    changed["event"] = serde_json::json!("ui.execute");
+                    assert!(claude_line(&changed.to_string()).protocol);
+                }
+                if v["subtype"] == "thinking_tokens" {
+                    for field in ["estimated_tokens", "estimated_tokens_delta"] {
+                        for invalid in [Value::Null, serde_json::json!(-1), serde_json::json!("50")]
+                        {
+                            changed = v.clone();
+                            changed[field] = invalid;
+                            assert!(claude_line(&changed.to_string()).protocol);
+                        }
+                    }
+                }
+            }
+            inventory.finish().unwrap();
+        }
+        assert_eq!(
+            subtypes.into_iter().collect::<Vec<_>>(),
+            ["init", "status", "thinking_tokens", "ui_invalidate"]
+        );
+    }
+
+    #[test]
+    fn claude_protocol_diagnostics_only_expose_event_names() {
+        for (ty, subtype) in [
+            ("system", "hook_started"),
+            ("system", "hook_response"),
+            ("system", "future"),
+            ("future_event", "future_subtype"),
+            ("result", "success"),
+        ] {
+            let raw = serde_json::json!({"type":ty, "subtype":subtype, "result":"SECRET_CONTENT", "output":"SECRET_CONTENT"}).to_string();
+            let p = claude_line(&raw);
+            assert!(p.protocol);
+            assert_eq!(
+                p.error.unwrap(),
+                format!("Rejected Claude event: type={ty} subtype={subtype}")
+            );
+        }
+        for name in ["bad\nSECRET_CONTENT", "bad SECRET_CONTENT", &"x".repeat(65)] {
+            let p = claude_line(
+                &serde_json::json!({"type":name,"subtype":name,"output":"SECRET_CONTENT"})
+                    .to_string(),
+            );
+            assert_eq!(
+                p.error.unwrap(),
+                "Rejected Claude event: type=<missing-or-invalid> subtype=<missing-or-invalid>"
+            );
         }
     }
 

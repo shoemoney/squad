@@ -134,6 +134,9 @@ if CLAUDE:
             time.sleep(.04)
         pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'],'remote-settings.json').write_text(json.dumps(value))
     print(json.dumps({'type':'system','subtype':'init','tools':[],'agents':['claude','Explore','general-purpose','Plan'],'mcp_servers':[],'plugins':[],'skills':[],'slash_commands':[],'model':'claude-test'}),flush=True)
+    if MODE.startswith('claude-system-'):
+        print(json.dumps({'type':'system','subtype':MODE.removeprefix('claude-system-'),'output':'SECRET_EVENT_CONTENT'}),flush=True)
+        time.sleep(30)
     if MODE == 'claude-partial-fail': answer = 'The PRD must handle rate limit and quota messages.'
     chunks = [answer[:len(answer)//3],answer[len(answer)//3:2*len(answer)//3],answer[2*len(answer)//3:]] if MODE == 'claude-token-split' else [answer]
     for chunk in chunks: print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':chunk}}}),flush=True)

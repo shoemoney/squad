@@ -289,7 +289,8 @@ fn emit_event(
         if p.protocol {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
-                "unsupported or malformed CLI event",
+                p.error
+                    .unwrap_or_else(|| "unsupported or malformed CLI event".into()),
             ));
         }
         if p.tool_call {
@@ -995,7 +996,7 @@ async fn supervise(
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
-            Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, "CLI output was malformed, unsupported or exceeded its cap")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
         }
@@ -2987,6 +2988,35 @@ pub(crate) mod writer_tests {
             assert!(error.message.contains(message), "{error:?}");
         }
     }
+    #[tokio::test]
+    async fn claude_protocol_refusal_preserves_only_names_through_supervision() {
+        for subtype in ["hook_started", "hook_response", "future"] {
+            let t = workspace::test_dir();
+            let (call, settings, env) =
+                claude_fixture(t.path(), &format!("claude-system-{subtype}"));
+            let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+            assert_eq!(error.cli, Some(CliOutcome::Protocol));
+            assert!(
+                error
+                    .message
+                    .contains(&format!("type=system subtype={subtype}")),
+                "{error:?}"
+            );
+            assert!(!error.message.contains("SECRET_EVENT_CONTENT"));
+            let pid: i32 = std::fs::read_to_string(t.path().join("fixture/leader"))
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert!(
+                rustix::process::test_kill_process_group(
+                    rustix::process::Pid::from_raw(pid).unwrap()
+                )
+                .is_err(),
+                "refused process group survived"
+            );
+        }
+    }
+
     #[tokio::test]
     async fn claude_failed_exit_classifies_diagnostics_without_assistant_text() {
         let t = workspace::test_dir();
