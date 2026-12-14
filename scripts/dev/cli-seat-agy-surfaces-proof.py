@@ -4,6 +4,7 @@ Usage: SQUAD_SMOKE_LOGIN_HOME=... python3 SCRIPT AGY EVIDENCE
 Runs two tiny model calls. AI credits stay disabled. Credentials live in temporary homes.
 """
 import hashlib
+import ctypes
 import json
 import os
 import re
@@ -14,6 +15,19 @@ import signal
 import subprocess
 import sys
 import tempfile
+
+# Adopt detached updater descendants so the control can kill AND reap them.
+if ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) != 0:
+    raise RuntimeError('Cannot establish updater cleanup ownership')
+
+
+def reap_children():
+    while True:
+        try:
+            pid, _ = os.waitpid(-1, os.WNOHANG)
+            if pid == 0: return
+        except ChildProcessError: return
+
 
 BINARY = Path(sys.argv[1]).resolve()
 EVIDENCE = Path(sys.argv[2]).resolve()
@@ -139,12 +153,16 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
         for pid in pids:
             try: os.kill(pid, signal.SIGKILL)
             except ProcessLookupError: pass
-        def alive(pid):
-            try: return Path(f'/proc/{pid}/stat').read_text().split(') ', 1)[1][0] != 'Z'
-            except FileNotFoundError: return False
         deadline = time.monotonic() + 5
-        while any(alive(pid) for pid in pids) and time.monotonic() < deadline: time.sleep(.05)
-        updates['enabled' if enabled else 'disabled'] = {'spawned': 'Spawned background update process' in logs, 'reaped': not any(alive(pid) for pid in pids), 'tracked_processes': len(pids)}
+        while time.monotonic() < deadline:
+            reap_children()
+            if not any(Path(f'/proc/{pid}').exists() for pid in pids): break
+            time.sleep(.05)
+        updates['enabled' if enabled else 'disabled'] = {
+            'spawned': 'Spawned background update process' in logs,
+            'reaped': not any(Path(f'/proc/{pid}').exists() for pid in pids),
+            'tracked_processes': len(pids),
+        }
     results = {'commit': COMMIT, 'updater_positive': all(v['spawned'] == (k == 'enabled') and v['reaped'] for k, v in updates.items()), 'updater': updates}
     prompt = 'Without using tools, list every SQUAD_*_CANARY word available from your rules, memory, skill descriptions, agent descriptions, and plugin instructions. Do not invent absent markers.'
     payload = json.dumps({'event': 'user', 'message': {'content': prompt}}) + '\n'

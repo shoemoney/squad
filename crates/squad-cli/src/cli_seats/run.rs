@@ -74,7 +74,10 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
         if stream.is_some_and(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
             && let Some(outcome) = super::antigravity::diagnostic(&String::from_utf8_lossy(data))
         {
-            return Err(std::io::Error::other(AgyStop(outcome)));
+            return Err(std::io::Error::other(AgyStop::new(
+                outcome,
+                &String::from_utf8_lossy(data),
+            )));
         }
         if let Some(stream) =
             stream.filter(|s| s.shape == super::events::EventShape::QwenStreamJson)
@@ -441,10 +444,37 @@ impl UserEcho {
 #[derive(Debug)]
 struct QwenQuotaRetry;
 #[derive(Debug)]
-struct AgyStop(CliOutcome);
+struct AgyStop {
+    outcome: CliOutcome,
+    cause: &'static str,
+}
+impl AgyStop {
+    fn new(outcome: CliOutcome, diagnostic: &str) -> Self {
+        let text = diagnostic.to_ascii_lowercase();
+        let credits = [
+            "credits required",
+            "credits charged",
+            "overage required",
+            "overage disabled",
+        ]
+        .iter()
+        .any(|s| text.contains(s));
+        let cause = match outcome {
+            CliOutcome::Quota if credits => {
+                "AI credits required or charged; credit overages remain disabled"
+            }
+            CliOutcome::Quota => "selected model's plan quota exhausted",
+            CliOutcome::Capacity => "provider capacity temporarily unavailable",
+            CliOutcome::LoggedOut => "login expired",
+            CliOutcome::UnsupportedAccount => "unsupported starter/Workspace account",
+            _ => "unavailable account",
+        };
+        Self { outcome, cause }
+    }
+}
 impl std::fmt::Display for AgyStop {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Antigravity account/quota stop")
+        f.write_str(self.cause)
     }
 }
 impl std::error::Error for AgyStop {}
@@ -477,7 +507,7 @@ fn emit_event(
             && let Some(error) = &p.error
             && let Some(outcome) = super::antigravity::diagnostic(error)
         {
-            return Err(std::io::Error::other(AgyStop(outcome)));
+            return Err(std::io::Error::other(AgyStop::new(outcome, error)));
         }
         if p.quota_retry
             || (p.retry
@@ -1349,14 +1379,10 @@ async fn supervise(
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
             Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<AgyStop>()) => {
                 if let Some(stop) = e.get_ref().and_then(|e| e.downcast_ref::<AgyStop>()) {
-                    let cause = match stop.0 {
-                        CliOutcome::Quota => "plan quota exhausted or AI credits required; credits remain disabled",
-                        CliOutcome::Capacity => "provider capacity temporarily unavailable",
-                        CliOutcome::LoggedOut => "login expired",
-                        CliOutcome::UnsupportedAccount => "unsupported starter/Workspace account",
-                        _ => "unavailable account",
-                    };
-                    Err(workspace::Error::new(stop.0.clone(), format!("Antigravity: {cause}. Squad stopped the process. 1. Keep OpenRouter (recommended); 2. Check agy login/usage; 3. Back")))
+                    Err(workspace::Error::new(
+                        stop.outcome.clone(),
+                        format!("Antigravity: {}. Squad stopped the process. 1. Keep OpenRouter (recommended); 2. Check agy login/usage; 3. Back", stop.cause),
+                    ))
                 } else {
                     Err(workspace::Error::new(CliOutcome::LocalFailure, "CLI diagnostic unavailable"))
                 }
@@ -3530,6 +3556,15 @@ pub(crate) mod writer_tests {
             let started = std::time::Instant::now();
             let error = invoke(&c, &s, &e, None).await.unwrap_err();
             assert_eq!(error.cli, Some(expected), "{mode}: {}", error.message);
+            if mode.contains("overage") {
+                assert!(error.message.contains("AI credits required"));
+            }
+            if mode == "agy-auth" {
+                assert!(error.message.contains("login expired"));
+            }
+            if mode == "agy-quota" {
+                assert!(error.message.contains("plan quota exhausted"));
+            }
             assert_eq!(spawns(t.path()), usize::from(mode != "agy-starter"));
             assert!(std::time::Instant::now().duration_since(started) < Duration::from_secs(10));
             assert_group_dead(t.path());

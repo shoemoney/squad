@@ -7508,6 +7508,46 @@ mod seat_tests {
         }
     }
     #[test]
+    fn agy_recovery_choices_execute_recheck_or_show_login_guidance() {
+        use crate::cli_seats::{CliKind, health::CliOutcome};
+        for outcome in [
+            CliOutcome::ApiBilling,
+            CliOutcome::Quota,
+            CliOutcome::UnsupportedAccount,
+        ] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            let mut p = problem("agy");
+            p.kind = CliKind::Antigravity;
+            p.outcome = outcome.clone();
+            app.engine(Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![p],
+            });
+            let options = app.seat_options();
+            assert!(options[0].contains("recommended"));
+            assert!(options.last().unwrap().starts_with("Back"));
+            assert!(!options.iter().any(|o| o.starts_with("Try the CLI again")));
+            app.seat_selected = if outcome == CliOutcome::ApiBilling {
+                0
+            } else {
+                1
+            };
+            app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+            if outcome == CliOutcome::UnsupportedAccount {
+                assert!(app.notice.as_ref().is_some_and(|n| n.contains("agy login")));
+                assert!(rx.try_recv().is_err());
+            } else {
+                assert!(matches!(
+                    rx.try_recv().unwrap(),
+                    Cmd::Seat(crate::engine::SeatCommand::Recheck {
+                        kind: Kind::Members
+                    })
+                ));
+            }
+        }
+    }
+    #[test]
     fn new_seat_failure_preserves_active_problem_selection_and_path_entry() {
         for typing in [false, true] {
             let (tx, _) = tokio::sync::mpsc::unbounded_channel();
@@ -7871,7 +7911,8 @@ mod seat_tests {
                 .map(|c| c.symbol())
                 .collect::<String>();
             assert!(
-                text.split_whitespace()
+                text.replace('│', " ")
+                    .split_whitespace()
                     .collect::<Vec<_>>()
                     .join(" ")
                     .contains(expected),

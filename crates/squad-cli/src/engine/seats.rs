@@ -132,14 +132,14 @@ impl SeatProblem {
         let mut options: Vec<String> = match self.outcome {
             CliOutcome::UnsupportedAccount if self.kind == CliKind::Antigravity => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Sign in with a personal Google account using agy login",
+                "Sign in with your plan (personal Google account; shows agy login)",
             ],
             CliOutcome::UnsupportedAccount => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
                 "Sign in with your plan (Workspace Standard/Enterprise; shows command)",
             ],
             CliOutcome::ApiBilling if self.kind == CliKind::Antigravity => vec![
-                "Remove modelProvider and API-key fields from $SQUAD_AGY_HOME/.gemini/antigravity-cli/settings.json (or $HOME when unset), then Check again (recommended)",
+                "Check again after removing modelProvider and API-key fields from $SQUAD_AGY_HOME/.gemini/antigravity-cli/settings.json (or $HOME when unset) (recommended)",
                 "Use this seat's OpenRouter model (price shown next)",
             ],
             CliOutcome::ApiBilling => vec![
@@ -177,7 +177,7 @@ impl SeatProblem {
             }
             CliOutcome::Quota if self.kind == CliKind::Antigravity => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Wait for the selected model's quota reset, then check again",
+                "Check again after the selected model's quota resets",
             ],
             CliOutcome::Capacity
             | CliOutcome::Quota
