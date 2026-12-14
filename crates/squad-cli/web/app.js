@@ -165,7 +165,7 @@ function paintYolo() {
   if (y.run) extra.push((() => { const b = button({ label: 'Pause', icon: 'pause', key: 'x', title: 'Pause YOLO (key x)', onclick: () => act({ type: 'yolo_pause' }).catch(() => {}) }); b.setAttribute('aria-keyshortcuts', 'x'); return b; })());
   else if (y.paused) extra.push(button({ label: 'Resume YOLO', icon: 'play', title: 'Resume YOLO', onclick: () => act({ type: 'yolo_resume' }).catch(() => {}) }));
   box.replaceChildren(sw, ...extra,
-    h('span', { id: 'yolo-help', class: 'sr-only' }, 'YOLO approves every price for the run you start next, with no price screen. Retries still ask. The daily cap always applies.'));
+    h('span', { id: 'yolo-help', class: 'sr-only' }, 'YOLO approves every price for the run you start next, with no price screen, except when a CLI seat could fall back to OpenRouter: that price always asks. Retries still ask. The daily cap always applies.'));
   box.dataset.on = String(y.on);
   box.dataset.run = String(!!y.run);
 }
