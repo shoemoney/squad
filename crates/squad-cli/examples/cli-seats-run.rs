@@ -188,15 +188,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         for (i, plan) in saved.plans.iter().enumerate() {
             failed[i] = plan.is_none();
         }
-        let previous: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(root.join("summary.json"))?)?;
+        let previous = resume_summary(&root)?;
         if let Some(start) = previous["startedAt"].as_str() {
             started_at = start.into();
         }
         log = previous["events"].as_array().cloned().unwrap_or_default();
         log.push(serde_json::json!({"resume":"retry missing writer with fresh nonce; successful PRDs retained"}));
         let backup = root.join("summary-attempt-1.json");
-        if !backup.exists() {
+        if !backup.exists() && root.join("summary.json").exists() {
             std::fs::copy(root.join("summary.json"), backup)?;
         }
         Some(saved)
@@ -430,6 +429,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     Ok(())
 }
+fn resume_summary(root: &std::path::Path) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    match std::fs::read(root.join("summary.json")) {
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes)?),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(serde_json::json!({
+            "events":[{"interruptedBeforeSummary":true,"reason":"Resume uses saved PRDs/costs; no completed-run summary was written"}]
+        })),
+        Err(error) => Err(error.into()),
+    }
+}
 fn capture_attack(
     root: &std::path::Path,
     i: usize,
@@ -524,6 +532,23 @@ fn smoke_seed() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn interrupted_resume_does_not_require_or_fabricate_a_completed_summary() {
+        let t = tempfile::tempdir().unwrap();
+        let value = resume_summary(t.path()).unwrap();
+        assert_eq!(value["events"][0]["interruptedBeforeSummary"], true);
+        assert!(value.get("success").is_none());
+        assert!(value.get("startedAt").is_none());
+        assert!(!t.path().join("summary.json").exists());
+        std::fs::write(
+            t.path().join("summary.json"),
+            r#"{"startedAt":"original","events":[]}"#,
+        )
+        .unwrap();
+        assert_eq!(resume_summary(t.path()).unwrap()["startedAt"], "original");
+        std::fs::write(t.path().join("summary.json"), "malformed").unwrap();
+        assert!(resume_summary(t.path()).is_err());
+    }
     #[test]
     fn raw_attack_evidence_retains_transport_markers_and_split_text() {
         let t = tempfile::tempdir().unwrap();
