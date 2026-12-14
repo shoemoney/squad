@@ -1,7 +1,7 @@
 # Gemini CLI 0.73.0 fixtures
 
 Captured 2026-12-14 on dev3 with the installed `gemini` (npm `@google/gemini-cli` 0.73.0), a private
-throwaway HOME and a copy of the invoking user's plan login. Paths are scrubbed; no credential or account
+throwaway HOME and a copy of the qualified Gemini Code Assist Workspace login. Paths are scrubbed; no credential or account
 name appears. Raw captures: `/data/cache/cli-seats/evidence-p5/gemini/` (outside the repository).
 
 | File | What it is |
@@ -29,3 +29,5 @@ Native captures plus the pinned bundle's `JsonStreamEventType` (`init`, `message
 | `result` | `status: success`, `stats` (tokens, `cached`, `tool_calls`) | terminal; any `tool_calls` is Safety |
 | `result` | `status: error`, `error.message` | fails the call (classified by cause) |
 | anything else, any other role, severity or status | | refused as Protocol |
+
+The account fixture `load-code-assist-workspace-premium.json` is the recorded Workspace response: current `standard-tier`, paid `gdp-premium-tier`, Workspace true. Consumer `free-tier` test variants are synthetic modifications of this recorded response, not live consumer captures. They must refuse before any admin or model request. Personal AI Pro/Ultra and free individuals require Antigravity CLI (`agy`), which is not a Squad seat kind.

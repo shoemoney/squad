@@ -1,5 +1,9 @@
 # Phase 5: Gemini and Qwen
 
+## Supported Gemini accounts (item 13)
+
+Admission is for **Gemini Code Assist Standard/Enterprise (Workspace)** logins. Personal AI Pro/Ultra and free individual accounts moved to Antigravity CLI (`agy`), which Squad has no seat adapter for. See [Google's transition notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) (June 18, 2026 cutoff). Paid API keys remain supported by Google, but are refused by Squad's plan-billed seat policy. The recorded Workspace `standard-tier` response with paid `gdp-premium-tier` still passes; known consumer `free-tier` variants refuse before further requests, with recommended OpenRouter, Workspace sign-in and Back recovery. No personal-subscription qualification or Antigravity adapter is claimed.
+
 ## Final fix pass (2026-12-14)
 
 Gemini 0.73.0 is admitted for Linux **writers only**. Real five-writer leader trials use the production private workspace, fixed argv, Code Review system prompt and nonce framing, with `gemini-3.8-flash`. Combine completed in **197.619 s**, above the requested 150-second target; Gemini combine and ruling therefore route to OpenRouter alongside attacks. Full inputs, JSONL stdout, stderr and timings remain outside git at `/data/cache/cli-seats/evidence-p5/final/leader-{combine,ruling}/`. Ruling timed out at **240.014 s**, after streaming 3,168 words without the closing frame. Combine returned 4,979 words with one exact start/end frame and zero tool events. These are two native calls total; no retry. The call timer surrounds child execution; private-workspace setup is additional overhead, so neither stage qualifies even before including setup. Production smoke receipts follow after verification.

@@ -104,7 +104,7 @@ impl CliKind {
     }
     pub fn missing_proof(self) -> &'static str {
         if self == Self::Gemini {
-            "Gemini seats are admitted only for the exact qualified Gemini CLI 0.73.0 package on Linux, with a stored Google plan login and no system policy directory. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
+            "Gemini seats are admitted only for the exact qualified Gemini CLI 0.73.0 package on Linux, with a stored Gemini Code Assist Standard/Enterprise (Workspace) login and no system policy directory. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
         } else if self == Self::Qwen {
             "This build does not admit Qwen yet: live qualification is pending. Adding a QWEN_TOKENPLAN_KEY does not enable it. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
         } else if self == Self::Claude {
@@ -549,7 +549,9 @@ impl CliKind {
             Self::Grok => "grok login",
             Self::Muse => "muse login",
             Self::Kimi => "kimi login",
-            Self::Gemini => "gemini (then choose Sign in with Google), then choose Check again",
+            Self::Gemini => {
+                "gemini (Sign in with Google using a Gemini Code Assist Standard/Enterprise Workspace login), then Check again. Personal AI Pro/Ultra and free individual accounts require Antigravity CLI (agy), not yet a Squad seat kind"
+            }
             Self::Qwen => {
                 "Qwen is not admitted in this build; adding QWEN_TOKENPLAN_KEY does not enable it. Keep OpenRouter (recommended), see docs/cli-seats.md for developer qualification, or Back"
             }

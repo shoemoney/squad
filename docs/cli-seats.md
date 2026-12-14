@@ -3,7 +3,7 @@
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
 format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
-Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Google plan login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
+Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
@@ -20,7 +20,7 @@ Next choices:
 ## Admission inspection
 
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
-verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Google plan login. Other kinds remain
+verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Other kinds remain
 unadmitted. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
@@ -153,7 +153,7 @@ help, real plugin installation and syscall traces supplied the fixture inventory
 | Qwen 0.29.10 | Inherited Token Plan key mode built; live admission pending the key (not admitted); see [Phase 5](#phase-5-gemini-and-qwen) |
 | Grok 1.0.106 | Held: copied-login inspection reports logged out |
 | Claude Code 2.1.346 | Linux inherited-token seats admitted; stored-login copy and macOS held |
-| Gemini CLI 0.73.0 | Linux admitted with a stored Google plan login, any account whose admin controls cannot inject MCP servers ([Phase 5](#phase-5-gemini-and-qwen)); macOS held |
+| Gemini CLI 0.73.0 | Linux admitted with a stored Gemini Code Assist Standard/Enterprise (Workspace) login whose admin controls cannot inject MCP servers ([Phase 5](#phase-5-gemini-and-qwen)); macOS held |
 | Kimi, opencode | Held: their remaining D7 proofs are not established here |
 
 Muse’s committed logged-out fixture comes from `usage --json` in an empty private
@@ -825,6 +825,10 @@ unchanged, and the installed Codex is now 0.177.4, which this phase did not eval
 independently; Qwen failing to qualify does not affect Gemini.
 
 ### Gemini CLI 0.73.0
+
+**Supported login scope:** Gemini Code Assist **Standard/Enterprise (Workspace)** logins. Our recorded qualification uses a Workspace account with `currentTier.id: standard-tier`, `paidTier.id: gdp-premium-tier` and `isWorkspaceUser: true`. A premium paid-tier id alone does not identify a personal account. Google stopped serving personal AI Pro/Ultra and free Code Assist for individuals in Gemini CLI on June 18, 2026; those users need Antigravity CLI (`agy`), which is not a Squad seat kind yet. Google's [May 19 transition notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) preserves Standard/Enterprise and paid API-key access; Squad still refuses API billing for plan-billed seats.
+
+The account preflight refuses known consumer `free-tier` responses immediately after `loadCodeAssist`, before admin or model requests. Recovery offers **OpenRouter (recommended; price shown before sending)**, **sign in with a Standard/Enterprise Workspace login**, and **Back**. Missing tier metadata retains the pinned CLI's STANDARD default; that compatibility default does not establish personal-subscription eligibility. Recorded Workspace and synthetic consumer variants test both paths. `legacy-tier` is also the pinned CLI’s onboarding fallback and is not treated as proof of a personal account; opaque paid-tier ids alone do not establish subscription eligibility.
 
 Admission binds the exact install, not just a version string: launcher `bundle/gemini.js`
 (SHA-256 `47a2cc60cb203ce1d74b87513c62a1bd6163674365cff1ff6d65bf4cd9ee8747`) **and** the whole package

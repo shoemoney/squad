@@ -4369,3 +4369,31 @@ async fn gemini_leader_stages_require_policy_and_price_on_openrouter() {
         assert!(server.chat_bodies().is_empty());
     }
 }
+
+#[test]
+fn gemini_personal_account_recovery_recommends_paid_choice_then_login_and_back() {
+    let t = workspace::test_dir();
+    let (s, _) = shared_fixture(config(t.path(), "http://localhost/", "success"), t.path());
+    let p = s.seat_problem(
+        "member:fake",
+        "vendor/own",
+        CliKind::Gemini,
+        CliOutcome::UnsupportedAccount,
+        cli_seats::GEMINI_PERSONAL_ACCOUNT_RECOVERY,
+    );
+    let options = p.options(false);
+    assert_eq!(options.len(), 3);
+    assert!(options[0].contains("OpenRouter") && options[0].contains("recommended"));
+    assert!(options[1].starts_with("Sign in with your plan"));
+    assert_eq!(options[2], "Back");
+    assert!(
+        CliKind::Gemini
+            .login_command()
+            .contains("Standard/Enterprise Workspace")
+    );
+    assert!(
+        CliKind::Gemini
+            .login_command()
+            .contains("Antigravity CLI (agy)")
+    );
+}

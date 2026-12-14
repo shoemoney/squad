@@ -215,6 +215,12 @@ fn seat_recovery(
             return recovery::cli_detail(outcome, true);
         }
     }
+    if *kind == CliKind::Gemini
+        && let Some(h) = health
+        && h.outcome == Some(health::CliOutcome::UnsupportedAccount)
+    {
+        return h.detail.clone();
+    }
     if !cfg.cli.pins.contains_key(kind) || pin.starts_with("unconfirmed") {
         format!(
             "Confirm the {} CLI path first (recommended), or remove the seat line to use OpenRouter",
@@ -345,6 +351,11 @@ async fn seat_checks(
             "Gemini stages",
             None,
             crate::cli_seats::GEMINI_ATTACK_POLICY.into(),
+        );
+        line(
+            "Gemini login scope",
+            None,
+            crate::cli_seats::GEMINI_ACCOUNT_SCOPE.into(),
         );
     }
     if cfg.cli.off {
@@ -591,6 +602,44 @@ mod seat_tests {
         assert!(text.contains("2. Read docs/cli-seats.md"));
         assert!(text.contains("3. Exit doctor: this command has finished."));
         assert!(!text.contains("or Back"));
+    }
+    #[test]
+    fn gemini_personal_account_doctor_keeps_cause_and_three_recovery_paths() {
+        use crate::cli_seats::{
+            CliKind,
+            health::{Auth, CliOutcome, Health},
+        };
+        let t = tempfile::tempdir().unwrap();
+        let mut env = std::collections::BTreeMap::from([(
+            "OPENROUTER_API_KEY".into(),
+            "synthetic-key".into(),
+        )]);
+        env.insert("HOME".into(), t.path().to_string_lossy().into_owned());
+        let cfg = config::from_entries(&[], &env, None).unwrap();
+        let h = Health {
+            version: "0.73.0".into(),
+            flags_ok: true,
+            missing_flags: vec![],
+            auth: Auth::Plan,
+            detail: crate::cli_seats::GEMINI_PERSONAL_ACCOUNT_RECOVERY.into(),
+            outcome: Some(CliOutcome::UnsupportedAccount),
+        };
+        let text = seat_recovery(
+            &cfg,
+            "member:gemini",
+            &CliKind::Gemini,
+            "confirmed",
+            false,
+            Some(&h),
+        );
+        for expected in [
+            "1. Keep OpenRouter (recommended",
+            "Standard/Enterprise (Workspace)",
+            "Antigravity CLI (agy)",
+            "3. Back",
+        ] {
+            assert!(text.contains(expected));
+        }
     }
     #[test]
     fn claude_doctor_routes_causes_and_ready_low_cap() {

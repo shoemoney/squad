@@ -185,6 +185,15 @@ async fn preflight_requests(
         Some(_) => return Err(unknown("currentTier.id must be a string")),
     }
     .to_owned();
+    // FREE identifies the individual service. LEGACY is also the CLI's
+    // onboarding fallback, and paidTier alone cannot identify a consumer:
+    // the recorded Workspace account has a premium paid tier.
+    if tier == "free-tier" {
+        return Err(Error::new(
+            CliOutcome::UnsupportedAccount,
+            super::GEMINI_PERSONAL_ACCOUNT_RECOVERY,
+        ));
+    }
     let account = |restrict_only_controls| Account {
         tier: tier.clone(),
         paid_tier: loaded["paidTier"]["id"].as_str().map(str::to_owned),
@@ -563,30 +572,81 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_individual_free_account_and_the_recorded_workspace_account_pass() {
-        for (load, tier, workspace) in [
-            (individual_free(), "free-tier", false),
-            (workspace_premium(), "standard-tier", true),
-        ] {
+    async fn the_recorded_workspace_account_passes_with_its_premium_paid_tier() {
+        let m = mock(vec![
+            (":loadCodeAssist", 200, workspace_premium()),
+            (
+                ":fetchAdminControls",
+                200,
+                serde_json::json!({"adminControlsApplicable": false}),
+            ),
+        ])
+        .await;
+        let t = home(3_600_000);
+        let account = preflight(t.path(), &bundle(), &endpoints(&m))
+            .await
+            .unwrap();
+        assert_eq!(account.tier, "standard-tier");
+        assert_eq!(account.paid_tier.as_deref(), Some("gdp-premium-tier"));
+        assert!(account.workspace);
+        assert!(!account.restrict_only_controls);
+        let seen = m.seen.lock().unwrap().join("\n").to_ascii_lowercase();
+        assert!(seen.contains("authorization: bearer private-copy-access-token"));
+        assert!(!seen.contains("/token"), "a valid token is not refreshed");
+    }
+    #[tokio::test]
+    async fn legacy_workspace_metadata_is_not_mislabeled_as_a_personal_tier() {
+        let mut load = workspace_premium();
+        load["currentTier"]["id"] = "legacy-tier".into();
+        let m = mock(vec![
+            (":loadCodeAssist", 200, load),
+            (":fetchAdminControls", 200, serde_json::json!({})),
+        ])
+        .await;
+        let t = home(3_600_000);
+        let account = preflight(t.path(), &bundle(), &endpoints(&m))
+            .await
+            .unwrap();
+        assert!(account.workspace);
+        assert_eq!(account.tier, "legacy-tier");
+    }
+    #[tokio::test]
+    async fn personal_tiers_refuse_before_admin_or_model_requests_with_recovery() {
+        let mut cases = vec![individual_free()];
+        for workspace in [false, true] {
+            let mut load = workspace_premium();
+            load["currentTier"]["id"] = "free-tier".into();
+            // Synthetic variants of the recorded response, not new captures.
+            load["isWorkspaceUser"] = workspace.into();
+            cases.push(load);
+        }
+        for load in cases {
             let m = mock(vec![
                 (":loadCodeAssist", 200, load),
-                (
-                    ":fetchAdminControls",
-                    200,
-                    serde_json::json!({"adminControlsApplicable": false}),
-                ),
+                (":fetchAdminControls", 200, serde_json::json!({})),
             ])
             .await;
             let t = home(3_600_000);
-            let account = preflight(t.path(), &bundle(), &endpoints(&m))
+            let err = preflight(t.path(), &bundle(), &endpoints(&m))
                 .await
-                .unwrap();
-            assert_eq!(account.tier, tier);
-            assert_eq!(account.workspace, workspace);
-            assert!(!account.restrict_only_controls);
-            let seen = m.seen.lock().unwrap().join("\n").to_ascii_lowercase();
-            assert!(seen.contains("authorization: bearer private-copy-access-token"));
-            assert!(!seen.contains("/token"), "a valid token is not refreshed");
+                .unwrap_err();
+            assert_eq!(err.outcome, CliOutcome::UnsupportedAccount);
+            for text in [
+                "AI Pro/Ultra",
+                "Antigravity CLI (agy)",
+                "not a Squad seat kind",
+                "Standard/Enterprise (Workspace)",
+                "1. Keep OpenRouter (recommended",
+                "3. Back",
+                "No model was started",
+            ] {
+                assert!(err.message.contains(text), "{text}");
+            }
+            assert_eq!(
+                m.seen.lock().unwrap().len(),
+                1,
+                "refuse immediately after tier response"
+            );
         }
     }
     #[tokio::test]
@@ -689,7 +749,7 @@ mod tests {
                 200,
                 serde_json::json!({"access_token": "fresh-access-token", "expires_in": 3599}),
             ),
-            (":loadCodeAssist", 200, individual_free()),
+            (":loadCodeAssist", 200, workspace_premium()),
             (
                 ":fetchAdminControls",
                 200,
@@ -793,14 +853,14 @@ mod tests {
         let m = mock(vec![(
             ":loadCodeAssist",
             200,
-            serde_json::json!({"currentTier": {"id": "free-tier"}}),
+            serde_json::json!({"currentTier": {"id": "standard-tier"}, "isWorkspaceUser": true}),
         )])
         .await;
         let t = home(3_600_000);
         let account = preflight(t.path(), &bundle(), &endpoints(&m))
             .await
             .unwrap();
-        assert_eq!(account.tier, "free-tier");
+        assert_eq!(account.tier, "standard-tier");
         assert!(
             !m.seen
                 .lock()
@@ -848,7 +908,7 @@ mod tests {
             json!({"adminControlsApplicable":true,"strictModeDisabled":null}),
         ] {
             let m = mock(vec![
-                (":loadCodeAssist", 200, individual_free()),
+                (":loadCodeAssist", 200, workspace_premium()),
                 (":fetchAdminControls", 200, controls.clone()),
             ])
             .await;

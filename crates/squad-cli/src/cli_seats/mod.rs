@@ -201,3 +201,7 @@ pub mod smoke;
 
 /// Stage policy shown wherever Gemini seats are configured or priced.
 pub const GEMINI_ATTACK_POLICY: &str = "Gemini CLI is offered for writers only. Gemini-configured attacks, combine and ruling use OpenRouter with the seat's failure policy and prices shown even in YOLO. Gemini long stages did not qualify reliably inside the 240-second cap.";
+
+/// Google stopped serving consumer Gemini CLI accounts on June 18, 2026.
+pub const GEMINI_ACCOUNT_SCOPE: &str = "Gemini seats support Gemini Code Assist Standard/Enterprise (Workspace) logins. Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), which is not a Squad seat kind yet. Paid Gemini API keys are not admitted as plan-billed seats.";
+pub const GEMINI_PERSONAL_ACCOUNT_RECOVERY: &str = "Google no longer serves this personal tier in Gemini CLI (since June 18, 2026). Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), which is not a Squad seat kind yet. No model was started. Options: 1. Keep OpenRouter (recommended; price shown before sending). 2. Sign in with a Gemini Code Assist Standard/Enterprise (Workspace) login using gemini, then check again. 3. Back.";

@@ -130,6 +130,10 @@ impl SeatProblem {
             ];
         }
         let mut options: Vec<String> = match self.outcome {
+            CliOutcome::UnsupportedAccount => vec![
+                "Use this seat's OpenRouter model (price shown next) (recommended)",
+                "Sign in with your plan (Workspace Standard/Enterprise; shows command)",
+            ],
             CliOutcome::ApiBilling => vec![
                 "Sign in with your plan (shows the command) (recommended)",
                 "Use this seat's OpenRouter model (price shown next)",
