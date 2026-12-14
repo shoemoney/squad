@@ -410,14 +410,26 @@ impl Shared {
                 .count()
                 .saturating_sub(user.chars().count())
         });
+        let agy_prompt_tokens = (kind == CliKind::Antigravity).then(|| {
+            // Match dispatch exactly, including transport separators and nonce framing.
+            let tail = cli_seats::run::user_text_for(user, "0000000000000000", attack);
+            money::input_tokens(
+                ctx.as_ref().map_or(0, |c| c.text.chars().count())
+                    + system.chars().count()
+                    + tail.chars().count()
+                    + 4,
+            )
+        });
         SeatSize {
             bytes,
             cap_bytes: state.settings.max_prompt_bytes,
-            est_tokens: pack
+            est_tokens: agy_prompt_tokens.unwrap_or_else(|| {
+                pack
                 + money::input_tokens(system.chars().count() + user.chars().count() + extra_chars)
                 // CLI argv has no OpenRouter max_tokens flag. Reserve the
                 // writer fit allowance, rather than the API's 64k hard ceiling.
-                + cli_seats::plan::fit_reserve(kind, out),
+                + cli_seats::plan::fit_reserve(kind, out)
+            }),
             limit_tokens: state
                 .settings
                 .token_limits

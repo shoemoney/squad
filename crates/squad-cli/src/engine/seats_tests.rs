@@ -4573,11 +4573,15 @@ async fn agy_writer_normal_engine_plan_spawns_with_real_64k_allowance() {
     )
     .unwrap();
     let (s, _) = shared_fixture(cfg, t.path());
-    for chars in [95_808, 95_811] {
+    let overhead = crate::cli_seats::run::user_text_for("", "0000000000000000", None)
+        .chars()
+        .count()
+        + 4;
+    for (chars, expected) in [(95_808 - overhead, 32_000), (95_811 - overhead, 32_001)] {
         let user = "x".repeat(chars);
         let size = s.seat_size(CliKind::Antigravity, "", &user, 64_000);
-        assert_eq!(size.est_tokens, crate::money::input_tokens(chars));
-        assert_eq!(size.est_tokens <= size.limit_tokens, chars == 95_808);
+        assert_eq!(size.est_tokens, expected);
+        assert_eq!(size.est_tokens <= size.limit_tokens, expected == 32_000);
     }
     let (_, _, writers) = s.quote_members("tiny idea").await.unwrap();
     assert_eq!(writers.runs.len(), 1);

@@ -3712,6 +3712,32 @@ pub(crate) mod writer_tests {
         }
     }
     #[tokio::test]
+    async fn agy_dispatch_32k_prompt_boundary_includes_framing() {
+        let t = workspace::test_dir();
+        let (c, s, e) = agy_fixture(t.path(), "agy-ok");
+        let overhead = user_text_for("", "0123456789abcdef", None).chars().count() + 4;
+        for (chars, ok) in [(95_811 - overhead, false), (95_808 - overhead, true)] {
+            let user = "x".repeat(chars);
+            let result = call_with_nonce(
+                &c,
+                None,
+                "",
+                &user,
+                64_000,
+                &s,
+                &e,
+                std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
+                &crate::config::ApiKey::new(String::new()),
+                Some("0123456789abcdef"),
+                None,
+                |_| {},
+            )
+            .await;
+            assert_eq!(result.is_ok(), ok, "{result:?}");
+            assert_eq!(spawns(t.path()), usize::from(ok));
+        }
+    }
+    #[tokio::test]
     async fn agy_byo_mode_refuses_before_model_spawn() {
         let t = workspace::test_dir();
         let (c, s, e) = agy_fixture(t.path(), "agy-ok");

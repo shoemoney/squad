@@ -1098,9 +1098,7 @@ Antigravity is a separate personal Google account adapter; Gemini remains Worksp
 The shipped `admission/agy-1.5.30.json` binds the exact native binary SHA-256. Qualification uses five production smoke steps and seven bare/isolated customization controls. Receipts carry the source commit SHA. The isolated arm seeds its source HOME and uses production Workspace, child environment and dispatch; a seeded work ancestor is separately refused. The updater control verifies enabled startup, disabled startup and cleanup of detached updater processes.
 The native binary digest is `54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78`. Linux is the qualification platform; other versions, changed binaries and other OSes fail closed.
 
-**Account and terms boundary.** Sign in once with `agy login` (or `agy login --no-browser`)
-in your private account HOME. Set `SQUAD_AGY_HOME` in the environment starting Squad to
-that home, then select `agy` for the member seat in `seats.env`, for example:
+**Account and terms boundary.** Set `SQUAD_AGY_HOME` in the environment starting Squad to your private account home. Sign in once with `HOME="${SQUAD_AGY_HOME:-$HOME}" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true /absolute/path/to/pinned/agy login` (append `--no-browser` for SSH). See the exact pinned install below. Then select `agy` for the member seat in `seats.env`, for example:
 
 ```dotenv
 SQUAD_SEAT_ALICE=agy
