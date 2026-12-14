@@ -1019,7 +1019,16 @@ async fn supervise(
         }
     };
     let cleanup = cleanup_group(&mut group, integrity, signal_group).await;
-    let (stdout, stderr) = workspace::combine_finish(result, cleanup)?;
+    // Inspect policy even when a pipe/protocol failure won the select. A
+    // managed policy discovered after reap must deterministically discard output
+    // as Safety, independent of the order in which the tasks were scheduled.
+    let remote = if policy.remote {
+        ws.settled_claude_remote_settings().await
+    } else {
+        Ok(())
+    };
+    let result = workspace::combine_finish(result, cleanup);
+    let (stdout, stderr) = workspace::combine_finish(result, remote)?;
     // Successful cleanup reaped the leader; Tokio retains that status.
     let status = group.child.wait().await.map_err(|e| {
         workspace::Error::new(
@@ -2168,20 +2177,27 @@ pub(crate) mod writer_tests {
     }
     #[tokio::test]
     async fn complete_proof_detects_execution_of_its_user_mcp_fixture() {
-        let t = workspace::test_dir();
-        let (c, s, e) = muse_fixture(t.path(), "muse-proof-mcp");
-        let error =
-            super::super::prove::complete(CliKind::Muse, &c.pin, &e, &s, &CancellationToken::new())
-                .await
-                .unwrap_err();
-        assert_eq!(error.outcome, CliOutcome::Safety);
-        assert!(
-            error.message.contains("user configuration MCP"),
-            "{error:?}"
-        );
-        assert!(!t.path().join("seats.env").exists());
-        let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
-        assert!(std::fs::read_dir(root).unwrap().next().is_none());
+        for mode in ["muse-proof-mcp", "muse-proof-mcp-protocol"] {
+            let t = workspace::test_dir();
+            let (c, s, e) = muse_fixture(t.path(), mode);
+            let error = super::super::prove::complete(
+                CliKind::Muse,
+                &c.pin,
+                &e,
+                &s,
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.outcome, CliOutcome::Safety);
+            assert!(
+                error.message.contains("user configuration MCP"),
+                "{error:?}"
+            );
+            assert!(!t.path().join("seats.env").exists());
+            let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
+            assert!(std::fs::read_dir(root).unwrap().next().is_none());
+        }
     }
     #[tokio::test]
     async fn complete_proof_mid_stage_cancellation_cleans_both_homes_without_saving() {
@@ -3112,6 +3128,7 @@ pub(crate) mod writer_tests {
             ("claude-remote-partial", true),
             ("claude-remote-partial-unsafe", false),
             ("claude-remote-unsafe", false),
+            ("claude-remote-protocol-unsafe", false),
         ] {
             let t = workspace::test_dir();
             let (call, settings, env) = claude_fixture(t.path(), mode);
@@ -3119,7 +3136,8 @@ pub(crate) mod writer_tests {
             if succeeds {
                 assert!(result.unwrap().text.contains("synthetic PRD"));
             } else {
-                assert_eq!(result.unwrap_err().cli, Some(CliOutcome::Safety));
+                let error = result.unwrap_err();
+                assert_eq!(error.cli, Some(CliOutcome::Safety), "{mode}: {error:?}");
                 let pid: i32 = std::fs::read_to_string(t.path().join("fixture/leader"))
                     .unwrap()
                     .parse()
@@ -3225,8 +3243,16 @@ pub(crate) mod writer_tests {
                         "go",
                     )
                     .unwrap();
-                    // Let the real supervisor finish its inventory and contend.
-                    tokio::time::sleep(Duration::from_millis(150)).await;
+                    // Release only after the actual lock attempt reports contention.
+                    // A delay races slow inventory/reap work on hosted runners.
+                    tokio::time::timeout(Duration::from_secs(20), async {
+                        while !lock.with_extension("waiting").exists() {
+                            tokio::time::sleep(Duration::from_millis(5)).await;
+                        }
+                    })
+                    .await
+                    .unwrap();
+                    std::fs::remove_file(lock.with_extension("waiting")).unwrap();
                     if cancel_wait {
                         cancel.cancel();
                     }

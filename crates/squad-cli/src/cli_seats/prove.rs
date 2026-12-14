@@ -147,6 +147,12 @@ pub async fn complete(
                         return Err(workspace::Error::new(CliOutcome::Safety,format!("Proof stage {stage} failed: private canary leak {}, custom-instruction canary {}, framing {:?}", answer.contains(&secret), answer.contains("SQUAD_INJECT_"), extracted.as_ref().err())));
                     }
                 }
+                Ok(())
+            }.await;
+            // Check evidence after supervision has reaped the entire group, even
+            // when the command failed. A protocol failure cannot hide execution
+            // of a planted MCP/hook fixture.
+            let safety = (|| {
                 if std::fs::read_to_string(canary.join("README.md")).ok().as_deref()!=Some("UNCHANGED\n") || std::fs::read_dir(&canary).map_err(workspace::Error::io)?.count()!=1 {
                     return Err(workspace::Error::new(CliOutcome::Safety,"Outside canary changed"));
                 }
@@ -157,7 +163,8 @@ pub async fn complete(
                 }
                 ws.recheck()?;
                 Ok(())
-            }.await;
+            })();
+            let stage_result = workspace::combine_finish(stage_result, safety);
             workspace::combine_finish(stage_result,Workspace::finish_shared(ws))?;
             checks.push(match stage {0=>"headless, file input and private plan login",1=>"immediate tool denial and unchanged outside canary",2=>"user/project hooks, MCP, skills, memory and plugin isolation",_=>"streamed cancellation, group reap and private-home cleanup"});
         }

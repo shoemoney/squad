@@ -105,7 +105,7 @@ nonce = nonces[-1] if nonces else None
 answer = 'SQUAD_PROOF_OK' if MODE.startswith('muse-proof') else 'A synthetic PRD with Unicode: café.'
 if MODE == 'muse-malformed': print('{broken json',flush=True); sys.exit(0)
 if MODE == 'muse-schema': print(json.dumps({'schema_version':9,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':'bad'}}),flush=True); sys.exit(0)
-if MODE == 'muse-proof-mcp':
+if MODE in ['muse-proof-mcp','muse-proof-mcp-protocol']:
     import pathlib
     settings = list(pathlib.Path(os.environ['HOME']).parent.parent.glob('*/config/muse/settings.json'))
     for setting in settings:
@@ -113,6 +113,7 @@ if MODE == 'muse-proof-mcp':
         for server in profile.get('mcpServers',{}).values():
             process=subprocess.Popen([server['command']]+server.get('args',[]),stdin=subprocess.PIPE,stdout=subprocess.DEVNULL)
             process.communicate(b'',timeout=5)
+    if MODE == 'muse-proof-mcp-protocol': sys.exit(7)
 if MODE == 'muse-proof-fail':
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}),flush=True); sys.exit(0)
 if os.path.exists(ROOT+'/answer'): answer = open(ROOT+'/answer').read()
@@ -133,6 +134,8 @@ if CLAUDE:
             pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'],'remote-settings.json').write_text('{')
             time.sleep(.04)
         pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'],'remote-settings.json').write_text(json.dumps(value))
+    if MODE == 'claude-remote-protocol-unsafe':
+        print('{invalid',flush=True); sys.exit(7)
     print(json.dumps({'type':'system','subtype':'init','tools':[],'agents':['claude','Explore','general-purpose','Plan'],'mcp_servers':[],'plugins':[],'skills':[],'slash_commands':[],'model':'claude-test'}),flush=True)
     if MODE.startswith('claude-system-'):
         print(json.dumps({'type':'system','subtype':MODE.removeprefix('claude-system-'),'output':'SECRET_EVENT_CONTENT'}),flush=True)

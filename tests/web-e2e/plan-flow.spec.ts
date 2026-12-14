@@ -51,9 +51,14 @@ test.describe('Plan My Idea', () => {
     // Finale and hand-off.
     await expect(app.getByRole('heading', { name: 'Your plan is ready' })).toBeVisible();
     await expect(app.locator('.finale .lead').first()).toContainText(/\d+ findings?: \d+ accepted, \d+ rejected/);
-    await expect(app.locator('pre[aria-label="The hand-off prompt"]')).not.toHaveText('Loading the prompt…');
-    const shown = (await app.locator('pre[aria-label="The hand-off prompt"]').textContent()) ?? '';
-    expect(shown.length).toBeGreaterThan(50);
+    // Finale can repaint while the hand-off request is in flight. Capture the
+    // ready text in the same retrying assertion that verifies its content.
+    let shown = '';
+    await expect(async () => {
+      shown = (await app.locator('pre[aria-label="The hand-off prompt"]').textContent()) ?? '';
+      expect(shown.length).toBeGreaterThan(50);
+      expect(shown).toContain('I just made a plan with Squad:');
+    }).toPass({ timeout: 20_000 });
     // Record what the page hands to the clipboard (WebKit has no clipboard-read permission), then call through.
     await app.evaluate(() => {
       const w = window as unknown as { __copied: string[] };
