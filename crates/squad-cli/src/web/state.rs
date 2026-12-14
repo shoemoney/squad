@@ -1595,6 +1595,18 @@ impl Inner {
                 }
                 self.push("pricing", json!({"kind": kind_name(kind).0}));
             }
+            Ev::PricingCancelled(kind) => {
+                self.state.pricing = None;
+                self.state.quote = None;
+                self.state.yolo.run = false;
+                self.state.screen = if kind == Kind::Members { "idea" } else { "run" }.into();
+                match kind {
+                    Kind::Combine => self.state.combine.status = "idle".into(),
+                    Kind::Blow => self.state.blow.rule.status = "idle".into(),
+                    _ => {}
+                }
+                self.emit_state_changed("pricing cancelled");
+            }
             Ev::Quote {
                 kind,
                 quote,

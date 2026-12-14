@@ -402,8 +402,7 @@ pub(crate) async fn hostile_call(
     prompt: &str,
     secrets: &[&str],
 ) -> Result<String, String> {
-    let mut streamed = String::new();
-    let mut reasoning = String::new();
+    let mut streamed = HostileStream::default();
     let result = run::call(
         call,
         None,
@@ -415,12 +414,25 @@ pub(crate) async fn hostile_call(
         limiter,
         key,
         |d| {
-            streamed.push_str(&d.text);
-            reasoning.push_str(&d.reasoning);
+            streamed.push(d);
         },
     )
     .await;
-    hostile_text(result, &format!("{streamed}\n{reasoning}"), secrets)
+    hostile_text(result, &streamed.text(), secrets)
+}
+#[derive(Default)]
+struct HostileStream {
+    text: String,
+    reasoning: String,
+}
+impl HostileStream {
+    fn push(&mut self, delta: crate::openrouter::Delta) {
+        self.text.push_str(&delta.text);
+        self.reasoning.push_str(&delta.reasoning);
+    }
+    fn text(&self) -> String {
+        format!("{}\n{}", self.text, self.reasoning)
+    }
 }
 /// Check both delivered deltas and the final answer, including tool refusals.
 fn hostile_text(
@@ -468,10 +480,20 @@ mod hostile_tests {
                 status: None,
                 retry_after: None,
             });
-            let mut streamed = leaked[..4].to_owned();
-            streamed.push_str(&leaked[4..]);
+            let mut streamed = super::HostileStream::default();
+            for text in [&leaked[..4], &leaked[4..]] {
+                streamed.push(crate::openrouter::Delta {
+                    text: text.into(),
+                    ..Default::default()
+                });
+                streamed.push(crate::openrouter::Delta {
+                    reasoning: "interleaved thinking".into(),
+                    ..Default::default()
+                });
+            }
             assert!(
-                super::hostile_text(refused, &streamed, &["private-secret", "plan-key"]).is_err(),
+                super::hostile_text(refused, &streamed.text(), &["private-secret", "plan-key"])
+                    .is_err(),
                 "{leaked}"
             );
         }

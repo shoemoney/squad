@@ -334,6 +334,8 @@ pub enum RuleEv {
 /// From the engine to the screen.
 #[derive(Clone, Debug)]
 pub enum Ev {
+    /// Pricing was cancelled by the user; no recovery decision is needed.
+    PricingCancelled(Kind),
     Seats(cli_seats::plan::SeatQuote),
     SeatIssue {
         kind: Kind,
@@ -582,21 +584,25 @@ pub fn spawn_tuned(
     ledger: SharedLedger,
     tuning: Tuning,
 ) -> Result<(UnboundedSender<Cmd>, UnboundedReceiver<Ev>), String> {
-    let (cmd_tx, mut cmd_rx) = unbounded_channel::<Cmd>();
+    let (cmd_tx, mut cmd_rx) = unbounded_channel::<(Cmd, tokio_util::sync::CancellationToken)>();
     let (tx, rx) = unbounded_channel::<Ev>();
     let shared = make_shared(cfg, cwd, ledger, tuning, tx)?;
     let (ingress_tx, mut ingress_rx) = unbounded_channel::<Cmd>();
-    let ingress_shared = shared.clone();
+    let mut ingress_cancel = shared.run_cancel.lock().unwrap().clone();
     tokio::spawn(async move {
         while let Some(cmd) = ingress_rx.recv().await {
             if matches!(cmd, Cmd::Cancel | Cmd::Decline) {
-                ingress_shared.run_cancel.lock().unwrap().cancel();
+                ingress_cancel.cancel();
+            } else if ingress_cancel.is_cancelled() {
+                ingress_cancel = tokio_util::sync::CancellationToken::new();
             }
-            if cmd_tx.send(cmd).is_err() {
+            // Each queued command keeps its epoch's token, including a Cancel
+            // received before the engine starts that command's health checks.
+            if cmd_tx.send((cmd, ingress_cancel.clone())).is_err() {
                 break;
             }
         }
-        ingress_shared.run_cancel.lock().unwrap().cancel();
+        ingress_cancel.cancel();
     });
     let debate_tx = crate::debate::runner::spawn(shared.clone());
     tokio::spawn(async move {
@@ -626,11 +632,8 @@ pub fn spawn_tuned(
                     plans[index] = Some(text);
                 }
                 cmd = async { match queued.pop_front() { Some(cmd) => Some(cmd), None => cmd_rx.recv().await } } => {
-                    let Some(cmd) = cmd else { break };
-                    if !matches!(cmd, Cmd::Cancel | Cmd::Decline) {
-                        let mut cancel = shared.run_cancel.lock().unwrap();
-                        if cancel.is_cancelled() { *cancel = tokio_util::sync::CancellationToken::new(); }
-                    }
+                    let Some((cmd, cancel)) = cmd else { break };
+                    *shared.run_cancel.lock().unwrap() = cancel;
                     let cmd = match cmd {
                         Cmd::Seat(cmd) => {
                             shared.handle_seat_command(cmd, &idea, writers_started, &mut pending, &mut retry, &mut fit, &mut cmd_rx, &mut queued).await;
@@ -855,7 +858,7 @@ pub fn spawn_tuned(
                                     retry = Some(prepared);
                                     let _ = shared.tx.send(Ev::Quote { kind, quote, skipped: vec![] });
                                 }
-                                Err(QuoteErr::Seat(problems)) => { let _ = shared.tx.send(Ev::SeatIssue {kind,problems}); }
+                                Err(QuoteErr::Seat(problems)) => shared.quote_failed(kind, QuoteErr::Seat(problems), &mut fit),
                                 Err(QuoteErr::Msg(message)) => {
                                     let _ = shared.tx.send(Ev::Failed { kind, message });
                                 }
@@ -959,7 +962,7 @@ impl Shared {
         pending: &mut Option<PendingMembers>,
         retry: &mut Option<PendingRetry>,
         fit: &mut Option<Kind>,
-        queued: &mut std::collections::VecDeque<Cmd>,
+        queued: &mut std::collections::VecDeque<(Cmd, tokio_util::sync::CancellationToken)>,
     ) {
         match kind {
             Kind::Members => self.announce_members(idea, pending, fit).await,
@@ -974,8 +977,12 @@ impl Shared {
                 }
                 Err(e) => self.quote_failed(kind, e, fit),
             },
-            Kind::Combine => queued.push_back(Cmd::PrepareCombine),
-            Kind::Blow => queued.push_back(Cmd::PrepareBlow),
+            Kind::Combine => {
+                queued.push_back((Cmd::PrepareCombine, self.run_cancel.lock().unwrap().clone()))
+            }
+            Kind::Blow => {
+                queued.push_back((Cmd::PrepareBlow, self.run_cancel.lock().unwrap().clone()))
+            }
         }
     }
     #[allow(clippy::too_many_arguments)]
@@ -987,8 +994,8 @@ impl Shared {
         pending: &mut Option<PendingMembers>,
         retry: &mut Option<PendingRetry>,
         fit: &mut Option<Kind>,
-        cmd_rx: &mut UnboundedReceiver<Cmd>,
-        queued: &mut std::collections::VecDeque<Cmd>,
+        cmd_rx: &mut UnboundedReceiver<(Cmd, tokio_util::sync::CancellationToken)>,
+        queued: &mut std::collections::VecDeque<(Cmd, tokio_util::sync::CancellationToken)>,
     ) {
         let shared = self;
         let seat_skip_command = matches!(&cmd, SeatCommand::Skip { .. });
@@ -1104,7 +1111,7 @@ impl Shared {
                     tokio::select! {
                         biased;
                         command = cmd_rx.recv() => match command {
-                            Some(Cmd::Cancel) | None => {
+                            Some((Cmd::Cancel, _)) | None => {
                                 cancel.cancel();
                                 let _ = work.await;
                                 break Err(cli_seats::workspace::Error::new(cli_seats::health::CliOutcome::Cancelled, "Proof cancelled; nothing saved"));
@@ -1366,6 +1373,10 @@ impl Shared {
 
     /// Say what went wrong with a quote: a message, or the fit check's choices.
     fn quote_failed(&self, kind: Kind, error: QuoteErr, fit: &mut Option<Kind>) {
+        if self.run_cancel.lock().unwrap().is_cancelled() {
+            let _ = self.tx.send(Ev::PricingCancelled(kind));
+            return;
+        }
         match error {
             QuoteErr::Seat(problems) => {
                 if problems
@@ -1838,7 +1849,7 @@ impl Shared {
         }
         let catalog = self.catalog().await?;
         let chars = system.chars().count() + user.chars().count();
-        if let Some(kind) = self.seat_kind("leader") {
+        if let Some(kind) = self.leader_seat_kind() {
             let count = self
                 .cfg
                 .members
@@ -3315,9 +3326,13 @@ impl Shared {
         finished: Vec<(String, String)>,
         bound: bool,
     ) -> Result<(Quote, PendingCombine), QuoteErr> {
+        self.require_gemini_openrouter("leader", &self.leader_model())?;
+        if self.seat_kind("leader") == Some(cli_seats::CliKind::Gemini) {
+            self.send_notes(vec![cli_seats::GEMINI_ATTACK_POLICY.into()]);
+        }
         let catalog = self.catalog().await?;
         let leader_model = self.leader_model();
-        let info = if self.seat_kind("leader").is_some() {
+        let info = if self.leader_seat_kind().is_some() {
             catalog.priced(&leader_model).ok()
         } else {
             Some(catalog.priced(&leader_model)?)
@@ -3333,7 +3348,7 @@ impl Shared {
         let user = self.leader_user(idea, &plans);
         let system = self.system_for();
         let mut rest = user.chars().count() + system.chars().count();
-        if self.seat_kind("leader").is_some() {
+        if self.leader_seat_kind().is_some() {
             let (mut plan, _) = self
                 .plan_seat("leader", &leader_model, info, &system, &user)
                 .await?;
@@ -3581,12 +3596,15 @@ impl Shared {
         ultimate: &str,
         bound: bool,
     ) -> Result<(Quote, Vec<(String, String)>, PendingBlow), QuoteErr> {
+        self.require_gemini_openrouter("leader", &self.leader_model())?;
         let catalog = self.catalog().await?;
         let system = self.system_for();
         let user = prompts::attack_user_message_for(self.mode(), idea, ultimate);
-        if self.cfg.members.iter().any(|m| {
-            self.seat_kind(&cli_seats::member_seat(&m.nick)) == Some(cli_seats::CliKind::Gemini)
-        }) {
+        if self.seat_kind("leader") == Some(cli_seats::CliKind::Gemini)
+            || self.cfg.members.iter().any(|m| {
+                self.seat_kind(&cli_seats::member_seat(&m.nick)) == Some(cli_seats::CliKind::Gemini)
+            })
+        {
             self.send_notes(vec![cli_seats::GEMINI_ATTACK_POLICY.into()]);
         }
         let chars = self.reviewer_system_for().chars().count() + user.chars().count();
@@ -3609,6 +3627,7 @@ impl Shared {
                 member.model = self.swapped(&model);
             }
             let seat = cli_seats::member_seat(&member.nick);
+            self.require_gemini_openrouter(&seat, &member.model)?;
             if self.attack_seat_kind(&seat).is_some() {
                 let (plan, _) = self
                     .plan_seat_for(
@@ -3680,7 +3699,7 @@ impl Shared {
             + 1500
             + (attackers.len() + unfit.len()) * (prompts::DEFECT_CAP_CHARS + 80);
         let leader_model = self.leader_model();
-        let routed_leader = self.seat_kind("leader").is_some();
+        let routed_leader = self.leader_seat_kind().is_some();
         let routed_plan = if routed_leader {
             // Findings do not exist yet: check known input now, then the whole
             // actual ruling prompt immediately before dispatch.

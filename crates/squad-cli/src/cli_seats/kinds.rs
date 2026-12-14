@@ -551,7 +551,7 @@ impl CliKind {
             Self::Kimi => "kimi login",
             Self::Gemini => "gemini (then choose Sign in with Google), then choose Check again",
             Self::Qwen => {
-                "set QWEN_TOKENPLAN_KEY (your QwenCloud Token Plan key, sk-sp-...) in the environment that starts Squad, then restart Squad"
+                "Qwen is not admitted in this build; adding QWEN_TOKENPLAN_KEY does not enable it. Keep OpenRouter (recommended), see docs/cli-seats.md for developer qualification, or Back"
             }
             _ => "Sign in with the CLI yourself, then choose Check again",
         }
@@ -873,6 +873,12 @@ fn argv_draft(model: Option<&str>) -> Result<Vec<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn qwen_login_advice_cannot_enable_unadmitted_build() {
+        let advice = CliKind::Qwen.login_command();
+        assert!(advice.contains("adding QWEN_TOKENPLAN_KEY does not enable it"));
+        assert!(!advice.contains("restart Squad"));
+    }
     #[test]
     fn unrelated_node_gyp_bins_is_in_the_runtime_inventory() {
         let t = tempfile::tempdir().unwrap();

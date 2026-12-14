@@ -147,12 +147,12 @@ impl SeatProblem {
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
                 "Enter the path to the binary",
             ],
-            CliOutcome::Unproven => vec![
+            CliOutcome::Unproven if self.kind == CliKind::Muse => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
                 "Prove this version now (spends about 4 plan model turns)",
                 "Confirm another binary",
             ],
-            CliOutcome::BadFlags => vec![
+            CliOutcome::Unproven | CliOutcome::BadFlags => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
                 "Confirm another binary",
             ],
@@ -237,6 +237,29 @@ impl Shared {
     }
     pub(super) fn attack_seat_kind(&self, seat: &str) -> Option<CliKind> {
         self.seat_kind(seat).filter(|k| *k != CliKind::Gemini)
+    }
+    pub(super) fn leader_seat_kind(&self) -> Option<CliKind> {
+        self.seat_kind("leader").filter(|k| *k != CliKind::Gemini)
+    }
+    /// A configured CLI stage that cannot run locally still requires the seat's paid policy.
+    pub(super) fn require_gemini_openrouter(
+        &self,
+        seat: &str,
+        model: &str,
+    ) -> Result<(), QuoteErr> {
+        if self.seat_kind(seat) != Some(CliKind::Gemini) {
+            return Ok(());
+        }
+        match self.seats.read().unwrap().settings.on_failure {
+            cli_seats::FailurePolicy::Fail => Err(QuoteErr::Msg(
+                "Gemini cannot run this stage locally and the seat policy is fail. No paid OpenRouter call was sent. Next: change the seat policy (recommended), choose OpenRouter explicitly, or Back.".into()
+            )),
+            cli_seats::FailurePolicy::Ask => Err(QuoteErr::Seat(vec![self.seat_problem(
+                seat, model, CliKind::Gemini, CliOutcome::NotAdmitted,
+                "Gemini is not offered for this stage. Choose this seat's priced OpenRouter model (recommended), change seats.env, or Back; nothing sent.",
+            )])),
+            _ => Ok(()),
+        }
     }
     pub(super) fn seat_problem(
         &self,
@@ -352,6 +375,15 @@ impl Shared {
         attack: Option<Arc<crate::prompts::CliAttack>>,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
         let chars = system.chars().count() + user.chars().count();
+        if self.run_cancel.lock().unwrap().is_cancelled() {
+            return Err(QuoteErr::Seat(vec![self.seat_problem(
+                seat,
+                model,
+                self.seat_kind(seat).unwrap_or(CliKind::Gemini),
+                CliOutcome::Cancelled,
+                "Pricing cancelled; nothing sent",
+            )]));
+        }
         let Some(kind) = self.seat_kind(seat) else {
             return Ok((
                 self.plan_member(
@@ -768,7 +800,7 @@ impl Shared {
         let catalog = self.catalog().await.ok()?;
         let pack = self.ctx().map_or(0, |c| c.tokens);
         let model = self.leader_model();
-        let leader_cli = self.seat_kind("leader").is_some();
+        let leader_cli = self.leader_seat_kind().is_some();
         let warm = self.warm.lock().unwrap().clone();
         let hot = |info: &ModelInfo| {
             warm.get(&info.id)
@@ -783,6 +815,8 @@ impl Shared {
                 (
                     self.swapped(&m.model),
                     self.seat_kind(&cli_seats::member_seat(&m.nick)).is_some(),
+                    self.attack_seat_kind(&cli_seats::member_seat(&m.nick))
+                        .is_some(),
                 )
             })
             .collect();
@@ -793,7 +827,7 @@ impl Shared {
             let info = catalog.priced(&model).ok()?;
             let writer_hot = members
                 .iter()
-                .any(|(m, cli)| m == &model && (counterfactual || !cli));
+                .any(|(m, cli, _)| m == &model && (counterfactual || !cli));
             usd += money::typical_call_usd(
                 info,
                 prompt + n * money::TYPICAL_PRD_TOKENS,
@@ -803,7 +837,7 @@ impl Shared {
             );
         }
         if blow {
-            for (model, cli) in &members {
+            for (model, _, cli) in &members {
                 if *cli == counterfactual {
                     let info = catalog.priced(model).ok()?;
                     usd += money::typical_call_usd(

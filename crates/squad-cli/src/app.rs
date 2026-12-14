@@ -1383,6 +1383,22 @@ impl App {
                 });
             }
             Ev::Seats(seats) => self.pending_notes.extend(seats.notes()),
+            Ev::PricingCancelled(kind) => {
+                self.clear_yolo_run();
+                self.seat_proving = false;
+                self.pending_notes.clear();
+                self.quote = None;
+                match kind {
+                    Kind::Combine => self.combine = CombineState::Idle,
+                    Kind::Blow => self.blow = BlowState::Idle,
+                    _ => {}
+                }
+                self.screen = if kind == Kind::Members {
+                    self.input_screen()
+                } else {
+                    Screen::Results
+                };
+            }
             Ev::SeatIssue { kind, problems } => {
                 self.seat_proving = false;
                 self.yolo_run = false;
@@ -1436,7 +1452,11 @@ impl App {
                         .map(|l| (l.label.clone(), l.micros))
                         .collect();
                 }
-                if self.auto_approves(kind) {
+                let seat_paid_choice = self
+                    .quote_notes
+                    .iter()
+                    .any(|n| n == crate::cli_seats::GEMINI_ATTACK_POLICY);
+                if self.auto_approves(kind) && !seat_paid_choice {
                     // YOLO: no price screen. The engine still holds every call against the daily cap.
                     self.quote = Some((kind, quote, skipped));
                     self.approve(kind);
@@ -4076,7 +4096,9 @@ impl App {
                 };
                 lines.push(Line::raw(detail));
             }
-            if p.outcome == crate::cli_seats::health::CliOutcome::Unproven {
+            if p.outcome == crate::cli_seats::health::CliOutcome::Unproven
+                && p.kind == crate::cli_seats::CliKind::Muse
+            {
                 lines.push(Line::raw(crate::cli_seats::prove::COMPLETE_NOTICE));
             }
             if matches!(
@@ -4537,14 +4559,13 @@ impl App {
             Span::styled("Worst-case total, retries included  ", theme.chrome()),
             Span::styled(money_or_free(total), theme.chrome()),
         ])];
-        let gemini_attacks = kind == Kind::Blow
-            && self
-                .quote_notes
-                .iter()
-                .any(|n| n == crate::cli_seats::GEMINI_ATTACK_POLICY);
+        let gemini_attacks = self
+            .quote_notes
+            .iter()
+            .any(|n| n == crate::cli_seats::GEMINI_ATTACK_POLICY);
         if gemini_attacks {
             for row in wrap_words(
-                "Gemini attacks use OpenRouter; included in this price.",
+                "Gemini stages use OpenRouter; included in this price.",
                 width,
             ) {
                 footer.push(Line::styled(row, theme.chrome()));
@@ -7774,6 +7795,47 @@ mod seat_tests {
         }
     }
     #[test]
+    fn yolo_gemini_attack_requires_price_approval() {
+        for kind in [Kind::Blow, Kind::Combine] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            app.yolo = true;
+            app.yolo_run = true;
+            app.engine(Ev::QuoteNote(vec![
+                crate::cli_seats::GEMINI_ATTACK_POLICY.into(),
+            ]));
+            app.engine(Ev::Quote {
+                kind,
+                quote: Default::default(),
+                skipped: vec![],
+            });
+            assert_eq!(app.screen, Screen::Consent(kind));
+            assert!(rx.try_recv().is_err());
+        }
+    }
+
+    #[test]
+    fn escape_during_planning_health_returns_back_without_paid_recovery() {
+        for kind in [Kind::Members, Kind::Combine, Kind::Blow] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            app.screen = Screen::Pricing(kind);
+            app.key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+            assert!(matches!(rx.try_recv().unwrap(), Cmd::Decline));
+            app.engine(Ev::PricingCancelled(kind));
+            assert_eq!(
+                app.screen,
+                if kind == Kind::Members {
+                    app.input_screen()
+                } else {
+                    Screen::Results
+                }
+            );
+            assert!(app.seat_problems.is_empty());
+        }
+    }
+
+    #[test]
     fn gemini_attack_price_policy_and_choices_stay_visible_at_80x24() {
         let (tx, _) = tokio::sync::mpsc::unbounded_channel();
         let mut app = App::new(Look::plain(), vec![], tx);
@@ -7801,7 +7863,7 @@ mod seat_tests {
             .map(|c| c.symbol())
             .collect::<String>();
         assert!(
-            text.contains("Gemini attacks use OpenRouter; included in this price."),
+            text.contains("Gemini stages use OpenRouter; included in this price."),
             "{text}"
         );
         assert!(text.contains("[Enter] Approve priced attacks and ruling (recommended)"));

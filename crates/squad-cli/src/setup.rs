@@ -206,6 +206,54 @@ fn read_existing(path: &std::path::Path) -> Result<(String, Vec<(String, String)
     Ok((text, entries))
 }
 
+fn render_key_screen(
+    theme: &squad_ui::theme::Theme,
+    area: Rect,
+    buf: &mut ratatui::buffer::Buffer,
+    path: &std::path::Path,
+    key: &str,
+    problem: Option<&str>,
+) {
+    let body = frame(
+        theme,
+        area,
+        buf,
+        "Squad setup · your OpenRouter key",
+        &[("Enter", "Save"), ("Esc", "Quit")],
+    );
+    let mut lines = vec![
+        Line::styled(
+            "Squad needs an OpenRouter key to call the models.",
+            theme.chrome(),
+        ),
+        Line::styled(
+            format!("Create one (free) at {KEY_URL}, then paste it here."),
+            theme.quiet_chrome(),
+        ),
+        Line::raw(""),
+        Line::raw(format!("Key: {}", "•".repeat(key.chars().count().min(60)))),
+        Line::styled(
+            format!(
+                "({} characters; the key is never shown)",
+                key.chars().count()
+            ),
+            theme.quiet_chrome(),
+        ),
+    ];
+    if let Some(p) = problem {
+        lines.push(Line::raw(""));
+        lines.push(Line::styled(p.to_owned(), theme.warning()));
+    }
+    lines.push(Line::raw(""));
+    lines.push(Line::styled(
+        format!("It will be saved to {} (private to you).", path.display()),
+        theme.quiet_chrome(),
+    ));
+    Paragraph::new(lines)
+        .wrap(Wrap { trim: false })
+        .render(body, buf);
+}
+
 /// Returns the written path, or `None` when the user quit.
 pub fn run(
     options: &LoadOptions,
@@ -225,47 +273,7 @@ pub fn run(
             .draw(|f| {
                 let area: Rect = f.area();
                 let buf = f.buffer_mut();
-                let body = frame(
-                    &theme,
-                    area,
-                    buf,
-                    "Squad setup · your OpenRouter key",
-                    &[("Enter", "Save"), ("Esc", "Back")],
-                );
-                let mut lines = vec![
-                    Line::styled(
-                        "Squad needs an OpenRouter key to call the models.",
-                        theme.chrome(),
-                    ),
-                    Line::styled(
-                        format!("Create one (free) at {KEY_URL}, then paste it here."),
-                        theme.quiet_chrome(),
-                    ),
-                    Line::raw(crate::cli_seats::GEMINI_ATTACK_POLICY),
-                    Line::raw("[Enter] Save key and continue (recommended)"),
-                    Line::raw("[Esc] Back; nothing saved"),
-                    Line::raw(""),
-                    Line::raw(format!("Key: {}", "•".repeat(key.chars().count().min(60)))),
-                    Line::styled(
-                        format!(
-                            "({} characters; the key is never shown)",
-                            key.chars().count()
-                        ),
-                        theme.quiet_chrome(),
-                    ),
-                ];
-                if let Some(p) = &problem {
-                    lines.push(Line::raw(""));
-                    lines.push(Line::styled(p.clone(), theme.warning()));
-                }
-                lines.push(Line::raw(""));
-                lines.push(Line::styled(
-                    format!("It will be saved to {} (private to you).", path.display()),
-                    theme.quiet_chrome(),
-                ));
-                Paragraph::new(lines)
-                    .wrap(Wrap { trim: false })
-                    .render(body, buf);
+                render_key_screen(&theme, area, buf, &path, &key, problem.as_deref());
             })
             .map_err(|e| e.to_string())?;
         let Event::Key(k) = event::read().map_err(|e| e.to_string())? else {
@@ -316,6 +324,37 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn key_screen_render_matches_main_text_and_quit_footer() {
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buf = ratatui::buffer::Buffer::empty(area);
+        let theme = squad_ui::theme::Theme::new(squad_ui::fx::ColorTier::NoColor);
+        render_key_screen(
+            &theme,
+            area,
+            &mut buf,
+            std::path::Path::new("/home/test/.config/squad/.env"),
+            "",
+            None,
+        );
+        let text = buf
+            .content
+            .chunks(80)
+            .map(|row| {
+                row.iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>()
+                    .trim_end()
+                    .to_owned()
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert_eq!(
+            text,
+            include_str!("../tests/fixtures/key-screen-main.txt").trim_end_matches('\n')
+        );
+    }
 
     #[test]
     fn setup_does_not_launder_a_foreign_launch_folder_env() {

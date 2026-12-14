@@ -1,0 +1,24 @@
+┌ Squad setup · your OpenRouter key ───────────────────────────────────────────┐
+│ Squad needs an OpenRouter key to call the models.                            │
+│ Create one (free) at https://openrouter.ai/keys, then paste it here.         │
+│                                                                              │
+│ Key:                                                                         │
+│ (0 characters; the key is never shown)                                       │
+│                                                                              │
+│ It will be saved to /home/test/.config/squad/.env (private to you).          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter Save · Esc Quit                                                        │
+└──────────────────────────────────────────────────────────────────────────────┘

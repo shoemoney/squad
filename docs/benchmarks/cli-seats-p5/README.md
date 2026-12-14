@@ -1,6 +1,12 @@
 # Phase 5: Gemini and Qwen
 
-## Current result — Fix 3 (2026-12-14)
+## Final fix pass (2026-12-14)
+
+Gemini 0.73.0 is admitted for Linux **writers only**. Real five-writer leader trials use the production private workspace, fixed argv, Code Review system prompt and nonce framing, with `gemini-3.8-flash`. Combine completed in **197.619 s**, above the requested 150-second target; Gemini combine and ruling therefore route to OpenRouter alongside attacks. Full inputs, JSONL stdout, stderr and timings remain outside git at `/data/cache/cli-seats/evidence-p5/final/leader-{combine,ruling}/`. Ruling timed out at **240.014 s**, after streaming 3,168 words without the closing frame. Combine returned 4,979 words with one exact start/end frame and zero tool events. These are two native calls total; no retry. The call timer surrounds child execution; private-workspace setup is additional overhead, so neither stage qualifies even before including setup. Production smoke receipts follow after verification.
+
+The first-run key screen matches main, including Esc Quit, with a pinned rendered fixture. Gemini paid stage routing observes `ask`/`fail` and always shows prices under YOLO. Later cost and counterfactual estimates use per-stage routes. Each queued command retains its cancellation token, and cancelled account pricing returns Back without a paid recovery. Attack builders share the task/instruction source; OpenRouter messages and eight no-seat goldens remain byte-identical. Hostile smoke tests feed genuinely split canaries and interleaved reasoning through the production accumulator. Only Muse offers the complete prover; Qwen advice states adding a key cannot enable admission.
+
+## Historical result — Fix 3 (2026-12-14)
 
 Gemini CLI remains admitted on Linux for **writers, combine and ruling**. Gemini-configured attacks **always use that member's OpenRouter model**, with the attack price included before approval. Setup and doctor explain the stage policy. The price screen pins the paid-attack disclosure above [Enter] Approve priced attacks and ruling (recommended), then [Esc] Back; edit seats.env to change seats. No timeout-retry loop is used; every Gemini Timeout is terminal.
 
