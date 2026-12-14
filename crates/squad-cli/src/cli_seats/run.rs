@@ -88,6 +88,16 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
         }
     }
 }
+// Pinned Gemini polls mutable admin controls every 300s. End the entire
+// supervised process within 240s (including startup), before its first poll.
+const GEMINI_WALL_LIMIT: Duration = Duration::from_secs(240);
+fn supervised_budget(kind: super::CliKind, budget: Duration) -> Duration {
+    if kind == super::CliKind::Gemini {
+        budget.min(GEMINI_WALL_LIMIT)
+    } else {
+        budget
+    }
+}
 struct ProbeWait(CancellationToken);
 impl Drop for ProbeWait {
     fn drop(&mut self) {
@@ -568,7 +578,7 @@ pub(crate) async fn call_tracked(
             _ = stop.cancelled() => return Err(workspace::Error::new(CliOutcome::Cancelled,"Cancelled while waiting for the CLI")),
             p = semaphore.acquire_owned() => p,
         };
-        let deadline = tokio::time::Instant::now() + call.budget.min(settings.timeout).min(Duration::from_millis(crate::openrouter::entry_generation_timeout_ms(max_tokens)));
+        let deadline = tokio::time::Instant::now() + supervised_budget(call.kind, call.budget.min(settings.timeout).min(Duration::from_millis(crate::openrouter::entry_generation_timeout_ms(max_tokens))));
         let integrity = detect::Integrity::check(call.kind, &call.pin)
             .await
             .ok_or_else(|| {
@@ -954,6 +964,7 @@ async fn supervise(
     counter: Option<&super::calls::CallCounter>,
     stream: Option<&WriterStream>,
 ) -> Result<Output, workspace::Error> {
+    let budget = supervised_budget(ws.kind, budget);
     let started = std::time::Instant::now();
     if budget.is_zero() {
         return Err(workspace::Error::new(
@@ -1391,6 +1402,20 @@ fn signal_result(
 mod tests {
     use super::*;
     use std::{fs, os::unix::fs::PermissionsExt, path::Path};
+    #[test]
+    fn gemini_process_budget_precedes_first_admin_poll() {
+        let limit = supervised_budget(super::super::CliKind::Gemini, Duration::from_secs(1800));
+        assert_eq!(limit, Duration::from_secs(240));
+        assert!(limit + Duration::from_secs(5) < Duration::from_secs(300));
+        assert_eq!(
+            supervised_budget(super::super::CliKind::Gemini, Duration::from_secs(30)),
+            Duration::from_secs(30)
+        );
+        assert_eq!(
+            supervised_budget(super::super::CliKind::Claude, Duration::from_secs(1800)),
+            Duration::from_secs(1800)
+        );
+    }
     #[tokio::test]
     async fn exit_evidence_appears_within_the_window_and_a_live_leader_never_counts() {
         // A leader that exits shortly after the question is asked is reported as

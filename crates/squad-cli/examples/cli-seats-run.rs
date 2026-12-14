@@ -255,6 +255,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }))?;
         }
     }
+    let mut raw_attacks = vec![String::new(); members];
     let mut success = false;
     let mut reason = String::new();
     while let Some(ev) = tokio::time::timeout(Duration::from_secs(1900), events.recv()).await? {
@@ -307,6 +308,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         cmd.send(Cmd::PrepareCombine)?;
                     }
                 }
+            }
+            Ev::Attack(
+                i,
+                MemberEv::Prompt {
+                    label,
+                    model,
+                    system,
+                    user,
+                },
+            ) => {
+                config::write_private(
+                    &root.join(format!("attacker-{i}-prompt.json")),
+                    &serde_json::to_string_pretty(
+                        &serde_json::json!({"label":label,"model":model,"system":system,"user":user}),
+                    )?,
+                )?;
+            }
+            Ev::Attack(i, MemberEv::Text(text)) => {
+                // Transport text is already streamed through the production redactor.
+                // Preserve markers and all reply text, including failed framing.
+                capture_attack(&root, i, &mut raw_attacks[i], &text)?;
             }
             Ev::Attack(i, MemberEv::Done { cost, .. })
             | Ev::Attack(i, MemberEv::Failed { cost, .. }) => {
@@ -397,6 +419,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     Ok(())
 }
+fn capture_attack(
+    root: &std::path::Path,
+    i: usize,
+    raw: &mut String,
+    delta: &str,
+) -> std::io::Result<()> {
+    raw.push_str(delta);
+    config::write_private(&root.join(format!("raw-attacker-{i}.txt")), raw)
+}
 // The product's normal open action requires two PRDs. This evidence-only path
 // restores an explicitly selected failed writer without inventing a second PRD.
 fn load_partial_run(
@@ -482,6 +513,26 @@ fn smoke_seed() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn raw_attack_evidence_retains_transport_markers_and_split_text() {
+        let t = tempfile::tempdir().unwrap();
+        let mut raw = String::new();
+        for delta in [
+            "<<<SQUAD_ANSWER:",
+            "0123456789abcdef>>>\n### D1. Test\n",
+            "<<<END_SQUAD_ANSWER:0123456789abcdef>>>",
+        ] {
+            capture_attack(t.path(), 2, &mut raw, delta).unwrap();
+        }
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("raw-attacker-2.txt")).unwrap(),
+            raw
+        );
+        assert_eq!(
+            squad::cli_seats::extract::answer(&raw, "0123456789abcdef").unwrap(),
+            "### D1. Test"
+        );
+    }
     #[test]
     fn partial_repair_restores_one_writer_and_costs_without_inventing_a_prd() {
         let t = tempfile::tempdir().unwrap();

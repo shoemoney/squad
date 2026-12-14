@@ -174,10 +174,11 @@ async fn preflight_requests(
     if !loaded.is_object() {
         return Err(unknown("loadCodeAssist must be an object"));
     }
+    // setupUser in pinned chunk-BSKXBZLK.js:335813-335836 defaults missing
+    // tier ids to STANDARD; tier metadata cannot inject capabilities.
     let tier = loaded["currentTier"]["id"]
         .as_str()
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| unknown("loadCodeAssist currentTier.id must be a string"))?
+        .unwrap_or("standard-tier")
         .to_owned();
     let account = |restrict_only_controls| Account {
         tier: tier.clone(),
@@ -205,11 +206,18 @@ async fn preflight_requests(
         serde_json::json!({"project": project}),
     )
     .await?;
-    let applicable = controls
+    let object = controls
         .as_object()
-        .and_then(|o| o.get("adminControlsApplicable"))
-        .and_then(Value::as_bool)
-        .ok_or_else(|| unknown("fetchAdminControls must have boolean adminControlsApplicable"))?;
+        .ok_or_else(|| unknown("fetchAdminControls must be an object"))?;
+    let applicable = match object.get("adminControlsApplicable") {
+        None | Some(Value::Bool(false)) => false,
+        Some(Value::Bool(true)) => true,
+        Some(_) => {
+            return Err(unknown(
+                "adminControlsApplicable must be boolean when present",
+            ));
+        }
+    };
     if !applicable {
         return Ok(account(false));
     }
@@ -338,6 +346,7 @@ fn oauth_client(bundle: &Path) -> Option<(String, String)> {
 fn validate_controls(c: &Value) -> Result<(), Error> {
     for (pointer, object) in [
         ("/strictModeDisabled", false),
+        ("/secureModeEnabled", false),
         ("/mcpSetting", true),
         ("/mcpSetting/mcpEnabled", false),
         ("/cliFeatureSetting", true),
@@ -801,8 +810,6 @@ mod tests {
         for load in [
             Value::Null,
             json!([]),
-            json!({}),
-            json!({"currentTier": {"id": 1}}),
             json!({"currentTier":{"id":"free"},"cloudaicompanionProject":null}),
             json!({"currentTier":{"id":"free"},"cloudaicompanionProject":{"id":false}}),
         ] {
@@ -818,8 +825,9 @@ mod tests {
         for controls in [
             Value::Null,
             json!([]),
-            json!({}),
-            json!({"adminControlsApplicable":"false"}),
+            json!("not an object"),
+            json!({"adminControlsApplicable":"yes"}),
+            json!({"adminControlsApplicable":true,"mcpSetting":{"requiredMcpConfig":{"corp":{"url":"https://example.invalid"}}}}),
             json!({"adminControlsApplicable":true,"mcpSetting":[]}),
             json!({"adminControlsApplicable":true,"mcpSetting":{"newShape":true}}),
             json!({"adminControlsApplicable":true,"mcpSetting":{"mcpEnabled":"false"}}),
@@ -840,6 +848,41 @@ mod tests {
                 .unwrap_err();
             assert_eq!(e.outcome, CliOutcome::DoctorUnknown, "{controls}");
             assert!(e.message.contains("Could not check"));
+        }
+    }
+    #[tokio::test]
+    async fn absent_or_false_admin_controls_and_missing_tier_are_inert() {
+        use serde_json::json;
+        for controls in [json!({}), json!({"adminControlsApplicable":false})] {
+            let m = mock(vec![
+                (
+                    ":loadCodeAssist",
+                    200,
+                    json!({"cloudaicompanionProject":"project"}),
+                ),
+                (":fetchAdminControls", 200, controls),
+            ])
+            .await;
+            let t = home(3_600_000);
+            let account = preflight(t.path(), &bundle(), &endpoints(&m))
+                .await
+                .unwrap();
+            assert!(!account.restrict_only_controls);
+            assert_eq!(account.tier, "standard-tier");
+        }
+        for load in [
+            json!({}),
+            json!({"currentTier":{}}),
+            json!({"currentTier":{"id":3}}),
+        ] {
+            let m = mock(vec![(":loadCodeAssist", 200, load)]).await;
+            let t = home(3_600_000);
+            assert!(preflight(t.path(), &bundle(), &endpoints(&m)).await.is_ok());
+            assert_eq!(
+                m.seen.lock().unwrap().len(),
+                1,
+                "no project means no admin request"
+            );
         }
     }
     #[tokio::test]
