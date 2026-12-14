@@ -1210,6 +1210,11 @@ async fn hidden_gemini_binary_shows_the_missing_cli_options_and_never_spawns() {
                 // A hidden pinned binary must use the Missing recovery state.
                 assert_eq!(p.outcome, CliOutcome::Missing);
                 assert!(p.detail.contains("hidden/gemini"));
+                assert!(
+                    p.detail.contains("Keep OpenRouter (recommended)"),
+                    "{}",
+                    p.detail
+                );
                 let options = p.stage_options(Kind::Members, true);
                 // A way forward (OpenRouter, priced next), a way to fix it, and a way out.
                 assert!(options[0].contains("OpenRouter") && options[0].contains("(recommended)"));
