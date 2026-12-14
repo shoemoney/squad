@@ -636,8 +636,6 @@ mod tests {
                 "Antigravity CLI (agy)",
                 "not a Squad seat kind",
                 "Standard/Enterprise (Workspace)",
-                "1. Keep OpenRouter (recommended",
-                "3. Back",
                 "No model was started",
             ] {
                 assert!(err.message.contains(text), "{text}");

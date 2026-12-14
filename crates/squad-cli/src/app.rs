@@ -1440,6 +1440,7 @@ impl App {
                 kind,
                 quote,
                 skipped,
+                requires_price_approval,
             } => {
                 self.seat_proving = false;
                 self.inconclusive_retries.retain(|_, phase| *phase != kind);
@@ -1452,11 +1453,7 @@ impl App {
                         .map(|l| (l.label.clone(), l.micros))
                         .collect();
                 }
-                let seat_paid_choice = self
-                    .quote_notes
-                    .iter()
-                    .any(|n| n == crate::cli_seats::GEMINI_ATTACK_POLICY);
-                if self.auto_approves(kind) && !seat_paid_choice {
+                if self.auto_approves(kind) && !requires_price_approval {
                     // YOLO: no price screen. The engine still holds every call against the daily cap.
                     self.quote = Some((kind, quote, skipped));
                     self.approve(kind);
@@ -4021,8 +4018,8 @@ impl App {
                         crate::cli_seats::recovery::GUIDE.to_owned()
                     } else {
                         format!(
-                            "Run this yourself: {}. Then go Back and price again. OpenRouter remains available.",
-                            p.kind.login_command()
+                            "{} Then go Back and price again. OpenRouter remains available.",
+                            p.kind.login_guidance()
                         )
                     });
                 } else {
@@ -4106,10 +4103,7 @@ impl App {
                 crate::cli_seats::health::CliOutcome::LoggedOut
                     | crate::cli_seats::health::CliOutcome::AuthUnknown
             ) {
-                lines.push(Line::raw(format!(
-                    "Sign in yourself: {}",
-                    p.kind.login_command()
-                )));
+                lines.push(Line::raw(p.kind.login_guidance()));
             }
 
             lines.push(Line::raw(
@@ -7796,15 +7790,13 @@ mod seat_tests {
     }
     #[test]
     fn yolo_gemini_attack_requires_price_approval() {
-        for kind in [Kind::Blow, Kind::Combine] {
+        for kind in [Kind::Members, Kind::Blow, Kind::Combine] {
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
             let mut app = App::new(Look::plain(), vec![], tx);
             app.yolo = true;
             app.yolo_run = true;
-            app.engine(Ev::QuoteNote(vec![
-                crate::cli_seats::GEMINI_ATTACK_POLICY.into(),
-            ]));
             app.engine(Ev::Quote {
+                requires_price_approval: true,
                 kind,
                 quote: Default::default(),
                 skipped: vec![],
@@ -7843,6 +7835,7 @@ mod seat_tests {
             crate::cli_seats::GEMINI_ATTACK_POLICY.into(),
         ]));
         app.engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Blow,
             quote: crate::money::Quote {
                 title: "Attack".into(),
@@ -7876,6 +7869,7 @@ mod seat_tests {
         app.engine(Ev::QuoteNote(vec!["pack/typical".into()]));
         app.engine(Ev::QuoteNote(vec!["CLI cap: 2 left".into()]));
         app.engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Members,
             quote: Default::default(),
             skipped: vec![],
@@ -7883,6 +7877,7 @@ mod seat_tests {
         assert_eq!(app.quote_notes, vec!["pack/typical", "CLI cap: 2 left"]);
         app.engine(Ev::QuoteNote(vec!["next quote".into()]));
         app.engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Members,
             quote: Default::default(),
             skipped: vec![],
@@ -7997,6 +7992,7 @@ mod phase2_seat_choices {
         // Selecting Recheck removes the issue before the successful quote arrives.
         assert!(app.seat_problems.is_empty());
         app.engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Members,
             quote: crate::money::Quote::default(),
             skipped: vec![],

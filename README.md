@@ -120,6 +120,8 @@ The summary is written by the Squad Leader (`SQUAD_JUDGE_MODEL`, low effort) fro
 
 ## YOLO mode
 
+The terminal and local web front end both show the price and require approval even in YOLO for seat-related OpenRouter choices: Gemini attacks, combine and ruling, and CLI failure fallback policies.
+
 Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. A debate with YOLO on also skips its price screens: Shift+Y toggles it on every debate screen (Ctrl+Y or Tab on the pickers and the question box, where a capital Y is text), the header shows "🎲 YOLO on", and turning it off means the next paid step, the summary, shows its price. Seat-related OpenRouter choices still show prices. Otherwise there are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. `x` pauses it (Esc does not) and Shift+Y resumes. YOLO only auto-approves a run you started with it on: turning it off (Shift+Y, Tab on the idea box) ends the run's permission to spend at once, and a new plan or an opened folder starts clean. If a reader is open when the chain finishes, a banner says "Your plan is ready · F to open" and the finale opens on F or when you close the reader. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
 
 ## Web front end (preview)
@@ -258,7 +260,7 @@ The first-run key screen keeps main's wording and Esc Quit footer. Buffered canc
 Both native positive controls require every decoded canary and settle whole process groups. Runtime
 pins exempt only the exact native-addon python build-shim path; missing binaries recommend OpenRouter.
 
-Gemini seats require **Gemini Code Assist Standard/Enterprise (Workspace)** logins. Since June 18, 2026, personal AI Pro/Ultra and free individual accounts need **Antigravity CLI (`agy`)**, which is not a Squad seat kind yet. Google still supports paid API keys in Gemini CLI; Squad refuses API billing for these plan-billed seats. See [Google's transition notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/). Known personal tiers are refused with priced OpenRouter, Workspace sign-in and Back choices.
+Gemini seats require **Gemini Code Assist Standard/Enterprise (Workspace)** logins. Since June 18, 2026, personal AI Pro/Ultra and free individual accounts need **Antigravity CLI (`agy`)**, which is not a Squad seat kind yet. Google still supports paid API keys in Gemini CLI; Squad refuses API billing for these plan-billed seats. See [Google's transition notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/). Known personal tiers are refused with priced OpenRouter, Workspace sign-in and Back choices. The only tested Gemini account gets Code Assist through Google Developer Program Premium (`gdp-premium-tier`). A company-licensed Standard/Enterprise account has not been captured.
 
 Gemini CLI **0.73.0** seats run on Linux with the exact qualified package (launcher and package inventory
 are pinned), a copied Gemini Code Assist Standard/Enterprise (Workspace) login, a deny-all tool policy, no extensions or MCP servers, and every

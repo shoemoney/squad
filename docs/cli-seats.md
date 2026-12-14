@@ -316,7 +316,7 @@ admission; macOS currently requires local proof. See Admission proof scope above
 - Arrow keys select; Enter acts; Esc returns without sending anything.
 - Binary paths offer filesystem type-ahead; Tab completes and Enter confirms through the trust checks.
 - Oversized code prompts offer priced OpenRouter, leaving out tests, limiting folders/files with type-ahead, and Back.
-- OpenRouter choices always open a new price before approval, including with YOLO.
+- OpenRouter choices always open a new price before approval in the terminal and local web front end, including with YOLO. This includes Gemini attacks, combine and ruling, and CLI failure fallback policies.
 - Leave this seat out appears only for members before writers start.
 - API billing offers plan sign-in instructions, priced OpenRouter, and Back.
 - Call-cap refusal offers priced OpenRouter and Back, without a CLI retry.
@@ -901,7 +901,7 @@ value never widens this. Other versions, macOS and any changed file are refused 
    second and third layers. Proven with a response recorded from a real account and with local fake servers
    (`gemini_account.rs` tests), zero Gemini model calls.
 
-   *Scope correction.* The login used for admission is a **Workspace** account (`shoemoney.com`, tier
+   The only tested Gemini account gets Code Assist through Google Developer Program Premium (`gdp-premium-tier`). A company-licensed Standard/Enterprise account has not been captured. The login used for admission is a **Workspace** account (`shoemoney.com`, tier
    `standard-tier`, paid tier `gdp-premium-tier`, `isWorkspaceUser: true`) whose administrator delivers no controls
    (`fetchAdminControls` returned `{}`; `evidence-p5/pass2/gemini/account-tier-responses.json`).
    A residual race remains between Squad's preflight and Gemini's own startup account fetch:

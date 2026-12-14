@@ -219,7 +219,10 @@ fn seat_recovery(
         && let Some(h) = health
         && h.outcome == Some(health::CliOutcome::UnsupportedAccount)
     {
-        return h.detail.clone();
+        return format!(
+            "{}\n1. Keep OpenRouter (recommended; price shown before sending): remove the seat line.\n2. Sign in with a Gemini Code Assist Standard/Enterprise (Workspace) login using gemini, then run doctor again.\n3. Exit doctor.",
+            h.detail
+        );
     }
     if !cfg.cli.pins.contains_key(kind) || pin.starts_with("unconfirmed") {
         format!(
@@ -237,8 +240,8 @@ fn seat_recovery(
         )
     }) {
         format!(
-            "Sign in yourself: {} (recommended), then run doctor again; or remove the seat line to use OpenRouter",
-            kind.login_command()
+            "{} Then run doctor again (recommended), or remove the seat line to use OpenRouter; exit doctor when finished.",
+            kind.login_guidance()
         )
     } else if let Some(h) = health
         && matches!(
@@ -544,7 +547,7 @@ pub async fn run_with_proof(
         let cfg=config::load(options,env).map_err(|e|e.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
         if cfg.cli.off { return Err("CLI seats are off; no proof, spawn or configuration write is allowed".to_owned()); }
         let kind=crate::cli_seats::CliKind::parse(name).ok_or_else(||format!("Unknown CLI kind: {name}"))?;
-        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Back.".to_owned() }); }
+        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Exit doctor.".to_owned() }); }
         let pin=cfg.cli.pins.get(&kind).ok_or_else(||"Confirm the CLI path first".to_owned())?;
         let path=cfg.seats_file.as_ref().ok_or_else(||"No seats.env path".to_owned())?;
         use std::io::{IsTerminal,Write};
@@ -636,7 +639,7 @@ mod seat_tests {
             "1. Keep OpenRouter (recommended",
             "Standard/Enterprise (Workspace)",
             "Antigravity CLI (agy)",
-            "3. Back",
+            "3. Exit doctor",
         ] {
             assert!(text.contains(expected));
         }

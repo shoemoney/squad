@@ -345,6 +345,8 @@ pub enum Ev {
     Quote {
         kind: Kind,
         quote: Quote,
+        /// Seat-related paid routing must be approved even under YOLO.
+        requires_price_approval: bool,
         /// Members that cannot be priced and so will not be called: (nick, reason).
         skipped: Vec<(String, String)>,
     },
@@ -856,12 +858,10 @@ pub fn spawn_tuned(
                             match shared.quote_retry(index, &idea, dir.is_some()).await {
                                 Ok((quote, prepared)) => {
                                     retry = Some(prepared);
-                                    let _ = shared.tx.send(Ev::Quote { kind, quote, skipped: vec![] });
+                                    let _ = shared.tx.send(Ev::Quote { kind, requires_price_approval: shared.seat_price_approval(kind), quote, skipped: vec![] });
                                 }
                                 Err(QuoteErr::Seat(problems)) => shared.quote_failed(kind, QuoteErr::Seat(problems), &mut fit),
-                                Err(QuoteErr::Msg(message)) => {
-                                    let _ = shared.tx.send(Ev::Failed { kind, message });
-                                }
+                                Err(QuoteErr::Msg(message)) => shared.quote_failed(kind, QuoteErr::Msg(message), &mut fit),
                                 Err(QuoteErr::Fit(report)) => {
                                     let message = format!(
                                         "{} cannot hold this code and the answer (about {} tokens needed), so nothing was sent. Price the members again to pick a model that fits.",
@@ -971,6 +971,7 @@ impl Shared {
                     *retry = Some(prepared);
                     let _ = self.tx.send(Ev::Quote {
                         kind,
+                        requires_price_approval: self.seat_price_approval(kind),
                         quote,
                         skipped: vec![],
                     });
@@ -1408,6 +1409,7 @@ impl Shared {
                 *pending = Some(prepared);
                 let _ = self.tx.send(Ev::Quote {
                     kind: Kind::Members,
+                    requires_price_approval: self.seat_price_approval(Kind::Members),
                     quote,
                     skipped,
                 });
@@ -1428,6 +1430,7 @@ impl Shared {
                 *combine = Some(prepared);
                 let _ = self.tx.send(Ev::Quote {
                     kind: Kind::Combine,
+                    requires_price_approval: self.seat_price_approval(Kind::Combine),
                     quote,
                     skipped: vec![],
                 });
@@ -1448,6 +1451,7 @@ impl Shared {
                 *blow = Some(prepared);
                 let _ = self.tx.send(Ev::Quote {
                     kind: Kind::Blow,
+                    requires_price_approval: self.seat_price_approval(Kind::Blow),
                     quote,
                     skipped,
                 });

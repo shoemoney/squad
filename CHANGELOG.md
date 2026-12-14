@@ -6,7 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-- Scope Gemini seats to Gemini Code Assist Standard/Enterprise (Workspace) logins. Personal AI Pro/Ultra and free individual accounts require Antigravity CLI (`agy`), not yet a Squad seat kind, after Google's June 18, 2026 cutoff ([notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/)). Refuse known personal tiers before further requests; offer priced OpenRouter (recommended), Workspace sign-in and Back. Preserve the recorded Workspace premium-tier response.
+- The terminal and local web front end both show the price and require approval even in YOLO for seat-related OpenRouter choices: Gemini attacks, combine and ruling, and CLI failure fallback policies.
+
+- Scope Gemini seats to Gemini Code Assist Standard/Enterprise (Workspace) logins. Personal AI Pro/Ultra and free individual accounts require Antigravity CLI (`agy`), not yet a Squad seat kind, after Google's June 18, 2026 cutoff ([notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/)). Refuse known personal tiers before further requests; offer priced OpenRouter (recommended), Workspace sign-in and Back. Preserve the recorded Workspace premium-tier response. The only tested Gemini account gets Code Assist through Google Developer Program Premium (`gdp-premium-tier`). A company-licensed Standard/Enterprise account has not been captured.
 
 - Keep Gemini CLI writer-only after a real five-writer combine exceeded the 150-second target. Route configured Gemini attacks, combine and ruling through priced OpenRouter with `ask`/`fail` policy, including YOLO. Correct per-stage later estimates and savings. Restore the default key screen and Quit footer, preserve buffered cancellation, and return Back from cancelled account checks. Share attack prompt construction without changing no-seat messages; test actual split hostile canaries; offer full proof only for Muse and clarify Qwen remains unadmitted after adding a key.
 

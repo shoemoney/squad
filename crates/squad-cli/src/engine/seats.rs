@@ -218,6 +218,41 @@ impl SeatProblem {
     }
 }
 impl Shared {
+    /// Keep seat-related OpenRouter decisions visible in both local front ends.
+    pub(super) fn seat_price_approval(&self, stage: Kind) -> bool {
+        if self.mode() == Mode::Design {
+            return false;
+        }
+        let state = self.seats.read().unwrap();
+        let off = self.seat_off.lock().unwrap();
+        let paid_policy = matches!(
+            state.settings.on_failure,
+            cli_seats::FailurePolicy::OpenRouter | cli_seats::FailurePolicy::Fallbacks
+        );
+        let paid =
+            |seat: &str| state.router.route(seat).is_some() && (off.contains(seat) || paid_policy);
+        match stage {
+            Kind::Members => self
+                .cfg
+                .members
+                .iter()
+                .any(|m| !self.writer_skipped(m) && paid(&cli_seats::member_seat(&m.nick))),
+            Kind::Retry(i) => self
+                .cfg
+                .members
+                .get(i)
+                .is_some_and(|m| paid(&cli_seats::member_seat(&m.nick))),
+            Kind::Combine => paid("leader"),
+            Kind::Blow => {
+                paid("leader")
+                    || self
+                        .cfg
+                        .members
+                        .iter()
+                        .any(|m| !self.writer_skipped(m) && paid(&cli_seats::member_seat(&m.nick)))
+            }
+        }
+    }
     pub(super) fn seat_env(&self) -> std::collections::BTreeMap<String, String> {
         #[cfg(test)]
         {
@@ -380,13 +415,7 @@ impl Shared {
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
         let chars = system.chars().count() + user.chars().count();
         if self.run_cancel.lock().unwrap().is_cancelled() {
-            return Err(QuoteErr::Seat(vec![self.seat_problem(
-                seat,
-                model,
-                self.seat_kind(seat).unwrap_or(CliKind::Gemini),
-                CliOutcome::Cancelled,
-                "Pricing cancelled; nothing sent",
-            )]));
+            return Err(QuoteErr::Msg("Pricing cancelled; nothing sent".into()));
         }
         let Some(kind) = self.seat_kind(seat) else {
             return Ok((

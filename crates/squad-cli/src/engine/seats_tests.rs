@@ -4105,6 +4105,21 @@ async fn gemini_attacks_are_priced_on_openrouter_while_other_cli_attacks_keep_fu
         }
     }
     assert!(policy);
+    s.announce_blow("real task", &document, &mut None, &mut None)
+        .await;
+    let mut quoted = false;
+    while let Ok(ev) = rx.try_recv() {
+        if let Ev::Quote {
+            kind: Kind::Blow,
+            requires_price_approval,
+            ..
+        } = ev
+        {
+            assert!(requires_price_approval);
+            quoted = true;
+        }
+    }
+    assert!(quoted);
     assert!(!t.path().join("fixture/spawns").exists());
 }
 
@@ -4381,6 +4396,11 @@ fn gemini_personal_account_recovery_recommends_paid_choice_then_login_and_back()
         CliOutcome::UnsupportedAccount,
         cli_seats::GEMINI_PERSONAL_ACCOUNT_RECOVERY,
     );
+    assert!(!p.detail.contains("1."));
+    assert!(!p.detail.contains("recommended"));
+    let member_options = p.stage_options(Kind::Members, true);
+    assert_eq!(member_options[2], "Leave this seat out");
+    assert_eq!(member_options[3], "Back");
     let options = p.options(false);
     assert_eq!(options.len(), 3);
     assert!(options[0].contains("OpenRouter") && options[0].contains("recommended"));
@@ -4396,4 +4416,92 @@ fn gemini_personal_account_recovery_recommends_paid_choice_then_login_and_back()
             .login_command()
             .contains("Antigravity CLI (agy)")
     );
+}
+
+#[tokio::test]
+async fn gemini_leader_combine_sends_policy_note_and_price_approval_flag() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.seats.insert("leader".into(), CliKind::Gemini);
+    cfg.cli.on_failure = FailurePolicy::OpenRouter;
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    s.announce_combine("idea", s.stand_ins(), &mut None, &mut None)
+        .await;
+    let mut policy = false;
+    let mut quoted = false;
+    while let Ok(ev) = rx.try_recv() {
+        match ev {
+            Ev::QuoteNote(notes) => {
+                policy |= notes.iter().any(|n| n == cli_seats::GEMINI_ATTACK_POLICY)
+            }
+            Ev::Quote {
+                kind: Kind::Combine,
+                requires_price_approval,
+                quote,
+                ..
+            } => {
+                assert!(requires_price_approval);
+                assert!(quote.total() > 0);
+                quoted = true;
+            }
+            _ => {}
+        }
+    }
+    assert!(policy && quoted);
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[test]
+fn seat_price_approval_covers_paid_policies_and_explicit_choices_only() {
+    let t = workspace::test_dir();
+    let (s, _) = shared_fixture(config(t.path(), "http://localhost/", "success"), t.path());
+    for policy in [
+        FailurePolicy::OpenRouter,
+        FailurePolicy::Fallbacks,
+        FailurePolicy::Ask,
+        FailurePolicy::Fail,
+    ] {
+        s.seats.write().unwrap().settings.on_failure = policy;
+        for kind in [CliKind::Gemini, CliKind::Muse] {
+            s.seats
+                .write()
+                .unwrap()
+                .router
+                .seats
+                .insert("member:fake".into(), kind);
+            let paid = matches!(policy, FailurePolicy::OpenRouter | FailurePolicy::Fallbacks);
+            assert_eq!(s.seat_price_approval(Kind::Members), paid);
+            assert_eq!(s.seat_price_approval(Kind::Blow), paid);
+            assert!(!s.seat_price_approval(Kind::Combine));
+        }
+    }
+    s.seat_off.lock().unwrap().insert("member:fake".into());
+    assert!(s.seat_price_approval(Kind::Members));
+    s.seats.write().unwrap().router.seats.clear();
+    for stage in [Kind::Members, Kind::Combine, Kind::Blow] {
+        assert!(!s.seat_price_approval(stage));
+    }
+}
+
+#[tokio::test]
+async fn cancelled_unrouted_pricing_has_no_cli_vendor_label() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://localhost/", "success");
+    cfg.seats.clear();
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    s.run_cancel.lock().unwrap().cancel();
+    let err = s
+        .plan_seat("member:fake", "vendor/own", None, "system", "user")
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(err, QuoteErr::Msg(ref message) if message == "Pricing cancelled; nothing sent")
+    );
+    s.quote_failed(Kind::Retry(0), err, &mut None);
+    assert!(matches!(
+        rx.try_recv().unwrap(),
+        Ev::PricingCancelled(Kind::Retry(0))
+    ));
 }

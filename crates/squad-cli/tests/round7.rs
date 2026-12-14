@@ -83,6 +83,7 @@ fn to_results(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {
     app.update(key(KeyCode::Enter));
     let _ = rx.try_recv();
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: quote(),
         skipped: vec![],
@@ -178,6 +179,7 @@ fn item2_the_battle_panel_dominates_and_the_transcript_dims_while_attacks_run() 
     app.load(&run_on_disk(0));
     let _ = rx.try_recv();
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Blow,
         quote: quote(),
         skipped: vec![],
@@ -407,6 +409,7 @@ fn review1_money_wording_is_true_through_reopen_retry_stream_fail_and_reopen_aga
         app.update(key(KeyCode::Char('r')));
         assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareRetry(1))));
         app.update(Msg::Engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Retry(1),
             quote: quote(),
             skipped: vec![],
@@ -544,6 +547,7 @@ fn review5_the_summary_wording_follows_the_combine_state() {
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Combine,
         quote: quote(),
         skipped: vec![],
@@ -571,6 +575,7 @@ fn review4_the_fallback_money_note_survives_short_screens() {
         micros: 600_000,
     });
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: q,
         skipped: vec![],
@@ -620,6 +625,7 @@ fn r8_the_approval_choice_is_the_same_inverse_bar_as_every_menu() {
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Combine,
         quote: quote(),
         skipped: vec![],
@@ -723,6 +729,7 @@ fn r8_stage_times_and_the_blow_tally_are_written_to_run_json() {
     app.update(key(KeyCode::Enter));
     let _ = rx.try_recv();
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Combine,
         quote: quote(),
         skipped: vec![],
@@ -781,6 +788,7 @@ fn r8_the_combine_start_card_stands_in_its_own_blank_band() {
     app.update(key(KeyCode::Enter));
     let _ = rx.try_recv();
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Combine,
         quote: quote(),
         skipped: vec![],
@@ -835,6 +843,7 @@ fn r8b_a_retry_after_reopen_keeps_the_other_stage_times_and_times_only_its_write
         app.update(key(KeyCode::Char('r')));
         assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareRetry(2))));
         app.update(Msg::Engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Retry(2),
             quote: quote(),
             skipped: vec![],

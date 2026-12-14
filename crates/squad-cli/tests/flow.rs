@@ -124,6 +124,7 @@ async fn six_parallel_requests_carry_the_exact_prompts() {
         kind,
         quote,
         skipped,
+        ..
     } = rig.quote().await
     else {
         panic!("quote")

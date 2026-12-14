@@ -550,12 +550,20 @@ impl CliKind {
             Self::Muse => "muse login",
             Self::Kimi => "kimi login",
             Self::Gemini => {
-                "gemini (Sign in with Google using a Gemini Code Assist Standard/Enterprise Workspace login), then Check again. Personal AI Pro/Ultra and free individual accounts require Antigravity CLI (agy), not yet a Squad seat kind"
+                "gemini (Sign in with Google using a Gemini Code Assist Standard/Enterprise Workspace login; personal accounts require Antigravity CLI (agy))"
             }
             Self::Qwen => {
-                "Qwen is not admitted in this build; adding QWEN_TOKENPLAN_KEY does not enable it. Keep OpenRouter (recommended), see docs/cli-seats.md for developer qualification, or Back"
+                "Qwen is not admitted in this build; adding QWEN_TOKENPLAN_KEY does not enable it. See docs/cli-seats.md for developer qualification"
             }
             _ => "Sign in with the CLI yourself, then choose Check again",
+        }
+    }
+    /// Complete sentences for UI guidance, without embedding a second option list.
+    pub fn login_guidance(self) -> String {
+        match self {
+            Self::Gemini => "Run gemini yourself and sign in with Google using a Gemini Code Assist Standard/Enterprise Workspace login. Personal accounts need Antigravity CLI (agy), which is not a Squad seat kind yet.".into(),
+            Self::Qwen => "Qwen is not admitted in this build; adding QWEN_TOKENPLAN_KEY does not enable it. See docs/cli-seats.md for developer qualification.".into(),
+            _ => format!("Run {} yourself.", self.login_command()),
         }
     }
     pub fn status_args(self) -> &'static [&'static str] {
@@ -880,6 +888,12 @@ mod tests {
         let advice = CliKind::Qwen.login_command();
         assert!(advice.contains("adding QWEN_TOKENPLAN_KEY does not enable it"));
         assert!(!advice.contains("restart Squad"));
+        for kind in [CliKind::Gemini, CliKind::Qwen] {
+            let guidance = kind.login_guidance();
+            assert!(!guidance.contains("recommended"));
+            assert!(!guidance.contains("1."));
+            assert!(guidance.ends_with('.'));
+        }
     }
     #[test]
     fn unrelated_node_gyp_bins_is_in_the_runtime_inventory() {
