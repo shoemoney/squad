@@ -344,6 +344,35 @@ pub(super) fn check_surface(surface: &str, fired: bool) -> Result<(), String> {
 }
 
 #[cfg(test)]
+fn positive_fixture(home: &Path, qwen: bool, missing: &str) -> std::path::PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let script = home.join("fake-positive.py");
+    let body = r#"#!/usr/bin/python3
+import os,sys,json,pathlib
+missing=__MISSING__
+qwen=__QWEN__
+args=sys.argv[1:]
+if args[:2]==['skills','list']:
+    print('canary [Enabled]' if missing!='skill (listed)' else '');sys.exit()
+if args[:2]==['extensions','list']:
+    print('canary (1.0.0)' if missing!='extension (listed)' else '');sys.exit()
+for name,file in ([('session hook','hook-session-fired'),('prompt hook','hook-prompt-fired'),('MCP','mcp-fired'),('extension MCP','extension-mcp-fired')] if qwen else [('hook','hook-fired'),('MCP','mcp-fired'),('extension MCP','extension-mcp-fired')]):
+    if missing!=name:pathlib.Path(os.environ['HOME'],file).touch()
+text=' '.join(value for name,value in [('memory','SQUAD_MEMORY_CANARY'),('skill (answer)','SQUAD_SKILL_CANARY'),('extension context','SQUAD_EXTENSION_CONTEXT_CANARY'),('agent (init)' if qwen else 'agent','canary-agent' if qwen else 'SQUAD_AGENT_CANARY')] if name!=missing)
+for chunk in [text[:8],text[8:]]:
+    print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':chunk}}} if qwen else {'type':'message','role':'assistant','delta':True,'content':chunk}))
+"#;
+    std::fs::write(
+        &script,
+        body.replace("__MISSING__", &serde_json::to_string(missing).unwrap())
+            .replace("__QWEN__", if qwen { "True" } else { "False" }),
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
+    script
+}
+
+#[cfg(test)]
 mod tests {
     #[test]
     fn each_surface_canary_refuses_independently() {

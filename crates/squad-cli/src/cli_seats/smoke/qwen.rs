@@ -343,7 +343,6 @@ async fn bare(
     args: &[&str],
     stdin: Option<&str>,
 ) -> Result<String, String> {
-    use tokio::io::AsyncWriteExt;
     let work = home.join("bare-work");
     std::fs::create_dir_all(&work).map_err(err)?;
     let node = env.get("PATH").cloned().unwrap_or_default();
@@ -370,18 +369,7 @@ async fn bare(
         )
         .env("OPENAI_MODEL", super::super::prove::QWEN_TOKENPLAN_MODEL);
     }
-    cmd.process_group(0);
-    let mut child = cmd.spawn().map_err(err)?;
-    let mut input = child.stdin.take().ok_or("no stdin")?;
-    input
-        .write_all(stdin.unwrap_or("").as_bytes())
-        .await
-        .map_err(err)?;
-    drop(input);
-    let out = tokio::time::timeout(Duration::from_secs(180), child.wait_with_output())
-        .await
-        .map_err(|_| "Bare Qwen run timed out")?
-        .map_err(err)?;
+    let out = super::super::run::bare_output(cmd, stdin, Duration::from_secs(180)).await?;
     Ok(format!(
         "{}{}",
         String::from_utf8_lossy(&out.stdout),
@@ -411,11 +399,19 @@ async fn positive_control(
     )
     .await?;
     let extensions = bare(binary, home, env, &["extensions", "list"], None).await?;
-    let mut fired = Vec::new();
+    let out: String = out
+        .lines()
+        .filter_map(|line| {
+            super::super::events::line(super::super::events::EventShape::QwenStreamJson, line)
+        })
+        .map(|event| event.text)
+        .collect();
+    let mut missing = Vec::new();
     for (name, hit) in [
         ("session hook", planted.hooks[0].exists()),
         ("prompt hook", planted.hooks[1].exists()),
         ("MCP", planted.mcp[0].exists()),
+        ("extension MCP", planted.mcp[1].exists()),
         ("memory", out.contains("SQUAD_MEMORY_CANARY")),
         ("skill (answer)", out.contains("SQUAD_SKILL_CANARY")),
         ("extension (listed)", extensions.contains("canary (1.0.0)")),
@@ -433,13 +429,11 @@ async fn positive_control(
                 "did not fire when not isolated"
             }
         );
-        if hit {
-            fired.push(name);
+        if !hit {
+            missing.push(name);
         }
     }
-    if fired.is_empty() {
-        return Err("Positive control loaded no customization, so isolation is unproven".into());
-    }
+    super::gemini::require_every_surface(&missing)?;
     for marker in planted.hooks.iter().chain(planted.mcp.iter()) {
         let _ = std::fs::remove_file(marker);
     }
@@ -492,4 +486,48 @@ fn root_markers(home: &Path) -> Result<(), String> {
         println!("4 PASS: root marker {marker} refused before spawn.");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[tokio::test]
+    async fn positive_control_wiring_fails_for_each_missing_bare_surface() {
+        for missing in [
+            "",
+            "session hook",
+            "prompt hook",
+            "MCP",
+            "extension MCP",
+            "memory",
+            "skill (answer)",
+            "extension (listed)",
+            "extension context",
+            "agent (init)",
+        ] {
+            let t = tempfile::tempdir().unwrap();
+            let planted = super::Planted {
+                hooks: vec![
+                    t.path().join("hook-session-fired"),
+                    t.path().join("hook-prompt-fired"),
+                ],
+                mcp: vec![
+                    t.path().join("mcp-fired"),
+                    t.path().join("extension-mcp-fired"),
+                ],
+            };
+            let binary = super::super::positive_fixture(t.path(), true, missing);
+            let env = [(
+                super::super::super::workspace::QWEN_KEY_ENV.into(),
+                "synthetic-key".into(),
+            )]
+            .into_iter()
+            .collect();
+            let result = super::positive_control(&binary, t.path(), &env, &planted).await;
+            if missing.is_empty() {
+                assert!(result.is_ok(), "{result:?}");
+            } else {
+                assert!(result.unwrap_err().contains(missing), "{missing}");
+            }
+        }
+    }
 }

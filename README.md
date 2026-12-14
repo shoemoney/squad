@@ -248,9 +248,14 @@ only the private child environment. Keep OpenRouter (recommended), inspect the
 | --- | --- | --- | --- |
 | Muse Code | 1.4.28 (1.4.28-R10562.1) | Admitted, Linux and macOS (macOS needs a local proof) | `muse login` |
 | Claude Code | 2.1.346 | Admitted, Linux, inherited plan token | `claude setup-token` |
-| Gemini CLI | 0.73.0 | Admitted, Linux; stored Google plan login and capability-based account preflight | sign in with `gemini` once |
-| Qwen Code | 0.29.10 | **Not admitted yet**: inherited QwenCloud Token Plan key mode is built and proven on a mock provider; the four live model steps await the key (plan-billed Credits, hard stop, no pay-as-you-go) | No key enables this build; live qualification pending |
+| Gemini CLI | 0.73.0 | Admitted, Linux; stored Google plan login, reported account preflight, terminal capacity handling and strict framed attacks | sign in with `gemini` once |
+| Qwen Code | 0.29.10 | **Not admitted yet**: inherited QwenCloud Token Plan key mode is built and proven on a mock provider; every-surface/process-group controls are enforced; the four live model steps await the key (plan-billed Credits, hard stop, no pay-as-you-go) | No key enables this build; live qualification pending |
 | Codex, Grok, Kimi, opencode | | Held | |
+
+CLI attackers put reviewed documents before the final framing contract and bound their findings.
+Gemini account checks have a separate cancellable budget; quota diagnostics at timeout stop retries.
+Both native positive controls require every decoded canary and settle whole process groups. Runtime
+pins exempt only the exact native-addon python build-shim path; missing binaries recommend OpenRouter.
 
 Gemini CLI **0.73.0** seats run on Linux with the exact qualified package (launcher and package inventory
 are pinned), a copied Google plan login, a deny-all tool policy, no extensions or MCP servers, and every

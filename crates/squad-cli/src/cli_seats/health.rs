@@ -340,7 +340,7 @@ where
                 super::recovery::detail(&CliOutcome::Missing, cfg!(target_os = "linux")).into()
             } else {
                 format!(
-                    "The {} binary is missing at {}. Install it and enter its path (recommended), keep OpenRouter, or Back.",
+                    "The {} binary is missing at {}. Keep OpenRouter (recommended), install it and enter its path, or Back.",
                     kind.bin_name(),
                     pin.bin.display()
                 )
@@ -428,7 +428,10 @@ where
                     classify_auth(kind, &String::from_utf8_lossy(&status.stdout))
                 };
                 if kind == CliKind::Gemini && h.auth == Auth::Plan {
-                    super::gemini_account::check(&ws.home, pin, settings, cancel, deadline).await?;
+                    let account = super::gemini_account::check(&ws.home, pin, settings, cancel,
+                        tokio::time::Instant::now() + Duration::from_secs(30)).await?;
+                    h.detail = format!("Google tier: {}; paid tier: {}; workspace: {}; restrictive admin controls: {}",
+                        account.tier, account.paid_tier.as_deref().unwrap_or("none"), account.workspace, account.restrict_only_controls);
                 }
             } else if h.flags_ok && kind == CliKind::Qwen {
                 // Qwen has no login-status command. Its one admitted route is the
@@ -678,7 +681,11 @@ mod tests {
             let h = check(kind, &pin, &BTreeMap::new(), &CliSettings::default()).await;
             assert_eq!(h.outcome, Some(CliOutcome::Missing), "{kind:?}");
             assert!(h.detail.contains("/hidden/never-installed"), "{}", h.detail);
-            assert!(h.detail.contains("keep OpenRouter"));
+            assert!(h.detail.contains("Keep OpenRouter (recommended)"));
+            assert!(
+                super::super::recovery::options(&CliOutcome::Missing, true, false)[0]
+                    .contains("OpenRouter")
+            );
         }
     }
     #[test]

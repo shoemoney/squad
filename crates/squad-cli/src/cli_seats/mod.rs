@@ -1,4 +1,4 @@
-//! Optional plan-backed CLI seats. Muse is admitted for writer routing.
+//! Optional plan-backed CLI seats: Muse, Claude and Gemini are admitted on qualified OSes; Qwen awaits live proof.
 mod admission;
 pub mod calls;
 pub mod configure;
@@ -61,6 +61,9 @@ pub struct CliSettings {
     pub token_limits: BTreeMap<CliKind, u64>,
     pub on_failure: FailurePolicy,
     pub daily_max_calls: u64,
+    // This non-configurable guard is injected by the opt-in benchmark runner.
+    // It must live through production dispatch so retries claim the same budget
+    // before counting/spawning; a runner-side stage counter cannot enforce it.
     pub run_call_budget: Option<std::sync::Arc<calls::RunBudget>>,
     pub timeout: Duration,
     pub max_prompt_bytes: usize,
@@ -69,6 +72,8 @@ pub struct CliSettings {
     pub off: bool,
     #[cfg(test)]
     pub fake: bool,
+    #[cfg(test)]
+    pub fake_stop: Option<tokio_util::sync::CancellationToken>,
     #[cfg(test)]
     pub fake_require_proof: bool,
     #[cfg(test)]
@@ -100,6 +105,8 @@ impl Default for CliSettings {
             off: false,
             #[cfg(test)]
             fake: false,
+            #[cfg(test)]
+            fake_stop: None,
             #[cfg(test)]
             fake_require_proof: false,
             #[cfg(test)]

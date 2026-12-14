@@ -7,6 +7,7 @@ logs in `/data/cache/cli-seats/evidence-p5/qwen/captures/`). Production construc
 
 | File | What it is |
 | --- | --- |
+| `token-plan-real-401-stream.jsonl` | Real Token Plan endpoint HTTP 401 with an invalid key; quota-free capture, not a model call |
 | `help.txt` | `qwen --help`; the flag contract test scans it |
 | `logged-out-stream.jsonl` | No auth selected: `result` with `is_error` and "No auth type is selected" |
 | `mock-text-stream.jsonl` | Real event envelope for a framed text answer |

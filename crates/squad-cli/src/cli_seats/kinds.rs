@@ -71,6 +71,8 @@ impl CliKind {
     pub fn plan_label(self) -> &'static str {
         self.bin_name()
     }
+    /// Qwen is record-gated pending live qualification. Other admitted kinds
+    /// use OS gates here and require their qualified version/digests at dispatch.
     pub fn admitted(self) -> bool {
         (self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
             || (matches!(self, Self::Claude | Self::Gemini) && cfg!(target_os = "linux"))
@@ -430,6 +432,14 @@ impl CliKind {
         }
     }
     pub fn argv(self, call: &CliCall, ws: &Path) -> Result<(Vec<OsString>, PromptPath), String> {
+        self.argv_admitted(call, ws, self.admitted())
+    }
+    fn argv_admitted(
+        self,
+        call: &CliCall,
+        ws: &Path,
+        admitted: bool,
+    ) -> Result<(Vec<OsString>, PromptPath), String> {
         if self == Self::Claude && self.admitted() {
             if call.kind != Self::Claude {
                 return Err("Claude argv requires a Claude call".into());
@@ -451,7 +461,7 @@ impl CliKind {
                 PromptPath::Stdin,
             ));
         }
-        if self == Self::Qwen && self.admitted() {
+        if self == Self::Qwen && admitted {
             if call.kind != Self::Qwen {
                 return Err("Qwen argv requires a Qwen call".into());
             }
@@ -787,7 +797,14 @@ fn inventory(start: &Path, boundary: &Path, files: &mut Vec<PathBuf>) -> std::io
             // native add-ons such as Gemini's node-pty. It exists only while compiling
             // and is never executed by the CLI, and pinning the host's python would
             // break the pin on every system update.
-            if entry.file_name() == "node_gyp_bins" {
+            if entry.file_name() == "node_gyp_bins"
+                && entry.path().strip_prefix(&root).is_ok_and(|p| {
+                    let parts: Vec<_> = p.components().collect();
+                    parts.len() >= 4
+                        && parts[parts.len() - 4].as_os_str() == "node_modules"
+                        && parts[parts.len() - 2].as_os_str() == "build"
+                })
+            {
                 continue;
             }
             visited += 1;
@@ -851,6 +868,23 @@ fn argv_draft(model: Option<&str>) -> Result<Vec<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unrelated_node_gyp_bins_is_in_the_runtime_inventory() {
+        let t = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(t.path()).unwrap();
+        for path in [
+            "node_gyp_bins/payload.js",
+            "assets/node_gyp_bins/payload.js",
+            "addon/build/node_gyp_bins/payload.js",
+        ] {
+            let file = root.join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, "runtime").unwrap();
+            let mut files = Vec::new();
+            inventory(&root, &root, &mut files).unwrap();
+            assert!(files.contains(&file), "{path}");
+        }
+    }
     #[test]
     fn node_gyp_build_shims_are_not_part_of_the_runtime_inventory() {
         use std::os::unix::fs::symlink;
@@ -1233,9 +1267,12 @@ mod tests {
     }
     #[test]
     fn qwen_argv_uses_stdin_pins_the_model_and_requires_a_qwen_call() {
-        if !CliKind::Qwen.admitted() {
-            return;
-        }
+        let settings = super::super::CliSettings {
+            fake: true,
+            ..Default::default()
+        };
+        let admitted = super::super::admitted(CliKind::Qwen, &settings);
+        assert!(admitted);
         let mut call = CliCall {
             flags_ok: true,
             auth: crate::cli_seats::health::Auth::Plan,
@@ -1255,7 +1292,9 @@ mod tests {
             model: None,
             budget: std::time::Duration::from_secs(90),
         };
-        let (args, prompt) = CliKind::Qwen.argv(&call, Path::new("/ws")).unwrap();
+        let (args, prompt) = CliKind::Qwen
+            .argv_admitted(&call, Path::new("/ws"), admitted)
+            .unwrap();
         assert!(matches!(prompt, PromptPath::Stdin));
         let args: Vec<String> = args
             .iter()
@@ -1270,13 +1309,24 @@ mod tests {
             "{args:?}"
         );
         call.model = Some("qwen3.8-flash".into());
-        let error = CliKind::Qwen.argv(&call, Path::new("/ws")).unwrap_err();
+        let error = CliKind::Qwen
+            .argv_admitted(&call, Path::new("/ws"), admitted)
+            .unwrap_err();
         assert!(error.contains("qwen3.8-max"), "{error}");
         call.model = Some("qwen3.8-max".into());
-        assert!(CliKind::Qwen.argv(&call, Path::new("/ws")).is_ok());
+        assert!(
+            CliKind::Qwen
+                .argv_admitted(&call, Path::new("/ws"), admitted)
+                .is_ok()
+        );
         call.kind = CliKind::Muse;
-        assert!(CliKind::Qwen.argv(&call, Path::new("/ws")).is_err());
-        assert_eq!(CliKind::Qwen.prompt_token_limit(), 100_000);
+        assert!(
+            CliKind::Qwen
+                .argv_admitted(&call, Path::new("/ws"), admitted)
+                .is_err()
+        );
+        assert_eq!(QWEN_PROMPT_TOKEN_LIMIT, 100_000);
+        assert_eq!(CliKind::Qwen.prompt_token_limit(), 0);
         assert_eq!(CliKind::Qwen.admitted_versions(), ["0.29.10"]);
         // The shipped record is the production gate: it stays false until the live
         // token-plan proofs pass.

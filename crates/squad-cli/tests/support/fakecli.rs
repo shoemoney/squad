@@ -143,6 +143,8 @@ if GEMINI:
         print(json.dumps({'type':'tool_use','timestamp':ts,'tool_name':'write_file','tool_id':'t','parameters':{}}),flush=True); time.sleep(30)
     if MODE == 'gemini-eventcap': print(json.dumps({'type':'message','timestamp':ts,'role':'assistant','content':'x'*(1024*1024+10),'delta':True}),flush=True); time.sleep(30)
     if MODE == 'gemini-unknown-event': print(json.dumps({'type':'mystery','timestamp':ts}),flush=True)
+    if MODE == 'gemini-capacity-hang':
+        print('Retrying: You have exhausted your capacity. RESOURCE_EXHAUSTED 429',file=sys.stderr,flush=True); time.sleep(90)
     if MODE in ['gemini-error','gemini-quota']:
         message = '[API Error: You have exhausted your capacity on this model. Your quota will reset after 2h.]' if MODE == 'gemini-quota' else '[API Error: The GenerateContentRequest proto is invalid]'
         print(json.dumps({'type':'result','timestamp':ts,'status':'error','error':{'type':'Error','message':message},'stats':{}}),flush=True); sys.exit(1)

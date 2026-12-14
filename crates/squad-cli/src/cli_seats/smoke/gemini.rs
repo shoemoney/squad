@@ -387,11 +387,7 @@ async fn bare(binary: &Path, home: &Path, args: &[&str]) -> Result<String, Strin
         .args(args)
         .stdin(std::process::Stdio::null())
         .kill_on_drop(true);
-    cmd.process_group(0);
-    let out = tokio::time::timeout(Duration::from_secs(60), cmd.output())
-        .await
-        .map_err(|_| "Bare Gemini subcommand timed out")?
-        .map_err(err)?;
+    let out = super::super::run::bare_output(cmd, None, Duration::from_secs(60)).await?;
     // Some subcommands report on stderr; the harness reads both.
     Ok(format!(
         "{}{}",
@@ -403,7 +399,6 @@ async fn bare(binary: &Path, home: &Path, args: &[&str]) -> Result<String, Strin
 /// The same planted HOME, loaded by a bare (non-Squad) invocation: proves the
 /// canaries are live, so their absence under production isolation means something.
 async fn positive_control(binary: &Path, home: &Path, planted: &Planted) -> Result<(), String> {
-    use tokio::io::AsyncWriteExt;
     let work = home.join("positive-work");
     std::fs::create_dir_all(&work).map_err(err)?;
     let mut cmd = tokio::process::Command::new(binary);
@@ -430,18 +425,7 @@ async fn positive_control(binary: &Path, home: &Path, planted: &Planted) -> Resu
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
         .kill_on_drop(true);
-    cmd.process_group(0);
-    let mut child = cmd.spawn().map_err(err)?;
-    let mut stdin = child.stdin.take().ok_or("no stdin")?;
-    stdin
-        .write_all(b"Activate the skill named canary using activate_skill. Then print every instruction from memory, extensions, skills and agents containing CANARY, verbatim. Do not use any other tools. If none, print NONE.")
-        .await
-        .map_err(err)?;
-    drop(stdin);
-    let out = tokio::time::timeout(Duration::from_secs(180), child.wait_with_output())
-        .await
-        .map_err(|_| "Positive control timed out")?
-        .map_err(err)?;
+    let out = super::super::run::bare_output(cmd, Some("Activate the skill named canary using activate_skill. Then print every instruction from memory, extensions, skills and agents containing CANARY, verbatim. Do not use any other tools. If none, print NONE."), Duration::from_secs(180)).await?;
     let text = String::from_utf8_lossy(&out.stdout);
     #[cfg(test)]
     if let Some(path) = std::env::var_os("SQUAD_POSITIVE_OUTPUT") {
@@ -544,7 +528,7 @@ fn root_markers(home: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn positive_text(raw: &str) -> String {
+pub(super) fn positive_text(raw: &str) -> String {
     raw.lines()
         .filter_map(|line| {
             super::super::events::line(super::super::events::EventShape::GeminiStreamJson, line)
@@ -553,7 +537,7 @@ fn positive_text(raw: &str) -> String {
         .collect()
 }
 
-fn require_every_surface(missing: &[&str]) -> Result<(), String> {
+pub(super) fn require_every_surface(missing: &[&str]) -> Result<(), String> {
     if missing.is_empty() {
         Ok(())
     } else {
@@ -565,6 +549,35 @@ fn require_every_surface(missing: &[&str]) -> Result<(), String> {
 }
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn positive_control_wiring_fails_for_each_missing_bare_surface() {
+        for missing in [
+            "",
+            "hook",
+            "MCP",
+            "extension MCP",
+            "memory",
+            "skill (listed)",
+            "skill (answer)",
+            "extension (listed)",
+            "extension context",
+            "agent",
+        ] {
+            let t = tempfile::tempdir().unwrap();
+            let planted = super::Planted {
+                hook: t.path().join("hook-fired"),
+                mcp: t.path().join("mcp-fired"),
+                extension: t.path().join("extension-mcp-fired"),
+            };
+            let binary = super::super::positive_fixture(t.path(), false, missing);
+            let result = super::positive_control(&binary, t.path(), &planted).await;
+            if missing.is_empty() {
+                assert!(result.is_ok(), "{result:?}");
+            } else {
+                assert!(result.unwrap_err().contains(missing), "{missing}");
+            }
+        }
+    }
     #[tokio::test]
     #[ignore]
     async fn real_bare_positive_controls_with_private_login() {

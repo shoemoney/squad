@@ -24,12 +24,14 @@ const GEMINI_POLICY: &str = include_str!("profiles/gemini-deny-all.toml");
 pub struct Error {
     pub outcome: CliOutcome,
     pub message: String,
+    pub(super) errno: Option<rustix::io::Errno>,
 }
 impl Error {
     pub fn new(outcome: CliOutcome, message: impl Into<String>) -> Self {
         Self {
             outcome,
             message: message.into(),
+            errno: None,
         }
     }
     pub fn io_at(path: &Path, cause: std::io::Error) -> Self {

@@ -53,10 +53,15 @@ pub(super) async fn check(
     settings: &super::CliSettings,
     cancel: &CancellationToken,
     deadline: Instant,
-) -> Result<(), Error> {
+) -> Result<Account, Error> {
     #[cfg(test)]
     if settings.fake && settings.fake_gemini_endpoints.is_none() {
-        return Ok(());
+        return Ok(Account {
+            tier: "synthetic-tier".into(),
+            paid_tier: None,
+            workspace: false,
+            restrict_only_controls: false,
+        });
     }
     let _ = settings;
     let bundle = pin.bin.parent().unwrap_or(Path::new("/"));
@@ -69,9 +74,7 @@ pub(super) async fn check(
             code_assist: format!("{base}/v1internal"),
             token: format!("{base}/token"),
         });
-    preflight(home, bundle, &endpoints, cancel, deadline)
-        .await
-        .map(|_| ())
+    preflight(home, bundle, &endpoints, cancel, deadline).await
 }
 
 fn unknown(why: impl std::fmt::Display) -> Error {
@@ -176,10 +179,12 @@ async fn preflight_requests(
     }
     // setupUser in pinned chunk-BSKXBZLK.js:335813-335836 defaults missing
     // tier ids to STANDARD; tier metadata cannot inject capabilities.
-    let tier = loaded["currentTier"]["id"]
-        .as_str()
-        .unwrap_or("standard-tier")
-        .to_owned();
+    let tier = match loaded.get("currentTier").and_then(|tier| tier.get("id")) {
+        None => "standard-tier",
+        Some(Value::String(id)) => id,
+        Some(_) => return Err(unknown("currentTier.id must be a string")),
+    }
+    .to_owned();
     let account = |restrict_only_controls| Account {
         tier: tier.clone(),
         paid_tier: loaded["paidTier"]["id"].as_str().map(str::to_owned),
@@ -810,6 +815,11 @@ mod tests {
         for load in [
             Value::Null,
             json!([]),
+            json!({"currentTier":{"id":3}}),
+            json!({"currentTier":{"id":null}}),
+            json!({"currentTier":{"id":false}}),
+            json!({"currentTier":{"id":[]}}),
+            json!({"currentTier":{"id":{}}}),
             json!({"currentTier":{"id":"free"},"cloudaicompanionProject":null}),
             json!({"currentTier":{"id":"free"},"cloudaicompanionProject":{"id":false}}),
         ] {
@@ -870,11 +880,7 @@ mod tests {
             assert!(!account.restrict_only_controls);
             assert_eq!(account.tier, "standard-tier");
         }
-        for load in [
-            json!({}),
-            json!({"currentTier":{}}),
-            json!({"currentTier":{"id":3}}),
-        ] {
+        for load in [json!({}), json!({"currentTier":{}})] {
             let m = mock(vec![(":loadCodeAssist", 200, load)]).await;
             let t = home(3_600_000);
             assert!(preflight(t.path(), &bundle(), &endpoints(&m)).await.is_ok());

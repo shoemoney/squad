@@ -20,7 +20,7 @@ Next choices:
 ## Admission inspection
 
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
-verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Claude Code 2.1.346 adds Linux token-only admission. Other kinds remain
+verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Google plan login. Other kinds remain
 unadmitted. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
@@ -340,7 +340,7 @@ workspaces may contain repository context; login copies must always be removed.
 
 - **Enterprise inventory timing:** Muse inventory runs before the counter lock and is re-run after any contended interprocess wait. Pins, runtime files, workspace/system paths and ancestors are rechecked after the lock, immediately before count/spawn. Local dispatches queue on an async mutex, so only cross-process contention consumes the three-check budget.
 
-Muse is admitted; all other kinds are held. Debate routing and the full setup/seat overlay remain later-phase work. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
+Muse, Claude Code and Gemini CLI are admitted on their qualified operating systems; Qwen remains held. Debate routing and the full setup/seat overlay remain later-phase work. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
 savings. No default-path golden was regenerated for this phase.
 
 Process groups use in-process rustix TERM/KILL and non-reaping exit checks rather
@@ -891,7 +891,7 @@ value never widens this. Other versions, macOS and any changed file are refused 
    memory with the OAuth client read from the pinned bundle, and the copy is never rewritten). It refuses
    with `ManagedSettings` and cause-specific recovery text (keep OpenRouter, ask the administrator at
    `goo.gle/manage-gemini-cli`, or Back) when the delivered controls inject or rewrite MCP servers or carry an
-   MCP configuration with an unrecognized shape (a could-not-check refusal). Controls that only restrict are allowed and reported. Any failed check fails
+   MCP configuration with an unrecognized shape (a could-not-check refusal). Controls that only restrict are allowed and reported in doctor (tier, paid tier, Workspace status and restrictive-control presence). Any failed check fails
    closed (sign-in rejected: sign in again; server trouble: try again), before a model process exists. The runtime
    tripwire (a "Admin-required MCP servers injected" notice discards the answer) and the MCP name sentinel stay as
    second and third layers. Proven with a response recorded from a real account and with local fake servers
@@ -900,6 +900,15 @@ value never widens this. Other versions, macOS and any changed file are refused 
    *Scope correction.* The login used for admission is a **Workspace** account (`shoemoney.com`, tier
    `standard-tier`, paid tier `gdp-premium-tier`, `isWorkspaceUser: true`) whose administrator delivers no controls
    (`fetchAdminControls` returned `{}`; `evidence-p5/pass2/gemini/account-tier-responses.json`).
+   A residual race remains between Squad's preflight and Gemini's own startup account fetch:
+   an administrator could change controls between those requests. The owned MCP-name sentinel
+   prevents a remote allow-list rewrite from matching a real local server, and the stderr
+   `Admin-required MCP servers injected` tripwire discards the response and settles the group.
+   The 240-second cap also ends the process before its first five-minute policy poll.
+   Doctor gives this account preflight its own cancellable 30-second budget after CLI probes.
+   A missing tier id defaults to STANDARD; a present non-string id refuses.
+   Capacity/quota diagnostics collected before timeout produce Quota with no second attempt.
+
    **Fix 1b correction (capability-based):** the pinned CLI applies admin controls only when
    `adminControlsApplicable === true` (`chunk-BSKXBZLK.js:392109`; schema at 293829 makes the field optional).
    An object with this field absent or false is inert; `{}` is allowed. Non-objects and a present non-boolean
@@ -1062,3 +1071,13 @@ See the [Phase 5 record](benchmarks/cli-seats-p5/README.md).
   stdout and stderr in either order using a dedicated typed signal. Unknown and 5xx retries continue inside
   the original wall-clock budget. This prevents minute-long quota retries without mislabeling outages or
   an OS disk-quota error as plan quota.
+
+### Phase 5 review hardening
+
+CLI attackers receive the quoted PRD before their task and a mandatory final first/last-line
+nonce contract, with at most five findings and 1000 words. Extraction remains strict.
+Bare Gemini and Qwen positive controls settle the entire process group on success, timeout
+and cancellation; each customization surface must fire, including extension MCP. Canaries
+are checked in decoded, joined assistant deltas. Missing binaries recommend OpenRouter in
+both message and options. Package inventories exclude only native-addon build shims at
+`node_modules/<addon>/build/node_gyp_bins`; identically named directories elsewhere are hashed.

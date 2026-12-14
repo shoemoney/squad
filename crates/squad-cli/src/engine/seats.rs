@@ -351,7 +351,7 @@ impl Shared {
                     "CLI pin changed; confirm again".into()
                 } else {
                     format!(
-                        "The {} binary is missing at {}. Install it and enter its path (recommended), keep OpenRouter, or Back.",
+                        "The {} binary is missing at {}. Keep OpenRouter (recommended), install it and enter its path, or Back.",
                         kind.bin_name(),
                         pin.bin.display()
                     )
