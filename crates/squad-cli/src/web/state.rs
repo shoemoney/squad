@@ -783,7 +783,12 @@ impl WebHub {
                     }
                     RecoveryResolution::Back => {}
                 }
-                s.seat_problems.retain(|(_, p)| p.seat != seat);
+                if matches!(
+                    action,
+                    RecoveryAction::Back | RecoveryAction::LeaveFailed | RecoveryAction::Cancel
+                ) {
+                    s.seat_problems.retain(|(_, p)| p.seat != seat);
+                }
                 s.state.seat_recovery.retain(|p| p["seat"] != seat);
                 s.state.notice = None;
                 if !matches!(
@@ -1656,7 +1661,8 @@ impl Inner {
             Ev::Pricing(kind) => {
                 self.notes_pending.clear();
                 if kind == Kind::Members {
-                    self.seat_problems.clear();
+                    // Retain pending recovery until Quote resolves it. New runs
+                    // and cancellation clear it explicitly.
                     self.state.seat_recovery.clear();
                 }
                 let (name, _) = kind_name(kind);
@@ -1669,6 +1675,8 @@ impl Inner {
                 self.push("pricing", json!({"kind": kind_name(kind).0}));
             }
             Ev::PricingCancelled(kind) => {
+                self.seat_problems.retain(|(phase, _)| *phase != kind);
+                self.state.seat_recovery.clear();
                 self.state.pricing = None;
                 self.state.quote = None;
                 self.state.yolo.run = false;
@@ -1692,6 +1700,10 @@ impl Inner {
                     .filter(|(phase, _)| *phase == kind)
                     .map(|(_, p)| p.seat.clone())
                     .collect();
+                if kind == Kind::Members && !resolved.is_empty() && self.state.screen != "run" {
+                    self.state.screen = "run".into();
+                    self.emit_state_changed("seat_recovery_price");
+                }
                 self.state
                     .seat_recovery
                     .retain(|p| !resolved.iter().any(|seat| p["seat"] == *seat));
@@ -1818,6 +1830,10 @@ impl Inner {
                 "YOLO stopped: swapping models did not make the code fit. Nothing was sent.".into()
             });
         }
+        if self.state.screen != "run" {
+            self.state.screen = "run".into();
+            self.emit_state_changed("fit");
+        }
         let view = fit_json(&report);
         self.state.fit = Some(view.clone());
         self.state.pricing = None;
@@ -1831,12 +1847,6 @@ impl Inner {
         skipped: Vec<(String, String)>,
         requires_price_approval: bool,
     ) {
-        // A failed writer quote returned to idea; recovery's new price belongs
-        // on the run screen, where the consent controls are rendered.
-        if kind == Kind::Members && self.state.screen != "run" {
-            self.state.screen = "run".into();
-            self.emit_state_changed("seat_recovery_price");
-        }
         self.quote_seq += 1;
         let key = QuoteKey {
             generation: self.state.generation,
@@ -2510,6 +2520,33 @@ mod seat_review_tests {
     async fn recovered_writer_quote_returns_from_idea_to_visible_price() {
         let (hub, mut commands) = yolo_quote_hub();
         hub.lock().state.screen = "idea".into();
+        hub.lock().seat_problems.push((
+            Kind::Members,
+            SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                proof: false,
+                seat: "member:one".into(),
+                who: "one".into(),
+                kind: CliKind::Antigravity,
+                outcome: CliOutcome::Capacity,
+                detail: "capacity".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            },
+        ));
+        hub.dispatch(ActionRequest {
+            request_id: None,
+            expected_revision: None,
+            action: WebAction::SeatRecover {
+                seat: "member:one".into(),
+                action: crate::engine::RecoveryAction::OpenRouter,
+                path: None,
+            },
+        })
+        .unwrap();
+        assert!(commands.try_recv().is_ok());
+        hub.apply(Ev::Pricing(Kind::Members));
         hub.apply(Ev::Quote {
             kind: Kind::Members,
             quote: Default::default(),
@@ -2524,6 +2561,38 @@ mod seat_review_tests {
         assert!(commands.try_recv().is_err());
     }
 
+    #[tokio::test]
+    async fn unrelated_writer_quote_does_not_jump_from_idea() {
+        let (hub, _) = yolo_quote_hub();
+        hub.lock().state.screen = "idea".into();
+        hub.apply(Ev::PricingCancelled(Kind::Members));
+        hub.apply(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+            requires_price_approval: true,
+        });
+        assert_eq!(hub.lock().state.screen, "idea");
+    }
+
+    #[tokio::test]
+    async fn recovery_fit_panel_is_visible_from_idea() {
+        let (hub, _) = yolo_quote_hub();
+        hub.lock().state.screen = "idea".into();
+        hub.lock().state.yolo.run = false;
+        hub.lock().fit(FitReport {
+            kind: Kind::Members,
+            too_small: vec![],
+            needed: 1,
+            pack_tokens: 1,
+            swap_to: vec![],
+            can_trim: true,
+            has_tests: false,
+            tests_cut: 0,
+        });
+        assert_eq!(hub.lock().state.screen, "run");
+        assert!(hub.lock().state.fit.is_some());
+    }
     #[tokio::test]
     async fn plain_yolo_without_seats_auto_approves() {
         for kind in [Kind::Members, Kind::Combine, Kind::Blow] {

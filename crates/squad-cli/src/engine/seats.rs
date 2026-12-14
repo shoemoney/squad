@@ -250,6 +250,18 @@ impl SeatProblem {
         }
         options
     }
+    fn agy_settings_refusal(&self) -> bool {
+        !self.during_run
+            && [
+                "Cannot inspect agy billing settings",
+                "agy billing settings must be",
+                "Cannot read agy billing settings",
+                "agy billing settings exceeded",
+                "Invalid agy settings.json",
+            ]
+            .iter()
+            .any(|cause| self.detail.contains(cause))
+    }
     pub fn choices(&self, can_skip: bool) -> Vec<RecoveryOption> {
         if self.kind == CliKind::Claude
             && (self.proof
@@ -344,10 +356,7 @@ impl SeatProblem {
                 RecoveryOption::new("Sign in with your plan (shows the command) (recommended)", RecoveryAction::LoginGuide),
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
-            CliOutcome::Safety if self.kind == CliKind::Antigravity && !self.during_run
-                && ["Cannot inspect agy billing settings", "agy billing settings must be",
-                    "Cannot read agy billing settings", "agy billing settings exceeded",
-                    "Invalid agy settings.json"].iter().any(|cause| self.detail.contains(cause)) => vec![
+            CliOutcome::Safety if self.kind == CliKind::Antigravity && self.agy_settings_refusal() => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Check again after repairing the reported settings", RecoveryAction::Recheck),
             ],
@@ -403,7 +412,9 @@ impl SeatProblem {
         .into_iter()
         .collect();
         if can_skip
-            && !(self.kind == CliKind::Antigravity && self.outcome == CliOutcome::Safety)
+            && !(self.kind == CliKind::Antigravity
+                && self.outcome == CliOutcome::Safety
+                && self.detail.to_ascii_lowercase().contains("tool event"))
             && !matches!(
                 self.outcome,
                 CliOutcome::CallCap

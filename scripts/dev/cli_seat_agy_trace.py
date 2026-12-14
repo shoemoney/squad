@@ -1,4 +1,4 @@
-"""Read argv from strace execve records without splitting inside quoted settings."""
+"""Read argv from strace execve/execveat records without splitting inside quoted settings."""
 import json
 import re
 
@@ -7,15 +7,17 @@ def exec_entries(raw):
     """Count entries once, resolving unfinished records before excluding failures."""
     entries, pending = [], {}
     for line in raw.splitlines():
-        match = re.search(r'execve\("([^"]+)",\s*', line)
+        match = re.search(r'execve(?:at)?\((?:[^,]+,\s*)?"([^"]+)",\s*', line)
         if match:
-            entry = [match.group(1), line[match.end():], bool(re.search(r'\) = -1\b', line))]
+            argv = line[match.end():]
+            _, end = json.JSONDecoder().raw_decode(argv)
+            entry = [match.group(1), argv, bool(re.search(r'\) = -1 \w+.*$', argv[end:]))]
             entries.append(entry)
             if '<unfinished ...>' in line:
                 pending[line[:match.start()].strip()] = entry
-        elif '<... execve resumed>' in line:
-            entry = pending.pop(line.split('<... execve resumed>')[0].strip(), None)
-            if entry is not None and re.search(r'\) = -1\b', line):
+        elif re.search(r'<\.\.\. execve(?:at)? resumed>', line):
+            entry = pending.pop(re.split(r'<\.\.\. execve(?:at)? resumed>', line)[0].strip(), None)
+            if entry is not None and re.search(r'\) = -1 \w+[^\n]*$', line):
                 entry[2] = True
     for image, argv, failed in entries:
         if not failed:

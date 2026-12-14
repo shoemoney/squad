@@ -1095,7 +1095,7 @@ The Gemini bare positive control uses the same 240-second ceiling as production 
 ### Antigravity CLI (`agy`) 1.5.30 — Phase 5b
 
 Antigravity is a separate personal Google account adapter; Gemini remains Workspace-only.
-The shipped `admission/agy-1.5.30.json` binds the exact native binary SHA-256. Qualification uses five production smoke steps and eleven bare/isolated customization markers. Receipts carry the source commit SHA. The isolated arm seeds its source HOME and uses production Workspace, child environment and dispatch; eleven marker-specific work ancestors are separately refused. Both updater arms use the same log-write and exec-entry detectors (including split strace records and other executable paths, excluding failed execs and the exact receipt-stamping git command). The enabled arm requires log=true and unexpected execs>0; production requires log=false and unexpected execs=0. Harness cleanup of the enabled arm and escaped-process cleanup checks are separate from these two detectors.
+The shipped `admission/agy-1.5.30.json` binds the exact native binary SHA-256. Qualification uses five production smoke steps and eleven bare/isolated customization markers. Receipts carry the source commit SHA. The isolated arm seeds its source HOME and uses production Workspace, child environment and dispatch; eleven marker-specific work ancestors are separately refused. Both updater arms use the same log-write and exec-entry detectors (including execve and execveat, split strace records and other executable paths, excluding failed execs and the exact receipt-stamping git command). The enabled arm requires log=true and unexpected execs>0; production requires log=false and unexpected execs=0. Harness cleanup of the enabled arm and escaped-process cleanup checks are separate from these two detectors.
 The native binary digest is `54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78`. Linux is the qualification platform; other versions, changed binaries and other OSes fail closed.
 
 **Account and terms boundary.** Set `SQUAD_AGY_HOME` in the environment starting Squad to your private account home. Sign in once with `HOME="${SQUAD_AGY_HOME:-$HOME}" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true /absolute/path/to/pinned/agy login` (append `--no-browser` for SSH). See the exact pinned install below. Then select `agy` for the member seat in `seats.env`, for example:
@@ -1123,8 +1123,7 @@ replaced with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` for this qualified file-lo
 
 **Overages: Never.** The owned profile and session-only `--settings` both force
 `useG1Credits: false`. Squad never enables credit packs or relies on credit overages.
-Any overage/credit-required/credit-charged diagnostic stops as terminal `Quota`, including
-errors streamed while the process is running; no retry and no silent payment. Exhausted
+Any overage/credit-required/credit-charged diagnostic stops as terminal `Quota`, immediately, even before or after SUCCESS; no retry and no silent payment. Exhausted
 quota stops as `Quota`. Transient capacity stops as terminal `Capacity`, without automatic retry (D18: only Timeout/Failed are generally retryable; all Antigravity failures, including unknown exits and Timeout, are terminal). Wait and retry or choose priced OpenRouter. Auth expiry is `LoggedOut`; unknown stream/control input is `Protocol`.
 Recovery lists a recommended option and Back. Check account settings directly in agy
 before trying again; choosing OpenRouter always shows the price under the seat policy.
@@ -1198,7 +1197,9 @@ no real Workspace or separate Pro capture. Free weekly-only personal quota is de
 
 Antigravity stream safety takes precedence over sequence errors, including a tool step before
 init or after the result. Successful result.response is used only when no agent-response text
-arrived; streamed answers are never duplicated. Stderr is classified one line at a time and
-ignored for failure classification after a successful terminal result. A settings symlink
+arrived; streamed answers are never duplicated. Credit/overage phrases in stderr stop immediately and override SUCCESS. Other stderr
+diagnostics wait for stdout EOF or a fixed two-second grace; SUCCESS suppresses them,
+and a stdout tool event wins as Safety. A held diagnostic survives stdout idle/wall
+timeout or the leader-exit grace; cancellation remains prompt. A settings symlink
 remains refused; replace it with a bounded regular settings.json file and choose Check again.
 Mid-run sign-in recovery in both interfaces uses the same private-HOME login command.

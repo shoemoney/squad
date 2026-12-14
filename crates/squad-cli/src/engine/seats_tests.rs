@@ -4723,3 +4723,33 @@ fn agy_safety_rechecks_only_settings_refusals() {
         }
     }
 }
+
+#[test]
+fn agy_settings_safety_can_skip_but_tool_tripwire_cannot() {
+    for (detail, skip) in [
+        ("Invalid agy settings.json", true),
+        ("CLI emitted a tool event; answer discarded", false),
+    ] {
+        for during_run in [false, true] {
+            let problem = SeatProblem {
+                leader_capacity_writers: None,
+                during_run,
+                proof: false,
+                seat: "member:one".into(),
+                who: "one".into(),
+                kind: CliKind::Antigravity,
+                outcome: CliOutcome::Safety,
+                detail: detail.into(),
+                candidate: None,
+                openrouter_model: "vendor/model".into(),
+            };
+            assert_eq!(
+                problem
+                    .choices(true)
+                    .iter()
+                    .any(|choice| choice.action == RecoveryAction::Skip),
+                skip
+            );
+        }
+    }
+}

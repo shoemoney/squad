@@ -58,9 +58,12 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
 ) -> std::io::Result<()> {
     let mut block = [0; 8192];
     let agy = stream.filter(|s| s.shape == super::events::EventShape::AntigravityStreamJson);
+    let mut diagnostic_deadline = None;
+    let mut reader_open = true;
     loop {
         // Pipes have independent scheduling. A diagnostic must wait for stdout
-        // EOF so terminal success and tool-tripwire Safety can win in either order.
+        // EOF or a fixed two-second grace so success and tool Safety can win.
+        // Credit diagnostics bypass that grace and terminal success.
         if *stdout_done.borrow()
             && let Some(outcome) = agy.and_then(|s| agy_stderr_failure(s, data))
         {
@@ -69,13 +72,24 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
                 &String::from_utf8_lossy(data),
             )));
         }
+        if !reader_open && *stdout_done.borrow() {
+            return Ok(());
+        }
         let n = tokio::select! {
-            n = reader.read(&mut block) => n?,
+            n = reader.read(&mut block), if reader_open => n?,
             _ = stdout_done.changed(), if agy.is_some() && !*stdout_done.borrow() => continue,
+            _ = async { tokio::time::sleep_until(diagnostic_deadline.unwrap()).await }, if diagnostic_deadline.is_some() => {
+                if let Some(outcome) = agy.and_then(|s| agy_stderr_failure(s, data)) {
+                    return Err(std::io::Error::other(AgyStop::new(outcome, &String::from_utf8_lossy(data))));
+                }
+                diagnostic_deadline = None;
+                continue;
+            },
         };
         if n == 0 {
             if agy.is_some() && !*stdout_done.borrow() {
-                let _ = stdout_done.wait_for(|done| *done).await;
+                reader_open = false;
+                continue;
             }
             if let Some(outcome) = agy.and_then(|s| agy_stderr_failure(s, data)) {
                 return Err(std::io::Error::other(AgyStop::new(
@@ -95,6 +109,17 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
             audit.feed(true, &block[..n]);
         }
         data.extend_from_slice(&block[..n]);
+        if let Some(stream) = agy {
+            if agy_credit_diagnostic(data) {
+                return Err(std::io::Error::other(AgyStop::new(
+                    CliOutcome::Quota,
+                    &String::from_utf8_lossy(data),
+                )));
+            }
+            if diagnostic_deadline.is_none() && agy_stderr_failure(stream, data).is_some() {
+                diagnostic_deadline = Some(tokio::time::Instant::now() + Duration::from_secs(2));
+            }
+        }
         if let Some(stream) =
             stream.filter(|s| s.shape == super::events::EventShape::QwenStreamJson)
         {
@@ -115,7 +140,16 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
         }
     }
 }
+fn agy_credit_diagnostic(bytes: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(bytes).to_ascii_lowercase();
+    super::antigravity::CREDIT_PHRASES
+        .iter()
+        .any(|phrase| text.contains(phrase))
+}
 fn agy_stderr_failure(stream: &WriterStream, bytes: &[u8]) -> Option<CliOutcome> {
+    if agy_credit_diagnostic(bytes) {
+        return Some(CliOutcome::Quota);
+    }
     if stream.agy_session.lock().unwrap().successful() {
         return None;
     }
@@ -1425,6 +1459,27 @@ async fn supervise(
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
         }
+    };
+    // Preserve a held diagnostic on idle/wall timeout or leader-exit grace.
+    // Cancellation and tool Safety retain their prompt, stronger outcomes.
+    let result = if (result.is_ok()
+        || result
+            .as_ref()
+            .is_err_and(|e| e.outcome == CliOutcome::Timeout))
+        && let Some(outcome) = stream
+            .filter(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
+            .and_then(|s| agy_stderr_failure(s, &err))
+    {
+        let stop = AgyStop::new(outcome.clone(), &String::from_utf8_lossy(&err));
+        Err(workspace::Error::new(
+            outcome,
+            format!(
+                "Antigravity diagnostic; process stopped. Next: keep OpenRouter (recommended), wait then check again, or Back. {}",
+                stop.cause
+            ),
+        ))
+    } else {
+        result
     };
     // The timeout drops the readers, but retains every stderr byte already read.
     // Gemini retries capacity internally, often without producing stdout.
@@ -3590,6 +3645,13 @@ pub(crate) mod writer_tests {
             ("agy-tool-after-result", CliOutcome::Safety),
             ("agy-tool-stderr-first", CliOutcome::Safety),
             ("agy-tool-stderr-last", CliOutcome::Safety),
+            ("agy-quota-tool-no-success", CliOutcome::Safety),
+            ("agy-credit-success", CliOutcome::Quota),
+            ("agy-capacity-leader-exit", CliOutcome::Capacity),
+            ("agy-capacity-closed", CliOutcome::Capacity),
+            ("agy-stderr-json-lines-closed", CliOutcome::Quota),
+            ("agy-glog-capacity-closed", CliOutcome::Capacity),
+            ("agy-stream-overage-closed", CliOutcome::Quota),
             ("agy-stderr-json-lines", CliOutcome::Quota),
             ("agy-real-denied-replay", CliOutcome::Safety),
             ("agy-glog-capacity", CliOutcome::Capacity),
@@ -3667,6 +3729,115 @@ pub(crate) mod writer_tests {
             let result = invoke(&c, &s, &e, None).await.unwrap();
             assert_eq!(result.text.matches("synthetic PRD").count(), 1);
             assert_eq!(spawns(t.path()), 1);
+            assert_group_dead(t.path());
+        }
+    }
+    #[tokio::test]
+    async fn agy_credit_stderr_stops_before_grace_even_with_success() {
+        for mode in ["agy-credit-success", "agy-success-credit"] {
+            let t = workspace::test_dir();
+            let (c, s, e) = agy_fixture(t.path(), mode);
+            let started = std::time::Instant::now();
+            let error = invoke(&c, &s, &e, None).await.unwrap_err();
+            assert_eq!(error.cli, Some(CliOutcome::Quota));
+            assert!(started.elapsed() < Duration::from_secs(2));
+            assert_group_dead(t.path());
+        }
+    }
+
+    #[tokio::test]
+    async fn agy_held_diagnostic_does_not_delay_caller_cancellation() {
+        let t = workspace::test_dir();
+        let (c, s, e) = agy_fixture(t.path(), "agy-capacity");
+        let work = tokio::spawn(async move { invoke(&c, &s, &e, None).await });
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while spawns(t.path()) == 0 {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        work.abort();
+        assert!(work.await.unwrap_err().is_cancelled());
+        tokio::time::timeout(Duration::from_secs(1), async {
+            loop {
+                let bytes = std::fs::read(t.path().join("fixture/assert.json")).unwrap();
+                let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                if rustix::process::test_kill_process_group(
+                    rustix::process::Pid::from_raw(v["pid"].as_i64().unwrap() as i32).unwrap(),
+                )
+                .is_err()
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert_group_dead(t.path());
+    }
+
+    #[tokio::test]
+    async fn agy_held_diagnostic_survives_stdout_idle_timeout() {
+        let t = workspace::test_dir();
+        let (c, mut s, e) = agy_fixture(t.path(), "agy-capacity");
+        s.fake_idle = Some(Duration::from_millis(100));
+        let error = invoke(&c, &s, &e, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Capacity));
+        assert_group_dead(t.path());
+    }
+
+    #[tokio::test]
+    async fn agy_held_diagnostic_survives_budget_timeout() {
+        for (mode, expected) in [
+            ("agy-capacity", CliOutcome::Capacity),
+            ("agy-stderr-json-lines", CliOutcome::Quota),
+        ] {
+            let t = workspace::test_dir();
+            let (c, s, e) = agy_fixture(t.path(), mode);
+            let stop = CancellationToken::new();
+            let ws = std::sync::Arc::new(
+                Workspace::create(CliKind::Antigravity, "budget", &e, &s, true, &stop)
+                    .await
+                    .unwrap(),
+            );
+            let integrity = detect::Integrity::check(CliKind::Antigravity, &c.pin)
+                .await
+                .unwrap();
+            let args = writer_args(&c, &ws, &s).unwrap();
+            let refs: Vec<_> = args.iter().map(String::as_str).collect();
+            let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+            let stream = WriterStream {
+                idle: Duration::from_secs(30),
+                shape: super::super::events::EventShape::AntigravityStreamJson,
+                tx,
+                key: crate::config::ApiKey::new(String::new()),
+                oauth: ws.oauth_redactor(),
+                login: ws.login_redactors(),
+                dispatched: None,
+                qwen_retry: Default::default(),
+                agy_session: Default::default(),
+                requested_model: super::super::antigravity::DEFAULT_MODEL.into(),
+                raw_audit: None,
+            };
+            let error = supervise(
+                &c.pin,
+                &refs,
+                &ws,
+                &s,
+                &stop,
+                Duration::from_millis(500),
+                &integrity,
+                Some("tiny"),
+                None,
+                Some(&stream),
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.outcome, expected, "{}", error.message);
+            Workspace::finish_shared(ws).unwrap();
             assert_group_dead(t.path());
         }
     }

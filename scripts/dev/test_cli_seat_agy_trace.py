@@ -71,3 +71,15 @@ class AgyExecTrace(unittest.TestCase):
                              (['usage --json'], 0))
             self.assertEqual(updater_detectors(trace, Path('/private/agy')),
                              {'updater_log': False, 'unexpected_process_execs': 1})
+
+    def test_failed_exec_text_inside_argv_is_not_a_failed_syscall(self):
+        self.assertEqual(self.parse([['/private/agy', ') = -1 ENOENT']]), ([], 1))
+
+    def test_execveat_complete_and_resumed_records(self):
+        from scripts.dev.cli_seat_agy_trace import exec_entries
+        raw = ('1 execveat(AT_FDCWD, "/tmp/updater", ["updater", ") = -1 ENOENT"], 0x0, 0) = 0\n'
+               '2 execveat(AT_FDCWD, "/missing", ["missing"], 0x0, 0 <unfinished ...>\n'
+               '2 <... execveat resumed>) = -1 ENOENT (No such file)\n'
+               '3 execveat(AT_FDCWD, "/other", ["other"], 0x0, 0 <unfinished ...>\n'
+               '3 <... execveat resumed>) = 0\n')
+        self.assertEqual(list(exec_entries(raw)), [('/tmp/updater', [') = -1 ENOENT']), ('/other', [])])

@@ -162,7 +162,7 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     copy_login(h)
     on_args = ['-p', '/usage', '--output-format', 'json']
     trace = h / 'exec.trace'
-    call(Path('/usr/bin/strace'), ['-f', '-qq', '-s', '4096', '-e', 'trace=execve,write', '-o', str(trace), str(exe), *on_args], h, work, update=True)
+    call(Path('/usr/bin/strace'), ['-f', '-qq', '-s', '4096', '-e', 'trace=execve,execveat,write', '-o', str(trace), str(exe), *on_args], h, work, update=True)
     on_detectors = updater_detectors(trace, exe, initial_args=on_args)
     trace.unlink()
     logs = '\n'.join(p.read_text(errors='replace') for p in (h / '.gemini/antigravity-cli/log').glob('*'))
@@ -191,7 +191,7 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     update_env = os.environ.copy()
     update_env.update(SQUAD_CLI_SMOKE='agy-updater', SQUAD_SMOKE_LOGIN_HOME=str(h))
     trace = h / 'exec.trace'
-    update_run = subprocess.run(['strace', '-f', '-qq', '-s', '4096', '-e', 'trace=execve,write', '-o', str(trace), str(SQUAD), 'cli-seat-smoke', '--binary', str(exe),
+    update_run = subprocess.run(['strace', '-f', '-qq', '-s', '4096', '-e', 'trace=execve,execveat,write', '-o', str(trace), str(SQUAD), 'cli-seat-smoke', '--binary', str(exe),
                                  '--output', str(EVIDENCE / 'updater-production')],
                                 cwd=Path(__file__).resolve().parents[2], env=update_env,
                                 capture_output=True, timeout=180)
