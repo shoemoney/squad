@@ -6,6 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Repeat streaming secret redaction until a pass changes nothing, so removing one secret can never join and release another.
 - Give a half-written Claude policy file up to one second to settle (polled every 25 ms) before refusing, while complete managed policy is still refused at once; fixes a false refusal on slow machines.
 - Route Claude doctor failures to actionable cause-specific CLI recovery and retain leader capacity warnings.
 - Distinguish missing tokens and binaries; recommend OpenRouter after an inconclusive account-check retry.

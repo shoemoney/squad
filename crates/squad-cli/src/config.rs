@@ -85,32 +85,39 @@ impl StreamingRedactor {
     fn take(&mut self, finish: bool) -> crate::openrouter::Delta {
         // Protect both chronological output and each independently rendered
         // channel: unrelated thinking must not release a pending text prefix.
-        for secret in &self.secrets {
-            let needle: Vec<char> = secret.chars().collect();
-            for channel in [None, Some(false), Some(true)] {
-                let mut cursor = 0;
-                loop {
-                    let indices = self.indices(channel);
-                    let Some(offset) = indices.windows(needle.len()).position(|indices| {
-                        indices[0] >= cursor
-                            && indices
-                                .iter()
-                                .map(|index| self.pending[*index].0)
-                                .eq(needle.iter().copied())
-                    }) else {
-                        break;
-                    };
-                    let matches = &indices[offset..offset + needle.len()];
-                    let first = matches[0];
-                    let thinking = self.pending[first].1;
-                    for index in matches.iter().rev() {
-                        self.pending.remove(*index);
+        // Repeat until a full pass changes nothing: removing one secret can join
+        // the characters of another that an earlier pass already checked.
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for secret in &self.secrets {
+                let needle: Vec<char> = secret.chars().collect();
+                for channel in [None, Some(false), Some(true)] {
+                    let mut cursor = 0;
+                    loop {
+                        let indices = self.indices(channel);
+                        let Some(offset) = indices.windows(needle.len()).position(|indices| {
+                            indices[0] >= cursor
+                                && indices
+                                    .iter()
+                                    .map(|index| self.pending[*index].0)
+                                    .eq(needle.iter().copied())
+                        }) else {
+                            break;
+                        };
+                        let matches = &indices[offset..offset + needle.len()];
+                        let first = matches[0];
+                        let thinking = self.pending[first].1;
+                        for index in matches.iter().rev() {
+                            self.pending.remove(*index);
+                        }
+                        cursor = first + "[redacted key]".len();
+                        self.pending.splice(
+                            first..first,
+                            "[redacted key]".chars().map(|ch| (ch, thinking)),
+                        );
+                        changed = true;
                     }
-                    cursor = first + "[redacted key]".len();
-                    self.pending.splice(
-                        first..first,
-                        "[redacted key]".chars().map(|ch| (ch, thinking)),
-                    );
                 }
             }
         }
@@ -1946,6 +1953,28 @@ mod streaming_secret_tests {
             output.push_str(&delta.text);
             output.push_str(&delta.reasoning);
             assert_eq!(output, "[redacted key]");
+        }
+    }
+    #[test]
+    fn removing_one_secret_cannot_release_another_it_joins() {
+        let first = ApiKey::new("abcdefgh".into());
+        let second = ApiKey::new("ijklmnop".into());
+        let mut redact = StreamingRedactor::new(&[&first, &second]);
+        let (mut text, mut reasoning) = (String::new(), String::new());
+        for (t, r) in [("", "abcd"), ("i", ""), ("", "jklmnopefgh")] {
+            let delta = redact.push(t, r);
+            text.push_str(&delta.text);
+            reasoning.push_str(&delta.reasoning);
+        }
+        let delta = redact.finish();
+        text.push_str(&delta.text);
+        reasoning.push_str(&delta.reasoning);
+        for channel in [&text, &reasoning] {
+            assert!(
+                !channel.contains("abcdefgh"),
+                "joined secret escaped: {channel}"
+            );
+            assert!(!channel.contains("ijklmnop"), "secret escaped: {channel}");
         }
     }
     #[test]
