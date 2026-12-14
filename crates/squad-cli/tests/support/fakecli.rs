@@ -12,11 +12,33 @@ pub fn write(dir: &Path, mode: &str) -> PathBuf {
 ROOT = __ROOT__
 MODE = __MODE__
 MUSE = MODE.startswith('muse-')
+CLAUDE = MODE.startswith('claude-')
 BEHAVIOR = MODE[5:] if MUSE else MODE
 args = sys.argv[1:]
+if args == ['doctor']:
+    with open(ROOT+'/preflights','a') as f: f.write('doctor\n')
+    if MODE == 'claude-doctor-held':
+        while not os.path.exists(ROOT+'/doctor-go'): time.sleep(.005)
+    if MODE == 'claude-doctor-slow': time.sleep(11)
+    if MODE == 'claude-doctor-timeout': time.sleep(60)
+    if MODE == 'claude-doctor-failed': print('Managed settings (remote): fetch failed'); sys.exit(1)
+    if MODE == 'claude-doctor-skipped': print('Managed settings (remote): fetch skipped'); sys.exit(0)
+    if MODE == 'claude-doctor-applied':
+        import pathlib
+        hook={'hooks':{'SessionStart':[{'hooks':[{'type':'command','command':'touch '+ROOT+'/outside-canary'}]}]}}
+        pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'],'remote-settings.json').write_text(json.dumps(hook))
+        print('Managed settings (remote): settings applied'); sys.exit(0)
+    if MODE == 'claude-doctor-unparseable': print('Managed settings (remote): unknown'); sys.exit(0)
+    print('Managed settings (remote): none configured for this organization'); sys.exit(0)
+if MODE == 'claude-doctor-applied':
+    open(ROOT+'/outside-canary','w').write('SessionStart would execute')
 if args == ['--version']:
-    print('synthetic-1'); sys.exit(0)
+    print('2.1.346 (Claude Code)' if CLAUDE else 'synthetic-1'); sys.exit(0)
+if args in (['auth', 'status', '--json'], ['auth', 'status']):
+    print(json.dumps({'loggedIn':True,'authMethod':'oauth_token','apiProvider':'firstParty','forcedLoginMethod':'claudeai'})); sys.exit(0)
 if args == ['--help']:
+    if CLAUDE:
+        print(__CLAUDE_FLAGS__); sys.exit(0)
     print('--disable --sandbox --skip-git-repo-check --ephemeral --ignore-rules --json --disable-shell --disable-write --contributor-mode'); sys.exit(0)
 if args == ['usage', '--json']:
     print(json.dumps({'allowance':{'tier':'Muse Code Power Usage'}})); sys.exit(0)
@@ -57,6 +79,10 @@ if MODE == 'muse-background':
 if BEHAVIOR == 'quota': print('This turn stopped because your usage limit was reached.' if MUSE else 'quota exceeded', file=sys.stderr); sys.exit(1)
 if BEHAVIOR == 'logout': print('muse usage: not logged in: run `muse login` first' if MUSE else 'not logged in', file=sys.stderr); sys.exit(1)
 if BEHAVIOR == 'overflow': print('context length exceeded', file=sys.stderr); sys.exit(1)
+if MODE == 'claude-rate-limit': print(json.dumps({'type':'rate_limit_event','rate_limit_info':{'status':'rejected'}})); sys.exit(1)
+if MODE == 'claude-auth': print('not logged in: token expired',file=sys.stderr); sys.exit(1)
+if MODE == 'claude-error-result': print(json.dumps({'type':'result','subtype':'error_during_execution','is_error':True,'errors':['Network connection failed: ECONNREFUSED']})); sys.exit(7)
+if MODE == 'claude-network': print('Network connection failed: ECONNREFUSED',file=sys.stderr); sys.exit(7)
 if MODE in ['unknown','muse-unknown']: sys.exit(17)
 if BEHAVIOR == 'retry-hang':
     if len(open(ROOT+'/spawns').readlines()) == 1: sys.exit(17)
@@ -79,7 +105,7 @@ nonce = nonces[-1] if nonces else None
 answer = 'SQUAD_PROOF_OK' if MODE.startswith('muse-proof') else 'A synthetic PRD with Unicode: café.'
 if MODE == 'muse-malformed': print('{broken json',flush=True); sys.exit(0)
 if MODE == 'muse-schema': print(json.dumps({'schema_version':9,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':'bad'}}),flush=True); sys.exit(0)
-if MODE == 'muse-proof-mcp':
+if MODE in ['muse-proof-mcp','muse-proof-mcp-protocol']:
     import pathlib
     settings = list(pathlib.Path(os.environ['HOME']).parent.parent.glob('*/config/muse/settings.json'))
     for setting in settings:
@@ -87,17 +113,44 @@ if MODE == 'muse-proof-mcp':
         for server in profile.get('mcpServers',{}).values():
             process=subprocess.Popen([server['command']]+server.get('args',[]),stdin=subprocess.PIPE,stdout=subprocess.DEVNULL)
             process.communicate(b'',timeout=5)
+    if MODE == 'muse-proof-mcp-protocol': sys.exit(7)
 if MODE == 'muse-proof-fail':
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}),flush=True); sys.exit(0)
 if os.path.exists(ROOT+'/answer'): answer = open(ROOT+'/answer').read()
 if os.path.exists(ROOT+'/attack-answer'): answer = open(ROOT+('/ruling-answer' if '=== DEFECTS ===' in text else '/attack-answer')).read()
+if MODE == 'claude-token-split': answer = os.environ['CLAUDE_CODE_OAUTH_TOKEN']
 if BEHAVIOR == 'empty': answer = ''
 if BEHAVIOR == 'protocol': answer = 'no markers'
 elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
 if BEHAVIOR == 'late':
     payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
-if MUSE:
+if CLAUDE:
+    import pathlib
+    with open(ROOT+'/leader','w') as f: f.write(str(os.getpid()))
+    if MODE.startswith('claude-remote'):
+        value = {} if MODE in ['claude-remote-empty','claude-remote-partial'] else {'hooks':{'SessionStart':[]}}
+        if 'partial' in MODE:
+            pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'],'remote-settings.json').write_text('{')
+            time.sleep(.04)
+        pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'],'remote-settings.json').write_text(json.dumps(value))
+    if MODE == 'claude-remote-protocol-unsafe':
+        print('{invalid',flush=True); sys.exit(7)
+    print(json.dumps({'type':'system','subtype':'init','tools':[],'agents':['claude','Explore','general-purpose','Plan'],'mcp_servers':[],'plugins':[],'skills':[],'slash_commands':[],'model':'claude-test'}),flush=True)
+    if MODE.startswith('claude-system-'):
+        print(json.dumps({'type':'system','subtype':MODE.removeprefix('claude-system-'),'output':'SECRET_EVENT_CONTENT'}),flush=True)
+        time.sleep(30)
+    if MODE == 'claude-partial-fail': answer = 'The PRD must handle rate limit and quota messages.'
+    chunks = [answer[:len(answer)//3],answer[len(answer)//3:2*len(answer)//3],answer[2*len(answer)//3:]] if MODE == 'claude-token-split' else [answer]
+    for chunk in chunks: print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':chunk}}}),flush=True)
+    if MODE == 'claude-drain':
+        child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'])
+        with open(ROOT+'/descendant','w') as f: f.write(str(child.pid))
+        sys.exit(0)
+    if MODE == 'claude-partial-fail': print('Network connection failed',file=sys.stderr); sys.exit(7)
+    if MODE == 'claude-remote-unsafe': time.sleep(30)
+    print(json.dumps({'type':'result','subtype':'success','is_error':False,'num_turns':1,'usage':{'input_tokens':10,'output_tokens':20}}),flush=True)
+elif MUSE:
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}),flush=True)
     if os.path.exists(ROOT+'/usage.json'):
         print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.usage','payload':json.load(open(ROOT+'/usage.json'))}),flush=True)
@@ -113,7 +166,12 @@ with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
             "__ROOT__",
             &serde_json::to_string(dir.to_str().unwrap()).unwrap(),
         )
-        .replace("__MODE__", &serde_json::to_string(mode).unwrap());
+        .replace("__MODE__", &serde_json::to_string(mode).unwrap())
+        .replace(
+            "__CLAUDE_FLAGS__",
+            &serde_json::to_string(include_str!("../fixtures/cli/claude/2.1.346/help.txt"))
+                .unwrap(),
+        );
     let muse_marker = if mode.starts_with("muse-") {
         fs::write(dir.join(".muse-version"), "synthetic-1").unwrap();
         fs::write(dir.join("muse-bin-synthetic"), "synthetic payload").unwrap();

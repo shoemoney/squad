@@ -394,6 +394,7 @@ struct Reader {
 }
 
 pub struct App {
+    inconclusive_retries: std::collections::BTreeSet<String>,
     seat_issue: Option<(Kind, crate::engine::SeatProblem)>,
     seat_selected: usize,
     seat_detail_scroll: u16,
@@ -598,6 +599,7 @@ impl App {
             mode: Mode::Plan,
             repo: None,
             fit: None,
+            inconclusive_retries: Default::default(),
             seat_issue: None,
             seat_selected: 0,
             seat_detail_scroll: 0,
@@ -3783,6 +3785,11 @@ impl App {
                         && self.folder.is_none()
                         && p.seat.starts_with("member:"),
                 );
+                if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown
+                    && self.inconclusive_retries.contains(&p.seat)
+                {
+                    crate::cli_seats::recovery::repeated_options(&mut options);
+                }
                 if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
                     && p.seat != "leader"
                     && *kind == Kind::Members
@@ -3909,8 +3916,12 @@ impl App {
                     }))
                 } else if option.starts_with("Check again")
                     || option.starts_with("Try the CLI again")
+                    || option.starts_with("Try again")
                     || option.starts_with("Run it again on the CLI")
                 {
+                    if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown {
+                        self.inconclusive_retries.insert(p.seat.clone());
+                    }
                     Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { kind }))
                 } else if option.starts_with("Prove this version")
                     || option.starts_with("Retry the proof")
@@ -3970,6 +3981,7 @@ impl App {
                         self.input_screen()
                     };
                 } else if option.starts_with("Use ")
+                    || option.starts_with("Install Claude Code")
                     || option.starts_with("Confirm the CLI")
                     || option.starts_with("Confirm another")
                     || option.starts_with("Enter another path")
@@ -3981,11 +3993,17 @@ impl App {
                             .map(|p| p.display().to_string())
                             .unwrap_or_default(),
                     );
+                } else if option.starts_with("Claude isolation requirements") {
+                    self.notice = Some(crate::cli_seats::recovery::GUIDE.into());
                 } else if option.starts_with("Sign in with your plan") {
-                    self.notice = Some(format!(
-                        "Run this yourself: {}. Then go Back and price again. OpenRouter remains available.",
-                        p.kind.login_command()
-                    ));
+                    self.notice = Some(if p.kind == crate::cli_seats::CliKind::Claude {
+                        crate::cli_seats::recovery::GUIDE.to_owned()
+                    } else {
+                        format!(
+                            "Run this yourself: {}. Then go Back and price again. OpenRouter remains available.",
+                            p.kind.login_command()
+                        )
+                    });
                 } else {
                     self.notice = Some(format!(
                         "{} Next: remove the named file yourself, go Back and price again, or choose OpenRouter.",
@@ -4046,7 +4064,16 @@ impl App {
                 },
             ));
             if !(p.proof && p.outcome == crate::cli_seats::health::CliOutcome::Cancelled) {
-                lines.push(Line::raw(p.detail.clone()));
+                let detail = if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown
+                    && self.inconclusive_retries.contains(&p.seat)
+                {
+                    p.detail
+                        .replace("Try again (recommended)", "Try again")
+                        .replace("keep OpenRouter", "keep OpenRouter (recommended)")
+                } else {
+                    p.detail.clone()
+                };
+                lines.push(Line::raw(detail));
             }
             if p.outcome == crate::cli_seats::health::CliOutcome::Unproven {
                 lines.push(Line::raw(crate::cli_seats::prove::COMPLETE_NOTICE));
@@ -7793,6 +7820,56 @@ mod seat_tests {
 #[cfg(test)]
 mod phase2_seat_choices {
     use super::*;
+    #[test]
+    fn claude_inconclusive_retry_recommends_router_for_same_seat_only() {
+        use crate::{
+            cli_seats::{CliKind, health::CliOutcome},
+            engine::SeatProblem,
+        };
+        if !cfg!(target_os = "linux") {
+            return;
+        }
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        let problem = SeatProblem {
+            leader_capacity_writers: None,
+            during_run: false,
+            proof: false,
+            seat: "member:claude".into(),
+            who: "Claude".into(),
+            kind: CliKind::Claude,
+            outcome: CliOutcome::DoctorUnknown,
+            detail: "inconclusive".into(),
+            candidate: None,
+            openrouter_model: "vendor/model".into(),
+        };
+        app.seat_issue = Some((Kind::Members, problem.clone()));
+        assert_eq!(app.seat_options()[0], "Try again (recommended)");
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Seat(crate::engine::SeatCommand::Recheck { .. })
+        ));
+        app.seat_issue = Some((Kind::Members, problem.clone()));
+        assert!(
+            app.seat_options()[0].contains("OpenRouter")
+                && app.seat_options()[0].contains("recommended")
+        );
+        assert!(app.seat_options().iter().any(|o| o == "Try again"));
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter { .. })
+        ));
+        app.seat_issue = Some((
+            Kind::Members,
+            SeatProblem {
+                seat: "member:other".into(),
+                ..problem
+            },
+        ));
+        assert_eq!(app.seat_options()[0], "Try again (recommended)");
+    }
     #[test]
     fn binary_path_tab_completion_keeps_confirmation_and_escape_explicit() {
         let t = tempfile::tempdir().unwrap();

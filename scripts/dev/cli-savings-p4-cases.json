@@ -1,0 +1,90 @@
+[
+  {
+    "pair": 1,
+    "mode": "plan",
+    "task": "p4-plan-1",
+    "idea": "An offline CLI stores one Boolean enabled flag. Specify status, on, off, strict JSON, atomic writes, permissions, malformed-data recovery and tests. Single user, no networking.\n",
+    "files": {}
+  },
+  {
+    "pair": 2,
+    "mode": "plan",
+    "task": "p4-plan-2",
+    "idea": "An offline single-user bookmark CLI keeps named HTTP URLs in a local JSON file. Specify add, list and remove, duplicate names, invalid URLs, atomic writes and malformed-file recovery. No fetching or networking.\n",
+    "files": {}
+  },
+  {
+    "pair": 3,
+    "mode": "plan",
+    "task": "p4-plan-3",
+    "idea": "An offline shopping-list CLI stores item names and purchased flags in one JSON file. Specify add, check, list and remove, duplicate names, atomic updates and malformed-file recovery. One user; no network.\n",
+    "files": {}
+  },
+  {
+    "pair": 4,
+    "mode": "plan",
+    "task": "p4-plan-4",
+    "idea": "An offline note-title CLI stores unique names and plain-text notes in a JSON file. Specify add, show, list and remove, duplicate/unknown names, atomic persistence and tests. One user; no network.\n",
+    "files": {}
+  },
+  {
+    "pair": 5,
+    "mode": "feature",
+    "task": "p4-feature-5",
+    "idea": "Add a reset command to this local counter CLI; reset sets the value to zero atomically and preserves malformed input without writing. Specify errors and tests.\n",
+    "files": {
+      "README.md": "# counter\nA small offline Python standard-library JSON store. Required writes must be atomic and reject invalid schema; there is currently no concurrency support.\n",
+      "app.py": "import json\nfrom pathlib import Path\n\ndef load(path):\n    try:\n        return json.loads(Path(path).read_text())\n    except Exception:\n        return {}\n\ndef save(path, data):\n    with open(path, \"w\") as stream:\n        json.dump(data, stream)\n\ndef update(path, key, value):\n    data = load(path)\n    data[key] = value\n    save(path, data)\n    return data\n"
+    }
+  },
+  {
+    "pair": 6,
+    "mode": "feature",
+    "task": "p4-feature-6",
+    "idea": "Add a decrement command to this local counter CLI. Permit only integers, preserve existing files on malformed input and make persistence atomic. Specify negative counts and tests.\n",
+    "files": {
+      "README.md": "# counter\nA small offline Python standard-library JSON store. Required writes must be atomic and reject invalid schema; there is currently no concurrency support.\n",
+      "app.py": "import json\nfrom pathlib import Path\n\ndef load(path):\n    try:\n        return json.loads(Path(path).read_text())\n    except Exception:\n        return {}\n\ndef save(path, data):\n    with open(path, \"w\") as stream:\n        json.dump(data, stream)\n\ndef update(path, key, value):\n    data = load(path)\n    data[key] = value\n    save(path, data)\n    return data\n"
+    }
+  },
+  {
+    "pair": 7,
+    "mode": "feature",
+    "task": "p4-feature-7",
+    "idea": "Add a --by positive-integer option to increment in this local counter CLI. Reject invalid amounts before writing and preserve malformed data. Specify atomic writes, compatibility and tests.\n",
+    "files": {
+      "README.md": "# counter\nA small offline Python standard-library JSON store. Required writes must be atomic and reject invalid schema; there is currently no concurrency support.\n",
+      "app.py": "import json\nfrom pathlib import Path\n\ndef load(path):\n    try:\n        return json.loads(Path(path).read_text())\n    except Exception:\n        return {}\n\ndef save(path, data):\n    with open(path, \"w\") as stream:\n        json.dump(data, stream)\n\ndef update(path, key, value):\n    data = load(path)\n    data[key] = value\n    save(path, data)\n    return data\n"
+    }
+  },
+  {
+    "pair": 8,
+    "mode": "review",
+    "task": "p4-review-8",
+    "idea": "Review this tiny offline settings store for concrete correctness and data-loss issues. Propose the smallest complete fix and tests.\n",
+    "files": {
+      "README.md": "# settings\nA small offline Python standard-library JSON store. Required writes must be atomic and reject invalid schema; there is currently no concurrency support.\n",
+      "app.py": "import json\nfrom pathlib import Path\n\ndef load(path):\n    try:\n        return json.loads(Path(path).read_text())\n    except Exception:\n        return {}\n\ndef save(path, data):\n    with open(path, \"w\") as stream:\n        json.dump(data, stream)\n\ndef update(path, key, value):\n    data = load(path)\n    data[key] = value\n    save(path, data)\n    return data\n"
+    }
+  },
+  {
+    "pair": 9,
+    "mode": "review",
+    "task": "p4-review-9",
+    "idea": "Review this offline settings store with emphasis on malformed JSON, unknown setting names and atomic updates. Ground every finding in code and propose a minimal complete patch with tests.\n",
+    "files": {
+      "README.md": "# settings\nA small offline Python standard-library JSON store. Required writes must be atomic and reject invalid schema; there is currently no concurrency support.\n",
+      "app.py": "import json\nfrom pathlib import Path\n\ndef load(path):\n    try:\n        return json.loads(Path(path).read_text())\n    except Exception:\n        return {}\n\ndef save(path, data):\n    with open(path, \"w\") as stream:\n        json.dump(data, stream)\n\ndef update(path, key, value):\n    data = load(path)\n    data[key] = value\n    save(path, data)\n    return data\n"
+    }
+  },
+  {
+    "pair": 10,
+    "mode": "review",
+    "task": "p4-review-10",
+    "idea": "Review this offline settings store for preservation of existing user data and validation failures. Explain exact failing inputs and the smallest complete fix and tests.\n",
+    "files": {
+      "README.md": "# settings\nA small offline Python standard-library JSON store. Required writes must be atomic and reject invalid schema; there is currently no concurrency support.\n",
+      "app.py": "import json\nfrom pathlib import Path\n\ndef load(path):\n    try:\n        return json.loads(Path(path).read_text())\n    except Exception:\n        return {}\n\ndef save(path, data):\n    with open(path, \"w\") as stream:\n        json.dump(data, stream)\n\ndef update(path, key, value):\n    data = load(path)\n    data[key] = value\n    save(path, data)\n    return data\n"
+    }
+  }
+]

@@ -1,1 +1,27 @@
-{"forceLoginMethod":"claudeai"}
+{
+  "forceLoginMethod": "claudeai",
+  "disableAllHooks": true,
+  "enableAllProjectMcpServers": false,
+  "enabledMcpjsonServers": [],
+  "enabledPlugins": {
+    "cc-plugin-agents-md@builtin": false,
+    "cc-plugin-privacy@builtin": false,
+    "cc-plugin-plugin-authoring@builtin": false,
+    "cc-plugin-verbs@builtin": false
+  },
+  "permissions": {
+    "deny": [
+      "Bash",
+      "Read",
+      "Write",
+      "Edit",
+      "WebFetch",
+      "WebSearch",
+      "Agent",
+      "Task",
+      "Skill",
+      "ToolSearch",
+      "mcp__*"
+    ]
+  }
+}

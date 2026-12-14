@@ -1,4 +1,5 @@
 //! Optional plan-backed CLI seats. Muse is admitted for writer routing.
+mod admission;
 pub mod calls;
 pub mod configure;
 pub mod detect;
@@ -9,6 +10,7 @@ pub mod kinds;
 pub mod lock;
 pub mod plan;
 pub mod prove;
+pub mod recovery;
 pub mod run;
 pub mod workspace;
 
@@ -68,6 +70,8 @@ pub struct CliSettings {
     #[cfg(test)]
     pub fake_require_proof: bool,
     #[cfg(test)]
+    pub fake_claude_preflight: bool,
+    #[cfg(test)]
     pub fake_env: BTreeMap<String, String>,
     #[cfg(test)]
     pub fake_shape: Option<events::EventShape>,
@@ -93,6 +97,8 @@ impl Default for CliSettings {
             fake: false,
             #[cfg(test)]
             fake_require_proof: false,
+            #[cfg(test)]
+            fake_claude_preflight: false,
             #[cfg(test)]
             fake_env: BTreeMap::new(),
             #[cfg(test)]
@@ -176,3 +182,5 @@ pub(crate) fn admitted(kind: CliKind, settings: &CliSettings) -> bool {
 pub(crate) mod fakecli;
 
 pub mod record;
+
+pub mod smoke;

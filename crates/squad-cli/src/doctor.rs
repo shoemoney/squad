@@ -196,6 +196,124 @@ async fn online_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, S
     }
 }
 
+fn seat_recovery(
+    cfg: &Config,
+    seat: &str,
+    kind: &crate::cli_seats::CliKind,
+    pin: &str,
+    ready: bool,
+    health: Option<&crate::cli_seats::health::Health>,
+) -> String {
+    use crate::cli_seats::{CliKind, health, recovery};
+    if *kind == CliKind::Claude {
+        if !cfg!(target_os = "linux") {
+            return recovery::cli_detail(&health::CliOutcome::NotAdmitted, false);
+        }
+        if let Some(outcome) = health.and_then(|h| h.outcome.as_ref())
+            && recovery::specialized(outcome, true)
+        {
+            return recovery::cli_detail(outcome, true);
+        }
+    }
+    if !cfg.cli.pins.contains_key(kind) || pin.starts_with("unconfirmed") {
+        format!(
+            "Confirm the {} CLI path first (recommended), or remove the seat line to use OpenRouter",
+            kind.bin_name()
+        )
+    } else if health.is_some_and(|h| {
+        matches!(
+            h.outcome,
+            Some(
+                health::CliOutcome::LoggedOut
+                    | health::CliOutcome::AuthUnknown
+                    | health::CliOutcome::ApiBilling
+            )
+        )
+    }) {
+        format!(
+            "Sign in yourself: {} (recommended), then run doctor again; or remove the seat line to use OpenRouter",
+            kind.login_command()
+        )
+    } else if let Some(h) = health
+        && matches!(
+            h.outcome,
+            Some(health::CliOutcome::UnsafeRoot | health::CliOutcome::BadFlags)
+        )
+    {
+        match h.outcome {
+                Some(health::CliOutcome::UnsafeRoot) => "Remove the file or fix the unsafe workspace named above (recommended), then run doctor again; or remove the seat line to use OpenRouter".into(),
+                _ => format!(
+                    "Confirm another {} binary with the required safety flags (recommended), then run doctor again; or remove the seat line to use OpenRouter",
+                    kind.bin_name()
+                ),
+            }
+    } else if *kind == CliKind::Claude
+        && let Some(outcome) = health.and_then(|h| h.outcome.as_ref())
+    {
+        let action = match outcome {
+            health::CliOutcome::Quota => {
+                "Wait for the plan quota reset, then run squad doctor --seats again"
+            }
+            health::CliOutcome::Timeout
+            | health::CliOutcome::Protocol
+            | health::CliOutcome::NoText
+            | health::CliOutcome::Failed(_) => "Try the CLI again: squad doctor --seats",
+            health::CliOutcome::TooBig | health::CliOutcome::Overflow => {
+                "Reduce the prompt or use fewer writers, then run squad doctor --seats again"
+            }
+            health::CliOutcome::CallsOff => {
+                "Set SQUAD_CLI_DAILY_MAX_CALLS above zero in the environment that starts Squad, then restart"
+            }
+            health::CliOutcome::CallCap => {
+                "Wait for the local midnight call-count reset, then run squad doctor --seats again"
+            }
+            _ => "Repair the reported cause and run squad doctor --seats again",
+        };
+        format!(
+            "{}: 1. Remove the seat line to use OpenRouter (recommended; price before approval); 2. {action}; 3. Exit doctor",
+            outcome.label()
+        )
+    } else if ready
+        && seat == "leader"
+        && !{
+            let sample = "x".repeat(crate::cli_seats::plan::expected_writer_chars(
+                crate::modes::Mode::Plan,
+            ));
+            let plans = vec![sample.as_str(); cfg.members.len()];
+            let system = crate::prompts::system_message_for(crate::modes::Mode::Plan);
+            let user =
+                crate::prompts::leader_user_message_for(crate::modes::Mode::Plan, "", &plans, None);
+            let tokens = crate::money::input_tokens(system.chars().count() + user.chars().count());
+            crate::cli_seats::plan::combine_fits(
+                *kind,
+                tokens,
+                crate::cli_seats::run::body_bytes(None, &system, &user),
+                cfg.cli
+                    .token_limits
+                    .get(kind)
+                    .copied()
+                    .unwrap_or_else(|| kind.prompt_token_limit()),
+                cfg.cli.max_prompt_bytes,
+            )
+        }
+    {
+        format!(
+            "Warning: this Squad Leader cap cannot fit an expected default combine for an idea. 1. Remove the SQUAD_LEADER_SEAT line from {} or change it to SQUAD_LEADER_SEAT=openrouter to route the Squad Leader and ruling to OpenRouter (recommended; price before approval); 2. Reduce the member roster in settings, then run squad doctor --seats again; 3. Keep the settings and exit doctor",
+            cfg.seats_file
+                .as_ref()
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| "the configured seats file".into())
+        )
+    } else if ready {
+        "No action needed; keep this plan seat, or remove the seat line to use OpenRouter".into()
+    } else {
+        format!(
+            "squad doctor --seats --prove {} (recommended; spends about 4 plan model turns); repair any pin/login failure first, or remove the seat line to use OpenRouter",
+            kind.bin_name()
+        )
+    }
+}
+
 async fn seat_checks(
     cfg: &Config,
     env: &BTreeMap<String, String>,
@@ -238,12 +356,20 @@ async fn seat_checks(
                     entry.insert(h);
                 }
                 let h = &health_by_kind[kind];
-                let pin = if h.outcome == Some(health::CliOutcome::Unconfirmed) {
+                let pin = if matches!(
+                    h.outcome,
+                    Some(health::CliOutcome::Unconfirmed | health::CliOutcome::Missing)
+                ) {
                     "unconfirmed: a required pin field or installed file is missing, changed or unreadable; confirm again"
                 } else if cfg.cli.off {
                     "not checked: seats are off"
                 } else {
                     "confirmed"
+                };
+                let detail = if *kind == crate::cli_seats::CliKind::Claude {
+                    crate::cli_seats::recovery::cli_text(&h.detail)
+                } else {
+                    h.detail.clone()
                 };
                 (
                     pin,
@@ -263,9 +389,11 @@ async fn seat_checks(
                         },
                         match h.outcome {
                             Some(
-                                health::CliOutcome::NotAdmitted | health::CliOutcome::Unconfirmed,
+                                health::CliOutcome::NotAdmitted
+                                | health::CliOutcome::Unconfirmed
+                                | health::CliOutcome::Missing,
                             ) => "no probes run",
-                            _ => &h.detail,
+                            _ => &detail,
                         }
                     ),
                 )
@@ -282,83 +410,7 @@ async fn seat_checks(
                     .get(kind)
                     .is_some_and(|h| h.outcome.is_none())
         });
-        let recovery = if !cfg.cli.pins.contains_key(kind) || pin.starts_with("unconfirmed") {
-            format!(
-                "Confirm the {} CLI path first (recommended), or remove the seat line to use OpenRouter",
-                kind.bin_name()
-            )
-        } else if health_by_kind.get(kind).is_some_and(|h| {
-            matches!(
-                h.outcome,
-                Some(
-                    health::CliOutcome::LoggedOut
-                        | health::CliOutcome::AuthUnknown
-                        | health::CliOutcome::ApiBilling
-                )
-            )
-        }) {
-            format!(
-                "Sign in yourself: {} (recommended), then run doctor again; or remove the seat line to use OpenRouter",
-                kind.login_command()
-            )
-        } else if let Some(h) = health_by_kind.get(kind)
-            && matches!(
-                h.outcome,
-                Some(health::CliOutcome::UnsafeRoot | health::CliOutcome::BadFlags)
-            )
-        {
-            match h.outcome {
-                Some(health::CliOutcome::UnsafeRoot) => "Remove the file or fix the unsafe workspace named above (recommended), then run doctor again; or remove the seat line to use OpenRouter".into(),
-                _ => format!(
-                    "Confirm another {} binary with the required safety flags (recommended), then run doctor again; or remove the seat line to use OpenRouter",
-                    kind.bin_name()
-                ),
-            }
-        } else if ready
-            && seat == "leader"
-            && !{
-                let sample = "x".repeat(crate::cli_seats::plan::expected_writer_chars(
-                    crate::modes::Mode::Plan,
-                ));
-                let plans = vec![sample.as_str(); cfg.members.len()];
-                let system = crate::prompts::system_message_for(crate::modes::Mode::Plan);
-                let user = crate::prompts::leader_user_message_for(
-                    crate::modes::Mode::Plan,
-                    "",
-                    &plans,
-                    None,
-                );
-                let tokens =
-                    crate::money::input_tokens(system.chars().count() + user.chars().count());
-                crate::cli_seats::plan::combine_fits(
-                    *kind,
-                    tokens,
-                    crate::cli_seats::run::body_bytes(None, &system, &user),
-                    cfg.cli
-                        .token_limits
-                        .get(kind)
-                        .copied()
-                        .unwrap_or_else(|| kind.prompt_token_limit()),
-                    cfg.cli.max_prompt_bytes,
-                )
-            }
-        {
-            format!(
-                "Warning: this Squad Leader cap cannot fit an expected default combine for an idea. 1. Remove the SQUAD_LEADER_SEAT line from {} or change it to SQUAD_LEADER_SEAT=openrouter to route the Squad Leader and ruling to OpenRouter (recommended; price before approval); 2. Reduce the member roster in settings, then run squad doctor --seats again; 3. Keep the settings and exit doctor",
-                cfg.seats_file
-                    .as_ref()
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_else(|| "the configured seats file".into())
-            )
-        } else if ready {
-            "No action needed; keep this plan seat, or remove the seat line to use OpenRouter"
-                .into()
-        } else {
-            format!(
-                "squad doctor --seats --prove {} (recommended; spends about 4 plan model turns); repair any pin/login failure first, or remove the seat line to use OpenRouter",
-                kind.bin_name()
-            )
-        };
+        let recovery = seat_recovery(cfg, seat, kind, pin, ready, health_by_kind.get(kind));
         if !cfg.cli.off
             && (seat.starts_with("member:") || seat == "leader")
             && kind.admitted()
@@ -470,7 +522,7 @@ pub async fn run_with_proof(
         let cfg=config::load(options,env).map_err(|e|e.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
         if cfg.cli.off { return Err("CLI seats are off; no proof, spawn or configuration write is allowed".to_owned()); }
         let kind=crate::cli_seats::CliKind::parse(name).ok_or_else(||format!("Unknown CLI kind: {name}"))?;
-        if kind!=crate::cli_seats::CliKind::Muse { return Err("No complete proof suite for this kind".to_owned()); }
+        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude; use OpenRouter (recommended), show docs/cli-seats.md, or Back.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Back.".to_owned() }); }
         let pin=cfg.cli.pins.get(&kind).ok_or_else(||"Confirm the CLI path first".to_owned())?;
         let path=cfg.seats_file.as_ref().ok_or_else(||"No seats.env path".to_owned())?;
         use std::io::{IsTerminal,Write};
@@ -508,6 +560,85 @@ pub async fn run_with_proof(
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    #[test]
+    fn claude_doctor_routes_causes_and_ready_low_cap() {
+        use crate::cli_seats::{
+            CliKind, Pin,
+            health::{Auth, CliOutcome, Health},
+        };
+        let t = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+            (
+                "SQUAD_DATA_DIR".into(),
+                t.path().join("data").display().to_string(),
+            ),
+        ]);
+        let mut cfg = config::load(
+            &LoadOptions {
+                working_dir: t.path().into(),
+                env_file: None,
+            },
+            &env,
+        )
+        .unwrap();
+        let kind = CliKind::Claude;
+        cfg.cli.pins.insert(
+            kind,
+            Pin {
+                bin: "/synthetic/claude".into(),
+                version: "2.1.346".into(),
+                sha256: "0".repeat(64),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            },
+        );
+        for (outcome, expected) in [
+            (CliOutcome::LoggedOut, "CLAUDE_CODE_OAUTH_TOKEN"),
+            (CliOutcome::Missing, "binary is missing"),
+            (CliOutcome::Unconfirmed, "auto-updated"),
+            (CliOutcome::Timeout, "timed out"),
+            (CliOutcome::UnsafeRoot, "fix the unsafe workspace"),
+            (CliOutcome::ManagedSettings, "admin-managed settings"),
+            (CliOutcome::DoctorUnknown, "Team/Enterprise"),
+            (CliOutcome::BadFlags, "required safety flags"),
+            (CliOutcome::Quota, "quota unavailable"),
+        ] {
+            let h = Health {
+                version: "2.1.346".into(),
+                flags_ok: true,
+                missing_flags: vec![],
+                auth: Auth::Plan,
+                detail: String::new(),
+                outcome: Some(outcome),
+            };
+            let text = seat_recovery(&cfg, "leader", &kind, "confirmed", false, Some(&h));
+            if cfg!(target_os = "linux") {
+                assert!(text.contains(expected), "{text}");
+            } else {
+                assert!(text.contains("this OS"));
+            }
+            assert!(
+                !text.contains("Back")
+                    && !text.contains("show the guide")
+                    && !text.contains("--prove claude"),
+                "{text}"
+            );
+        }
+        cfg.cli.token_limits.insert(kind, 8192);
+        let text = seat_recovery(&cfg, "leader", &kind, "confirmed", true, None);
+        if cfg!(target_os = "linux") {
+            for expected in [
+                "Warning:",
+                "OpenRouter (recommended",
+                "Reduce the member roster",
+                "exit doctor",
+            ] {
+                assert!(text.contains(expected), "{text}");
+            }
+        }
+    }
     #[tokio::test]
     async fn no_seats_passes_and_fake_config_is_dark() {
         let t = tempfile::tempdir().unwrap();

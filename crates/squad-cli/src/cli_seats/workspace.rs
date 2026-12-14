@@ -248,6 +248,9 @@ fn write(p: &Path, text: &str) -> Result<(), Error> {
     crate::config::write_private(p, text).map_err(|e| Error::io_at(p, e))
 }
 pub struct Workspace {
+    pub(super) confirmation: bool,
+    pub(super) reuse_doctor: bool,
+    pub(super) doctor_passed: std::sync::atomic::AtomicBool,
     temp: Option<tempfile::TempDir>,
     pub dir: PathBuf,
     pub prompt: PathBuf,
@@ -257,6 +260,8 @@ pub struct Workspace {
     system_paths: Vec<PathBuf>,
     real_home: PathBuf,
     credentials: Vec<Credential>,
+    // Only Claude plan authentication may bypass login-file copying. Never persisted.
+    claude_oauth: Option<crate::config::ApiKey>,
     guard: Option<Guard>,
     keep: bool,
     pub(crate) admitted_env: BTreeMap<String, String>,
@@ -266,7 +271,118 @@ struct Credential {
     private: PathBuf,
     before: Vec<u8>,
 }
+fn inert_claude_limits(value: &serde_json::Value) -> bool {
+    // Restrictions remove abilities. Defaults require their own narrow contract.
+    value.as_object().is_some_and(|object| {
+        object.iter().all(|(key, value)| {
+            matches!(
+                key.as_str(),
+                "restrictions" | "compliance_taints" | "monitoring_notice"
+            ) || (key == "defaults"
+                && value.as_object().is_some_and(|defaults| {
+                    defaults
+                        .iter()
+                        .all(|(key, value)| key == "remote_control_at_startup" && value == false)
+                }))
+        })
+    })
+}
+pub(super) fn refuse_unadmitted_claude(kind: CliKind, settings: &CliSettings) -> Result<(), Error> {
+    if kind == CliKind::Claude && !super::admitted(kind, settings) {
+        return Err(Error::new(CliOutcome::NotAdmitted, kind.missing_proof()));
+    }
+    Ok(())
+}
+/// State of the fetched Claude policy files. `Partial` means a file exists but does not
+/// parse yet: native writes truncate first, so a reader can catch a half-written file.
+enum RemoteSettings {
+    Clean,
+    Partial,
+    Managed,
+}
+
+fn managed_settings_error() -> Error {
+    Error::new(
+        CliOutcome::Safety,
+        "This account has admin-managed settings; seats cannot run for it. Next: keep OpenRouter (recommended), show the isolation guide, or Back.",
+    )
+}
+
+fn claude_remote_settings_state(kind: CliKind, home: &Path) -> Result<RemoteSettings, Error> {
+    if kind != CliKind::Claude {
+        return Ok(RemoteSettings::Clean);
+    }
+    let mut partial = false;
+    for name in ["remote-settings.json", "policy-limits.json"] {
+        let path = home.join(".claude").join(name);
+        let metadata = match fs::symlink_metadata(&path) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(_) => {
+                return Err(Error::new(
+                    CliOutcome::Safety,
+                    "Claude remote settings cannot be inspected; answer discarded",
+                ));
+            }
+        };
+        if !metadata.is_file() || metadata.len() > 64 * 1024 {
+            return Ok(RemoteSettings::Managed);
+        }
+        let Some(value) = fs::read(&path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        else {
+            partial = true;
+            continue;
+        };
+        let inert = value.as_object().is_some_and(|o| o.is_empty())
+            || (name == "policy-limits.json" && inert_claude_limits(&value));
+        if !inert {
+            return Ok(RemoteSettings::Managed);
+        }
+    }
+    Ok(if partial {
+        RemoteSettings::Partial
+    } else {
+        RemoteSettings::Clean
+    })
+}
+
+/// Longest wait for a half-written policy file to become parseable.
+const CLAUDE_REMOTE_SETTLE: std::time::Duration = std::time::Duration::from_secs(1);
+
 impl Workspace {
+    /// Native uses O_TRUNC writes. Complete, valid policy content is judged at once;
+    /// content that does not parse yet gets a bounded settle window before refusal.
+    pub(super) async fn settled_claude_remote_settings(&self) -> Result<(), Error> {
+        let deadline = std::time::Instant::now() + CLAUDE_REMOTE_SETTLE;
+        loop {
+            match self.claude_remote_settings_state_async().await? {
+                RemoteSettings::Clean => return Ok(()),
+                RemoteSettings::Managed => return Err(managed_settings_error()),
+                RemoteSettings::Partial if std::time::Instant::now() >= deadline => {
+                    return Err(managed_settings_error());
+                }
+                RemoteSettings::Partial => {
+                    tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+                }
+            }
+        }
+    }
+
+    async fn claude_remote_settings_state_async(&self) -> Result<RemoteSettings, Error> {
+        let kind = self.kind;
+        let home = self.home.clone();
+        tokio::task::spawn_blocking(move || claude_remote_settings_state(kind, &home))
+            .await
+            .map_err(|_| {
+                Error::new(
+                    CliOutcome::Safety,
+                    "Remote policy check task failed; answer discarded",
+                )
+            })?
+    }
+
     pub async fn create(
         kind: CliKind,
         seat: &str,
@@ -277,6 +393,24 @@ impl Workspace {
     ) -> Result<Self, Error> {
         if settings.off {
             return Err(Error::new(CliOutcome::NotAdmitted, "CLI seats are off"));
+        }
+        refuse_unadmitted_claude(kind, settings)?;
+        if login
+            && kind == CliKind::Claude
+            && !env
+                .get("CLAUDE_CODE_OAUTH_TOKEN")
+                .is_some_and(|s| !s.is_empty())
+        {
+            #[cfg(test)]
+            let synthetic = settings.fake;
+            #[cfg(not(test))]
+            let synthetic = false;
+            if !synthetic {
+                return Err(Error::new(
+                    CliOutcome::LoggedOut,
+                    "CLAUDE_CODE_OAUTH_TOKEN is missing. Claude stored-login copy is unavailable. Run claude setup-token and set CLAUDE_CODE_OAUTH_TOKEN before restarting Squad (recommended), keep OpenRouter, or Back.",
+                ));
+            }
         }
         if login && !super::admitted(kind, settings) {
             return Err(Error::new(CliOutcome::NotAdmitted, kind.missing_proof()));
@@ -376,6 +510,9 @@ impl Workspace {
         let home = dir.join("home");
         private_dir(&home)?;
         let ws = Self {
+            confirmation: false,
+            reuse_doctor: false,
+            doctor_passed: std::sync::atomic::AtomicBool::new(false),
             temp: Some(temp),
             prompt: dir.join("prompt.md"),
             dir,
@@ -389,6 +526,7 @@ impl Workspace {
                 .collect(),
             real_home: real_home.into(),
             credentials: Vec::new(),
+            claude_oauth: None,
             guard: None,
             keep,
             admitted_env: BTreeMap::new(),
@@ -446,6 +584,17 @@ impl Workspace {
         cancel: &CancellationToken,
     ) -> Result<(), Error> {
         use sha2::{Digest, Sha256};
+        if cancel.is_cancelled() {
+            return Err(Error::new(CliOutcome::Cancelled, "CLI login cancelled"));
+        }
+        if self.kind == CliKind::Claude
+            && let Some(token) = env.get("CLAUDE_CODE_OAUTH_TOKEN").filter(|t| !t.is_empty())
+        {
+            // A copied stored login can outrank an injected setup token. Choose
+            // exactly one mechanism; the inherited token never reaches a file.
+            self.claude_oauth = Some(crate::config::ApiKey::new(token.clone()));
+            return Ok(());
+        }
         let paths = self
             .kind
             .login_paths(env, &child_env(self, None, &BTreeMap::new()));
@@ -599,6 +748,16 @@ impl Workspace {
             })
             .collect()
     }
+    pub(super) fn redact(&self, text: &str) -> String {
+        self.claude_oauth
+            .as_ref()
+            .map_or_else(|| text.to_owned(), |token| token.redact(text))
+    }
+    pub(super) fn oauth_redactor(&self) -> crate::config::ApiKey {
+        self.claude_oauth
+            .clone()
+            .unwrap_or_else(|| crate::config::ApiKey::new(String::new()))
+    }
     pub fn finish_shared(ws: std::sync::Arc<Self>) -> Result<(), Error> {
         match std::sync::Arc::try_unwrap(ws) {
             Ok(mut ws) => ws.finish(),
@@ -609,6 +768,7 @@ impl Workspace {
         }
     }
     pub fn finish(&mut self) -> Result<(), Error> {
+        self.claude_oauth = None;
         let mut result = Ok(());
         let mut scrub_failed = false;
         for c in &self.credentials {
@@ -727,6 +887,11 @@ pub fn child_env(
         ("TERM".into(), "dumb".into()),
     ]);
     env.extend(ws.kind.update_off_env());
+    if ws.kind == CliKind::Claude
+        && let Some(token) = &ws.claude_oauth
+    {
+        env.insert("CLAUDE_CODE_OAUTH_TOKEN".into(), token.expose().into());
+    }
     if matches!(ws.kind, CliKind::Gemini | CliKind::Qwen) {
         let prefix = if ws.kind == CliKind::Gemini {
             "GEMINI_CLI"
@@ -952,10 +1117,9 @@ mod tests {
                     w.home.join(".codex/config.toml"),
                     "check_for_update_on_startup=false\nforced_login_method=\"chatgpt\"\n",
                 )],
-                CliKind::Claude => vec![(
-                    w.home.join(".claude/settings.json"),
-                    r#"{"forceLoginMethod":"claudeai"}"#,
-                )],
+                CliKind::Claude => {
+                    vec![(w.home.join(".claude/settings.json"), CLAUDE_PROFILE)]
+                }
                 CliKind::Qwen => vec![(
                     w.home.join(".qwen/settings.json"),
                     r#"{"general":{"enableAutoUpdate":false}}"#,
@@ -1154,6 +1318,123 @@ mod tests {
         assert_eq!(e["PATH"], "/usr/bin:/bin");
     }
     #[tokio::test]
+    async fn claude_token_is_private_env_only_and_never_copies_a_shadow_login() {
+        let (t, mut w) = fixture(CliKind::Claude);
+        let home = t.path().join("fake-home");
+        let login = home.join(".claude/.credentials.json");
+        fs::create_dir_all(login.parent().unwrap()).unwrap();
+        fs::write(&login, "stored-login-fixture").unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), home.display().to_string()),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN".into(),
+                "synthetic-plan-credential".into(),
+            ),
+            ("ANTHROPIC_API_KEY".into(), "must-not-pass".into()),
+        ]);
+        w.copy_login(&env, &t.path().join("data"), &CancellationToken::new())
+            .await
+            .unwrap();
+        let child = child_env(&w, None, &BTreeMap::new());
+        assert_eq!(
+            child["CLAUDE_CODE_OAUTH_TOKEN"],
+            "synthetic-plan-credential"
+        );
+        assert!(!child.contains_key("ANTHROPIC_API_KEY"));
+        assert!(!w.home.join(".claude/.credentials.json").exists());
+        assert!(w.credentials.is_empty());
+        assert!(w.guard.is_none());
+        assert!(!t.path().join("data/locks").exists());
+        assert_eq!(
+            w.redact("echo synthetic-plan-credential"),
+            "echo [redacted key]"
+        );
+        assert!(!format!("{:?}", w.oauth_redactor()).contains("synthetic-plan-credential"));
+        w.finish().unwrap();
+        assert!(w.claude_oauth.is_none());
+        assert_eq!(fs::read_to_string(login).unwrap(), "stored-login-fixture");
+        // The exception is scoped to Claude, never arbitrary *_TOKEN forwarding.
+        let (_t, mut other) = fixture(CliKind::Codex);
+        assert!(
+            other
+                .copy_login(&env, &t.path().join("data"), &CancellationToken::new())
+                .await
+                .is_err()
+        );
+        assert!(!child_env(&other, None, &BTreeMap::new()).contains_key("CLAUDE_CODE_OAUTH_TOKEN"));
+    }
+    #[tokio::test]
+    async fn claude_token_cannot_bypass_seats_off_or_cancelled_login() {
+        let (t, mut w) = fixture(CliKind::Claude);
+        let env = BTreeMap::from([
+            (
+                "HOME".into(),
+                t.path().join("fake-home").display().to_string(),
+            ),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN".into(),
+                "synthetic-plan-credential".into(),
+            ),
+        ]);
+        let stop = CancellationToken::new();
+        let err = Workspace::create(
+            CliKind::Claude,
+            "held",
+            &env,
+            &CliSettings {
+                off: true,
+                ..Default::default()
+            },
+            true,
+            &stop,
+        )
+        .await
+        .err()
+        .unwrap();
+        assert_eq!(err.outcome, CliOutcome::NotAdmitted);
+        stop.cancel();
+        assert_eq!(
+            w.copy_login(&env, &t.path().join("data"), &stop)
+                .await
+                .unwrap_err()
+                .outcome,
+            CliOutcome::Cancelled
+        );
+        assert!(w.claude_oauth.is_none());
+    }
+    #[test]
+    fn claude_owned_settings_disable_hooks_mcp_and_each_observed_builtin_plugin() {
+        let (_t, w) = fixture(CliKind::Claude);
+        let settings: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(w.home.join(".claude/settings.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(settings["forceLoginMethod"], "claudeai");
+        assert_eq!(settings["disableAllHooks"], true);
+        assert_eq!(settings["enableAllProjectMcpServers"], false);
+        assert_eq!(settings["enabledMcpjsonServers"], serde_json::json!([]));
+        let init: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/benign-init.json"
+        ))
+        .unwrap();
+        for plugin in init["plugins"].as_array().unwrap() {
+            let name = plugin["source"].as_str().unwrap();
+            assert_eq!(settings["enabledPlugins"][name], false, "{name}");
+        }
+        let files: Vec<_> = fs::read_dir(w.home.join(".claude"))
+            .unwrap()
+            .map(|p| p.unwrap().file_name())
+            .collect();
+        assert_eq!(files, [std::ffi::OsString::from("settings.json")]);
+        assert!(
+            settings["permissions"]["deny"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|t| t == "mcp__*")
+        );
+    }
+    #[tokio::test]
     async fn missing_login_is_logged_out() {
         let (t, mut w) = fixture(CliKind::Codex);
         let e = w
@@ -1261,8 +1542,11 @@ mod process_tests {
             .unwrap()
             .push(fs::canonicalize(&root).unwrap());
         let home = root.join("fake-home");
-        let mut w =
-            Workspace::scratch(CliKind::Kimi, "process", &root.join("root"), &home, false).unwrap();
+        let kind = std::env::var("SQUAD_TEST_CREDENTIAL_KIND")
+            .ok()
+            .and_then(|s| CliKind::parse(&s))
+            .unwrap_or(CliKind::Kimi);
+        let mut w = Workspace::scratch(kind, "process", &root.join("root"), &home, false).unwrap();
         let role = std::env::var("SQUAD_TEST_CREDENTIAL_ROLE").unwrap();
         if role == "second" {
             let lock = fs::read_dir(root.join("data/locks"))
@@ -1312,10 +1596,19 @@ mod process_tests {
     }
     #[tokio::test]
     async fn two_credential_processes_refresh_in_sequence() {
+        credential_process_sequence(CliKind::Kimi).await;
+    }
+    #[tokio::test]
+    async fn claude_credential_processes_hold_lock_through_refresh_writeback() {
+        credential_process_sequence(CliKind::Claude).await;
+    }
+    async fn credential_process_sequence(kind: CliKind) {
         let t = crate::cli_seats::workspace::test_dir();
-        let cred = t
-            .path()
-            .join("fake-home/.kimi-code/credentials/kimi-code.json");
+        let cred = t.path().join(match kind {
+            CliKind::Claude => "fake-home/.claude/.credentials.json",
+            CliKind::Kimi => "fake-home/.kimi-code/credentials/kimi-code.json",
+            _ => unreachable!(),
+        });
         fs::create_dir_all(cred.parent().unwrap()).unwrap();
         fs::write(&cred, "0").unwrap();
         let launch = |role: &str| {
@@ -1329,6 +1622,7 @@ mod process_tests {
             .env("PATH", "/usr/bin:/bin")
             .env("SQUAD_TEST_CREDENTIAL_ROOT", t.path())
             .env("SQUAD_TEST_CREDENTIAL_ROLE", role)
+            .env("SQUAD_TEST_CREDENTIAL_KIND", kind.bin_name())
             .kill_on_drop(true);
             c.spawn().unwrap()
         };
@@ -1514,5 +1808,34 @@ mod process_tests {
         );
         assert!(!e.message.contains("Remove the file"));
         assert!(e.message.contains("recommended") && e.message.contains("Back"));
+    }
+}
+
+#[cfg(test)]
+mod remote_limits_tests {
+    use super::*;
+    #[test]
+    fn only_known_inert_limits_are_admitted() {
+        use serde_json::json;
+        for value in [
+            json!({}),
+            json!({"restrictions":{"allow_computer_use":{"allowed":true},"enforce_web_search_mcp_isolation":{"allowed":false}},"compliance_taints":["notice"],"monitoring_notice":"notice","defaults":{"remote_control_at_startup":false}}),
+            json!({"restrictions":{"future_restriction":{"allowed":true}}}),
+        ] {
+            assert!(inert_claude_limits(&value), "{value}");
+        }
+        for value in [
+            json!({"hooks":{}}),
+            json!({"env":{}}),
+            json!({"mcpServers":{}}),
+            json!({"future_execution_surface":null}),
+            json!({"defaults":{"future_default":true}}),
+            json!({"defaults":{"remote_control_at_startup":true}}),
+            json!({"defaults":{"remote_control_at_startup":null}}),
+            json!([]),
+            json!(null),
+        ] {
+            assert!(!inert_claude_limits(&value), "{value}");
+        }
     }
 }

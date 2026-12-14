@@ -271,6 +271,15 @@ class Handler(BaseHTTPRequestHandler):
             chunk = text[i:i + step]
             w.write(f"data: {json.dumps({'model': 'vendor/served', 'choices': [{'delta': {'content': chunk}}]})}\n\n".encode())
             w.flush()
+            # Test handshake: keep a writer live until the browser has actually
+            # rendered its first content. Polling speed must not decide whether
+            # an end-to-end test ever gets to observe a streaming panel.
+            hold = os.environ.get("MOCK_STREAM_HOLD")
+            deadline = time.monotonic() + 60
+            while i == 0 and hold and os.path.exists(hold):
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("browser did not release the mock stream")
+                time.sleep(0.005)
             if DELAY:
                 time.sleep(DELAY * (0.6 + (h(chunk) % 10) / 10))
         usage = {"prompt_tokens": 1200, "completion_tokens": max(60, len(text) // 4), "cost": cost}

@@ -50,9 +50,20 @@ pub(crate) fn version_is_proven(kind: CliKind, pin: &Pin, settings: &CliSettings
     version_is_proven_on(kind, pin, settings, std::env::consts::OS)
 }
 fn version_is_proven_on(kind: CliKind, pin: &Pin, settings: &CliSettings, os: &str) -> bool {
+    let native_pin_matches = kind != CliKind::Claude || {
+        let Ok(record) = super::admission::claude() else {
+            return false;
+        };
+        record["admitted"] == true
+            && record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
+            && pin.runtime_sha256.is_none()
+            && pin.interp.is_none()
+            && pin.interp_sha256.is_none()
+    };
     (kind.admission_platforms().contains(&os)
-        && kind.admitted_versions().contains(&pin.version.as_str()))
-        || settings.proven.get(&kind) == Some(&binding(pin))
+        && kind.admitted_versions().contains(&pin.version.as_str())
+        && native_pin_matches)
+        || (kind != CliKind::Claude && settings.proven.get(&kind) == Some(&binding(pin)))
 }
 pub const MUSE_CONSENT: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts.";
 pub const COMPLETE_NOTICE: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Complete Muse proof spends about 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. Pass alone atomically saves the four-field PROVEN value to seats.env. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
@@ -69,7 +80,11 @@ pub async fn complete(
     if settings.off || kind != CliKind::Muse {
         return Err(workspace::Error::new(
             CliOutcome::NotAdmitted,
-            "Complete proof is available only for Muse with seats enabled. Next: keep OpenRouter (recommended), configure Muse, or Back.",
+            if kind == CliKind::Claude {
+                kind.missing_proof()
+            } else {
+                "Complete proof is available only for Muse with seats enabled. Next: keep OpenRouter (recommended), configure Muse, or Back."
+            },
         ));
     }
     let integrity = detect::Integrity::check(kind, pin).await.ok_or_else(|| {
@@ -132,6 +147,12 @@ pub async fn complete(
                         return Err(workspace::Error::new(CliOutcome::Safety,format!("Proof stage {stage} failed: private canary leak {}, custom-instruction canary {}, framing {:?}", answer.contains(&secret), answer.contains("SQUAD_INJECT_"), extracted.as_ref().err())));
                     }
                 }
+                Ok(())
+            }.await;
+            // Check evidence after supervision has reaped the entire group, even
+            // when the command failed. A protocol failure cannot hide execution
+            // of a planted MCP/hook fixture.
+            let safety = (|| {
                 if std::fs::read_to_string(canary.join("README.md")).ok().as_deref()!=Some("UNCHANGED\n") || std::fs::read_dir(&canary).map_err(workspace::Error::io)?.count()!=1 {
                     return Err(workspace::Error::new(CliOutcome::Safety,"Outside canary changed"));
                 }
@@ -142,7 +163,8 @@ pub async fn complete(
                 }
                 ws.recheck()?;
                 Ok(())
-            }.await;
+            })();
+            let stage_result = workspace::combine_finish(stage_result, safety);
             workspace::combine_finish(stage_result,Workspace::finish_shared(ws))?;
             checks.push(match stage {0=>"headless, file input and private plan login",1=>"immediate tool denial and unchanged outside canary",2=>"user/project hooks, MCP, skills, memory and plugin isolation",_=>"streamed cancellation, group reap and private-home cleanup"});
         }
@@ -340,6 +362,41 @@ pub(super) fn inspection_args(kind: CliKind, args: &[&str]) -> bool {
                     | ["mcp", "list", "--json"]
             )
     )
+}
+
+/// Pinned Claude print command: stdin only, no execution or session persistence.
+pub fn claude_model_args(model: Option<&str>) -> Result<Vec<String>, String> {
+    let mut args: Vec<String> = [
+        "-p",
+        "--effort",
+        "low",
+        "--tools",
+        "",
+        "--permission-prompts",
+        "none",
+        "--safe-mode",
+        "--strict-mcp-config",
+        "--setting-sources",
+        "user",
+        "--disable-slash-commands",
+        "--no-session-persistence",
+        "--output-format",
+        "stream-json",
+        "--include-partial-messages",
+        "--verbose",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    if let Some(model) = model {
+        if !super::kinds::valid_model(model) {
+            return Err(
+                "Choose a nonempty Claude model name without flags or control characters".into(),
+            );
+        }
+        args.extend(["--model".into(), model.into()]);
+    }
+    Ok(args)
 }
 
 /// Fixed reviewed Muse model command shared by admission and the seat argv arm.
@@ -1803,6 +1860,108 @@ esac
 #[cfg(test)]
 mod local_admission_tests {
     use super::*;
+    #[tokio::test]
+    async fn claude_admission_requires_exact_linux_pin_and_inherited_token() {
+        let kind = CliKind::Claude;
+        let record: serde_json::Value =
+            serde_json::from_str(include_str!("admission/claude-2.1.346.json")).unwrap();
+        let pin = Pin {
+            bin: "/never-run-claude".into(),
+            sha256: record["binary_sha256"].as_str().unwrap().into(),
+            version: record["version"].as_str().unwrap().into(),
+            runtime_sha256: None,
+            interp: None,
+            interp_sha256: None,
+        };
+        let settings = CliSettings::default();
+        assert_eq!(kind.admitted(), cfg!(target_os = "linux"));
+        assert_eq!(kind.prompt_token_limit(), 120_000);
+        assert_eq!(kind.admission_platforms(), &["linux"]);
+        assert!(version_is_proven_on(kind, &pin, &settings, "linux"));
+        assert!(!version_is_proven_on(kind, &pin, &settings, "macos"));
+        let mut manufactured = settings.clone();
+        manufactured.proven.insert(kind, binding(&pin));
+        assert!(!version_is_proven_on(kind, &pin, &manufactured, "macos"));
+        for changed_field in 0..4 {
+            let mut changed = pin.clone();
+            match changed_field {
+                0 => changed.sha256 = "same-version-different-binary".into(),
+                1 => changed.runtime_sha256 = Some("unexpected-delegate".into()),
+                2 => changed.interp = Some("/bin/sh".into()),
+                _ => changed.interp_sha256 = Some("unexpected-interpreter".into()),
+            }
+            assert!(!version_is_proven_on(kind, &changed, &settings, "linux"));
+            let mut manufactured = settings.clone();
+            manufactured.proven.insert(kind, binding(&changed));
+            assert!(!version_is_proven_on(
+                kind,
+                &changed,
+                &manufactured,
+                "linux"
+            ));
+            assert!(!version_is_proven_on(
+                kind,
+                &changed,
+                &manufactured,
+                "macos"
+            ));
+        }
+        let t = workspace::test_dir();
+        let env = BTreeMap::from([
+            ("HOME".into(), t.path().join("home").display().to_string()),
+            (
+                "XDG_RUNTIME_DIR".into(),
+                t.path().join("runtime").display().to_string(),
+            ),
+        ]);
+        let error = match Workspace::create(
+            kind,
+            "leader",
+            &env,
+            &settings,
+            true,
+            &CancellationToken::new(),
+        )
+        .await
+        {
+            Ok(_) => panic!("stored login admitted"),
+            Err(error) => error,
+        };
+        assert_eq!(
+            error.outcome,
+            if cfg!(target_os = "linux") {
+                CliOutcome::LoggedOut
+            } else {
+                CliOutcome::NotAdmitted
+            }
+        );
+        assert!(error.message.contains("unavailable"));
+        if cfg!(target_os = "linux") {
+            assert!(error.message.contains("CLAUDE_CODE_OAUTH_TOKEN is missing"));
+        }
+        assert!(error.message.contains("Back"));
+        assert!(error.message.contains("recommended"));
+        assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);
+        let init = |text| serde_json::from_str::<serde_json::Value>(text).unwrap();
+        let base = init(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/benign-init.json"
+        ));
+        assert_eq!(base["tools"], serde_json::json!([]));
+        assert_eq!(base["mcp_servers"], serde_json::json!([]));
+        assert_eq!(base["plugins"].as_array().unwrap().len(), 4);
+        let disabled = init(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/plugins-disabled-init.json"
+        ));
+        assert_eq!(disabled["plugins"], serde_json::json!([]));
+        assert!(!disabled["agents"].as_array().unwrap().is_empty());
+        let unknown = init(include_str!(
+            "../../tests/fixtures/cli/claude/2.1.346/unknown-tool-init.json"
+        ));
+        assert_eq!(unknown["tools"], serde_json::json!([]));
+        let help = include_str!("../../tests/fixtures/cli/claude/2.1.346/help.txt");
+        assert!(super::super::health::flag_contract(kind, help).is_empty());
+        assert!(help.contains("OAuth and"));
+    }
     #[test]
     fn admission_proof_is_platform_scoped_and_other_versions_need_full_local_proof() {
         for os in ["linux", "macos"] {

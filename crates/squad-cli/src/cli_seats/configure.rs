@@ -134,14 +134,8 @@ pub fn parse(
         if let Some(n) = field("MAX_PROMPT_TOKENS") {
             match n.parse::<u64>() {
                 Ok(n) if n > 0 => {
-                    cli.token_limits.insert(
-                        kind,
-                        if kind == CliKind::Muse {
-                            n.min(kind.prompt_token_limit())
-                        } else {
-                            n
-                        },
-                    );
+                    cli.token_limits
+                        .insert(kind, n.min(kind.prompt_token_limit()));
                 }
                 _ => errors.push(ConfigError::CliSetting(format!(
                     "{prefix}MAX_PROMPT_TOKENS"
@@ -277,6 +271,20 @@ mod tests {
                 BTreeMap::from([("SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS".into(), requested.into())]);
             let (_, settings) = parse(&values, &[], LaunchLimits::default()).unwrap();
             assert_eq!(settings.token_limits[&CliKind::Muse], expected);
+        }
+    }
+    #[test]
+    fn claude_prompt_limit_can_only_lower_the_proven_cap() {
+        for requested in [240_000, 120_000, 4096] {
+            let values = BTreeMap::from([(
+                "SQUAD_CLI_CLAUDE_MAX_PROMPT_TOKENS".into(),
+                requested.to_string(),
+            )]);
+            let (_, settings) = parse(&values, &[], LaunchLimits::default()).unwrap();
+            assert_eq!(
+                settings.token_limits[&CliKind::Claude],
+                requested.min(CliKind::Claude.prompt_token_limit())
+            );
         }
     }
     #[test]

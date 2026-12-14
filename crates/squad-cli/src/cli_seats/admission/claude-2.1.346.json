@@ -1,0 +1,11 @@
+{
+  "version": "2.1.346 (Claude Code)",
+  "admitted": true,
+  "builtin_agents": [
+    "claude",
+    "Explore",
+    "general-purpose",
+    "Plan"
+  ],
+  "binary_sha256": "b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06"
+}

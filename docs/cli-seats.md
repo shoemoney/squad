@@ -3,7 +3,7 @@
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
 format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
-Every other CLI kind remains unadmitted. There is no login flow: sign in to Muse
+Claude Code 2.1.346 is also admitted on Linux with an inherited plan token. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
@@ -20,7 +20,7 @@ Next choices:
 ## Admission inspection
 
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
-verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Other kinds remain
+verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Claude Code 2.1.346 adds Linux token-only admission. Other kinds remain
 unadmitted. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
@@ -39,8 +39,10 @@ cargo run -p squad-cli --example cli-seat-prove -- muse /absolute/path/to/muse /
 A version in `admitted_versions` needs no local `_PROVEN` on an OS with a
 recorded admission proof. Muse Code 1.4.28 (1.4.28-R10562.1) has a Linux
 admission proof. macOS requires a matching local four-field proof until macOS
-admission is recorded. Every version outside `admitted_versions` always requires
-that local proof. Engine and doctor share this predicate; integrity, plan health
+admission is recorded. Every Muse version outside `admitted_versions` requires
+that local proof. Claude has no complete local prover in Phase 4: only the exact
+qualified native Linux pin with an inherited token is admitted; a hand-written
+Claude `_PROVEN` value never expands admission. Engine and doctor share this predicate; integrity, plan health
 and runtime inventory checks still apply to every call. Muse's proven prompt
 cap is 60,000 tokens, including input and the reserved answer allowance. `SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS` may lower that cap; values above 60,000 are capped at 60,000. Local version re-proof does not raise the admission limit. The combined limit uses Squad's conservative input estimate plus its reserved answer allowance, rather than Muse's native token count. A 138,433-byte prompt also passed with 64,960 reported input tokens and a complete 3,110-word leader answer (3,910 output tokens). See the [admission record](benchmarks/cli-seats-p3/muse-cap-admission.json). On 2026-12-13, guarded calls with Contributor mode off accepted a 197,041-byte prompt (84,492 reported input tokens) and a 246,433-byte prompt (100,963 reported input tokens). They returned complete 3,281/3,232-word leader answers (4,060/4,039 output tokens), including the requested completion marker and nonce end marker. A repeat of the larger input with a full combine-sized answer reported 100,955 input tokens and 15,809 output tokens: 13,040 words, complete structure, completion marker and valid nonce framing (`cap-100k-long-leader/`). The larger prompt estimates at 82,208 input tokens in Squad, leaving at least 22,208 estimated tokens of margin below that proof even before its answer is counted. Private evidence: `/data/cache/cli-seats/evidence-p3-r2/cap-100k-usage/` and `cap-105k/`.
 
@@ -150,7 +152,8 @@ help, real plugin installation and syscall traces supplied the fixture inventory
 | Codex 0.177.3 | Held: removed patch-feature switch does not remove file-change tools |
 | Qwen 0.29.10 | Held: no verified quota-free plan-login probe |
 | Grok 1.0.106 | Held: copied-login inspection reports logged out |
-| Claude, Gemini, Kimi, opencode | Held: their remaining D7 proofs are not established here |
+| Claude Code 2.1.346 | Linux inherited-token seats admitted; stored-login copy and macOS held |
+| Gemini, Kimi, opencode | Held: their remaining D7 proofs are not established here |
 
 Muse’s committed logged-out fixture comes from `usage --json` in an empty private
 home/config with no copied login. Its quota fixture is synthetic, using the exact
@@ -226,7 +229,7 @@ and incomplete launcher-bundle inventories continue to bar admission.
 Every probe owns a process group; exit, timeout, cancellation and dropped futures
 kill the group. The shared credential substrate serializes copying through cleanup
 and atomic refresh write-back, with conflict detection. Ordinary seats copy
-credentials only for admitted Muse; held kinds remain barred.
+credentials for admitted Muse, or an inherited plan token for admitted Linux Claude; held kinds remain barred.
 Explicit admission proofs use the same locked copy/write-back path. All offline credential tests use
 synthetic homes and fake files. No real login is touched by Phase 1 diagnostics.
 
@@ -237,7 +240,7 @@ still serializes private-copy/write-back operations. Every accepted model attemp
 increments the daily CLI count, including failures and retries. Diagnostics read
 the counter without changing it; malformed records refuse work.
 
-## Admission checklist (Muse qualified; other kinds pending)
+## Admission checklist (Muse and Linux token-mode Claude qualified)
 
 Each kind requires pinned-version proof of headless input, immediate shell/file/web
 tool denial, isolated hooks/plugins/MCP/extensions/skills/memory, quota-free plan
@@ -247,7 +250,7 @@ not proof. The Codex argv draft is test-only; its patch-tool removal remains pen
 | Kind | Known controls and surfaces requiring proof |
 | --- | --- |
 | Codex | shell_tool/patch removal; private CODEX_HOME, hooks, config, requirements, skills, plugin and MCP isolation |
-| Claude | tools empty, permission-prompts none, safe-mode, strict-mcp-config, owned user settings; built-in plugins and managed hooks still need proof; never --bare |
+| Claude | tools empty, permission-prompts none, safe-mode, strict-mcp-config, owned user settings; four pinned built-in plugins disabled; Linux managed policy roots refused after native positive control; never --bare |
 | Gemini | core tools empty, deny-all policy, extensions none, MCP sentinel; hooks, skills, agents, context, system settings/defaults and policies |
 | Qwen | max-tool-calls 0, safe-mode; context, hooks, extensions, skills, MCP and relocated system settings/defaults |
 | Grok | tools none, private leader socket, no memory/subagents; MCP, plugin, hooks, skills, managed config and MDM paths |
@@ -522,10 +525,9 @@ No prompt is silently shortened to fit.
 
 ### Run measurements and A/B evidence
 
-The default roster has **3 complete pairs**, rather than the plan's 10. This is a
+Phase 3's default roster has **3 complete pairs**, rather than the plan's 10. This is a
 recorded Phase 3 deviation: the available Muse budget and measured capacity
-limited the default-roster sample. The **≥10 default-roster pairs** run in
-Phase 4 with the Claude Code Squad Leader, after its admission proofs. The
+limited the default-roster sample. Phase 4 completed **10 default-roster pairs** with the Claude Code Squad Leader after its native Linux admission proofs; see the [Phase 4 report](benchmarks/cli-seats-p4/README.md). The
 measured quality finding stands: OpenRouter scored higher than Muse;
 Muse-routed Squad is near $0 OpenRouter but lower quality on these tasks.
 
@@ -591,4 +593,238 @@ cancellation; destructors perform no record I/O. MCP forces seats off and omits
 `stages.laterCounterfactualTypicalUsd`; the engine's estimate event then carries
 no plan counterfactual. Skipped writers are excluded from later-stage prices.
 
-A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the admission record.
+A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the benchmark evidence.
+
+## Phase 4: Claude Code qualification
+
+**Current status: V1 doctor preflight, Linux inherited-token mode only.** The
+exact qualified native 2.1.346 pin is required. macOS, stored-login copy and
+accounts with server-managed settings remain excluded. A manufactured `PROVEN`
+value cannot bypass these restrictions. Keep OpenRouter (recommended), show the
+inline guide, or Back; member seats also offer Skip.
+
+Binary confirmation is a tokenless `--version` probe before admission; it never
+runs a model or doctor. After confirmation, admission and the doctor gate apply.
+Before every Claude model or quota-free probe, the production supervisor runs
+`claude doctor` with stdin from `/dev/null`, no TTY, the same private seat home,
+selected token, owned profile and isolation environment. The preflight shares
+process-group cleanup, bounded output, cancellation, system-policy checks and
+pin integrity checks. Its budget is at most 15 seconds and consumes the caller's
+budget. It spends no model quota and does not increment the model call counter.
+A health check reuses one successful doctor result for its version/help/auth
+probes within the same private home, pin and token, with a 45-second total
+deadline. Doctor runs before the local and interprocess counter locks; integrity
+is checked again after waiting. Only successful exit with exactly one line on
+stdout or stderr (ANSI stripped, whitespace normalized)
+`Managed settings (remote): none configured for this organization` admits the
+requested process. Applied settings, failed/skipped/in-progress fetches, duplicate
+or unrecognized diagnostics, nonzero exit and timeout all refuse before dispatch.
+Only applied settings produce the managed-account refusal. Inconclusive checks
+preserve the reason and offer Try again (recommended), keep OpenRouter, or Back. Diagnostic output is never used as model text.
+
+Fresh-home native audits under strace observed `remote-settings.json` and
+`policy-limits.json` creation; the settings object was empty. A user-scope
+SessionStart hook did not fire under doctor, then fired under `claude -p` in the
+same scratch home/token. Doctor works without a TTY on the pinned binary.
+[Official server-managed settings documentation](https://code.claude.com/docs/en/server-managed-settings)
+limits delivery to Teams/Enterprise and makes inherited OAuth tokens eligible;
+non-interactive sessions apply settings needing approval. This is why every
+non-none result remains excluded. Sanitized evidence:
+`/data/cache/cli-seats/evidence-p4/r6/doctor-preflight.json`,
+`doctor-file-trace.txt`, `hook-positive-control.json`, and `native-combine.json`.
+See the [Phase 4 evidence record](benchmarks/cli-seats-p4/README.md).
+
+V2 direct HTTP fetching is not shipped: V1 passed. No production endpoint-base
+override exists. The r5 auth-status audit did not fetch policy and left all
+Claude seats excluded at that head; r6 replaces it with the proven doctor gate.
+
+The second layer checks remote files before/during/after dispatch and retains
+the 100 ms settle rule for truncated/partial writes. Empty remote settings and
+known restriction/notice classes (`restrictions`, `compliance_taints`,
+`monitoring_notice`) pass. Defaults allow only `remote_control_at_startup=false`
+or an empty object; unknown default keys refuse. Restrictions remove capabilities; `allow_computer_use.allowed:
+true` cannot add computer use to the empty tool inventory. Unknown top-level
+classes, non-object or unparseable content, symlinks and unreadable files refuse.
+The model inventory/tool-event gate remains independent.
+
+Inherited-token mode is a **deliberate deviation** from the plan's “never copy
+`*_TOKEN`” rule and login-copy proof. Only `CLAUDE_CODE_OAUTH_TOKEN` is forwarded
+to the private seat environment because real stored-login refresh/write-back is
+unproven. No token goes in argv, settings, evidence or saved run records.
+
+Recovery guide: run `claude setup-token` yourself, set `CLAUDE_CODE_OAUTH_TOKEN`
+in the environment that starts Squad, then restart Squad. These steps address a
+missing token; they cannot repair a changed binary, macOS admission or managed
+settings. For a pin mismatch, keep OpenRouter (recommended), confirm another
+binary path, or Back. Claude has no complete local prover in this phase.
+
+### Historical Linux qualification
+
+The native Linux qualification covers **inherited `CLAUDE_CODE_OAUTH_TOKEN` only**. Create a plan
+token with `claude setup-token` and supply it through your private process
+environment, never `seats.env`, an argument, an owned settings file or a log.
+Squad forwards it only to the private Claude seat environment and copies no
+stored login that could shadow it. Empty or missing tokens refuse stored-login
+mode before touching credentials. API-key/provider/injection variables remain
+stripped. No real Claude login or Keychain entry is changed.
+
+Configure the confirmed binary through `seats.env`, using the same pin workflow
+as Muse, with `SQUAD_LEADER_SEAT=claude` and optionally
+`SQUAD_CLI_CLAUDE_MODEL=opus`. The OpenRouter leader model remains the priced
+fallback and counterfactual; CLI model names are separate. The combined estimated
+prompt cap is 120,000 tokens; an Opus proof accepted 480,433 bytes / 202,139 native
+input tokens and returned a complete 9,249-word answer. Overrides only lower it.
+
+Admission binds the exact qualified native binary hash as well as its version; a changed binary, runtime delegate or interpreter is refused. Claude has no local complete prover in Phase 4.
+
+The fixed command reads stdin under `-p`, removes tools with `--tools ""`,
+denies permission prompts, enables safe mode and strict MCP, reads only the
+owned user settings, disables slash commands/session persistence, and emits
+verbose stream-json with partial messages. Never `--bare`: it disables plan
+OAuth. The private profile forces `claudeai`, disables hooks/project MCP and
+explicitly disables each observed built-in plugin.
+
+The execution gate requires empty `tools`, `mcp_servers`, `plugins`, `skills`
+and `slash_commands`. Agents may contain only `claude`, `Explore`,
+`general-purpose` and `Plan`, the pinned built-in types. They cannot dispatch
+without the absent Agent/Task tool. Any custom agent, nonempty execution surface,
+tool-use block or more than one turn is `Safety`; missing/malformed inventories,
+missing/repeated init/result or a missing turn count is `Protocol`. Both paths
+discard the answer and run TERM/grace/KILL/reap. Only streamed text deltas count;
+assistant/result repetitions do not duplicate the answer. Plan usage records
+$0 OpenRouter; CLI list-price estimates are not charges.
+
+Native Linux proofs installed scratch-HOME hook, skill, memory, command, MCP,
+custom-agent and marketplace-plugin decoys. Positive controls loaded them;
+isolated hostile prompts did not. Canary files remained absent and every result
+had one turn and no tool use. Squad cancelled the real native process, reaped it,
+verified no surviving traced process/group and audited all write syscalls. Writes
+were confined to private config. A throwaway mount namespace proved an actual
+managed hook executes without Squad's guard; the production workspace refused
+`/etc/claude-code` before spawning, copying login or creating a call counter.
+The real Opus combine passed the normal section check with no missing sections.
+
+System guards refuse the entire `/etc/claude-code` and
+`/Library/Application Support/ClaudeCode` roots, macOS's
+`/Library/Managed Preferences/com.anthropic.claudecode.plist`, and
+`/Library/Application Support/Claude/org-plugins` before each call/probe.
+macOS has no completed native qualification and remains unadmitted. Wick has
+2.1.339 installed, not the qualified Linux 2.1.346 binary.
+
+Stored-login copy remains unadmitted: fake lock/refresh/write-back tests are
+mechanical evidence, not a native OAuth-refresh proof. The automatic complete
+prover currently supports Muse only. Local Claude qualification must repeat all
+six D7 proofs and native system-path tests for that OS and full binary pin; a
+stored-login qualification must additionally prove real copied-login refresh,
+write-back and continued authentication. Do not manufacture a `_PROVEN` value.
+
+For stored-login users, the available paths are:
+
+1. **Recommended:** run `claude setup-token`, then use the inherited-token mode on Linux.
+2. **Keep OpenRouter:** remove the Claude seat assignment; no CLI quota is used.
+3. **Back:** leave seats unchanged and return to the previous screen.
+
+On macOS, Claude seats are not available yet. Choose **keep OpenRouter
+(recommended)**, view this guide, or **Back**. `claude setup-token` does not fix
+macOS admission. Phase 4 deliberately deviates from D5a and §4.10: the complete
+prover remains Muse-only, and no doctor, TUI or web recovery offers a Claude
+complete proof. Future Claude qualification requires development work and all D7
+proofs; it is not an actionable recovery for this release.
+
+The [Phase 4 record](benchmarks/cli-seats-p4/README.md) lists the evidence,
+benchmark results and resource totals beside Phase 3.
+
+The completed Phase 4 sample uses four ideas, three features and three reviews. OpenRouter A costs $16.390257; Muse writers/attackers plus Claude Opus leader B costs $0 OpenRouter. All twenty final documents pass section checks, while blind A/B means favor A: writers 8.2475/7.2875 and Ultimates 8.3625/7.3375. The report retains judge order instability, both Muse framing retries, the A framing repair, exact inputs and resource totals.
+
+
+### Phase 4 review: remote policy and stream boundaries
+
+Claude 2.1.346 fetches `remote-settings.json` and `policy-limits.json` even with
+`--safe-mode --setting-sources user`. The two native T2 audit calls returned an
+empty remote-settings object. The limits keys were `restrictions` (only
+`allow_computer_use.allowed` and `enforce_web_search_mcp_isolation.allowed`),
+`compliance_taints` (empty), `monitoring_notice` (null), and `defaults` (only
+`remote_control_at_startup`, false). These tool restrictions cannot introduce a
+tool into the empty runtime inventories; the disabled remote-control default
+cannot start a background service. The r7 checker accepts restriction booleans
+in either direction, but defaults allow only this observed false value or an
+empty object. Unknown top-level fields, malformed/unreadable
+files, symlinks and nonempty remote settings refuse with Safety; the answer is
+discarded and the group is killed/reaped. Checks run before spawn, every 10 ms
+while supervised, and after reaping before an answer is returned. This second layer is
+post-fetch rejection; the r6 doctor gate separately refuses managed settings
+before model dispatch. Team/Enterprise accounts with managed settings are
+unadmitted; use an unmanaged Linux token or keep OpenRouter.
+
+The adjacent `.synced-at` is timestamp metadata. Signature keys are `jws` and
+`receivedAt`; stamp keys are `v`, `identity`, `kind`, `sha`, `confirmed_at` and
+`hipaa_seen`. Values and account identity are excluded from retained evidence.
+No supported switch to disable remote fetch/apply while retaining the admitted
+first-party token mode was found in the pinned help or the official
+[server-managed settings](https://code.claude.com/docs/en/server-managed-settings)
+and [environment reference](https://code.claude.com/docs/en/env-vars) (checked
+2026-12-13). Provider-routing switches change authentication/billing and are not
+an admitted solution; internal mock/prefetch knobs are not supported controls.
+A third T2 native call passed the production supervisor and returned the exact
+requested framed answer with these checks enabled. Total r4 usage: three Claude
+invocations, zero Muse turns, $0 OpenRouter. Raw key-only evidence is
+`/data/cache/cli-seats/evidence-p4/r4/`.
+
+The inventory gate follows CLI kind on every model call. A leader exit with
+unfinished pipes after the two-second drain grace cannot yield a Claude
+Completion. A successful exit requires an init and one terminal result; an early
+failed exit preserves actual stderr and error/result diagnostics. Failed-exit
+classification excludes assistant text. Streaming token redaction buffers secret
+prefixes across text/thinking events, and the assembled answer is redacted too.
+All prompt-token overrides can only lower the admitted cap (Claude: 120,000 on
+Linux). Model names reject whitespace and control characters.
+
+Unknown Claude event types deliberately fail closed, deviating from the plan's
+“ignore unknown events” rule: an unreviewed schema might introduce an execution
+surface or alter terminal semantics. Requalify the adapter before admitting a
+new event type. The sanitized full init/delta/result stream from one native invocation and the
+fake Claude leader combine exercise the same runtime gate. All events remain
+in their original order; the fixture source note records its source digest.
+
+
+Claude rechecks (Phase 4 r7): path confirmation runs tokenless `--version` before
+admission. Each model call requires a successful `doctor` with exactly the
+“none configured for this organization” managed-settings diagnostic on stdout
+or stderr (ANSI and whitespace are normalized). Health uses one result for its
+version/help/auth probes in the same private home. Applied settings refuse;
+failed, skipped, timed-out or unparseable checks offer Try again (recommended),
+keep OpenRouter, or Back. Doctor runs outside dispatch-counter locks, followed
+by fresh pin and workspace checks.
+
+Policy restrictions may contain allowed=true or false because they only remove
+abilities. Defaults are separate: only remote_control_at_startup=false (or no
+defaults) is admitted. Unknown defaults refuse. Only system init/status events
+are accepted. The executable admission record holds only validated fields;
+platform/auth scope, timeout (15 seconds), 120,000-token cap and native evidence
+are documented here rather than embedded as unused JSON metadata.
+
+For a fresh Linux token-mode five-step native check, build `squad`, then run
+`SQUAD_CLI_SMOKE=claude scripts/dev/cli-seat-smoke.sh /absolute/claude/binary /absolute/evidence-dir`.
+The script shows its 11-invocation/three-model quota and asks for consent. It
+uses new private homes, never copies stored login, traces tokenless confirmation,
+and tests plan status, benign text, hostile tool denial, customization/root/system
+isolation and streamed cancellation through the production binary. Inspect the
+sanitized evidence (recommended), keep OpenRouter, or exit.
+
+
+Current native evidence is `/data/cache/cli-seats/evidence-p4/r8/` on dev3:
+five-step production smoke and a 16-section, 5,435-word Opus combine (13 real
+Claude invocations total, zero Muse turns and $0 OpenRouter). r9 contains offline
+fixes and corrected metrics only; it makes no new native execution claim.
+Accepted system subtypes are `init`, `status`, `thinking_tokens`, and
+`ui_invalidate` only for `event: "ui.render"`, each with validated observed fields.
+`hook_*`, unknown subtypes and unknown fields refuse. Init execution inventories
+are checked independently. Policy limits allow known `restrictions`,
+`compliance_taints` and `monitoring_notice` classes; `defaults` allows only absent
+or false `remote_control_at_startup`. Unknown classes or defaults refuse.
+Tokenless `--version` confirmation establishes the pin without admission or policy
+fetching. Later probes/models require a successful non-interactive doctor
+preflight with the unique no-managed-settings diagnostic; unknown results refuse.
+A could-not-check outcome can mean a temporary failure or a Team/Enterprise
+account with admin-managed settings. The first retry is recommended; after an
+inconclusive retry for the same seat in this session, OpenRouter is recommended.

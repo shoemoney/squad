@@ -1126,7 +1126,7 @@ async fn reload_changes_the_next_quote_without_restarting() {
     assert!(server.chat_bodies().is_empty());
 }
 #[tokio::test]
-async fn seat_pin_persists_full_pin_and_reprices_live_state() {
+async fn seat_pin_persists_full_pin_and_reprices_with_clamped_held_kind_cap() {
     let t = workspace::test_dir();
     let launch = workspace::test_dir();
     let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
@@ -1163,12 +1163,13 @@ async fn seat_pin_persists_full_pin_and_reprices_live_state() {
     .unwrap();
     loop {
         match event(&mut rx).await {
-            Ev::Quote { quote, .. } => {
-                assert!(quote.lines.is_empty());
+            Ev::Quote { .. } => panic!("held-kind zero cap must refuse repricing"),
+            Ev::Failed { message, .. } => panic!("{message}"),
+            Ev::SeatIssue { problems, .. } => {
+                assert_eq!(problems[0].outcome, CliOutcome::TooBig);
+                assert!(problems[0].detail.contains("limit 0"));
                 break;
             }
-            Ev::Failed { message, .. } => panic!("{message}"),
-            Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
             _ => {}
         }
     }
@@ -2216,6 +2217,125 @@ async fn phase3_combine_uses_framed_cli_parser_and_no_paid_request() {
     for name in ["member:fake", "member:peer", "leader"] {
         assert!(seats.as_array().unwrap().iter().any(|s| s["seat"] == name));
     }
+    let text = record.to_string();
+    assert!(
+        !text.contains("prompt.md")
+            && !text.contains("synthetic-key")
+            && !text.contains(t.path().to_str().unwrap())
+    );
+}
+#[tokio::test]
+async fn phase4_claude_leader_combine_routes_through_fake_claude_seat() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "claude-success");
+    cfg.seats
+        .values_mut()
+        .for_each(|kind| *kind = CliKind::Claude);
+    let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    cfg.cli.pins.insert(CliKind::Claude, pin);
+    let (_, parsed) = crate::cli_seats::configure::parse(
+        &std::collections::BTreeMap::from([(
+            "SQUAD_CLI_CLAUDE_MAX_PROMPT_TOKENS".into(),
+            "1000000".into(),
+        )]),
+        &[],
+        crate::cli_seats::configure::LaunchLimits::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        parsed.token_limits[&CliKind::Claude],
+        CliKind::Claude.prompt_token_limit()
+    );
+    cfg.cli.token_limits = parsed.token_limits;
+    cfg.cli.fake_env.insert(
+        "CLAUDE_CODE_OAUTH_TOKEN".into(),
+        "synthetic-plan-token".into(),
+    );
+    let answer = format!(
+        "# Analysis\nThe two plans agree.\n# Master PRD\n{}\n# Audit\nComplete.",
+        support::full_prd("Ultimate", 200)
+    );
+    std::fs::write(t.path().join("fixture/answer"), answer).unwrap();
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let (quote, prepared) = s
+        .quote_combine(
+            "idea",
+            vec![("a".into(), "plan a".into()), ("b".into(), "plan b".into())],
+            false,
+        )
+        .await
+        .unwrap();
+    assert_eq!(quote.total(), 0);
+    assert!(quote.lines.is_empty());
+    let folder = OutputDir::create(t.path(), "combine").unwrap();
+    *s.run_folder.lock().unwrap() = Some(folder.path.clone());
+    let (_, _, writers) = s.quote_members("idea").await.unwrap();
+    for writer in writers.runs {
+        s.call_flagged(
+            &writer.plan,
+            Some(s.system_for()),
+            s.member_user("idea"),
+            None,
+            None,
+            |_| {},
+        )
+        .await
+        .unwrap();
+    }
+
+    let (tx, mut done) = unbounded_channel();
+    s.run_combine(prepared, folder.clone(), "idea".into(), tx)
+        .await;
+    let prd = done.recv().await.unwrap();
+    assert!(prd.contains("## 13.") && !prd.contains("# Analysis"));
+    assert!(folder.combine_analysis_file().exists());
+    assert!(server.chat_bodies().is_empty());
+    let mut finished = false;
+    while let Ok(ev) = rx.try_recv() {
+        if matches!(ev, Ev::Combine(CombineEv::Done { .. })) {
+            finished = true;
+        }
+    }
+    assert!(finished);
+    let record: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(folder.costs_file()).unwrap()).unwrap();
+    assert_eq!(record["cliCalls"], 3);
+    assert_eq!(record["turns"][0]["framing"], "valid");
+    let seats: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(folder.path.join("cli-seats.json")).unwrap())
+            .unwrap();
+    assert_eq!(seats.as_array().unwrap().len(), 3);
+    for seat in seats.as_array().unwrap() {
+        assert_eq!(seat["flags_ok"], true);
+        assert_eq!(seat["auth"], "plan");
+        assert_eq!(seat.as_object().unwrap().len(), 6);
+        assert!(
+            seat.get("kind").is_some()
+                && seat.get("version").is_some()
+                && seat.get("model").is_some()
+        );
+    }
+    for name in ["member:fake", "member:peer", "leader"] {
+        assert!(seats.as_array().unwrap().iter().any(|s| s["seat"] == name));
+    }
+    fn scan(path: &std::path::Path) {
+        for entry in std::fs::read_dir(path).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                scan(&path);
+            } else {
+                assert!(
+                    !String::from_utf8_lossy(&std::fs::read(&path).unwrap())
+                        .contains("synthetic-plan-token"),
+                    "token leaked to {}",
+                    path.display()
+                );
+            }
+        }
+    }
+    scan(&folder.path);
     let text = record.to_string();
     assert!(
         !text.contains("prompt.md")
@@ -3636,5 +3756,258 @@ async fn phase3_combine_and_ruling_fallback_quotes_name_squad_leader() {
         let label = quote.extra.unwrap().label;
         assert!(label.contains("Squad Leader's OpenRouter model"), "{label}");
         assert!(!label.contains("this seat"), "{label}");
+    }
+}
+
+#[test]
+fn claude_recovery_never_offers_unavailable_complete_prover() {
+    for proof in [false, true] {
+        for outcome in [
+            CliOutcome::Unproven,
+            CliOutcome::NotAdmitted,
+            CliOutcome::LoggedOut,
+            CliOutcome::Cancelled,
+        ] {
+            let problem = SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                proof,
+                seat: "leader".into(),
+                who: "Squad Leader".into(),
+                kind: CliKind::Claude,
+                outcome,
+                detail: String::new(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            };
+            let options = problem.options(false);
+            assert!(
+                options
+                    .iter()
+                    .all(|option| !option.to_ascii_lowercase().contains("prove"))
+            );
+            assert!(options.iter().any(|option| option.contains("recommended")));
+            assert!(options.iter().any(|option| option == "Back"));
+            if !cfg!(target_os = "linux") {
+                assert!(options.iter().all(|option| !option.contains("setup-token")));
+            }
+        }
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires explicitly selected native Claude token and pin; 6 real invocations"]
+async fn phase4_native_claude_leader_combine_with_doctor_preflight() {
+    native_claude_leader_combine(true).await;
+}
+
+#[tokio::test]
+#[ignore = "requires selected native Claude token and pin; 2 real invocations; run the production smoke first"]
+async fn phase4_native_claude_leader_combine_after_smoke() {
+    native_claude_leader_combine(false).await;
+}
+
+async fn native_claude_leader_combine(probe_health: bool) {
+    use crate::cli_seats::{detect, health, run};
+    let t = workspace::test_dir();
+    let out = std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_EVIDENCE").unwrap());
+    let binary = std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_CLAUDE_BIN").unwrap());
+    let token = std::env::var("CLAUDE_CODE_OAUTH_TOKEN").unwrap();
+    let pin = Pin {
+        bin: binary.clone(),
+        sha256: detect::hash(&binary).unwrap(),
+        version: "2.1.346 (Claude Code)".into(),
+        runtime_sha256: None,
+        interp: None,
+        interp_sha256: None,
+    };
+    let settings = crate::cli_seats::CliSettings::default();
+    assert!(crate::cli_seats::prove::version_is_proven(
+        CliKind::Claude,
+        &pin,
+        &settings
+    ));
+    let auth = if probe_health {
+        let env = crate::config::process_env();
+        let stop = tokio_util::sync::CancellationToken::new();
+        let ws = Arc::new(
+            workspace::Workspace::create(CliKind::Claude, "health", &env, &settings, true, &stop)
+                .await
+                .unwrap(),
+        );
+        // Live help and live plan status, each gated by doctor. The exact binary
+        // digest above binds the version without spending a redundant --version call.
+        let help = run::probe(
+            &pin,
+            &["--help"],
+            &ws,
+            &settings,
+            &stop,
+            Duration::from_secs(30),
+        )
+        .await
+        .unwrap();
+        assert!(help.status.success());
+        assert!(
+            health::flag_contract(CliKind::Claude, std::str::from_utf8(&help.stdout).unwrap())
+                .is_empty()
+        );
+        let status = run::probe(
+            &pin,
+            &["auth", "status"],
+            &ws,
+            &settings,
+            &stop,
+            Duration::from_secs(30),
+        )
+        .await
+        .unwrap();
+        assert!(status.status.success());
+        let auth = health::auth_from_status(
+            CliKind::Claude,
+            std::str::from_utf8(&status.stdout).unwrap(),
+        );
+        assert_eq!(auth, health::Auth::Plan);
+        workspace::Workspace::finish_shared(ws).unwrap();
+        auth
+    } else {
+        // The same-head production smoke already checked live help and plan auth.
+        // Actual combine dispatch still performs its own doctor and token checks.
+        health::Auth::Plan
+    };
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "unused");
+    cfg.seats.clear();
+    cfg.seats.insert("leader".into(), CliKind::Claude);
+    cfg.cli = settings;
+    cfg.cli.pins.insert(CliKind::Claude, pin.clone());
+    cfg.cli.models.insert(CliKind::Claude, "opus".into());
+    cfg.cli.timeout = Duration::from_secs(180);
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    s.cli_health.lock().unwrap().insert(
+        CliKind::Claude,
+        pin,
+        health::Health {
+            version: "2.1.346 (Claude Code)".into(),
+            flags_ok: true,
+            missing_flags: vec![],
+            auth,
+            detail: String::new(),
+            outcome: None,
+        },
+    );
+    let idea = "A local command-line task list for one person. Store tasks locally; support add, list, complete and delete. No accounts, network or server. Keep scope small.";
+    let (quote, prepared) = s
+        .quote_combine(
+            idea,
+            vec![
+                (
+                    "a".into(),
+                    support::full_prd("Local tasks with atomic JSON storage", 100),
+                ),
+                (
+                    "b".into(),
+                    support::full_prd("Local tasks with clear CLI recovery choices", 100),
+                ),
+            ],
+            false,
+        )
+        .await
+        .unwrap();
+    assert_eq!(quote.total(), 0);
+    let folder = OutputDir::create(t.path(), "native-combine").unwrap();
+    *s.run_folder.lock().unwrap() = Some(folder.path.clone());
+    let (tx, mut done) = unbounded_channel();
+    s.run_combine(prepared, folder.clone(), idea.into(), tx)
+        .await;
+    let prd = done.recv().await.unwrap();
+    assert!(prd.contains("## 13.") && !prd.contains("# Analysis"));
+    assert!(folder.combine_analysis_file().exists());
+    assert!(server.chat_bodies().is_empty());
+    assert!(
+        std::iter::from_fn(|| rx.try_recv().ok())
+            .any(|ev| matches!(ev, Ev::Combine(CombineEv::Done { .. })))
+    );
+    let record: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(folder.costs_file()).unwrap()).unwrap();
+    assert_eq!(record["cliCalls"], 1);
+    assert_eq!(record["turns"][0]["framing"], "valid");
+    for entry in std::fs::read_dir(&folder.path).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_file() {
+            assert!(!String::from_utf8_lossy(&std::fs::read(path).unwrap()).contains(&token));
+        }
+    }
+    std::fs::write(out.join("native-combine-prd.md"), &prd).unwrap();
+    std::fs::write(
+        out.join("native-combine-analysis.md"),
+        std::fs::read(folder.combine_analysis_file()).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(out.join("native-combine.json"), serde_json::to_vec_pretty(&serde_json::json!({
+        "completed":true,"model":"opus","cli_calls":1,"real_invocations":if probe_health {6} else {2},"health_probed_here":probe_health,"plan_auth":true,
+        "doctor_preflights":if probe_health {3} else {1},"openrouter_requests":0,"sections":prd.lines().filter(|l| l.strip_prefix("## ").and_then(|s| s.split_once(". ")).is_some_and(|(n, _)| n.parse::<usize>().is_ok())).count(),"prd_words":prd.split_whitespace().count(),"token_scan_hits":0
+    })).unwrap()).unwrap();
+}
+
+#[test]
+fn claude_admitted_runtime_outcomes_keep_normal_recovery() {
+    for outcome in [
+        CliOutcome::Quota,
+        CliOutcome::Timeout,
+        CliOutcome::Protocol,
+        CliOutcome::NoText,
+        CliOutcome::Failed(1),
+        CliOutcome::UnsafeRoot,
+        CliOutcome::CallCap,
+        CliOutcome::TooBig,
+    ] {
+        let problem = SeatProblem {
+            leader_capacity_writers: None,
+            during_run: true,
+            proof: false,
+            seat: "member:a".into(),
+            who: "A".into(),
+            kind: CliKind::Claude,
+            outcome: outcome.clone(),
+            detail: String::new(),
+            candidate: None,
+            openrouter_model: "vendor/own".into(),
+        };
+        let mut normal = problem.clone();
+        normal.kind = CliKind::Muse;
+        if cfg!(target_os = "linux") {
+            assert_eq!(problem.options(true), normal.options(true), "{outcome:?}");
+        }
+    }
+}
+
+#[test]
+fn claude_doctor_recovery_preserves_inconclusive_reason_and_retry() {
+    let t = workspace::test_dir();
+    let cfg = config(t.path(), "http://localhost/", "claude-doctor-none");
+    let (shared, _) = shared_fixture(cfg, t.path());
+    for reason in [
+        "failed",
+        "timeout",
+        "skipped",
+        "budget exhausted",
+        "spawn failure",
+        "unparseable",
+    ] {
+        let detail = format!("Could not check this account for admin-managed settings ({reason})");
+        let problem = shared.seat_problem(
+            "leader",
+            "vendor/own",
+            CliKind::Claude,
+            CliOutcome::DoctorUnknown,
+            &detail,
+        );
+        assert_eq!(problem.detail, detail);
+        if cfg!(target_os = "linux") {
+            assert_eq!(problem.options(false)[0], "Try again (recommended)");
+            assert_eq!(problem.options(false).last().unwrap(), "Back");
+        }
     }
 }

@@ -29,6 +29,8 @@ pub enum CliOutcome {
     Cancelled,
     Protocol,
     Safety,
+    ManagedSettings,
+    DoctorUnknown,
     NoText,
     LocalFailure,
     Failed(i32),
@@ -53,7 +55,9 @@ impl CliOutcome {
             Self::Timeout => "CLI timed out",
             Self::Cancelled => "cancelled",
             Self::Protocol => "answer format not recognized",
-            Self::Safety => "tool event detected; answer discarded",
+            Self::ManagedSettings => "admin-managed settings applied",
+            Self::DoctorUnknown => "managed-settings check inconclusive",
+            Self::Safety => "isolation or execution safety refused; answer discarded",
             Self::NoText => "empty answer",
             Self::LocalFailure => "local operation failed",
             Self::Failed(_) => "CLI exited unsuccessfully",
@@ -100,6 +104,20 @@ pub fn retryable(o: &CliOutcome) -> bool {
 }
 pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     let s = stderr.to_ascii_lowercase();
+    if kind == CliKind::Claude
+        && (s.contains("rate_limit_error")
+            || s.contains("you've hit your limit")
+            || stderr.lines().any(|line| {
+                serde_json::from_str::<serde_json::Value>(line)
+                    .ok()
+                    .is_some_and(|v| {
+                        v["type"] == "rate_limit_event"
+                            && v["rate_limit_info"]["status"] == "rejected"
+                    })
+            }))
+    {
+        return CliOutcome::Quota;
+    }
     if kind == CliKind::Qwen && code == Some(55) {
         return if s.contains("tool") && (s.contains("cap") || s.contains("max-tool")) {
             CliOutcome::Safety
@@ -123,6 +141,22 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     }
 }
 pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
+    if kind == CliKind::Claude {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else {
+            return Auth::Unknown;
+        };
+        return if v["loggedIn"] == false {
+            Auth::LoggedOut
+        } else if v["loggedIn"] == true
+            && v["authMethod"] == "oauth_token"
+            && v["apiProvider"] == "firstParty"
+            && v["forcedLoginMethod"] == "claudeai"
+        {
+            Auth::Plan
+        } else {
+            Auth::Unknown
+        };
+    }
     let s = text.to_ascii_lowercase();
     if s.contains("not logged in") || s.contains("logged out") {
         return Auth::LoggedOut;
@@ -220,7 +254,7 @@ pub(crate) async fn check_cached(
         cancel,
         || workspace::Workspace::create(kind, "health", env, settings, true, cancel),
         auth_from_status,
-        kind.admitted(),
+        super::admitted(kind, settings),
         cache,
     )
     .await
@@ -254,8 +288,16 @@ where
         return h;
     }
     let Some(integrity) = detect::Integrity::check_cached(kind, pin, cache).await else {
-        h.outcome = Some(CliOutcome::Unconfirmed);
+        h.outcome = Some(if kind == CliKind::Claude && !pin.bin.exists() {
+            CliOutcome::Missing
+        } else {
+            CliOutcome::Unconfirmed
+        });
         h.detail = "Unconfirmed: a binary, version, runtime or interpreter pin is missing, changed or unreadable. Next: repair the installation if needed and confirm again".into();
+        if h.outcome == Some(CliOutcome::Missing) {
+            h.detail =
+                super::recovery::detail(&CliOutcome::Missing, cfg!(target_os = "linux")).into();
+        }
         return h;
     };
     if !admitted {
@@ -264,9 +306,12 @@ where
         return h;
     }
     let result = async {
-        let ws = std::sync::Arc::new(make_workspace().await?);
+        let mut ws = make_workspace().await?;
+        ws.reuse_doctor = true;
+        let ws = std::sync::Arc::new(ws);
         let probes = async {
-            let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+            let deadline = tokio::time::Instant::now()
+                + Duration::from_secs(if kind == CliKind::Claude { 45 } else { 10 });
             let version = run::probe_checked(
                 pin,
                 &["--version"],
@@ -365,6 +410,47 @@ where
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn claude_limits_are_terminal_even_when_only_stdout_reports_them() {
+        for text in [
+            r#"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected"}}"#,
+            "You've hit your limit; resets later",
+            "rate_limit_error",
+        ] {
+            let diagnostic = if text.starts_with('{') {
+                run::claude_diagnostic("", text)
+            } else {
+                run::claude_diagnostic(text, "")
+            };
+            let outcome = classify(CliKind::Claude, Some(1), &diagnostic);
+            assert_eq!(outcome, CliOutcome::Quota);
+            assert!(!retryable(&outcome));
+        }
+        assert_ne!(
+            classify(
+                CliKind::Claude,
+                Some(1),
+                r#"{"type":"rate_limit_event","rate_limit_info":{"status":"allowed"}}"#
+            ),
+            CliOutcome::Quota
+        );
+    }
+    #[test]
+    fn claude_plan_status_requires_inherited_first_party_forced_plan_shape() {
+        let fixture = include_str!("../../tests/fixtures/cli/claude/2.1.346/plan-status.json");
+        assert_eq!(auth_from_status(CliKind::Claude, fixture), Auth::Plan);
+        let value: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        for field in ["loggedIn", "authMethod", "apiProvider", "forcedLoginMethod"] {
+            let mut changed = value.clone();
+            changed.as_object_mut().unwrap().remove(field);
+            assert_ne!(
+                auth_from_status(CliKind::Claude, &changed.to_string()),
+                Auth::Plan,
+                "{field}"
+            );
+        }
+        assert_eq!(auth_from_status(CliKind::Claude, "not JSON"), Auth::Unknown);
+    }
     #[test]
     fn muse_recorded_fresh_window_requires_oauth_and_exact_subscription_response() {
         let fixture =

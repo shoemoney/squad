@@ -182,6 +182,16 @@ impl Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
+    /// Opt-in native admission smoke; used by scripts/dev/cli-seat-smoke.sh.
+    #[command(hide = true)]
+    CliSeatSmoke {
+        #[arg(long)]
+        binary: PathBuf,
+        #[arg(long)]
+        output: PathBuf,
+        #[arg(long)]
+        confirm_only: bool,
+    },
     /// Start the web front end (same as `squad -w [local|all]`).
     Web {
         /// `local` (default) or `all`.

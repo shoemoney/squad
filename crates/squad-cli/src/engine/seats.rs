@@ -77,6 +77,16 @@ impl SeatProblem {
         options
     }
     pub fn options(&self, can_skip: bool) -> Vec<String> {
+        if self.kind == CliKind::Claude
+            && (self.proof
+                || cli_seats::recovery::specialized(&self.outcome, cfg!(target_os = "linux")))
+        {
+            return cli_seats::recovery::options(
+                &self.outcome,
+                cfg!(target_os = "linux"),
+                can_skip,
+            );
+        }
         if self.proof && self.outcome == CliOutcome::Cancelled {
             return vec![
                 "Back (recommended)".into(),
@@ -230,6 +240,20 @@ impl Shared {
         outcome: CliOutcome,
         detail: impl Into<String>,
     ) -> SeatProblem {
+        let mut detail = detail.into();
+        if kind == CliKind::Claude
+            && (matches!(
+                outcome,
+                CliOutcome::Missing
+                    | CliOutcome::Unconfirmed
+                    | CliOutcome::Unproven
+                    | CliOutcome::LoggedOut
+                    | CliOutcome::AuthUnknown
+                    | CliOutcome::ApiBilling
+            ))
+        {
+            detail = cli_seats::recovery::detail(&outcome, cfg!(target_os = "linux")).into();
+        }
         SeatProblem {
             leader_capacity_writers: None,
             during_run: false,
@@ -238,7 +262,7 @@ impl Shared {
             who: cli_seats::seat_display_name(seat).into(),
             kind,
             outcome,
-            detail: detail.into(),
+            detail,
             candidate: self
                 .seats
                 .read()
@@ -800,6 +824,7 @@ impl Shared {
             let current = self.seats.read().unwrap();
             cfg.cli.fake = current.settings.fake;
             cfg.cli.fake_require_proof = current.settings.fake_require_proof;
+            cfg.cli.fake_claude_preflight = current.settings.fake_claude_preflight;
             cfg.cli.fake_env = current.settings.fake_env.clone();
             cfg
         };

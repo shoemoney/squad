@@ -6,6 +6,26 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Settle CLI safety evidence after process cleanup even when a protocol or pipe error arrives first; make Muse contention tests wait for actual lock contention. Clear spark pixels on layout changes, refresh text masks each frame, and wait for a ready hand-off prompt in the browser flow.
+
+- Repeat streaming secret redaction until a pass changes nothing, so removing one secret can never join and release another.
+- Give a half-written Claude policy file up to one second to settle (polled every 25 ms) before refusing, while complete managed policy is still refused at once; fixes a false refusal on slow machines.
+- Route Claude doctor failures to actionable cause-specific CLI recovery and retain leader capacity warnings.
+- Distinguish missing tokens and binaries; recommend OpenRouter after an inconclusive account-check retry.
+- Verify each smoke customization surface independently, move policy reads off the async runtime, and derive native combine metrics from saved output.
+
+- Accept Claude 2.1.346 inert thinking-token and UI-render system events with only observed fields, while refusing hooks and unknown events. Identify rejected event type/subtype names in protocol diagnostics without including event content.
+
+- Repair Claude binary confirmation with a tokenless version probe, run doctor before counter locks, share one doctor per health check, preserve runtime recovery and distinguish inconclusive checks from applied managed settings. Refuse unknown policy defaults and system events; add the opt-in five-step production smoke script.
+
+- Re-admit Claude Code 2.1.346 only for Linux inherited-token seats with the exact native pin and a proven non-interactive `claude doctor` preflight. Only its “none configured” outcome admits dispatch; applied/failed/skipped/malformed/timeout results refuse before model and probe processes. Native hook positive control proves doctor does not execute SessionStart hooks. Keep macOS, stored-login copy and managed accounts excluded, retain policy settling during/after dispatch, and accept capability-limit values independently of their restriction direction. Add adversarial model/probe gates and a real production Squad Leader combine check. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
+
+- Close Phase 4 Claude admission and stream gaps: reject non-inert remote managed settings, unfinished drains and manufactured PROVEN values; preserve startup errors and classify failures without model text. Redact tokens across text/thinking deltas and final answers, clamp prompt caps, validate model names and use Claude-specific flag exclusions. Remove unavailable Claude proof recovery, distinguish missing Linux tokens from macOS unavailability, cache checked built-in inventories without drain-path panics, and repair macOS zombie-group assertions. Add recorded-stream and fake Claude leader coverage. See [CLI seats](docs/cli-seats.md).
+
+- Complete Phase 4's ten matched default-roster idea/feature/review pairs: $16.390257 OpenRouter A versus $0 B, 102 Muse turns and twenty native Claude leader calls. Separate plan-only Gemini/Codex judgments favor A on mean quality; report all scores, order disagreement, two Muse framing retries and one paid A framing repair. Commit exact reproducible cases/initializer and decimal-safe judge means; all twenty v2 documents pass section checks. See the [Phase 4 report](docs/benchmarks/cli-seats-p4/README.md).
+
+- Admit Claude Code 2.1.346 on Linux for inherited plan-token seats after native D7 proofs, config-decoy positive controls, real process-group cancellation/write audit and a section-complete Opus combine. Permit only the four pinned built-in agent types with no Agent/Task tool; refuse all execution surfaces, custom agents, tool-use events and multiple turns. Stored-login copy and macOS remain unadmitted. Add guarded Phase 4 benchmark routing and plan-only judge mode. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
+
 - Use the resolved seats.env path in doctor recovery and a shared before-writers capacity check. Size each writer from recorded maxima plus 5%; treat Design as uncalibrated. Keep measured five-writer feature/review runs admitted and share seat display names.
 - Remove hosted-CI timing flakes: inject the web session clock to test exact absolute expiry, and count streaming render work instead of bounding wall-clock frame duration. Explain the roughly $12 baseline-spend reason for deferring further Muse-led default pairs to Phase 4.
 

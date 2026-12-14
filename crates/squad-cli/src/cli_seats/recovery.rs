@@ -1,0 +1,179 @@
+//! Cause-specific Claude recovery shared by the TUI and diagnostics.
+use super::health::CliOutcome;
+pub const GUIDE: &str = "Claude seats require Linux, the exact qualified native 2.1.346 binary, an inherited plan token and a doctor preflight reporting no server-managed settings. Keep OpenRouter (recommended), return Back, or exit. For qualified token mode: 1. Run claude setup-token yourself. 2. Set CLAUDE_CODE_OAUTH_TOKEN in the environment that starts Squad. 3. Restart Squad. A token cannot fix an unqualified binary, macOS admission or admin-managed settings.";
+pub fn detail(outcome: &CliOutcome, linux: bool) -> &'static str {
+    if !linux {
+        return "Claude seats are not available on this OS. Keep OpenRouter (recommended), show the guide, or Back.";
+    }
+    match outcome {
+        CliOutcome::Missing => {
+            "Claude binary is missing. Install Claude Code, then confirm its binary path (recommended), keep OpenRouter, or Back."
+        }
+        CliOutcome::Unconfirmed | CliOutcome::Unproven => {
+            "The installed version differs from the qualified native 2.1.346 build; Claude may have auto-updated. Keep OpenRouter (recommended), confirm another binary path, or Back."
+        }
+        CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::ApiBilling => {
+            "CLAUDE_CODE_OAUTH_TOKEN is missing or unusable. Run claude setup-token, set CLAUDE_CODE_OAUTH_TOKEN in the environment that starts Squad, then restart Squad (recommended). Keep OpenRouter, or Back."
+        }
+        CliOutcome::DoctorUnknown => {
+            "Could not check this account: temporary check failure, or an account with admin-managed settings on a Team/Enterprise plan. Try again (recommended), keep OpenRouter, or Back."
+        }
+        CliOutcome::ManagedSettings => {
+            "This account has admin-managed settings; seats cannot run for it. Keep OpenRouter (recommended), show the guide, or Back."
+        }
+        _ => {
+            "Claude seats require the qualified Linux native pin, an inherited plan token, and a successful managed-settings preflight. Keep OpenRouter (recommended), show the guide, or Back."
+        }
+    }
+}
+pub fn specialized(outcome: &CliOutcome, linux: bool) -> bool {
+    !linux
+        || matches!(
+            outcome,
+            CliOutcome::Missing
+                | CliOutcome::NotAdmitted
+                | CliOutcome::Unconfirmed
+                | CliOutcome::Unproven
+                | CliOutcome::LoggedOut
+                | CliOutcome::AuthUnknown
+                | CliOutcome::ApiBilling
+                | CliOutcome::ManagedSettings
+                | CliOutcome::DoctorUnknown
+        )
+}
+pub fn options(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<String> {
+    let router = "Use this seat's OpenRouter model (price shown next) (recommended)";
+    let mut options = if !linux {
+        vec![router, "Claude isolation requirements (show guide)"]
+    } else {
+        match outcome {
+            CliOutcome::DoctorUnknown => vec![
+                "Try again (recommended)",
+                "Use this seat's OpenRouter model (price shown next)",
+            ],
+            CliOutcome::Missing => vec![router, "Install Claude Code, then confirm the CLI path"],
+            CliOutcome::Unconfirmed | CliOutcome::Unproven => {
+                vec![router, "Confirm another binary path"]
+            }
+            CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::ApiBilling => vec![
+                "Sign in with your plan (show setup-token guide; recommended)",
+                "Use this seat's OpenRouter model (price shown next)",
+            ],
+            _ => vec![router, "Claude isolation requirements (show guide)"],
+        }
+    }
+    .into_iter()
+    .map(str::to_owned)
+    .collect::<Vec<_>>();
+    if skip {
+        options.push("Leave this seat out".into());
+    }
+    options.push("Back".into());
+    options
+}
+/// Actionable diagnostics for a command-line user (there is no Back screen).
+pub fn cli_detail(outcome: &CliOutcome, linux: bool) -> String {
+    cli_text(detail(outcome, linux))
+}
+pub fn cli_text(text: &str) -> String {
+    text.replace("show the isolation guide", "read docs/cli-seats.md")
+        .replace("show the guide", "read docs/cli-seats.md")
+        .replace("or Back", "or exit doctor")
+        .replace("return Back", "exit doctor")
+        .replace(
+            "confirm another binary path",
+            "install/confirm the qualified Claude binary path, then run squad doctor --seats",
+        )
+        .replace(
+            "Try again (recommended)",
+            "run squad doctor --seats again (recommended)",
+        )
+}
+
+/// Keep retry available, but recommend the priced fallback after an inconclusive retry.
+pub fn repeated_options(options: &mut [String]) {
+    for option in options.iter_mut() {
+        *option = option.replace(" (recommended)", "");
+        if option.contains("OpenRouter") {
+            option.push_str(" (recommended)");
+        }
+    }
+    options.sort_by_key(|o| !o.contains("(recommended)"));
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn missing_token_and_binary_have_actionable_distinct_labels() {
+        for (outcome, expected) in [
+            (CliOutcome::LoggedOut, "CLAUDE_CODE_OAUTH_TOKEN is missing"),
+            (CliOutcome::Missing, "binary is missing"),
+        ] {
+            let text = detail(&outcome, true);
+            assert!(text.contains(expected), "{text}");
+            assert!(!text.contains("not available here yet"));
+            assert!(
+                !options(&outcome, true, false)
+                    .join(" ")
+                    .contains("not available here yet")
+            );
+        }
+        let text = cli_detail(&CliOutcome::LoggedOut, true);
+        for step in [
+            "claude setup-token",
+            "environment that starts Squad",
+            "restart Squad",
+        ] {
+            assert!(text.contains(step));
+        }
+    }
+    #[test]
+    fn inconclusive_retries_recommend_router_but_preserve_retry() {
+        let text = detail(&CliOutcome::DoctorUnknown, true);
+        assert!(text.contains("temporary check failure") && text.contains("Team/Enterprise"));
+        let mut choices = options(&CliOutcome::DoctorUnknown, true, true);
+        assert_eq!(choices[0], "Try again (recommended)");
+        repeated_options(&mut choices);
+        assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
+        assert!(choices.iter().any(|c| c == "Try again"));
+        assert_eq!(choices.last().unwrap(), "Back");
+    }
+    #[test]
+    fn claude_recovery_text_and_options_follow_each_cause() {
+        for (outcome, text, option) in [
+            (CliOutcome::Unconfirmed, "auto-updated", "Confirm another"),
+            (CliOutcome::Unproven, "2.1.346", "Confirm another"),
+            (
+                CliOutcome::LoggedOut,
+                "restart Squad",
+                "show setup-token guide",
+            ),
+            (CliOutcome::ManagedSettings, "admin-managed", "show guide"),
+            (CliOutcome::NotAdmitted, "preflight", "show guide"),
+        ] {
+            assert!(detail(&outcome, true).contains(text));
+            let choices = options(&outcome, true, true);
+            assert!(choices.iter().any(|s| s.contains(option)));
+            assert!(choices.iter().any(|s| s.contains("recommended")));
+            assert!(choices.iter().any(|s| s == "Leave this seat out"));
+            assert_eq!(choices.last().unwrap(), "Back");
+            if matches!(outcome, CliOutcome::Unconfirmed | CliOutcome::Unproven) {
+                assert!(choices.iter().all(|s| !s.contains("setup-token")));
+            }
+        }
+        assert!(detail(&CliOutcome::LoggedOut, false).contains("this OS"));
+        assert!(
+            options(&CliOutcome::LoggedOut, false, false)
+                .iter()
+                .all(|s| !s.contains("setup-token"))
+        );
+        for step in [
+            "1. Run claude setup-token",
+            "2. Set CLAUDE_CODE_OAUTH_TOKEN",
+            "3. Restart Squad",
+        ] {
+            assert!(GUIDE.contains(step));
+        }
+        assert!(CliOutcome::Safety.label().contains("isolation"));
+    }
+}

@@ -67,23 +67,29 @@ impl CliKind {
         self.bin_name()
     }
     pub fn admitted(self) -> bool {
-        self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos"))
+        (self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
+            || (self == Self::Claude && cfg!(target_os = "linux"))
     }
     pub fn admitted_versions(self) -> &'static [&'static str] {
         match self {
             Self::Muse => &["Muse Code 1.4.28 (1.4.28-R10562.1)"],
+            Self::Claude => &["2.1.346 (Claude Code)"],
             _ => &[],
         }
     }
     /// OSes with completed admission evidence for the shipped versions above.
     pub fn admission_platforms(self) -> &'static [&'static str] {
         match self {
-            Self::Muse => &["linux"],
+            Self::Muse | Self::Claude => &["linux"],
             _ => &[],
         }
     }
     pub fn missing_proof(self) -> &'static str {
-        "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
+        if self == Self::Claude {
+            "Claude seats are unavailable without the qualified Linux native pin, an inherited plan token, and a successful managed-settings preflight. Next: keep OpenRouter (recommended), show the guide, or Back"
+        } else {
+            "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
+        }
     }
     pub fn isolation(self) -> Isolation {
         Isolation::PrivateHome
@@ -252,6 +258,12 @@ impl CliKind {
                 "--safe-mode",
                 "--permission-prompts",
                 "--strict-mcp-config",
+                "--setting-sources",
+                "--disable-slash-commands",
+                "--no-session-persistence",
+                "--output-format",
+                "--include-partial-messages",
+                "--verbose",
             ],
             Self::Gemini => &["--policy", "--extensions", "--allowed-mcp-server-names"],
             Self::Qwen => &["--safe-mode", "--max-tool-calls"],
@@ -264,6 +276,30 @@ impl CliKind {
     /// Muse uses its admitted deny list; held kinds retain conservative bypass exclusions.
     /// Held kinds must replace their exclusions with a verified matrix before admission.
     pub fn forbidden_flags(self) -> &'static [&'static str] {
+        if self == Self::Claude {
+            return &[
+                "--bare",
+                "--dangerously-skip-permissions",
+                "--allow-dangerously-skip-permissions",
+                "--permission-mode",
+                "--allowedTools",
+                "--add-dir",
+                "--mcp-config",
+                "--plugin-dir",
+                "--plugin-url",
+                "--settings",
+                "--agents",
+                "--agent",
+                "-w",
+                "--worktree",
+                "-r",
+                "--resume",
+                "-c",
+                "--chrome",
+                "--cloud",
+                "--bg",
+            ];
+        }
         if self == Self::Muse {
             return &[
                 "--yolo",
@@ -291,17 +327,28 @@ impl CliKind {
             "--worktree",
         ]
     }
-    /// Muse's 60,000-token combined estimate leaves margin below the complete
-    /// 246,433-byte input plus 13,040-word leader-answer proof on 1.4.28-R10562.1.
-    /// Held kinds retain zero so generation stays barred.
+    /// Conservative combined estimates below each native input/complete-answer
+    /// proof: Muse 246,433 bytes and Claude Opus 480,433 bytes / 9,249 words.
+    /// Claude retains its historical qualified cap for fixture/requalification work;
+    /// independent admission and supervisor guards bar production generation.
     pub fn prompt_token_limit(self) -> u64 {
-        if self == Self::Muse && self.admitted() {
-            60_000
-        } else {
-            0
+        match self {
+            Self::Muse if self.admitted() => 60_000,
+            Self::Claude => 120_000,
+            _ => 0,
         }
     }
     pub fn argv(self, call: &CliCall, ws: &Path) -> Result<(Vec<OsString>, PromptPath), String> {
+        if self == Self::Claude && self.admitted() {
+            if call.kind != Self::Claude {
+                return Err("Claude argv requires a Claude call".into());
+            }
+            let args = super::prove::claude_model_args(call.model.as_deref())?;
+            return Ok((
+                args.into_iter().map(OsString::from).collect(),
+                PromptPath::Stdin,
+            ));
+        }
         if self == Self::Muse && self.admitted() {
             if call.kind != Self::Muse {
                 return Err("Muse argv requires a Muse call".into());
@@ -371,7 +418,7 @@ impl CliKind {
     pub fn login_command(self) -> &'static str {
         match self {
             Self::Codex => "codex login",
-            Self::Claude => "claude auth login",
+            Self::Claude => "claude setup-token",
             Self::Grok => "grok login",
             Self::Muse => "muse login",
             Self::Kimi => "kimi login",
@@ -415,10 +462,12 @@ impl CliKind {
                 "/Library/Application Support/GeminiCli/policies",
             ],
             Self::Claude => &[
-                "/etc/claude-code/managed-settings.json",
-                "/etc/claude-code/managed-settings.d",
-                "/Library/Application Support/ClaudeCode/managed-settings.json",
-                "/Library/Application Support/ClaudeCode/managed-settings.d",
+                // Refuse whole policy/plugin roots, including future drop-ins.
+                // macOS MDM is independent of HOME and the settings-source flag.
+                "/etc/claude-code",
+                "/Library/Application Support/ClaudeCode",
+                "/Library/Managed Preferences/com.anthropic.claudecode.plist",
+                "/Library/Application Support/Claude/org-plugins",
             ],
             Self::Qwen => &[
                 "/etc/qwen-code/settings.json",
@@ -874,7 +923,7 @@ mod tests {
         }
     }
     #[test]
-    fn every_kind_has_conservative_system_paths_and_only_muse_is_admitted() {
+    fn every_kind_has_conservative_system_paths_and_platform_scoped_admission() {
         for kind in CliKind::ALL {
             assert!(!kind.system_config_paths().is_empty(), "{kind:?}");
             assert!(
@@ -884,9 +933,44 @@ mod tests {
             );
             assert_eq!(
                 kind.admitted(),
-                kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos"))
+                (kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
+                    || (kind == CliKind::Claude && cfg!(target_os = "linux"))
             );
         }
+    }
+    #[test]
+    fn claude_command_is_fixed_and_model_cannot_add_flags() {
+        let base = super::super::prove::claude_model_args(None).unwrap();
+        for pair in [
+            ["--tools", ""],
+            ["--permission-prompts", "none"],
+            ["--setting-sources", "user"],
+            ["--output-format", "stream-json"],
+        ] {
+            assert!(base.windows(2).any(|window| window == pair));
+        }
+        for flag in [
+            "--safe-mode",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--include-partial-messages",
+            "--verbose",
+        ] {
+            assert!(base.iter().any(|arg| arg == flag));
+        }
+        for forbidden in CliKind::Claude.forbidden_flags() {
+            assert!(!base.iter().any(|arg| arg == forbidden), "{forbidden}");
+            assert!(super::super::prove::claude_model_args(Some(forbidden)).is_err());
+        }
+        for required in CliKind::Claude.required_flags() {
+            assert!(base.iter().any(|arg| arg == required), "{required}");
+        }
+        for model in ["", "--bare", "opus\n--bare", "two words"] {
+            assert!(super::super::prove::claude_model_args(Some(model)).is_err());
+        }
+        let opus = super::super::prove::claude_model_args(Some("opus")).unwrap();
+        assert_eq!(&opus[opus.len() - 2..], &["--model", "opus"]);
     }
     #[test]
     fn admitted_muse_uses_only_the_verified_file_command_and_model() {
@@ -949,7 +1033,7 @@ mod tests {
         }
         for kind in CliKind::ALL
             .into_iter()
-            .filter(|kind| *kind != CliKind::Muse)
+            .filter(|kind| !matches!(kind, CliKind::Muse | CliKind::Claude))
         {
             assert!(!kind.admitted());
             assert!(kind.admitted_versions().is_empty());

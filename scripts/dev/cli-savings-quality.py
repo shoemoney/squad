@@ -12,6 +12,7 @@ import datetime as dt
 import subprocess
 import signal
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 import importlib.util
 
 MODELS = ['gemini CLI 0.73.0 / gemini-3.8-flash', 'codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)']
@@ -75,11 +76,16 @@ def winner(receipt):
     return receipt['mapping'].get(label, 'tie')
 
 
+def mean_score(receipts, arm):
+    values = [Decimal(str(r['verdict'][label])) for r in receipts for label in ['X', 'Y'] if r['mapping'][label] == arm]
+    return float(sum(values) / len(values)) if values else None
+
+
 def summarize(receipts):
     rows = []
     for stage in STAGES:
         selected = [r for r in receipts if r['stage'] == stage and 'verdict' in r]
-        scores = {a: sum(r['verdict'][label] for r in selected for label in ['X', 'Y'] if r['mapping'][label] == a) / len(selected) if selected else None for a in ['A', 'B']}
+        scores = {a: mean_score(selected, a) for a in ['A', 'B']}
         agreements = {}
         for model in MODELS:
             rs = [r for r in selected if r['model'] == model]
@@ -90,7 +96,7 @@ def summarize(receipts):
         per_judge = {}
         for model in MODELS:
             rs = [r for r in selected if r['model'] == model]
-            per_judge[model] = {a: sum(r['verdict'][label] for r in rs for label in ['X', 'Y'] if r['mapping'][label] == a) / len(rs) if rs else None for a in ['A', 'B']}
+            per_judge[model] = {a: mean_score(rs, a) for a in ['A', 'B']}
         mean_winners = [ 'A' if v['A'] > v['B'] else 'B' if v['B'] > v['A'] else 'tie' for v in per_judge.values() if v['A'] is not None ]
         rows.append({'stage': stage, 'meanScores': scores, 'perJudgeMeanScores': per_judge, 'orderAgreement': agreements, 'bothJudgesOrderAgreed': agreed, 'judgeAgreement': len(mean_winners) == 2 and len(set(mean_winners)) == 1, 'agreedWinner': next(iter(judges.values())) if consensus else 'disagree' if agreed else None})
     return rows
@@ -155,7 +161,7 @@ def run_cli(alias, prompt, work):
     prompt_path = work / 'prompt.txt'
     prompt_path.write_text(prompt)
     env = os.environ.copy()
-    for key in ['OPENAI_API_KEY', 'CODEX_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'OPENROUTER_API_KEY', 'ANTHROPIC_API_KEY']:
+    for key in ['OPENAI_API_KEY', 'CODEX_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'OPENROUTER_API_KEY', 'ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'AIGATE_TOKEN', 'AIGATE_URL']:
         env.pop(key, None)
     command = cli_command(alias, prompt_path.name)
     result = native_run(command, cwd=work, env=env, input=prompt if alias == 'codex' else '', capture_output=True, text=True, timeout=300)
@@ -174,6 +180,7 @@ def main():
     p.add_argument('--legacy-root', type=Path, required=True)
     p.add_argument('--pairs', nargs='*', type=int)
     p.add_argument('--stages', nargs='+', choices=STAGES, default=STAGES)
+    p.add_argument('--no-paid-fallback', action='store_true', help='Require both plan CLI judges; stop and retain failed receipt without OpenRouter spend')
     p.add_argument('--paid-cap', type=float, default=15)
     args = p.parse_args()
     root = args.root.resolve()
@@ -214,6 +221,8 @@ def main():
                 except Exception as ex:
                     receipt['cliFailure'] = clean(str(ex))
                     save(receipt_path, receipt)
+                    if args.no_paid_fallback:
+                        raise RuntimeError('Plan judge failed. Next: inspect the saved receipt (recommended), rerun the failed judge after repair, or exit.') from ex
                     # One cheap OpenRouter comparison replaces only this failed CLI call.
                     model = FALLBACKS[index]
                     rates = catalog[model]['pricing']

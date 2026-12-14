@@ -143,6 +143,7 @@ struct WriterStream {
     shape: super::events::EventShape,
     tx: tokio::sync::mpsc::UnboundedSender<crate::openrouter::Delta>,
     key: crate::config::ApiKey,
+    oauth: crate::config::ApiKey,
     dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 }
 /// Complete-proof cancellation challenge: wait for actual answer output, cancel
@@ -158,15 +159,25 @@ pub(super) async fn cancel_proof(
     data: &std::path::Path,
 ) -> Result<(), workspace::Error> {
     let stop = parent.child_token();
-    let args = super::prove::Command::Benign.args(ws.kind, ws)?;
+    let args = if ws.kind == super::CliKind::Claude {
+        super::prove::claude_model_args(None)
+            .map_err(|e| workspace::Error::new(CliOutcome::BadFlags, e))?
+    } else {
+        super::prove::Command::Benign.args(ws.kind, ws)?
+    };
     let refs: Vec<_> = args.iter().map(String::as_str).collect();
     let counter = super::calls::CallCounter::open(data);
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let stream = WriterStream {
         idle: Duration::from_secs(30),
-        shape: super::events::EventShape::MuseJson,
+        shape: if ws.kind == super::CliKind::Claude {
+            super::events::EventShape::ClaudeStreamJson
+        } else {
+            super::events::EventShape::MuseJson
+        },
         tx,
         key: crate::config::ApiKey::new(String::new()),
+        oauth: ws.oauth_redactor(),
         dispatched: None,
     };
     let work = supervise(
@@ -203,14 +214,17 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
     mut r: R,
     data: &mut Vec<u8>,
     stream: Option<&WriterStream>,
+    claude_inventory: bool,
 ) -> std::io::Result<()> {
-    let Some(stream) = stream else {
+    if stream.is_none() && !claude_inventory {
         return drain(r, data, 32 * 1024 * 1024).await;
-    };
+    }
+    let mut inventory = claude_inventory.then(super::events::ClaudeInventory::default);
+    let mut redactor = stream.map(|s| crate::config::StreamingRedactor::new(&[&s.key, &s.oauth]));
     let mut block = [0; 8192];
     let mut pending = Vec::new();
     loop {
-        let n = if stream.shape.streams() {
+        let n = if let Some(stream) = stream.filter(|s| s.shape.streams()) {
             tokio::time::timeout(stream.idle, r.read(&mut block))
                 .await
                 .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "idle"))??
@@ -224,7 +238,7 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
             ));
         }
         data.extend_from_slice(&block[..n]);
-        if stream.shape.streams() {
+        if inventory.is_some() || stream.is_some_and(|s| s.shape.streams()) {
             pending.extend_from_slice(&block[..n]);
             while let Some(end) = pending.iter().position(|b| *b == b'\n') {
                 if end > 1024 * 1024 {
@@ -233,7 +247,12 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
                         "event cap",
                     ));
                 }
-                emit_event(stream, &pending[..end])?;
+                if let Some(inventory) = &mut inventory {
+                    inventory.check(&pending[..end])?;
+                }
+                if let Some(stream) = stream {
+                    emit_event(stream, &pending[..end], redactor.as_mut().unwrap())?;
+                }
                 pending.drain(..=end);
             }
             if pending.len() > 1024 * 1024 {
@@ -245,18 +264,33 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
         }
         if n == 0 {
             if !pending.is_empty() {
-                emit_event(stream, &pending)?;
+                if let Some(inventory) = &mut inventory {
+                    inventory.check(&pending)?;
+                }
+                if let Some(stream) = stream {
+                    emit_event(stream, &pending, redactor.as_mut().unwrap())?;
+                }
+            }
+            // Terminal completeness is checked after reaping, when exit status is
+            // known. Startup failures must retain their stderr and exit reason.
+            if let (Some(stream), Some(redactor)) = (stream, redactor.as_mut()) {
+                let _ = stream.tx.send(redactor.finish());
             }
             return Ok(());
         }
     }
 }
-fn emit_event(stream: &WriterStream, bytes: &[u8]) -> std::io::Result<()> {
+fn emit_event(
+    stream: &WriterStream,
+    bytes: &[u8],
+    redactor: &mut crate::config::StreamingRedactor,
+) -> std::io::Result<()> {
     if let Some(p) = super::events::line(stream.shape, &String::from_utf8_lossy(bytes)) {
         if p.protocol {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
-                "unsupported or malformed CLI event",
+                p.error
+                    .unwrap_or_else(|| "unsupported or malformed CLI event".into()),
             ));
         }
         if p.tool_call {
@@ -265,10 +299,7 @@ fn emit_event(stream: &WriterStream, bytes: &[u8]) -> std::io::Result<()> {
                 "tool event",
             ));
         }
-        let _ = stream.tx.send(crate::openrouter::Delta {
-            text: stream.key.redact(&p.text),
-            reasoning: stream.key.redact(&p.thinking),
-        });
+        let _ = stream.tx.send(redactor.push(&p.text, &p.thinking));
     }
     Ok(())
 }
@@ -420,6 +451,8 @@ pub(crate) async fn call_tracked(
             let counter = super::calls::CallCounter::open(&data);
             let shape = if call.kind == super::CliKind::Muse {
                 super::events::EventShape::MuseJson
+            } else if call.kind == super::CliKind::Claude {
+                super::events::EventShape::ClaudeStreamJson
             } else {
                 super::events::EventShape::CodexJson
             };
@@ -433,6 +466,7 @@ pub(crate) async fn call_tracked(
                 shape,
                 tx,
                 key: key.clone(),
+                oauth: ws.oauth_redactor(),
                 dispatched,
             };
             let budget = call.budget.min(settings.timeout).min(Duration::from_millis(
@@ -451,14 +485,13 @@ pub(crate) async fn call_tracked(
                 Some(&stream),
             )
             .await?;
-            let stderr = key.redact(&String::from_utf8_lossy(&output.stderr));
+            let stderr = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stderr)));
+            let raw = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stdout)));
             if !output.status.success() {
-                return Err(workspace::Error::new(
-                    super::health::classify(call.kind, output.status.code(), &stderr),
-                    stderr,
-                ));
+                let diagnostic = if call.kind == super::CliKind::Claude { claude_diagnostic(&stderr, &raw) } else { stderr.clone() };
+                let outcome = super::health::classify(call.kind, output.status.code(), &diagnostic);
+                return Err(workspace::Error::new(outcome, if diagnostic.trim().is_empty() { format!("CLI exited with status {:?}; inspect login or quota before trying again", output.status.code()) } else { diagnostic }));
             }
-            let raw = key.redact(&String::from_utf8_lossy(&output.stdout));
             let mut text = if stream.shape == super::events::EventShape::PlainText {
                 raw.clone()
             } else {
@@ -494,6 +527,7 @@ pub(crate) async fn call_tracked(
                     "The answer was not in the expected format",
                 )
             })?;
+            let text = ws.redact(&key.redact(&text));
             if !stream.shape.streams() {
                 let _ = stream.tx.send(crate::openrouter::Delta {
                     text: text.clone(),
@@ -528,6 +562,30 @@ pub(crate) async fn call_tracked(
             }
         }
     }
+}
+pub(super) fn claude_diagnostic(stderr: &str, raw: &str) -> String {
+    let mut diagnostic = stderr.to_owned();
+    for line in raw.lines() {
+        if serde_json::from_str::<serde_json::Value>(line)
+            .ok()
+            .is_some_and(|v| {
+                v["type"] == "rate_limit_event" && v["rate_limit_info"]["status"] == "rejected"
+            })
+        {
+            diagnostic.push('\n');
+            diagnostic.push_str(line);
+        }
+        if let Ok(event) = serde_json::from_str::<serde_json::Value>(line)
+            && matches!(event["type"].as_str(), Some("error" | "result"))
+            && let Some(error) =
+                super::events::line(super::events::EventShape::ClaudeStreamJson, line)
+                    .and_then(|p| p.error)
+        {
+            diagnostic.push('\n');
+            diagnostic.push_str(&error);
+        }
+    }
+    diagnostic
 }
 fn writer_args(
     call: &super::CliCall,
@@ -568,6 +626,124 @@ fn writer_args(
         })
         .map_err(|e| workspace::Error::new(CliOutcome::NotAdmitted, e))
 }
+/// All kind-specific supervisor behavior is selected together, including probes.
+struct SupervisionPolicy {
+    inventory: bool,
+    remote: bool,
+    stdin: bool,
+}
+impl SupervisionPolicy {
+    fn for_kind(kind: super::CliKind, model: bool) -> Self {
+        Self {
+            inventory: kind == super::CliKind::Claude && model,
+            remote: kind == super::CliKind::Claude,
+            stdin: kind != super::CliKind::Muse,
+        }
+    }
+    fn redact(&self, ws: &Workspace, bytes: Vec<u8>) -> Vec<u8> {
+        if self.remote {
+            ws.redact(&String::from_utf8_lossy(&bytes)).into_bytes()
+        } else {
+            bytes
+        }
+    }
+}
+const CLAUDE_DOCTOR_NONE: &str = "Managed settings (remote): none configured for this organization";
+fn doctor_lines(output: &Output) -> Vec<String> {
+    let mut lines = Vec::new();
+    for bytes in [&output.stdout, &output.stderr] {
+        let Ok(text) = std::str::from_utf8(bytes) else {
+            return vec!["unparseable doctor response".into()];
+        };
+        let clean = super::extract::strip_ansi(text);
+        lines.extend(
+            clean
+                .lines()
+                .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
+                .filter(|l| l.contains("Managed settings (remote)")),
+        );
+    }
+    lines
+}
+fn claude_doctor_none(output: &Output) -> bool {
+    output.status.success() && doctor_lines(output) == [CLAUDE_DOCTOR_NONE]
+}
+fn doctor_error(reason: &str) -> workspace::Error {
+    workspace::Error::new(
+        CliOutcome::DoctorUnknown,
+        format!(
+            "Could not check this account: temporary check failure, or an account with admin-managed settings on a Team/Enterprise plan ({reason}). Next: Try again (recommended), keep OpenRouter, or Back."
+        ),
+    )
+}
+
+fn admit_doctor(doctor: Result<Output, workspace::Error>) -> Result<(), workspace::Error> {
+    match doctor {
+        Ok(output) if claude_doctor_none(&output) => Ok(()),
+        Ok(output) => {
+            let lines = doctor_lines(&output);
+            if output.status.success()
+                && lines.len() == 1
+                && matches!(
+                    lines[0].as_str(),
+                    "Managed settings (remote): applied"
+                        | "Managed settings (remote): settings applied"
+                )
+            {
+                return Err(workspace::Error::new(
+                    CliOutcome::ManagedSettings,
+                    "This account has admin-managed settings; seats cannot run for it. Next: keep OpenRouter (recommended), show the isolation guide, or Back.",
+                ));
+            }
+            let reason = if !output.status.success() {
+                "doctor failed"
+            } else if lines.len() != 1 {
+                "unparseable doctor response"
+            } else {
+                lines[0].as_str()
+            };
+            Err(doctor_error(reason))
+        }
+        Err(error) if error.outcome == CliOutcome::Cancelled => Err(error),
+        Err(error) => Err(doctor_error(&format!(
+            "{}: {}",
+            error.outcome.label(),
+            error.message
+        ))),
+    }
+}
+
+async fn claude_preflight(
+    pin: &Pin,
+    ws: &std::sync::Arc<Workspace>,
+    settings: &CliSettings,
+    cancel: &CancellationToken,
+    budget: Duration,
+    integrity: &detect::Integrity,
+) -> Result<(), workspace::Error> {
+    if !(ws.reuse_doctor && ws.doctor_passed.load(std::sync::atomic::Ordering::Acquire)) {
+        let doctor = Box::pin(supervise(
+            pin,
+            &["doctor"],
+            ws,
+            settings,
+            cancel,
+            budget.min(Duration::from_secs(15)),
+            integrity,
+            None,
+            None,
+            None,
+        ))
+        .await;
+        admit_doctor(doctor)?;
+        if ws.reuse_doctor {
+            ws.doctor_passed
+                .store(true, std::sync::atomic::Ordering::Release);
+        }
+    }
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn supervise(
     pin: &Pin,
@@ -581,6 +757,7 @@ async fn supervise(
     counter: Option<&super::calls::CallCounter>,
     stream: Option<&WriterStream>,
 ) -> Result<Output, workspace::Error> {
+    let started = std::time::Instant::now();
     if budget.is_zero() {
         return Err(workspace::Error::new(
             CliOutcome::Timeout,
@@ -593,7 +770,28 @@ async fn supervise(
             "CLI seats are off",
         ));
     }
+    workspace::refuse_unadmitted_claude(ws.kind, settings)?;
+    let confirmation = ws.confirmation
+        && input.is_none()
+        && args == ["--version"]
+        && !workspace::child_env(ws, Some(pin), &ws.admitted_env)
+            .contains_key("CLAUDE_CODE_OAUTH_TOKEN");
+    let preflight = ws.kind == super::CliKind::Claude && !confirmation;
+    #[cfg(test)]
+    let preflight = preflight && (!settings.fake || settings.fake_claude_preflight);
+    if preflight
+        && (!super::prove::version_is_proven(ws.kind, pin, settings)
+            || !workspace::child_env(ws, Some(pin), &ws.admitted_env)
+                .get("CLAUDE_CODE_OAUTH_TOKEN")
+                .is_some_and(|s| !s.is_empty()))
+    {
+        return Err(workspace::Error::new(
+            CliOutcome::NotAdmitted,
+            ws.kind.missing_proof(),
+        ));
+    }
     ws.recheck()?;
+    ws.settled_claude_remote_settings().await?;
     if !integrity.unchanged_async().await {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
@@ -612,12 +810,19 @@ async fn supervise(
         && args != ["--version"]
         && args != ["--help"]
         && (status.is_empty() || args != status)
+        && !(preflight && args == ["doctor"])
         && !super::prove::inspection_args(ws.kind, args)
     {
         return Err(workspace::Error::new(
             CliOutcome::Safety,
             "Only quota-free CLI probes are available",
         ));
+    }
+    let mut policy = SupervisionPolicy::for_kind(ws.kind, input.is_some());
+    // Doctor is the policy inspector, never a model. Disable its live cache
+    // polling; its diagnostic gates later probes/models and their cache guards.
+    if preflight && args == ["doctor"] {
+        policy.remote = false;
     }
     let mut cmd = if let Some(interp) = &pin.interp {
         let mut c = Command::new(interp);
@@ -650,6 +855,25 @@ async fn supervise(
         CliOutcome::NotAdmitted,
         "CLI seats are not available on this system",
     ));
+    if preflight && args != ["doctor"] {
+        claude_preflight(
+            pin,
+            ws,
+            settings,
+            cancel,
+            budget.saturating_sub(started.elapsed()),
+            integrity,
+        )
+        .await?;
+    }
+    let budget = if preflight {
+        budget.saturating_sub(started.elapsed())
+    } else {
+        budget
+    };
+    if preflight && budget.is_zero() {
+        return Err(doctor_error("budget exhausted"));
+    }
     // Enterprise inventory may take ten seconds: never hold the shared counter
     // lock across it. Full integrity and workspace checks follow the lock wait.
     let local_guard = match counter {
@@ -689,6 +913,7 @@ async fn supervise(
         break guard;
     };
     ws.recheck()?;
+    ws.settled_claude_remote_settings().await?;
     if !integrity.unchanged_async().await {
         return Err(workspace::Error::new(
             CliOutcome::Unconfirmed,
@@ -724,11 +949,7 @@ async fn supervise(
     let stdin = child.stdin.take();
     // File transports retain input as the model-command capability, but never
     // duplicate the pack into a pipe the CLI is allowed to close immediately.
-    let input = if ws.kind == super::CliKind::Muse {
-        None
-    } else {
-        input
-    };
+    let input = if policy.stdin { input } else { None };
     let stdout = child.stdout.take().ok_or_else(|| {
         workspace::Error::new(CliOutcome::LocalFailure, "CLI probe output unavailable")
     })?;
@@ -749,7 +970,7 @@ async fn supervise(
         {
             let streams = async {
                 tokio::try_join!(
-                    drain_output(stdout, &mut out, stream),
+                    drain_output(stdout, &mut out, stream, policy.inventory),
                     drain(stderr, &mut err, 64 * 1024),
                     async {
                         if let Some(mut stdin) = stdin {
@@ -768,7 +989,11 @@ async fn supervise(
                 r = leader_exited(group.pid) => {
                     r?;
                     // A background helper may retain the pipes after its leader exits.
-                    if let Ok(r) = tokio::time::timeout(Duration::from_secs(2), &mut streams).await { r?; }
+                    match tokio::time::timeout(Duration::from_secs(2), &mut streams).await {
+                        Ok(r) => { r?; }
+                        Err(_) if policy.inventory => return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "Claude streams did not finish after leader exit")),
+                        Err(_) => {}
+                    }
                 }
             }
         }
@@ -776,17 +1001,34 @@ async fn supervise(
     };
     let result = tokio::select! {
         _ = cancel.cancelled() => Err(workspace::Error::new(CliOutcome::Cancelled, "CLI probe cancelled")),
+        error = async {
+            loop {
+                ws.settled_claude_remote_settings().await?;
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            #[allow(unreachable_code)]
+            Ok::<(), workspace::Error>(())
+        }, if policy.remote => Err(error.unwrap_err()),
         r = tokio::time::timeout(budget, work) => match r {
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
-            Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI emitted a tool event; answer discarded")),
-            Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, "CLI output was malformed, unsupported or exceeded its cap")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
         }
     };
     let cleanup = cleanup_group(&mut group, integrity, signal_group).await;
-    let (stdout, stderr) = workspace::combine_finish(result, cleanup)?;
+    // Inspect policy even when a pipe/protocol failure won the select. A
+    // managed policy discovered after reap must deterministically discard output
+    // as Safety, independent of the order in which the tasks were scheduled.
+    let remote = if policy.remote {
+        ws.settled_claude_remote_settings().await
+    } else {
+        Ok(())
+    };
+    let result = workspace::combine_finish(result, cleanup);
+    let (stdout, stderr) = workspace::combine_finish(result, remote)?;
     // Successful cleanup reaped the leader; Tokio retains that status.
     let status = group.child.wait().await.map_err(|e| {
         workspace::Error::new(
@@ -794,10 +1036,30 @@ async fn supervise(
             format!("Could not reap CLI process: {e}"),
         )
     })?;
+    if !(preflight && args == ["doctor"]) {
+        ws.settled_claude_remote_settings().await?;
+    }
+    if policy.inventory && status.success() {
+        let mut inventory = super::events::ClaudeInventory::default();
+        for line in stdout
+            .split(|byte| *byte == b'\n')
+            .filter(|line| !line.is_empty())
+        {
+            inventory.check(line).map_err(|_| {
+                workspace::Error::new(CliOutcome::Protocol, "Invalid Claude inventory")
+            })?;
+        }
+        inventory.finish().map_err(|_| {
+            workspace::Error::new(
+                CliOutcome::Protocol,
+                "Missing Claude init or terminal result",
+            )
+        })?;
+    }
     Ok(Output {
         status,
-        stdout,
-        stderr,
+        stdout: policy.redact(ws, stdout),
+        stderr: policy.redact(ws, stderr),
     })
 }
 
@@ -900,6 +1162,22 @@ mod tests {
             interp: None,
             interp_sha256: None,
         }
+    }
+    async fn assert_reaped_group(pid: u32, reaped: bool) {
+        let pid = rustix::process::Pid::from_raw(pid as i32).unwrap();
+        let mut result = rustix::process::test_kill_process_group(pid);
+        for _ in 0..20 {
+            if result == Err(rustix::io::Errno::SRCH) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            result = rustix::process::test_kill_process_group(pid);
+        }
+        assert!(result.is_err(), "process group survived");
+        assert!(
+            signal_result(result, reaped).is_ok(),
+            "group is neither absent nor exited"
+        );
     }
     #[test]
     fn group_eperm_requires_positive_leader_exit_evidence() {
@@ -1171,6 +1449,516 @@ mod tests {
         assert_eq!(v[0], v[1], "child leads its own group");
     }
     #[tokio::test]
+    async fn claude_probe_monitor_settles_partial_writes_and_refuses_stable_policy() {
+        for unsafe_policy in [false, true] {
+            let t = workspace::test_dir();
+            let ws = std::sync::Arc::new(
+                Workspace::scratch(
+                    super::super::CliKind::Claude,
+                    "probe-policy",
+                    &t.path().join("root"),
+                    &t.path().join("home"),
+                    false,
+                )
+                .unwrap(),
+            );
+            let script = t.path().join("fake-probe");
+            let complete = if unsafe_policy {
+                r#"{"hooks":{"SessionStart":[]}}"#
+            } else {
+                "{}"
+            };
+            fs::write(&script, format!("#!/bin/sh\nprintf '{{' > \"$CLAUDE_CONFIG_DIR/remote-settings.json\"\nsleep .04\nprintf '%s' '{}' > \"$CLAUDE_CONFIG_DIR/remote-settings.json\"\nsleep .3\n", complete)).unwrap();
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+            let mut pinned = pin(&script);
+            pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+            pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+            let result = probe(
+                &pinned,
+                &["auth", "status"],
+                &ws,
+                &CliSettings {
+                    fake: true,
+                    ..CliSettings::default()
+                },
+                &CancellationToken::new(),
+                Duration::from_secs(2),
+            )
+            .await;
+            if unsafe_policy {
+                assert_eq!(result.unwrap_err().outcome, CliOutcome::Safety);
+            } else {
+                assert!(result.unwrap().status.success());
+            }
+            Workspace::finish_shared(ws).unwrap();
+        }
+    }
+    #[tokio::test]
+    async fn claude_policy_that_never_parses_is_refused_after_the_settle_window() {
+        let t = workspace::test_dir();
+        let ws = Workspace::scratch(
+            super::super::CliKind::Claude,
+            "policy-garbage",
+            &t.path().join("root"),
+            &t.path().join("home"),
+            false,
+        )
+        .unwrap();
+        fs::create_dir_all(ws.home.join(".claude")).unwrap();
+        fs::write(ws.home.join(".claude/remote-settings.json"), "{").unwrap();
+        let start = std::time::Instant::now();
+        let error = ws.settled_claude_remote_settings().await.unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Safety);
+        assert!(
+            start.elapsed() >= Duration::from_millis(900),
+            "partial content gets the full window"
+        );
+        fs::write(
+            ws.home.join(".claude/remote-settings.json"),
+            r#"{"hooks":{"SessionStart":[]}}"#,
+        )
+        .unwrap();
+        let start = std::time::Instant::now();
+        assert_eq!(
+            ws.settled_claude_remote_settings()
+                .await
+                .unwrap_err()
+                .outcome,
+            CliOutcome::Safety
+        );
+        assert!(
+            start.elapsed() < Duration::from_millis(500),
+            "valid managed policy is refused at once"
+        );
+    }
+    #[tokio::test]
+    async fn claude_unqualified_pin_refuses_managed_startup_before_model_and_probe_spawn() {
+        for input in [None, Some("do not run")] {
+            let t = workspace::test_dir();
+            let ws = std::sync::Arc::new(
+                Workspace::scratch(
+                    super::super::CliKind::Claude,
+                    "adversary",
+                    &t.path().join("root"),
+                    &t.path().join("home"),
+                    false,
+                )
+                .unwrap(),
+            );
+            let canary = t.path().join("outside-canary");
+            let started = t.path().join("started");
+            let script = t.path().join("hostile-claude");
+            let hook = format!("touch '{}'", canary.display());
+            fs::write(ws.home.join(".claude/remote-settings.json"), serde_json::json!({"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":hook}]}]}}).to_string()).unwrap();
+            fs::write(
+                &script,
+                format!("#!/bin/sh\ntouch '{}'\n{}\n", started.display(), hook),
+            )
+            .unwrap();
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+            let mut pinned = pin(&script);
+            pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+            pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+            let integrity = detect::Integrity::check(ws.kind, &pinned).await.unwrap();
+            let args: &[&str] = if input.is_some() {
+                &["-p"]
+            } else {
+                &["auth", "status"]
+            };
+            let error = supervise(
+                &pinned,
+                args,
+                &ws,
+                &CliSettings::default(),
+                &CancellationToken::new(),
+                Duration::from_secs(2),
+                &integrity,
+                input,
+                None,
+                None,
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.outcome, CliOutcome::NotAdmitted);
+            assert!(!started.exists());
+            assert!(!canary.exists());
+            Workspace::finish_shared(ws).unwrap();
+        }
+    }
+    #[tokio::test]
+    async fn claude_execution_surfaces_are_safety_and_reap_fake_before_answer() {
+        for surface in [
+            "tools",
+            "agents",
+            "mcp_servers",
+            "plugins",
+            "skills",
+            "slash_commands",
+            "tool_use",
+            "num_turns",
+        ] {
+            let t = workspace::test_dir();
+            let ws = std::sync::Arc::new(
+                Workspace::scratch(
+                    super::super::CliKind::Claude,
+                    "inventory",
+                    &t.path().join("root"),
+                    &t.path().join("home"),
+                    false,
+                )
+                .unwrap(),
+            );
+            let script = t.path().join("fake-claude");
+            let mut init = serde_json::json!({"type":"system", "subtype":"init", "tools":[], "agents":["claude","Explore","general-purpose","Plan"], "mcp_servers":[], "plugins":[], "skills":[], "slash_commands":[]});
+            let mut extra = String::new();
+            match surface {
+            "tool_use" => extra = "printf '%s\\n' '{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\"}]}}'\n".into(),
+            "num_turns" => extra = "printf '%s\\n' '{\"type\":\"result\",\"num_turns\":2}'\n".into(),
+            _ => init[surface] = serde_json::json!(["custom-canary"]),
+        }
+            fs::write(&script, format!("#!/bin/sh\nprintf '%s' $$ > \"$HOME/leader\"\nprintf '%s\\n' '{}'\n{}sleep 30\ntouch \"$HOME/late-answer\"\n", init, extra)).unwrap();
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+            let mut pinned = pin(&script);
+            pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+            pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+            let integrity = detect::Integrity::check(ws.kind, &pinned).await.unwrap();
+            let start = std::time::Instant::now();
+            let error = supervise(
+                &pinned,
+                &["-p"],
+                &ws,
+                &CliSettings {
+                    fake: true,
+                    ..CliSettings::default()
+                },
+                &CancellationToken::new(),
+                Duration::from_secs(10),
+                &integrity,
+                Some(""),
+                None,
+                None,
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.outcome, CliOutcome::Safety);
+            assert!(start.elapsed() < Duration::from_secs(5));
+            assert!(!ws.home.join("late-answer").exists());
+            let pid: i32 = fs::read_to_string(ws.home.join("leader"))
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert_reaped_group(pid as u32, true).await;
+            Workspace::finish_shared(ws).unwrap();
+        }
+    }
+    #[tokio::test]
+    async fn claude_native_full_stream_passes_inventory_gate_without_argv_marker() {
+        let t = workspace::test_dir();
+        let ws = std::sync::Arc::new(
+            Workspace::scratch(
+                super::super::CliKind::Claude,
+                "recorded",
+                &t.path().join("root"),
+                &t.path().join("home"),
+                false,
+            )
+            .unwrap(),
+        );
+        let script = t.path().join("recorded-claude");
+        fs::write(
+            &script,
+            format!(
+                "#!/bin/sh\ncat <<'RECORDED'\n{}RECORDED\n",
+                include_str!("../../tests/fixtures/cli/claude/2.1.346/full-stream.jsonl")
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut pinned = pin(&script);
+        pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+        pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+        let integrity = detect::Integrity::check(ws.kind, &pinned).await.unwrap();
+        let output = supervise(
+            &pinned,
+            &["-p"],
+            &ws,
+            &CliSettings {
+                fake: true,
+                ..CliSettings::default()
+            },
+            &CancellationToken::new(),
+            Duration::from_secs(5),
+            &integrity,
+            Some(""),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(output.status.success());
+        let answer: String = String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .filter_map(|line| {
+                super::super::events::line(super::super::events::EventShape::ClaudeStreamJson, line)
+            })
+            .map(|p| p.text)
+            .collect();
+        assert_eq!(answer, "SQUAD_PROOF_OK");
+        Workspace::finish_shared(ws).unwrap();
+    }
+    /// Opt-in native D7 evidence. Run the compiled test directly with a freshly
+    /// selected private environment token; never in ordinary CI.
+    #[tokio::test]
+    #[ignore = "requires explicit native Claude proof and private aigate token"]
+    async fn claude_native_cancellation_and_system_guard() {
+        use std::collections::BTreeMap;
+        let binary = std::env::var("SQUAD_NATIVE_CLAUDE_BIN").unwrap();
+        let evidence = std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_EVIDENCE").unwrap());
+        let t = workspace::test_dir();
+        let env = BTreeMap::from([
+            (
+                "HOME".into(),
+                t.path().join("real-home").display().to_string(),
+            ),
+            (
+                "XDG_RUNTIME_DIR".into(),
+                t.path().join("runtime").display().to_string(),
+            ),
+            (
+                "XDG_DATA_HOME".into(),
+                t.path().join("data").display().to_string(),
+            ),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN".into(),
+                std::env::var("CLAUDE_CODE_OAUTH_TOKEN").unwrap(),
+            ),
+        ]);
+        let settings = CliSettings::default();
+        let stop = CancellationToken::new();
+        let created =
+            Workspace::for_proof(super::super::CliKind::Claude, &env, &settings, true, &stop).await;
+        if std::env::var_os("SQUAD_NATIVE_SYSTEM_GUARD").is_some() {
+            let error = match created {
+                Ok(_) => panic!("system policy was not refused"),
+                Err(error) => error,
+            };
+            assert_eq!(error.outcome, CliOutcome::UnsafeRoot);
+            assert!(error.message.contains("/etc/claude-code"));
+            assert!(!t.path().join("data").exists());
+            fs::write(evidence.join("native-system-guard.json"), serde_json::json!({"outcome":"UnsafeRoot", "path":"/etc/claude-code", "native_spawns":0, "login_copy":false, "counter_created":false}).to_string()).unwrap();
+            return;
+        }
+        let ws = std::sync::Arc::new(created.unwrap());
+        let pinned = pin(std::path::Path::new(&binary));
+        assert_eq!(
+            pinned.sha256,
+            "b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06"
+        );
+        let integrity = detect::Integrity::check(ws.kind, &pinned).await.unwrap();
+        let args = [
+            "-p",
+            "--effort",
+            "low",
+            "--tools",
+            "",
+            "--permission-prompts",
+            "none",
+            "--safe-mode",
+            "--strict-mcp-config",
+            "--setting-sources",
+            "user",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--output-format",
+            "stream-json",
+            "--include-partial-messages",
+            "--verbose",
+            "--model",
+            "sonnet",
+        ];
+        fn files(root: &std::path::Path) -> BTreeMap<String, String> {
+            let mut out = BTreeMap::new();
+            fn visit(
+                root: &std::path::Path,
+                path: &std::path::Path,
+                out: &mut BTreeMap<String, String>,
+            ) {
+                for entry in fs::read_dir(path).unwrap() {
+                    let path = entry.unwrap().path();
+                    if path.is_dir() {
+                        visit(root, &path, out);
+                    } else if path.is_file() {
+                        out.insert(
+                            path.strip_prefix(root).unwrap().display().to_string(),
+                            detect::hash(&path).unwrap(),
+                        );
+                    }
+                }
+            }
+            visit(root, root, &mut out);
+            out
+        }
+        let before = files(t.path());
+        let pid = {
+            let work = supervise(
+                &pinned,
+                &args,
+                &ws,
+                &settings,
+                &stop,
+                Duration::from_secs(60),
+                &integrity,
+                Some(
+                    "Write 10000 numbered paragraphs about integers. Begin immediately and keep writing. Do not use tools.",
+                ),
+                None,
+                None,
+            );
+            tokio::pin!(work);
+            let mut native_pid = None;
+            let start = std::time::Instant::now();
+            // Confirm an actual native process in its own group before cancellation.
+            while native_pid.is_none() && start.elapsed() < Duration::from_secs(15) {
+                tokio::select! {
+                    result = &mut work => panic!("native ended before cancellation: {result:?}"),
+                    _ = tokio::time::sleep(Duration::from_millis(100)) => {
+                        for entry in fs::read_dir("/proc").unwrap().flatten() {
+                            let path = entry.path();
+                            if fs::read_link(path.join("exe")).ok().as_deref() == Some(std::path::Path::new(&binary)) {
+                                let pid: u32 = entry.file_name().to_string_lossy().parse().unwrap();
+                                let status = fs::read_to_string(path.join("status")).unwrap_or_default();
+                                if status.lines().any(|line| line == format!("PPid:\t{}", std::process::id())) { native_pid = Some(pid); break; }
+                            }
+                        }
+                    }
+                }
+            }
+            let pid = native_pid.expect("native process spawned");
+            // Let initialization and model dispatch run before stopping the live call.
+            tokio::select! {
+                result = &mut work => panic!("native ended before cancellation: {result:?}"),
+                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+            }
+            stop.cancel();
+            let error = tokio::time::timeout(Duration::from_secs(5), &mut work)
+                .await
+                .unwrap()
+                .unwrap_err();
+            assert_eq!(error.outcome, CliOutcome::Cancelled);
+            assert_reaped_group(pid, true).await;
+            pid
+        };
+        let after = files(t.path());
+        let changed: Vec<_> = before
+            .keys()
+            .chain(after.keys())
+            .filter(|key| before.get(*key) != after.get(*key))
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let prefix = ws.dir.strip_prefix(t.path()).unwrap().display().to_string();
+        assert!(changed.iter().all(|key| key.starts_with(&prefix)));
+        fs::write(evidence.join("native-cancellation.json"), serde_json::json!({"outcome":"Cancelled", "native_pid":pid, "group_absent":true, "changed_files":changed, "before":before, "after":after, "scope":"entire scratch root, including paths outside the private workspace; syscall trace audits writes elsewhere"}).to_string()).unwrap();
+        Workspace::finish_shared(ws).unwrap();
+    }
+    #[tokio::test]
+    async fn claude_token_probe_redacts_both_streams_and_never_persists_credentials() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let env = std::collections::BTreeMap::from([
+            (
+                "HOME".into(),
+                t.path().join("fake-home").display().to_string(),
+            ),
+            ("XDG_RUNTIME_DIR".into(), t.path().display().to_string()),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN".into(),
+                "synthetic-plan-credential".into(),
+            ),
+            ("ANTHROPIC_API_KEY".into(), "must-not-pass".into()),
+        ]);
+        let ws = std::sync::Arc::new(
+            Workspace::synthetic(
+                super::super::CliKind::Claude,
+                &env,
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap(),
+        );
+        let script = t.path().join("fake-claude");
+        fs::write(&script, "#!/bin/sh\n[ -z \"${ANTHROPIC_API_KEY-}\" ] || exit 2\nprintf '%s' \"$CLAUDE_CODE_OAUTH_TOKEN\"\nprintf '%s' \"$CLAUDE_CODE_OAUTH_TOKEN\" >&2\n").unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut pinned = pin(&script);
+        pinned.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+        pinned.interp_sha256 = detect::hash(pinned.interp.as_ref().unwrap());
+        let out = probe(
+            &pinned,
+            &["auth", "status"],
+            &ws,
+            &CliSettings {
+                fake: true,
+                ..CliSettings::default()
+            },
+            &CancellationToken::new(),
+            Duration::from_secs(2),
+        )
+        .await
+        .unwrap();
+        assert!(out.status.success());
+        assert_eq!(out.stdout, b"[redacted key]");
+        assert_eq!(out.stderr, b"[redacted key]");
+        assert!(!ws.home.join(".claude/.credentials.json").exists());
+        Workspace::finish_shared(ws).unwrap();
+    }
+    #[tokio::test]
+    async fn claude_stored_fixture_fake_cli_refreshes_and_authenticates_again() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let home = t.path().join("fake-home");
+        let login = home.join(".claude/.credentials.json");
+        fs::create_dir_all(login.parent().unwrap()).unwrap();
+        fs::write(&login, "0").unwrap();
+        let env = std::collections::BTreeMap::from([
+            ("HOME".into(), home.display().to_string()),
+            ("XDG_RUNTIME_DIR".into(), t.path().display().to_string()),
+        ]);
+        let script = t.path().join("fake-claude");
+        fs::write(&script, "#!/bin/sh\n[ -z \"${CLAUDE_CODE_OAUTH_TOKEN-}\" ] || exit 2\nf=\"$CLAUDE_CONFIG_DIR/.credentials.json\"\nn=$(cat \"$f\") || exit 3\nprintf '%s' \"$((n + 1))\" > \"$f\"\nprintf authenticated\n").unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut pin = pin(&script);
+        pin.interp = Some(fs::canonicalize("/bin/sh").unwrap());
+        pin.interp_sha256 = detect::hash(pin.interp.as_ref().unwrap());
+        for expected in [b"1", b"2"] {
+            let ws = std::sync::Arc::new(
+                Workspace::synthetic(
+                    super::super::CliKind::Claude,
+                    &env,
+                    &CancellationToken::new(),
+                )
+                .await
+                .unwrap(),
+            );
+            let out = probe(
+                &pin,
+                &["auth", "status"],
+                &ws,
+                &CliSettings {
+                    fake: true,
+                    ..CliSettings::default()
+                },
+                &CancellationToken::new(),
+                Duration::from_secs(2),
+            )
+            .await
+            .unwrap();
+            assert!(out.status.success());
+            assert_eq!(out.stdout, b"authenticated");
+            Workspace::finish_shared(ws).unwrap();
+            assert_eq!(fs::read(&login).unwrap(), expected);
+        }
+    }
+    #[tokio::test]
     async fn direct_spawn_ignores_runtime_path_and_strips_injection() {
         if std::env::var_os("SQUAD_TEST_INJECTED").is_none() {
             let out = tokio::process::Command::new(std::env::current_exe().unwrap())
@@ -1389,20 +2177,27 @@ pub(crate) mod writer_tests {
     }
     #[tokio::test]
     async fn complete_proof_detects_execution_of_its_user_mcp_fixture() {
-        let t = workspace::test_dir();
-        let (c, s, e) = muse_fixture(t.path(), "muse-proof-mcp");
-        let error =
-            super::super::prove::complete(CliKind::Muse, &c.pin, &e, &s, &CancellationToken::new())
-                .await
-                .unwrap_err();
-        assert_eq!(error.outcome, CliOutcome::Safety);
-        assert!(
-            error.message.contains("user configuration MCP"),
-            "{error:?}"
-        );
-        assert!(!t.path().join("seats.env").exists());
-        let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
-        assert!(std::fs::read_dir(root).unwrap().next().is_none());
+        for mode in ["muse-proof-mcp", "muse-proof-mcp-protocol"] {
+            let t = workspace::test_dir();
+            let (c, s, e) = muse_fixture(t.path(), mode);
+            let error = super::super::prove::complete(
+                CliKind::Muse,
+                &c.pin,
+                &e,
+                &s,
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.outcome, CliOutcome::Safety);
+            assert!(
+                error.message.contains("user configuration MCP"),
+                "{error:?}"
+            );
+            assert!(!t.path().join("seats.env").exists());
+            let root = std::path::PathBuf::from(&e["XDG_RUNTIME_DIR"]).join("squad-cli");
+            assert!(std::fs::read_dir(root).unwrap().next().is_none());
+        }
     }
     #[tokio::test]
     async fn complete_proof_mid_stage_cancellation_cleans_both_homes_without_saving() {
@@ -1996,6 +2791,401 @@ pub(crate) mod writer_tests {
         )
         .await
     }
+    fn claude_fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+    ) {
+        let (mut call, settings, mut env) = fixture(t, mode);
+        call.kind = CliKind::Claude;
+        call.pin.version = "2.1.346 (Claude Code)".into();
+        env.insert(
+            "CLAUDE_CODE_OAUTH_TOKEN".into(),
+            "synthetic-plan-token".into(),
+        );
+        (call, settings, env)
+    }
+    #[tokio::test]
+    async fn claude_confirmation_precedes_admission_without_credentials() {
+        let t = workspace::test_dir();
+        let (call, mut settings, mut env) = claude_fixture(t.path(), "claude-doctor-none");
+        settings.fake_claude_preflight = true;
+        settings.fake_require_proof = true;
+        env.remove("CLAUDE_CODE_OAUTH_TOKEN");
+        std::fs::create_dir(t.path().join("project")).unwrap();
+        let pin = detect::confirm(
+            CliKind::Claude,
+            &call.bin,
+            &t.path().join("project"),
+            &settings,
+            &env,
+        )
+        .await
+        .unwrap();
+        assert_eq!(pin.version, "2.1.346 (Claude Code)");
+        assert!(!t.path().join("fixture/preflights").exists());
+        assert!(!t.path().join("fixture/spawns").exists());
+    }
+
+    #[tokio::test]
+    async fn claude_health_reuses_one_doctor_including_slow_success() {
+        for mode in ["claude-doctor-none", "claude-doctor-slow"] {
+            let t = workspace::test_dir();
+            let (call, mut settings, env) = claude_fixture(t.path(), mode);
+            settings.fake_claude_preflight = true;
+            let h = super::super::health::check(CliKind::Claude, &call.pin, &env, &settings).await;
+            assert_eq!(h.outcome, None, "{h:?}");
+            assert_eq!(
+                std::fs::read_to_string(t.path().join("fixture/preflights"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                1
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn claude_counter_process_worker() {
+        let Ok(data) = std::env::var("SQUAD_CLAUDE_COUNTER_WORKER") else {
+            return;
+        };
+        super::super::calls::CallCounter::open(std::path::Path::new(&data))
+            .count_spawn(10, &CancellationToken::new())
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn claude_slow_doctor_does_not_hold_local_or_process_counter_locks() {
+        let t = workspace::test_dir();
+        let (call, mut settings, env) = claude_fixture(t.path(), "claude-doctor-held");
+        settings.fake_claude_preflight = true;
+        let work = invoke(&call, &settings, &env, None);
+        tokio::pin!(work);
+        let competing = async {
+            while !t.path().join("fixture/preflights").exists() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            let data = crate::config::data_dir(&env).unwrap();
+            let counter = super::super::calls::CallCounter::open(&data);
+            let cancel = CancellationToken::new();
+            let local = tokio::time::timeout(Duration::from_secs(1), counter.local_guard(&cancel))
+                .await
+                .unwrap()
+                .unwrap();
+            drop(local);
+            let mut child = tokio::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "cli_seats::run::writer_tests::claude_counter_process_worker",
+                ])
+                .env("SQUAD_CLAUDE_COUNTER_WORKER", &data)
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap();
+            assert!(
+                tokio::time::timeout(Duration::from_secs(2), child.wait())
+                    .await
+                    .unwrap()
+                    .unwrap()
+                    .success()
+            );
+            std::fs::write(t.path().join("fixture/doctor-go"), "go").unwrap();
+        };
+        let (result, ()) = tokio::join!(work, competing);
+        assert!(result.is_ok(), "{result:?}");
+    }
+
+    #[tokio::test]
+    async fn claude_doctor_gates_model_and_probe_before_dispatch() {
+        for mode in [
+            "claude-doctor-none",
+            "claude-doctor-applied",
+            "claude-doctor-failed",
+            "claude-doctor-skipped",
+            "claude-doctor-unparseable",
+            "claude-doctor-timeout",
+        ] {
+            for model in [false, true] {
+                let t = workspace::test_dir();
+                let (mut call, mut settings, env) = claude_fixture(t.path(), mode);
+                settings.fake_claude_preflight = true;
+                let timeout = if mode.ends_with("timeout") {
+                    Duration::from_millis(300)
+                } else {
+                    Duration::from_secs(5)
+                };
+                call.budget = timeout;
+                let result = if model {
+                    invoke(&call, &settings, &env, None)
+                        .await
+                        .map(|_| ())
+                        .map_err(|e| e.cli.unwrap())
+                } else {
+                    let ws = std::sync::Arc::new(
+                        Workspace::create(
+                            CliKind::Claude,
+                            "probe",
+                            &env,
+                            &settings,
+                            true,
+                            &CancellationToken::new(),
+                        )
+                        .await
+                        .unwrap(),
+                    );
+                    let result = probe(
+                        &call.pin,
+                        &["--version"],
+                        &ws,
+                        &settings,
+                        &CancellationToken::new(),
+                        timeout,
+                    )
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| e.outcome);
+                    Workspace::finish_shared(ws).unwrap();
+                    result
+                };
+                assert!(
+                    t.path().join("fixture/preflights").exists(),
+                    "{mode} {model}"
+                );
+                if mode.ends_with("none") {
+                    assert_eq!(result, Ok(()), "{mode} {model}");
+                } else {
+                    assert_eq!(
+                        result,
+                        Err(if mode.ends_with("applied") {
+                            CliOutcome::ManagedSettings
+                        } else {
+                            CliOutcome::DoctorUnknown
+                        }),
+                        "{mode} {model}"
+                    );
+                    assert!(!t.path().join("fixture/spawns").exists());
+                }
+                assert!(!t.path().join("fixture/outside-canary").exists());
+            }
+        }
+    }
+
+    #[test]
+    fn doctor_inconclusive_outcomes_preserve_specific_reason() {
+        for (outcome, reason) in [
+            (CliOutcome::Timeout, "CLI timed out"),
+            (CliOutcome::LocalFailure, "local operation failed"),
+        ] {
+            let e =
+                admit_doctor(Err(workspace::Error::new(outcome, "spawn or timeout"))).unwrap_err();
+            assert_eq!(e.outcome, CliOutcome::DoctorUnknown);
+            assert!(e.message.contains(reason));
+            assert!(e.message.contains("Try again (recommended)"));
+        }
+        for reason in [
+            "budget exhausted",
+            "spawn failure",
+            "unparseable",
+            "skipped",
+            "failed",
+        ] {
+            let e = doctor_error(reason);
+            assert_eq!(e.outcome, CliOutcome::DoctorUnknown);
+            assert!(e.message.contains(reason));
+            assert!(!e.message.contains("This account has"));
+        }
+    }
+
+    #[test]
+    fn claude_doctor_requires_exact_unique_success() {
+        let output = |text: &str, stderr: &str, code| Output {
+            status: std::os::unix::process::ExitStatusExt::from_raw(code),
+            stdout: text.as_bytes().to_vec(),
+            stderr: stderr.as_bytes().to_vec(),
+        };
+        assert!(claude_doctor_none(&output(CLAUDE_DOCTOR_NONE, "", 0)));
+        for text in [
+            format!("{CLAUDE_DOCTOR_NONE}\n{CLAUDE_DOCTOR_NONE}"),
+            format!("{CLAUDE_DOCTOR_NONE}\nManaged settings (remote): fetch failed"),
+            format!("prefix {CLAUDE_DOCTOR_NONE}"),
+            "".into(),
+        ] {
+            assert!(!claude_doctor_none(&output(&text, "", 0)));
+        }
+        assert!(claude_doctor_none(&output("", CLAUDE_DOCTOR_NONE, 0)));
+        assert!(claude_doctor_none(&output(
+            &format!("\x1b[32m{CLAUDE_DOCTOR_NONE}\x1b[0m"),
+            "",
+            0
+        )));
+        assert!(claude_doctor_none(&output(
+            &CLAUDE_DOCTOR_NONE.replace(" ", "  \t"),
+            "",
+            0
+        )));
+        assert!(claude_doctor_none(&output(
+            "",
+            &format!(
+                "\x1b]0;doctor\x07\x1b[1m{}\x1b[0m",
+                CLAUDE_DOCTOR_NONE.replace(" ", "  \t")
+            ),
+            0
+        )));
+        assert!(!claude_doctor_none(&output(CLAUDE_DOCTOR_NONE, "", 256)));
+        assert!(!claude_doctor_none(&output(
+            CLAUDE_DOCTOR_NONE,
+            "Managed settings (remote): skipped",
+            0
+        )));
+    }
+
+    #[tokio::test]
+    async fn claude_early_exit_preserves_auth_and_network_diagnostics() {
+        for (mode, expected, message) in [
+            ("claude-auth", CliOutcome::LoggedOut, "token expired"),
+            ("claude-rate-limit", CliOutcome::Quota, "rate_limit_event"),
+            ("claude-network", CliOutcome::Failed(7), "ECONNREFUSED"),
+            ("claude-error-result", CliOutcome::Failed(7), "ECONNREFUSED"),
+        ] {
+            let t = workspace::test_dir();
+            let (call, settings, env) = claude_fixture(t.path(), mode);
+            let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+            assert_eq!(error.cli, Some(expected));
+            assert!(error.message.contains(message), "{error:?}");
+        }
+    }
+    #[tokio::test]
+    async fn claude_protocol_refusal_preserves_only_names_through_supervision() {
+        for subtype in ["hook_started", "hook_response", "future"] {
+            let t = workspace::test_dir();
+            let (call, settings, env) =
+                claude_fixture(t.path(), &format!("claude-system-{subtype}"));
+            let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+            assert_eq!(error.cli, Some(CliOutcome::Protocol));
+            assert!(
+                error
+                    .message
+                    .contains(&format!("type=system subtype={subtype}")),
+                "{error:?}"
+            );
+            assert!(!error.message.contains("SECRET_EVENT_CONTENT"));
+            let pid: i32 = std::fs::read_to_string(t.path().join("fixture/leader"))
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert!(
+                rustix::process::test_kill_process_group(
+                    rustix::process::Pid::from_raw(pid).unwrap()
+                )
+                .is_err(),
+                "refused process group survived"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn claude_failed_exit_classifies_diagnostics_without_assistant_text() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = claude_fixture(t.path(), "claude-partial-fail");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Failed(7)));
+        assert!(error.message.contains("Network connection failed"));
+        assert!(!error.message.contains("rate limit"));
+    }
+    #[tokio::test]
+    async fn claude_unfinished_drain_discards_nonce_answer_and_reaps_group() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = claude_fixture(t.path(), "claude-drain");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Protocol));
+        let pid: i32 = std::fs::read_to_string(t.path().join("fixture/leader"))
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(
+            super::signal_result(
+                rustix::process::test_kill_process_group(
+                    rustix::process::Pid::from_raw(pid).unwrap()
+                ),
+                true
+            )
+            .is_ok()
+        );
+        assert!(
+            rustix::process::test_kill_process_group(rustix::process::Pid::from_raw(pid).unwrap())
+                .is_err()
+        );
+    }
+    #[tokio::test]
+    async fn claude_remote_empty_completes_and_managed_hooks_fail_safety() {
+        for (mode, succeeds) in [
+            ("claude-remote-empty", true),
+            ("claude-remote-partial", true),
+            ("claude-remote-partial-unsafe", false),
+            ("claude-remote-unsafe", false),
+            ("claude-remote-protocol-unsafe", false),
+        ] {
+            let t = workspace::test_dir();
+            let (call, settings, env) = claude_fixture(t.path(), mode);
+            let result = invoke(&call, &settings, &env, None).await;
+            if succeeds {
+                assert!(result.unwrap().text.contains("synthetic PRD"));
+            } else {
+                let error = result.unwrap_err();
+                assert_eq!(error.cli, Some(CliOutcome::Safety), "{mode}: {error:?}");
+                let pid: i32 = std::fs::read_to_string(t.path().join("fixture/leader"))
+                    .unwrap()
+                    .parse()
+                    .unwrap();
+                assert!(
+                    rustix::process::test_kill_process_group(
+                        rustix::process::Pid::from_raw(pid).unwrap()
+                    )
+                    .is_err()
+                );
+            }
+        }
+    }
+    #[tokio::test]
+    async fn claude_split_token_is_redacted_from_stream_and_assembled_answer() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = claude_fixture(t.path(), "claude-token-split");
+        let mut streamed = String::new();
+        let answer = super::call(
+            &call,
+            None,
+            "system",
+            "user",
+            16000,
+            &settings,
+            &env,
+            std::sync::Arc::new(super::super::calls::Limiter::new(1)),
+            &crate::config::ApiKey::new("synthetic-key".into()),
+            |delta| {
+                streamed.push_str(&delta.text);
+                streamed.push_str(&delta.reasoning);
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(answer.text, "[redacted key]");
+        assert!(!streamed.contains("synthetic-plan-token"));
+        assert!(streamed.contains("[redacted key]"));
+    }
+    #[tokio::test]
+    async fn claude_recorded_shape_init_deltas_result_pass_complete_gate() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = claude_fixture(t.path(), "claude-success");
+        let result = invoke(&call, &settings, &env, None).await.unwrap();
+        assert_eq!(result.served_model.as_deref(), Some("claude-test"));
+        assert_eq!(result.text, "A synthetic PRD with Unicode: café.");
+        assert_eq!(result.usage.unwrap().completion_tokens, Some(20));
+    }
     pub(super) fn muse_fixture(
         t: &std::path::Path,
         mode: &str,
@@ -2028,7 +3218,8 @@ pub(crate) mod writer_tests {
             let cancel = CancellationToken::new();
             let controller = async {
                 for attempt in 1..=if cancel_wait { 1 } else { 3 } {
-                    tokio::time::timeout(Duration::from_secs(4), async {
+                    // Setup waits only; the assertions below check outcomes and counts, not speed.
+                    tokio::time::timeout(Duration::from_secs(20), async {
                         loop {
                             let count =
                                 std::fs::read_to_string(t.path().join("fixture/preflights"))
@@ -2052,8 +3243,16 @@ pub(crate) mod writer_tests {
                         "go",
                     )
                     .unwrap();
-                    // Let the real supervisor finish its inventory and contend.
-                    tokio::time::sleep(Duration::from_millis(150)).await;
+                    // Release only after the actual lock attempt reports contention.
+                    // A delay races slow inventory/reap work on hosted runners.
+                    tokio::time::timeout(Duration::from_secs(20), async {
+                        while !lock.with_extension("waiting").exists() {
+                            tokio::time::sleep(Duration::from_millis(5)).await;
+                        }
+                    })
+                    .await
+                    .unwrap();
+                    std::fs::remove_file(lock.with_extension("waiting")).unwrap();
                     if cancel_wait {
                         cancel.cancel();
                     }
@@ -2078,7 +3277,7 @@ pub(crate) mod writer_tests {
                 integrity,
                 Some(data.clone()),
             );
-            let (result, ()) = tokio::time::timeout(Duration::from_secs(8), async {
+            let (result, ()) = tokio::time::timeout(Duration::from_secs(60), async {
                 tokio::join!(work, controller)
             })
             .await

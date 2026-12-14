@@ -89,6 +89,19 @@ fn run(cli: Cli) -> Result<u8, String> {
             }
             Ok(0)
         }
+        Some(Command::CliSeatSmoke {
+            binary,
+            output,
+            confirm_only,
+        }) => {
+            runtime()?.block_on(squad::cli_seats::smoke::run(
+                binary,
+                output,
+                *confirm_only,
+                &env,
+            ))?;
+            Ok(0)
+        }
         Some(Command::Doctor {
             online,
             seats,

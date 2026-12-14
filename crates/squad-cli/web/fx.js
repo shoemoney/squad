@@ -58,8 +58,6 @@ class Sparks {
     this.last = 0;
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.holes = null; // () => [{x, y, w, h}]: areas that must stay clear (text); rubbed out after every frame
-    this.holeAt = 0;
-    this.holeRects = [];
   }
   size(w, h2) {
     const c = this.canvas;
@@ -114,8 +112,9 @@ class Sparks {
     }
     ctx.globalAlpha = 1;
     if (this.holes) {
-      if (now - this.holeAt > 60 || !this.holeRects.length) { this.holeRects = this.holes(); this.holeAt = now; }
-      for (const r of this.holeRects) ctx.clearRect(r.x, r.y, r.w, r.h);
+      // Layout can change between any two frames (streaming, prompt load,
+      // scrolling). Cached text rectangles expose newly arrived words.
+      for (const r of this.holes()) ctx.clearRect(r.x, r.y, r.w, r.h);
     }
     this.parts = this.parts.filter((p) => p.t < p.life);
     if (this.parts.length || this.bolts.length) requestAnimationFrame((t) => this.frame(t));
@@ -169,6 +168,18 @@ export function fxStart(canvas) {
   const fit = () => layer.size(window.innerWidth, window.innerHeight);
   fit();
   window.addEventListener('resize', fit);
+  // A DOM update may precede the next animation frame. Erase the old frame
+  // immediately so newly laid-out text can never sit under stale spark pixels.
+  const clear = () => {
+    layer.ctx.save();
+    layer.ctx.resetTransform();
+    layer.ctx.clearRect(0, 0, canvas.width, canvas.height);
+    layer.ctx.restore();
+  };
+  new MutationObserver(clear).observe(document.getElementById('shell'), {
+    subtree: true, childList: true, characterData: true, attributes: true,
+  });
+  window.addEventListener('scroll', clear, true);
   banner = h('div', { class: 'banner', role: 'status', hidden: true });
   card = h('div', { class: 'titlecard', 'aria-hidden': 'true', hidden: true });
   if (zone) zone.append(banner, card);

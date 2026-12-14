@@ -19,9 +19,37 @@ def load(name, file):
 ab = load('ab', 'cli-savings-ab.py')
 exporter = load('exporter', 'cli-savings-export.py')
 judge = load('judge', 'cli-savings-quality.py')
+initializer = load('initializer', 'cli-savings-init-p4.py')
 
 
 class MeasurementGate(unittest.TestCase):
+    def test_initializer_cannot_overwrite_evidence_or_write_into_repository(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            sentinel = root / 'benchmark-state.json'
+            sentinel.write_text('valuable evidence')
+            with self.assertRaises(ValueError): initializer.initialize(root)
+            self.assertEqual(sentinel.read_text(), 'valuable evidence')
+        with self.assertRaises(ValueError): initializer.initialize(Path(__file__).parent / 'never-created-evidence')
+        self.assertFalse((Path(__file__).parent / 'never-created-evidence').exists())
+
+    def test_phase4_preflight_failure_exports_without_inventing_a_run_folder(self):
+        summary={'folder':None,'success':False,'actualMicros':0,'startedAt':'2026-12-13T12:00:00Z','endedAt':'2026-12-13T12:00:01Z','reason':'capacity refused'}
+        result=exporter.arm_record(2,'B','plan',{'summary':summary,'startedAt':summary['startedAt']})
+        self.assertTrue(result['preflightOnly'])
+        self.assertFalse(result['pipelineComplete'])
+        self.assertEqual(result['turns'],[])
+
+    def test_phase4_muse_budget_subtracts_only_recorded_claude_dispatches(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'round-data').mkdir()
+            (root / 'round-data/cli-calls.json').write_text(json.dumps({'calls': 14}))
+            folder = root / 'pair-1-B/squad-prds/run'
+            folder.mkdir(parents=True)
+            (folder / 'run.json').write_text(json.dumps({'turns': [{'model':'cli:claude','dispatched':True}, {'model':'cli:claude','dispatched':True}, {'model':'cli:claude','dispatched':False}]}))
+            self.assertEqual(ab.muse_turns(root), 12)
+
     def test_alternation_and_strict_washout(self):
         self.assertEqual([ab.first_arm(n) for n in range(1, 5)], ['A', 'B', 'A', 'B'])
         record = {'firstArm': 'A', 'arms': {'A': {'summary': {'endedAt': '2026-12-13T12:00:00Z'}}}}
@@ -151,6 +179,15 @@ class QualityGate(unittest.TestCase):
         self.assertEqual(row['agreedWinner'], 'A')
         receipts[-1]['verdict'] = {'X': 9, 'Y': 7}
         self.assertFalse(judge.summarize(receipts)[0]['bothJudgesOrderAgreed'])
+
+    def test_decimal_mean_tie_cannot_invent_judge_agreement(self):
+        receipts = []
+        for model, scores in zip(judge.MODELS, [[(8.8, 8.6), (8.5, 8.7)], [(8, 7), (8, 7)]]):
+            for a, b in scores:
+                receipts.append({'stage':'writers', 'model':model, 'mapping':{'X':'A', 'Y':'B'}, 'verdict':{'X':a, 'Y':b}})
+        row = judge.summarize(receipts)[0]
+        self.assertEqual(row['perJudgeMeanScores'][judge.MODELS[0]], {'A':8.65, 'B':8.65})
+        self.assertFalse(row['judgeAgreement'])
 
     def test_writer_paths_exclude_intermediate_and_duplicate_combines(self):
         with tempfile.TemporaryDirectory() as temporary:

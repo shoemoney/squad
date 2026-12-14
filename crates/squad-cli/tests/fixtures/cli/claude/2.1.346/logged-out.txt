@@ -1,0 +1,10 @@
+{
+  "loggedIn": false,
+  "authMethod": "none",
+  "apiProvider": "firstParty",
+  "analyticsDisabled": true,
+  "projectsDirectory": "/tmp/squad-claude-p4-41jtvg2_/home/.claude/projects",
+  "configDirectory": "/tmp/squad-claude-p4-41jtvg2_/home/.claude",
+  "loginExpiresAt": null,
+  "consoleProfileSignInOffered": true
+}
